@@ -16,6 +16,7 @@ import { HttpError, json } from './http';
 import type { Env } from './http';
 import { requireUser, sha256HexBytes } from './auth';
 import { RATE_BUCKETS, consumeRateLimit, refundRateLimit } from './rate-limit';
+import { resolveTrail } from './trails';
 import type { CommentRow } from './comments';
 import type { PhotoContentType, UploadCommentPhotoResponse } from '../../../src/lib/comments-api-types';
 
@@ -172,6 +173,9 @@ export async function uploadCommentPhoto(
       if (user.is_banned === 1) {
         throw new HttpError(403, 'banned', 'This account may not post photos');
       }
+      // And refused on a community route that is hidden or removed, as a new
+      // comment is (403 `trail_not_live`); a curated trail always passes.
+      await resolveTrail(env, row.trail_id, 'public-write');
 
       if (existing.length >= MAX_PHOTOS_PER_COMMENT) {
         throw new HttpError(409, 'too_many_photos', `A comment may have at most ${MAX_PHOTOS_PER_COMMENT} photos`);
