@@ -2,6 +2,11 @@ import { SELF, env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { authHeaders, banUser, createComment, registerDevice, uploadPhoto, url, wpId } from './helpers';
 import { RATE_BUCKETS } from '../src/rate-limit';
+import { clearTrailCache } from '../src/trails';
+import { submitBody, submitRoute } from './community-fixtures';
+import type { Device } from './helpers';
+import type { CommunityRouteDetail } from '../../../src/lib/community-types';
+import type { ProcessedTrail } from '../../../src/lib/trail-types';
 import type { BulkSyncResponse, FeedResponse, UploadCommentPhotoResponse } from '../../../src/lib/comments-api-types';
 
 /** A few bytes standing in for a real image — content is never inspected. */
@@ -170,6 +175,77 @@ describe('POST /v1/comments/:id/photos — banned accounts', () => {
 
     const replay = await uploadPhoto(device, id, JPEG_BYTES);
     expect(replay.status).toBe(200);
+  });
+});
+
+/** Share a community route and post a comment on its first waypoint while it is live. */
+async function commentOnSharedRoute(
+  device: Device
+): Promise<{ routeId: string; waypointIds: string[]; commentId: string }> {
+  const body = submitBody();
+  const shared = await submitRoute(device, body);
+  if (shared.status !== 201) throw new Error(`submit ${shared.status}: ${await shared.text()}`);
+  const routeId = ((await shared.json()) as CommunityRouteDetail).id;
+  const waypointIds = (body.trail as ProcessedTrail).waypoints.map((w) => w.id as string);
+  const { id: commentId, res } = await createComment(device, { trailId: routeId, waypointId: waypointIds[0] });
+  expect(res.status).toBe(201);
+  return { routeId, waypointIds, commentId };
+}
+
+/** Take a route down by the SQL, then drop the isolate's live cache, as a minute passing would. */
+async function setRouteStatus(id: string, status: 'hidden' | 'removed'): Promise<void> {
+  const removedAt = status === 'removed' ? new Date().toISOString() : null;
+  await env.DB.prepare(`UPDATE community_routes SET status = ?, removed_at = ? WHERE id = ?`)
+    .bind(status, removedAt, id)
+    .run();
+  clearTrailCache();
+}
+
+function errorCodeOf(body: unknown): string {
+  return (body as { error: { code: string } }).error.code;
+}
+
+describe('POST /v1/comments/:id/photos — community routes', () => {
+  it('takes a photo on a comment on a live route', async () => {
+    const device = await registerDevice();
+    const { commentId } = await commentOnSharedRoute(device);
+    const res = await uploadPhoto(device, commentId, JPEG_BYTES);
+    expect(res.status).toBe(201);
+    expect(((await res.json()) as UploadCommentPhotoResponse).photoUrl).toMatch(photoUrlPattern(commentId, 'jpg'));
+  });
+
+  it('refuses a new photo on a hidden or removed route as a new comment is refused, spending nothing', async () => {
+    for (const status of ['hidden', 'removed'] as const) {
+      const device = await registerDevice();
+      const { routeId, waypointIds, commentId } = await commentOnSharedRoute(device);
+      await setRouteStatus(routeId, status);
+
+      const comment = await createComment(device, { trailId: routeId, waypointId: waypointIds[1] });
+      const photo = await uploadPhoto(device, commentId, JPEG_BYTES);
+      expect(comment.res.status).toBe(403);
+      expect(photo.status).toBe(comment.res.status);
+      const code = errorCodeOf(await photo.json());
+      expect(code).toBe('trail_not_live');
+      expect(code).toBe(errorCodeOf(await comment.res.json()));
+
+      expect((await readRow(commentId)).photo_urls_json).toBeNull();
+      expect((await env.PHOTOS.list({ prefix: `comments/${commentId}/` })).objects).toHaveLength(0);
+      expect(await countPhotoUploads(device.userId)).toBe(0);
+    }
+  });
+
+  it('still replays a photo stored before the route was hidden (an outbox retry)', async () => {
+    const device = await registerDevice();
+    const { routeId, commentId } = await commentOnSharedRoute(device);
+    expect((await uploadPhoto(device, commentId, JPEG_BYTES)).status).toBe(201);
+    await setRouteStatus(routeId, 'hidden');
+    expect((await uploadPhoto(device, commentId, JPEG_BYTES)).status).toBe(200);
+  });
+
+  it('leaves a curated trail untouched', async () => {
+    const device = await registerDevice();
+    const { id } = await createComment(device, { trailId: 'heysen', waypointId: wpId('photo-curated-wp') });
+    expect((await uploadPhoto(device, id, JPEG_BYTES)).status).toBe(201);
   });
 });
 
