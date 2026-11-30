@@ -23,6 +23,11 @@
       "description": "Riverside camping reserve near Wee Jasper, on the flats beside the Goodradigbee. Open ground close to the Fitzpatrick trackhead; the water is untreated river water."
     },
     {
+      "waypointId": "w_d3cc6a7f",
+      "name": "Reflections Burrinjuck Waters",
+      "description": "Caravan park on Lake Burrinjuck with showers, a laundry and a kiosk. Its boat link across the lake to Cathedral Rock, north of Wee Jasper, is how the track crosses the water here (about $50, then camping free; Mondays and Thursdays; confirm on (02) 6227 8114). As of November 2026 the boat link is suspended: the park has had no boat operator since June 2026, and the track's managers have posted no date for its return, so the crossing needs road transport or an alternate route."
+    },
+    {
       "waypointId": "w_eae5f76f",
       "name": "Brindabella Road",
       "description": "Crossing of Brindabella Road in the mountain country west of Canberra. It is a winding, mostly unsealed road with light traffic, and is reachable by vehicle for lifts and food drops."
@@ -41,6 +46,11 @@
       "waypointId": "w_fe7d1507",
       "name": "Paddys River Dam Campsite",
       "description": "Campsite at Paddys River Dam, with toilets. The water comes from the dam and is untreated."
+    },
+    {
+      "waypointId": "w_fadc709c",
+      "name": "Mannus Lake Campsite",
+      "description": "Campsite beside Mannus Lake with toilets; the lake is the water source. The lake has recurring blue-green algae blooms (Snowy Valleys Council declared a red alert in November 2025), during which the water is toxic to people and animals. The council samples it weekly and posts the current alert level."
     },
     {
       "waypointId": "w_2b576c8d",

@@ -2,7 +2,7 @@
 
 This note records where the facts in each trail's `data/trails/<dir>/descriptions.json` came from (issue #30). Every statement in those files should trace to a source listed here. Where sources disagreed, the note says which one was followed. Retrieved 2026-10-19 and re-checked the same day against the review on #192. When another trail gets a file, add a section for it, and when a trail's text changes, update its section.
 
-The trails authored before this note (Cape to Cape, AAWT, Bibbulmun, Hume & Hovell, Larapinta) have no source list, apart from the two Cape to Cape entries corrected on #311 (see that trail's section).
+The trails authored before this note (Cape to Cape, AAWT, Bibbulmun, Hume & Hovell, Larapinta) have no source list, apart from the entries corrected or added on #311 (see [Entries corrected on #311](#entries-corrected-on-311) and the Cape to Cape section).
 
 ## Rules applied
 
@@ -13,11 +13,14 @@ The trails authored before this note (Cape to Cape, AAWT, Bibbulmun, Hume & Hove
 
 ## Temporary closures in the descriptions
 
-Every dated sentence in the bundled text, across all trails, is tracked on #219 for review each quarter and before each fire season; find them with `grep -rn "As of " data/trails/*/descriptions.json`. Each was re-checked against its source on 2026-10-30, again on 2026-11-11, when every one still held and its date moved to "As of November 2026", and again with WebFetch on 2026-11-23, when every one still held. The Heysen ones are listed under that trail. The other three, added on #219:
+Every dated sentence in the bundled text, across all trails, is tracked on #219 for review each quarter and before each fire season; find them with `grep -rn "As of " data/trails/*/descriptions.json`. Each was re-checked against its source on 2026-10-30, again on 2026-11-11, when every one still held and its date moved to "As of November 2026", and again with WebFetch on 2026-11-23, when every one still held. The Heysen ones are listed under that trail. The other four, three added on #219 and one on #311:
 
 - **Jenolan Caves** (Six Foot Track `w_9853df4e`): NSW National Parks' Six Foot Track [local alerts](https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/six-foot-track/local-alerts), read through the alerts feed the page loads (`api-prd.nswparks.cloud/api/v1/AlertsClosures/alerts/…`). The "Closure due to construction works" alert (published 9 Oct 2026, to be reviewed 18 Jan 2027) says the Jenolan Karst Conservation Reserve, "including the visitor precinct and walking tracks", is closed until 31 December 2026 for "major infrastructure repairs and upgrades", with "no access to the Reserve or Jenolan Caves via the Six Foot Track". The Blue Mountains "Closure due to damaged areas" alert adds that the Six Foot Track is closed at the reserve boundary. NSW National Parks still gives Binda Bush cabins as the track's end; the descriptions do not mention it. (On 2026-10-19 Visit NSW gave flood damage and landslips as the cause; the description follows NSW National Parks.) On 2026-11-11 the same feed still carried both alerts unchanged: the reserve closure (last modified 18 Oct 2026, review 18 Jan 2027) and the boundary closure (last modified 19 Oct 2026).
   On 2026-11-23 the local-alerts page, read with WebFetch, still said the reserve is closed until 31 December 2026 with "no access to the Reserve or Jenolan Caves via the Six Foot Track", and still listed the track as closed at the reserve boundary; remove or rewrite the sentence once that date passes.
 - **George Point** (Thorsborne `w_fc1b14f4`): Queensland Parks [park alert 22907](https://parks.qld.gov.au/park-alerts/22907), "George Point toilet and sign removed due to erosion", read in full with curl on 2026-10-30. It runs from 17 September 2024 to 30 June 2027 (updated 30 June 2026) and gives: severe erosion from high tides over several years; the camping-area signs and infrastructure, toilet included, removed; no sign marking the pickup point; bush camping under a stand of trees about 2.6 km south of the Mulligan Creek crossing, with no toilet or pack rack; the pickup point 250 m south-west of it along the beach; QPWS reviewing the site's future under the Thorsborne Trail Enhancement project. The description says Queensland Parks removed the toilet and signs because of erosion, gives the alert's 30 June 2027 end date, and places the bush camping 250 m short of the unmarked pickup point. The alert page answered, but the Queensland Parks trail pages listed under the Thorsborne section still answered 403 on 2026-10-30, so the trail's normal facilities remain unconfirmed. Re-read with curl on 2026-11-11, and with WebFetch on 2026-11-23: unchanged (still 17 September 2024 to 30 June 2027, updated 30 June 2026).
+- **Burrinjuck boat link** (Hume and Hovell, Reflections Burrinjuck Waters `w_d3cc6a7f`, added on #311): the track's [update of 9 June 2026](https://www.humeandhovelltrack.com.au/track-updates/burrinjuck-boat-link-out-of-service), read with curl on 2026-11-30, says the park has no boat operator after staffing changes, so the boat link to Cathedral Rock is suspended, "potentially for a few months", and walkers need an alternate route or transport.
+  The [track updates list](https://www.humeandhovelltrack.com.au/track-updates), read the same day, has nothing later about the boat link (newest post 23 Nov 2026).
+  Remove the sentence once the track posts that the link has resumed.
 - **Three Capes annual maintenance closure:** PWS Tasmania's [Cape Pillar](https://parks.tas.gov.au/explore-our-parks/tasman-national-park/tasman-cape-pillar) page says the track closes every year for maintenance and fuel-reduction burns, for 14 days, and lists 5–18 April 2027 next (then 24 April – 7 May 2028 and 9–22 April 2029). The closure covers the Three Capes Track, Bare Knoll campground and the Old Cape Pillar Track; the Cape Hauy Track was not affected in 2026. The sentence is on **Denmans Cove** (`w_b4f525ef`) and **Bare Knoll Campground** (`w_e2522cc4`); move it to the next year's dates once the April 2027 closure is over. Re-read with curl on 2026-11-11, and with WebFetch on 2026-11-23: the same dates, which the page calls proposed.
 
 ## Three Capes Track (`three_capes`)
@@ -588,3 +591,26 @@ Retyped: **Cape Jervis** (`w_56bc59b8`) from `town` to `poi` (GeoJSON folder Tow
 **Stony Creek 'walk-in' site** (`w_17e91abb`) needed no data change: it is typed `campsite` (not water or hut) and its Friends category is "'Walk-in' site" with no water tank; the description says the shelter and tank were lost after the May 2025 fire.
 
 **Dead links.** Seven descriptions no longer end with a "More info" link because the Friends page returns 404: Burra Caravan and Camping Park, Aroona Hut, Tinjella Hut, Aldgate, Ippinitchie Campground, Acraman Campground and Youngoona Campsite. Every remaining link was checked to return 200 on 2026-10-23.
+
+## Entries corrected on #311
+
+The owner-decision list from the #218 waypoint QC, worked through on 2026-11-30.
+Each source below was read that day.
+
+- **Mannus Lake Campsite** (Hume and Hovell `w_fadc709c`, new entry; the GPX field note "toilets, lake water" is kept in substance):
+  - the track's [red-alert post](https://www.humeandhovelltrack.com.au/track-updates/mannus-lake-blue-green-algae-red-alert-november-2025): Snowy Valleys Council declared a blue-green algae red alert on 28 November 2025, red alerts are bloom conditions "considered to be toxic to humans and animals", and the council samples weekly and posts results;
+  - earlier council releases (2018, March 2023) show the alerts recur.
+  The council's monitoring page refused automated reads (403), so the current level was not checked; the text gives no current level.
+- **Reflections Burrinjuck Waters** (Hume and Hovell `w_d3cc6a7f`, new entry): the facilities, the boat's price and days and the phone number are the GPX field note's; the suspension is under [Temporary closures](#temporary-closures-in-the-descriptions).
+- **Albany** (Bibbulmun `w_1a7c6b2c`): the Bibbulmun Track Foundation's [Denmark–Albany realignments](https://www.bibbulmuntrack.org.au/trip-planner/track-sections/denmark-albany/s-realignments/) page says the track was permanently realigned to a new Southern Terminus next to the Albany Visitor Centre, finishing "on the green on York St north of the Visitor's Centre".
+  The City of Albany's news item [Southern trail terminus finds new home](https://www.albany.wa.gov.au/news/southern-trail-terminus-finds-new-home/489) names the site as Alison Hartman Gardens, moved from Proudlove Parade.
+  The old text's "terminus marker on the Albany waterfront" was out of date.
+  The `T Albany` and `Albany` points were not moved.
+- **Bob's Hut** (AAWT `w_72c22192`): the old text described a standing, unlocked timber hut, with no source.
+  OpenStreetMap maps "Christian's Hut" at this point, and mountainhuts.net records the Christians (Mt Selma) hut as burned in 2007 (both from the #218 review).
+  No source was found for a hut standing here now, so the text says so.
+- **Limestone Caves and Hut** (AAWT `w_38fbcc63`): ExplorOz lists Limestone Hut & Stockyards at about 36.86° S, 148.05° E, 977 m, which is this point.
+  No source places the caves, so the text says their position is unconfirmed.
+- **Tin Mine Huts** (AAWT `w_fbeed8e6`): left unchanged. The Kosciuszko Huts Association lists the Tin Mines Barn here, but its site refused automated reads, so nothing was added from it.
+- **Heysen rename:** Barossa Weintal Resort is now Mercure Barossa Valley (`w_ccfca739`, Accor, 235 Murray Street, Tanunda; [Glam Adelaide](https://glamadelaide.com.au/with-half-a-century-of-history-under-its-belt-this-barossa-hotel-begins-its-next-chapter/)).
+  Renamed in `Heysen.gpx` and `Heysen.json`; the id is unchanged.

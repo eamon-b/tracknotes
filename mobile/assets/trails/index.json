@@ -10,10 +10,10 @@
       "NSW",
       "ACT"
     ],
-    "dataVersion": "2026-11-24",
-    "updatedAt": "2026-11-24T10:45:48.487Z",
-    "md5": "3bde7e3258063575cb0f3f56e5fa33d0",
-    "bytes": 1166695
+    "dataVersion": "2026-11-30",
+    "updatedAt": "2026-11-30T10:11:11.610Z",
+    "md5": "bff34dc04b358f94cb13e3230786ce6c",
+    "bytes": 1166834
   },
   {
     "id": "hume-and-hovell",
@@ -24,10 +24,10 @@
     "states": [
       "NSW"
     ],
-    "dataVersion": "2026-11-05",
-    "updatedAt": "2026-11-05T21:14:21.656Z",
-    "md5": "489b9395fac769c0953565938453bb3c",
-    "bytes": 720558
+    "dataVersion": "2026-11-30",
+    "updatedAt": "2026-11-30T10:09:42.550Z",
+    "md5": "2a409da4f53942e20f873921050a34d0",
+    "bytes": 721203
   },
   {
     "id": "bibbulmun",
@@ -38,10 +38,10 @@
     "states": [
       "WA"
     ],
-    "dataVersion": "2026-11-24",
-    "updatedAt": "2026-11-24T10:45:48.487Z",
-    "md5": "754776f7b869ff60a2c5e84de63595cf",
-    "bytes": 1088655
+    "dataVersion": "2026-11-30",
+    "updatedAt": "2026-11-30T10:09:42.550Z",
+    "md5": "2f8be79f5b8b225f1d83ab4a74460158",
+    "bytes": 1088705
   },
   {
     "id": "cape_to_cape",
@@ -134,9 +134,9 @@
     "states": [
       "SA"
     ],
-    "dataVersion": "2026-11-23",
-    "updatedAt": "2026-11-23T10:05:23.152Z",
-    "md5": "b4b4f4333b32f8a57501af9a6bfd4f5b",
+    "dataVersion": "2026-11-30",
+    "updatedAt": "2026-11-30T10:09:42.550Z",
+    "md5": "3006046333bc445247ee215922f02156",
     "bytes": 1229802
   },
   {
