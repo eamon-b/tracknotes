@@ -111,7 +111,7 @@ jobs:
             "- Upstream changes: https://github.com/eamon-b/te-araroa-data/compare/$PINNED...$LATEST" \
             "- Check the rebuilt \`mobile/assets/trails/te_araroa.json\` and the build's id-minting warnings in the run log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             "- If upstream changed a waypoint's \`type\`, it is re-keyed: push the \`data/waypoint-ids.json\` migration onto this branch (CLAUDE.md, \"Waypoint ids are stable\"). The workflow never overwrites a commit someone else added; it stops and fails until this PR is merged or closed." \
-            "- After the merge, *Publish trail data* asks for approval to publish it to installed apps." \
+            "- After the merge, *Publish trail data* publishes it to installed apps." \
             "" \
             "Until then, a later run replaces this branch's commit only when upstream has moved again and nobody else has committed to it.")
           if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
