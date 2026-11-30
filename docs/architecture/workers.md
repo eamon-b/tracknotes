@@ -276,8 +276,10 @@ one an admin or reports hid answers 410;
 every write stamps `updated_at` just before the statement that commits it, so a concurrent delta read cannot get ahead of it;
 `sharedWaypointCreate` (20 a day) and `sharedWaypointEdit` (60) rate buckets.
 `DELETE` is owner or admin.
+A repeat on a tombstone answers 204 and changes nothing, except on one reports or the review hid (`deleted_by = 'reports'`): the owner's or an admin's delete makes the hide theirs (`deleted_by` set to `owner` or `admin`, `updated_at` stamped), as for a comment,
+so an owner's next PUT revives it like any waypoint they unshared (screened afresh; they could share the same text under a new id anyway).
 `POST /v1/waypoints/:id/report` is one per reporter (`sharedWaypointReport`, 20 a day, handed back when the insert loses a race to a parallel repeat; not your own), the first qualifying one starts the automated review ("comment and waypoint review" below), which may tombstone it at once, and `USER_WAYPOINT_LIMITS.reportsToHide` (3) distinct reporters tombstone it whatever the review said (`deleted_by = 'reports'`), counting only accounts at least 24 h old when they reported (`REPORTER_MIN_ACCOUNT_AGE_MS`) and only reports filed after the last admin restore (`restored_at`).
-`POST /v1/admin/waypoints/:id/restore` undoes an admin or report hide (not an owner's delete).
+`POST /v1/admin/waypoints/:id/restore` undoes an admin or report hide (not an owner's delete, including one of a report-hidden waypoint: 409 `owner_deleted`).
 `GET /v1/trails/:trailId/waypoints?since=` is the public full/delta read (tombstones in delta mode, 2,000 rows a page, keyset-paged by `(updated_at, id)` through `nextCursor` like the comments feed);
 a token, when sent, adds `mine`.
 `GET /v1/admin/waypoints` lists them reported first.

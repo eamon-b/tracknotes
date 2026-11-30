@@ -272,14 +272,28 @@ export async function deleteSharedWaypoint(
   if (!isOwner && user.is_admin !== 1) {
     throw new HttpError(403, 'forbidden', 'You may only delete your own waypoints');
   }
-  if (row.deleted_at !== null) return noContent();
+  const deletedBy = isOwner ? 'owner' : 'admin';
+  if (row.deleted_at !== null) {
+    // Idempotent: already tombstoned → 204 without touching anything. A hide
+    // by reports is provisional (an admin may restore it), so the owner's or
+    // an admin's delete makes it theirs: an admin restore then refuses a
+    // waypoint its owner unshared, as it does after `deleteComment`.
+    if (row.deleted_by !== 'reports') return noContent();
+    await env.DB.prepare(
+      `UPDATE shared_waypoints SET deleted_by = ?, updated_at = ?
+        WHERE id = ? AND deleted_by = 'reports'`
+    )
+      .bind(deletedBy, writeStamp(), id)
+      .run();
+    return noContent();
+  }
 
-  const now = new Date().toISOString();
+  const now = writeStamp();
   await env.DB.prepare(
     `UPDATE shared_waypoints SET deleted_at = ?, deleted_by = ?, updated_at = ?
       WHERE id = ? AND deleted_at IS NULL`
   )
-    .bind(now, isOwner ? 'owner' : 'admin', now, id)
+    .bind(now, deletedBy, now, id)
     .run();
   return noContent();
 }

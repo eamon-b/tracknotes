@@ -370,6 +370,44 @@ describe('POST /v1/admin/waypoints/:id/restore', () => {
     expect(await deletedAt()).toBeNull();
   });
 
+  it("refuses a report-hidden waypoint its owner then deleted, and an admin's delete stays restorable", async () => {
+    const owner = await registerDevice();
+    const admin = await registerDevice();
+    await makeAdmin(admin.userId);
+    const byOwner = newId();
+    const byAdmin = newId();
+    await put(owner, byOwner, WATER);
+    await put(owner, byAdmin, WATER);
+    for (const id of [byOwner, byAdmin]) {
+      for (let i = 0; i < 3; i++) await report(await registerAgedDevice(), id);
+    }
+    const readRow = (id: string) =>
+      env.DB.prepare(`SELECT deleted_at, deleted_by, updated_at FROM shared_waypoints WHERE id = ?`)
+        .bind(id)
+        .first<{ deleted_at: string | null; deleted_by: string | null; updated_at: string }>();
+    const hidden = await readRow(byOwner);
+    expect(hidden?.deleted_by).toBe('reports');
+
+    expect((await del(owner, byOwner)).status).toBe(204);
+    const finalised = await readRow(byOwner);
+    expect(finalised).toMatchObject({ deleted_at: hidden?.deleted_at, deleted_by: 'owner' });
+    expect(finalised!.updated_at > hidden!.updated_at).toBe(true);
+    expect((await del(owner, byOwner)).status).toBe(204); // idempotent
+    expect((await readRow(byOwner))?.updated_at).toBe(finalised?.updated_at);
+
+    expect((await del(admin, byAdmin)).status).toBe(204);
+    expect((await readRow(byAdmin))?.deleted_by).toBe('admin');
+
+    const restore = (id: string) =>
+      SELF.fetch(url(`/v1/admin/waypoints/${id}/restore`), { method: 'POST', headers: authHeaders(admin) });
+    const refused = await restore(byOwner);
+    expect(refused.status).toBe(409);
+    expect(errorCode(await refused.json())).toBe('owner_deleted');
+    expect((await readRow(byOwner))?.deleted_at).not.toBeNull();
+    expect((await restore(byAdmin)).status).toBe(204);
+    expect((await readRow(byAdmin))?.deleted_at).toBeNull();
+  });
+
   it('refuses a waypoint its owner deleted', async () => {
     const owner = await registerDevice();
     const admin = await registerDevice();
