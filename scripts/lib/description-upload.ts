@@ -516,8 +516,8 @@ export async function runDescriptionUpload(run: UploadRun): Promise<UploadRunRes
         `is not in the file as written: commit a live edit to descriptions.json (the page's export) or it is lost, ` +
         `and delete an entry from the file to keep its clear.` +
         (dryRun
-          ? ` A real run undoes only the ones it is told this plan showed (--acknowledged-live; approving the plan ` +
-            `in Actions passes them), and refuses one made or changed since.`
+          ? ` A real run undoes only the ones it is told this plan showed (--acknowledged-live; in Actions a plan ` +
+            `with any of them stops the run unless it was started with overwrite_live_edits), and refuses one made or changed since.`
           : ` Each was shown in the plan this run was given (--acknowledged-live).`)
     );
   }
@@ -546,7 +546,7 @@ export async function runDescriptionUpload(run: UploadRun): Promise<UploadRunRes
       `${dryRun ? 'Would not send' : 'Not sent'}: the file's text over live edits or clears that the plan did not show ` +
         `(${idsByTrail(heldBack)}; the lines marked "✗"). ${cause}, so ${dryRun ? 'nothing would be' : 'nothing was'} ` +
         `written over them. To keep one, commit it to descriptions.json. To send the file's text over one, make a ` +
-        `new plan and pass what it shows: in Actions, re-run the whole workflow and approve its plan; by hand, ` +
+        `new plan and pass what it shows: in Actions, Run workflow with overwrite_live_edits ticked; by hand, ` +
         `--dry-run --record-live <file>, read the lines marked "!", then --acknowledged-live <file>.`
     );
   }

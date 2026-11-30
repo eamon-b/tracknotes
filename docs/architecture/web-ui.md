@@ -167,7 +167,7 @@ Raising the floor is a deliberate change to that list, not a side effect of a Vi
   Each trail's `descriptions.json` as the site was built is bundled into the page (a lazy `import.meta.glob`, one chunk per trail, found by the `id` in each `trail.json`), and each synced row says which tool last changed it (`source`), so every row is classed against both (`stateOf`):
   in sync;
   drift (a `live` row the file does not match, a live clear of an id the file lists included: what the next *Upload descriptions* run of that trail undoes);
-  awaiting upload (an `upload` row the file has moved past, the ordinary state between a merge and its approved upload, never counted as drift and never exported);
+  awaiting upload (an `upload` row the file has moved past, the ordinary state between a merge and its upload, never counted as drift and never exported);
   origin unknown (a differing row from a worker that reports no `source`, claimed as neither);
   cleared, not uploaded, bundled only.
   Only live edits are exported, as the updated `descriptions.json` (download) or as the changed entries (copy), written as the committed files are so the `git diff` shows only the carried text.

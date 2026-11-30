@@ -30,7 +30,7 @@
  *  - written **live**: drift. The edit is on the API only, and the next upload
  *    of this trail replaces it with the file's text, so it must be committed;
  *  - written by an **upload**: the file is the newer one (a merged change whose
- *    *Upload descriptions* run has not been approved or run yet). Nothing to
+ *    *Upload descriptions* run has not run yet, or stopped on a live edit). Nothing to
  *    commit, and exporting it would write old text over the file.
  */
 
@@ -219,7 +219,7 @@ export function fileContext(trailId: string, dir: string | null, fileText: strin
  * - `drift`: a live write the file does not match — a live edit, or a live
  *   clear of an id the file lists. The next upload of this trail undoes it.
  * - `awaiting`: an uploaded row the file no longer matches — the file is
- *   newer, and its *Upload descriptions* run has not been approved or run.
+ *   newer, and its *Upload descriptions* run has not run yet, or stopped on a live edit.
  * - `unknown`: a row that differs from the file on an API that does not say
  *   what wrote it (a worker that predates the marker): neither of the above
  *   can be claimed.
@@ -429,17 +429,17 @@ export function nextUploadText(row: DescriptionRow, ctx: FileContext): string {
         return 'Uploaded text on a trail that has no descriptions.json now: no upload changes or withdraws it. Clear it here if it should go.';
       }
       if (row.synced === '') {
-        return 'An earlier upload withdrew this, and descriptions.json lists it again: the Upload descriptions run that re-sends it has not been approved or run yet. Nothing to commit.';
+        return 'An earlier upload withdrew this, and descriptions.json lists it again: the Upload descriptions run that re-sends it has not run yet, or stopped on a live edit. Nothing to commit.';
       }
       return row.file !== undefined
-        ? 'descriptions.json has newer text than the API: the Upload descriptions run that sends it has not been approved or run yet. Nothing to commit.'
-        : 'descriptions.json no longer has this entry: the Upload descriptions run that withdraws it has not been approved or run yet. Nothing to commit.';
+        ? 'descriptions.json has newer text than the API: the Upload descriptions run that sends it has not run yet, or stopped on a live edit. Nothing to commit.'
+        : 'descriptions.json no longer has this entry: the Upload descriptions run that withdraws it has not run yet, or stopped on a live edit. Nothing to commit.';
     case 'unknown':
       return 'The synced row differs from descriptions.json, and this API does not say whether a live edit or an upload wrote it (its worker predates that marker). If it is a live edit, commit it by hand: the export leaves it out. If the file is the newer one, the next upload replaces it.';
     case 'cleared':
       return 'Cleared: phones show the bundled text.';
     case 'pending':
-      return 'In descriptions.json but not on the API yet: the Upload descriptions run has not been approved or run.';
+      return 'In descriptions.json but not on the API yet: the Upload descriptions run has not run yet, or stopped on a live edit.';
     case 'in-sync':
       return row.source === 'live'
         ? 'The synced text is the descriptions.json text. It was written live and has been committed since; the next upload marks it uploaded.'

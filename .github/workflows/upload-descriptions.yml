@@ -104,7 +104,10 @@ jobs:
           # No reviewer reads the plan before `upload`, so a plan that would undo a
           # live edit stops the run: commit the edit to descriptions.json, or run
           # the workflow by hand with `overwrite_live_edits` ticked.
-          if [ "$(cat "$shown")" != '{}' ] && [ "$OVERWRITE_LIVE" != 'true' ]; then
+          # The file is `serializeAcknowledgedLive`'s `{"version":1,"live":{...}}`:
+          # any trail under `live` is a `!` line.
+          if ! node -e 'const f=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.exit(f.live&&Object.keys(f.live).length===0?0:1)' "$shown" &&
+            [ "$OVERWRITE_LIVE" != 'true' ]; then
             echo "::error::This plan would undo live edits made on admin-descriptions.html (its ! lines). Nothing was sent. Commit them to descriptions.json, or run this workflow by hand with overwrite_live_edits ticked."
             echo "**Stopped:** the plan would undo live edits (its \`!\` lines). Commit them to \`descriptions.json\`, or run the workflow by hand with \`overwrite_live_edits\` ticked." >> "$GITHUB_STEP_SUMMARY"
             exit 1
