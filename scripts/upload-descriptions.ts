@@ -63,7 +63,8 @@
  * text it replaces. One that replaces a live edit, or undoes a live clear, the
  * file does not match is marked `!` and the run ends with a warning (a
  * `::warning::` annotation under GitHub Actions, so the *Upload descriptions*
- * plan shows it before anyone approves). The file stays the source of truth,
+ * plan shows it, and stops the run there unless it was started by hand with
+ * `overwrite_live_edits`). The file stays the source of truth,
  * and a live edit is meant to be committed to it (`docs/waypoint-editor.md`).
  *   - A live edit the file already matches (it was committed) is re-sent,
  *     text unchanged, to mark it uploaded: the API changes only the marker,

@@ -255,7 +255,7 @@ describe('admin-descriptions.html', () => {
 
   it('does not call a merged file change that awaits its upload drift, or export the API’s older text', async () => {
     // descriptions.json changed and the site redeployed; the Upload
-    // descriptions run is still waiting for approval, so the API holds what
+    // descriptions run has not run yet, so the API holds what
     // the last upload sent. One entry was also deleted from the file.
     synced = [
       {
