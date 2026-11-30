@@ -2,9 +2,10 @@ name: Publish trail data
 
 # Publishes the app's trail data over the air (`npm run publish:trail-data`,
 # runbook docs/trail-data-updates.md) after a merge that changes the committed
-# mobile/assets/trails/. Every installed app picks a publish up, so it waits for
-# a reviewer: the `plan` job's dry run is in its summary, and the `publish` job
-# runs once someone approves the `production-data` environment.
+# mobile/assets/trails/. The `plan` job's dry run is in its summary, and the
+# `publish` job follows it with no reviewer on `production-data` (the merge is
+# the approval). A trail that should not reach installed apps yet is held by the
+# repository variable HOLD_TRAILS (space-separated ids), or `hold` on a manual run.
 # Setup: docs/deploys.md.
 
 on:
@@ -15,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       hold:
-        description: 'Trail ids to leave as they are live (space-separated; --hold)'
+        description: 'Trail ids to leave as they are live (space-separated; --hold). Empty uses the HOLD_TRAILS variable'
         type: string
         default: ''
 
@@ -30,7 +31,7 @@ jobs:
   # The dry run, with no credentials: what would be uploaded, and every refusal
   # (a rollback, a stale checkout, a dropped trail) before anyone is asked. It
   # plans main as it is now, not the commit that started the run, so a run that
-  # waited (behind an approval, say) cannot skip a merge or publish older data;
+  # waited (queued behind another run, say) cannot skip a merge or publish older data;
   # `publish` then publishes exactly the commit planned here.
   plan:
     if: github.ref == 'refs/heads/main'
@@ -81,7 +82,7 @@ jobs:
           fi
       - id: plan
         env:
-          HOLD: ${{ inputs.hold }}
+          HOLD: ${{ inputs.hold || vars.HOLD_TRAILS }}
           SHA: ${{ steps.head.outputs.sha }}
         run: |
           args=()
@@ -117,19 +118,19 @@ jobs:
           cache: npm
       - run: npm ci
       # The script re-runs every guard against the live catalog as it is now,
-      # so an approval given late cannot publish over a newer publish
+      # so a run that queued behind another cannot publish over a newer publish
       - name: Publish
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          HOLD: ${{ inputs.hold }}
+          HOLD: ${{ inputs.hold || vars.HOLD_TRAILS }}
         run: |
           args=()
           for id in $HOLD; do args+=(--hold "$id"); done
           npm run -s publish:trail-data -- "${args[@]}"
       - name: Check the live catalog matches
         env:
-          HOLD: ${{ inputs.hold }}
+          HOLD: ${{ inputs.hold || vars.HOLD_TRAILS }}
         run: |
           args=()
           for id in $HOLD; do args+=(--hold "$id"); done

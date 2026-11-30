@@ -4,10 +4,12 @@ name: Upload waypoint descriptions
 # to the comments API (`npm run upload:descriptions`), so installed apps get the
 # text over the sync channel, after a merge that changes one. The run sends only
 # the difference from the live set, and withdraws a description a file no longer
-# lists. Phones pick it up, so it waits for a reviewer: the `plan` job's dry run
-# is in its summary, and `upload` runs once someone approves `production-data`.
+# lists. The `plan` job's dry run is in its summary, and `upload` follows it
+# with no reviewer on `production-data` (the merge is the approval).
 # A line marked `!` in the plan, and its warning, is a live edit made on
 # admin-descriptions.html that the file does not match: docs/waypoint-editor.md.
+# A plan with any `!` line stops here, red, with nothing sent, unless the run was
+# started by hand with `overwrite_live_edits` ticked.
 # `upload` undoes only the live edits that plan showed, and no write replaces a
 # row that changed after it was read: a run that was refused a row is red.
 # Setup: docs/deploys.md.
@@ -18,6 +20,11 @@ on:
     paths:
       - data/trails/*/descriptions.json
   workflow_dispatch:
+    inputs:
+      overwrite_live_edits:
+        description: Send even if the plan would undo live edits made on admin-descriptions.html (its `!` lines)
+        type: boolean
+        default: false
 
 concurrency:
   group: upload-descriptions
@@ -71,6 +78,7 @@ jobs:
       - id: plan
         env:
           SHA: ${{ steps.head.outputs.sha }}
+          OVERWRITE_LIVE: ${{ github.event_name == 'workflow_dispatch' && inputs.overwrite_live_edits }}
         run: |
           out="$RUNNER_TEMP/plan.txt"
           shown="$RUNNER_TEMP/live-shown.json"
@@ -91,6 +99,14 @@ jobs:
           if [ "$(wc -l < "$shown")" -ne 1 ] || [ "$(wc -c < "$shown")" -gt 500000 ] ||
             ! grep -Eqx '[{}":,.0-9A-Za-z_-]+' "$shown"; then
             echo "::error::The plan's list of live edits is not one line of ids and timestamps under 500 kB, so it was not passed on."
+            exit 1
+          fi
+          # No reviewer reads the plan before `upload`, so a plan that would undo a
+          # live edit stops the run: commit the edit to descriptions.json, or run
+          # the workflow by hand with `overwrite_live_edits` ticked.
+          if [ "$(cat "$shown")" != '{}' ] && [ "$OVERWRITE_LIVE" != 'true' ]; then
+            echo "::error::This plan would undo live edits made on admin-descriptions.html (its ! lines). Nothing was sent. Commit them to descriptions.json, or run this workflow by hand with overwrite_live_edits ticked."
+            echo "**Stopped:** the plan would undo live edits (its \`!\` lines). Commit them to \`descriptions.json\`, or run the workflow by hand with \`overwrite_live_edits\` ticked." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           echo "acknowledged=$(cat "$shown")" >> "$GITHUB_OUTPUT"

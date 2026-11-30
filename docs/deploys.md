@@ -7,8 +7,8 @@ The site is not among them: Vercel builds `main` on push.
 | --- | --- | --- | --- |
 | `deploy-comments-api.yml` | `workers/comments-api/**`, `src/lib/**` (the worker bundles `@lib`) | tests and `tsc`, `migrate:remote`, `deploy`, then `scripts/probe-comments-api.sh` | `production` |
 | `deploy-tile-workers.yml` | `contours/worker/**` | the worker's tests and `tsc`, `wrangler deploy` (tiles.contour-map-tiles.net) and `wrangler deploy --env app` (tiles.tracknotes.info), then both `/health` | `production` |
-| `publish-trail-data.yml` | `mobile/assets/trails/**` | a dry run of `publish:trail-data`, then, once approved, the publish and `--check` | `production-data` |
-| `upload-descriptions.yml` | `data/trails/*/descriptions.json` | a dry run of `upload:descriptions` against the live API, then, once approved, the upload | `production-data` |
+| `publish-trail-data.yml` | `mobile/assets/trails/**` | a dry run of `publish:trail-data`, then the publish and `--check` | `production-data` |
+| `upload-descriptions.yml` | `data/trails/*/descriptions.json` | a dry run of `upload:descriptions` against the live API, then the upload, unless it would undo a live edit | `production-data` |
 | `deploy-contours-site.yml` | `contours/site/**` | `wrangler pages deploy` to the `aus-contour-tiles` Pages project (contour-map-tiles.net), then checks the page answers; it installs only wrangler, at the version the root lockfile resolves, with no install scripts | `production` |
 
 Separately, `staging-comments-api.yml` (build, no secrets) and `staging-comments-api-deploy.yml` (deploy) put a same-repo PR that touches `workers/comments-api/**` or `src/lib/**` on the **staging** comments API (its own Worker, D1 and R2; `docs/architecture/workers.md`, "staging") with the staging-only secrets below, never production's.
@@ -21,22 +21,23 @@ A change to one of their workflow files alone does not trigger it: use *Run work
 ## How they behave
 
 The workers deploy without a reviewer: the same tests as the *Tests* workflow run first, in the deploy job, and an unapplied migration or an undeployed route is the failure this exists to prevent (#141).
-Trail data and descriptions reach every installed app, so each waits for a reviewer.
-Its `plan` job runs the dry run without credentials and puts it in the run's summary;
-nothing to publish means no `publish` job and nothing to approve.
-Approve under the run's *Review deployments*, which the GitHub mobile app shows too.
-Before approving an *Upload descriptions* run, read its plan for lines marked `!` (`! replaces a live edit`, `! undoes a live clear`) and the warning that ends it: each is a live edit made on `admin-descriptions.html` that `descriptions.json` does not match (`docs/waypoint-editor.md`), which the upload overwrites — commit it to the file first, or reject the run.
+Trail data and descriptions reach every installed app, and they deploy without a reviewer too: the PR is reviewed before it merges, so the merge is the approval (the owner's decision, 2026-11-30, after approvals kept being missed).
+Each data workflow's `plan` job runs the dry run without credentials and puts it in the run's summary, and the `publish` or `upload` job follows it straight away;
+nothing to publish means no `publish` job.
+A trail that should not reach installed apps yet is held by the repository variable `HOLD_TRAILS` (Settings → Secrets and variables → Actions → Variables; space-separated trail ids, passed as `--hold` to every push run), or by `hold` on a manual run.
+An *Upload descriptions* plan with any line marked `!` (`! replaces a live edit`, `! undoes a live clear`) stops the run in `plan`, red, with nothing sent: each such line is a live edit made on `admin-descriptions.html` that `descriptions.json` does not match (`docs/waypoint-editor.md`), which the upload would overwrite.
+Commit the live edit to the file and merge, or, to overwrite it on purpose, *Run workflow* with `overwrite_live_edits` ticked.
 A `replaces uploaded text` line is the ordinary case, a newer `descriptions.json` replacing what the last upload sent, and needs nothing: a routine edit raises no warning.
-A `mark as uploaded` line re-sends a committed live edit's text unchanged, so that the API records it as uploaded; no phone downloads it again, and a run with nothing else to send still asks for approval for it.
-Approving sends what that plan showed and nothing it did not.
+A `mark as uploaded` line re-sends a committed live edit's text unchanged, so that the API records it as uploaded; no phone downloads it again, and a run with nothing else to send still runs `upload` for it.
+`upload` sends what that plan showed and nothing it did not.
 The `plan` job hands `upload` the live edits it marked `!` (per trail, the waypoint id and the row's timestamp, as a job output), and `upload` undoes those and no other (`--acknowledged-live`).
-A live edit made or changed after the plan was read, while the run waited for approval, is left as it is: that row is not written, every other row is sent, and the run fails (the script exits 2) with an error naming the waypoint.
+A live edit made or changed after the plan was read is left as it is: that row is not written, every other row is sent, and the run fails (the script exits 2) with an error naming the waypoint.
 The same holds in the seconds between the upload's read of the live set and each write: every PUT names the version of the row it read (`ifUpdatedAt`), the API refuses one over a row that has changed since (409), and the script reports what the row now holds without retrying.
 So a failed *Upload descriptions* run means some descriptions were not sent, never that a live edit was overwritten unseen.
-To finish it, commit the live edit to `descriptions.json`, or *Re-run all jobs* so a new plan shows it, and approve that.
+To finish it, commit the live edit to `descriptions.json`, or *Run workflow* with `overwrite_live_edits` ticked so a new plan shows it and sends the file's text.
 *Re-run failed jobs* re-runs `upload` with the old plan's list, so it refuses the same rows again.
-A warning that live edits could not be checked ("Live edits not checked") means the comments API does not say that it records where a synced text came from and refuses a stale write: the worker that does (migration `0012`) is not deployed, so let *Deploy comments API* finish and re-run this workflow before approving.
-Approving it all the same sends nothing: against such an API the upload refuses to write at all and the run fails (the script exits 1), because it could neither tell a live edit from uploaded text nor keep from replacing a row edited after it read it.
+A warning that live edits could not be checked ("Live edits not checked") means the comments API does not say that it records where a synced text came from and refuses a stale write: the worker that does (migration `0012`) is not deployed, so let *Deploy comments API* finish and re-run this workflow.
+Until then the run sends nothing: against such an API the upload refuses to write at all and the run fails (the script exits 1), because it could neither tell a live edit from uploaded text nor keep from replacing a row edited after it read it.
 The API says which it is in its descriptions read (`writeFeatures`: `source` and `ifUpdatedAt`), so nothing is inferred from the rows.
 The live description editor (`admin-descriptions.html`) reads the same field and is read-only without it: Vercel deploys the page on merge, while a live edit is safe only once *Deploy comments API*'s `deploy` job has succeeded on a `main` that includes the worker change.
 Until then the page says "the comments API has not been deployed with description provenance yet" and offers no edit, so nobody has to remember to hold off.
@@ -44,12 +45,13 @@ Until then the page says "the comments API has not been deployed with descriptio
 A run deploys `main` as it is when the run starts, not the commit that triggered it.
 Its first job reads `main`'s head (the GitHub API) and checks that out: a run that queued behind another, or a re-run of an old one, deploys the newest code rather than putting older code back, and a merge after it that did not touch the trigger paths (so started no run of its own) cannot leave it undeployed.
 Its summary names the commit it deployed, and a run whose `main` has moved on says so there and in a notice.
-The data workflows pass the commit their `plan` job resolved to the `publish` or `upload` job, so what is approved is exactly what was planned.
+The data workflows pass the commit their `plan` job resolved to the `publish` or `upload` job, so what is sent is exactly what was planned.
 Runs of one workflow never overlap (`concurrency`, not cancelled in progress); a newer queued run replaces an older queued one, which is fine, since it deploys a `main` that includes it.
 A replaced staging run is different: it means another branch deployed after it, so re-run it to put your branch back on staging.
-`publish:trail-data` also re-checks its own guards against the live catalog at publish time (a rollback, a checkout that does not contain the live publish's commit, a dropped trail), so a late approval cannot publish over a newer publish.
+`publish:trail-data` also re-checks its own guards against the live catalog at publish time (a rollback, a checkout that does not contain the live publish's commit, a dropped trail), so a run that queued behind another cannot publish over a newer publish.
 Its `plan` job first rebuilds the trail data (`sync:te-araroa`, `build:trails`, `build:mobile-trails`) and fails if that changes anything, since those guards compare against the live catalog, not against the sources.
-`--hold` is an input of *Run workflow*: to hold a trail back from a push's publish (a new trail not ready for every installed app, #289), reject that run's deployment, then *Run workflow* with `hold` set.
+To hold a trail back from publishing (a new trail not ready for every installed app, #289), add its id to `HOLD_TRAILS` before merging the change that adds it; remove it, and *Run workflow*, to publish it.
+A held id the committed index does not list is refused, so take a trail out of `HOLD_TRAILS` when it leaves the index.
 
 Every merge that touches `src/lib/` redeploys the comments API (and runs `migrate:remote`, usually a no-op), since the worker bundles `@lib`; most of those deploys change nothing, and are not a fault.
 
@@ -68,8 +70,8 @@ What still needs a person:
   *Deploy tile workers* deploys the dataset's Worker and then the app's, with no rollback: if the second fails, the two run different code until a re-run succeeds.
 - A destructive migration (above), applied by hand.
 - When a migration adds routes, add a probe to `scripts/probe-comments-api.sh`.
-- Approving trail data and description runs.
-- A worker change and the description or trail data change that needs it, merged together: the workflows run side by side, so approve the data run only once *Deploy comments API*'s `deploy` job has succeeded.
+- A red *Upload descriptions* run stopped by a live edit (above).
+- A worker change and the description or trail data change that needs it: merge the worker change first, and the data change only once *Deploy comments API*'s `deploy` job has succeeded, since the workflows run side by side.
 
 ## Scheduled jobs
 
@@ -80,7 +82,7 @@ A failed scheduled run emails whoever last changed its schedule, so a red run is
 | --- | --- | --- | --- |
 | `moderation-queue.yml` | daily | counts the reported or flagged posts waiting for an admin (`scripts/moderation-queue.ts`, the rule the moderation page highlights with, `@lib/moderation-attention`), and fails while any wait, so the alert is GitHub's failed-run email (private: the repository and its issues are public, so it posts nowhere, and its summary has counts only). It reads the comments API's counts-only route (`GET /v1/admin/moderation/counts`) with its own read-only token, never the admin token, installs nothing (`node scripts/moderation-queue.ts`, on Node's type stripping), and its token sits in its own `moderation` environment | it is red: decide them on the moderation page |
 | `te-araroa-data.yml` | weekly, Tuesday | when te-araroa-data's `main` has moved past the commit `package-lock.json` pins, runs `npm update te-araroa-data` and the trail rebuild, and opens or updates a PR from `automation/te-araroa-data`. It does nothing while that branch already takes the latest build, and fails rather than overwrite a commit someone else added to the branch. Its token is used for the push alone, never stored in the checkout | the PR is open: review the rebuilt Te Araroa data, add the `data/waypoint-ids.json` migration if upstream changed a waypoint's `type`, and merge it (*Publish trail data* follows) |
-| `r2-cleanup.yml` | weekly, Thursday | dry runs of `cleanup:tiles` (superseded pack files) and `cleanup:tiles -- --trail-data` (superseded trail files), listed in the summary | to delete: *Run workflow* with `delete` ticked, then approve `production-data`; the delete job shares *Publish trail data*'s `publish-trail-data` concurrency group, so it never runs alongside a publish (while it waits for approval, a publish waits behind it, and the other way round). It re-plans against the bucket before deleting, and re-reads the live catalog before each trail file, keeping one a publish has meanwhile listed again |
+| `r2-cleanup.yml` | weekly, Thursday | dry runs of `cleanup:tiles` (superseded pack files) and `cleanup:tiles -- --trail-data` (superseded trail files), listed in the summary | to delete: *Run workflow* with `delete` ticked, which deletes with no further approval; the delete job shares *Publish trail data*'s `publish-trail-data` concurrency group, so it never runs alongside a publish (a queued publish waits behind it, and the other way round). It re-plans against the bucket before deleting, and re-reads the live catalog before each trail file, keeping one a publish has meanwhile listed again |
 | `tile-packs.yml` | weekly, Monday (and when the bundled trail list changes) | `npm run check:tile-packs` on a change: every bundled trail has a good offline pack on the tile host; the weekly run is every check in `e2e-tile-check.mjs` (also the contour Worker's `/health`, z14/z15 tiles and the `contours` alias), and checks the published over-the-air trail data matches `main` | it is red: a pack is missing or bad (`build:tiles`, `upload:tiles`), the contour Worker or an archive is unhealthy (`contours/README.md`), or a trail-data change reached `main` unpublished (`docs/trail-data-updates.md`) |
 | `dependency-audit.yml` | monthly, the 3rd | `npm run audit:deps` (`npm audit` over all four packages, failing only on a high or critical advisory with a non-breaking fix), and under `mobile/` `npx expo install --check` and `npx expo-doctor` | it is red: `npm audit fix`, or `npx expo install --fix` in `mobile/` then the device check in `mobile/CLAUDE.md` |
 
@@ -99,7 +101,7 @@ PR branches still reach staging, because its deploy job runs on `main` (`staging
 - `CLOUDFLARE_API_TOKEN`: a token from Cloudflare's *Edit Cloudflare Workers* template, plus *Account → D1 → Edit* (migrations) and *Account → Cloudflare Pages → Edit* (the contours site), limited to the account, with zone resources `tracknotes.info` and `contour-map-tiles.net` (the Workers' custom domains).
 - `CLOUDFLARE_ACCOUNT_ID`.
 
-**`production-data`** (trail data and descriptions), with yourself as a required reviewer:
+**`production-data`** (trail data, descriptions and *R2 cleanup*'s deletes), no required reviewers:
 
 - `CLOUDFLARE_API_TOKEN`: a token with *Account → Workers R2 Storage → Edit*, limited to the account (`publish:trail-data` puts objects with `wrangler r2 object put`).
 - `CLOUDFLARE_ACCOUNT_ID`.

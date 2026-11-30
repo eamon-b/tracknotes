@@ -487,7 +487,7 @@ If only the dev server is killed, the step that is running finishes (a half-writ
 ## Descriptions on the phone
 
 The phone shows bundled descriptions from the app's trail data and synced ones from the comments API (`synced ?? bundled`).
-Merging a change to `descriptions.json` runs the *Upload descriptions* workflow (`docs/deploys.md`), which uploads the file once approved.
+Merging a change to `descriptions.json` runs the *Upload descriptions* workflow (`docs/deploys.md`), which uploads the file straight after its dry run, unless that would undo a live edit.
 The upload visits only the trails that have a `descriptions.json`.
 On a trail without one (the CDT, Great Ocean Walk, Great South West Walk, Shikoku, Te Araroa and Three Passes) no upload changes or withdraws a synced row.
 The phone looks a waypoint's synced text up by the waypoint's own id, and the upload sends each entry to the id the file names.
@@ -540,8 +540,8 @@ The page knows the file as the site was last deployed, and classes a synced row 
 - **drift**: a live edit the file does not match, or a live clear of a waypoint the file lists (*drift: cleared live*).
   The next upload of that trail replaces the live edit with the file's text (or withdraws it), and re-sends the file's text over the clear, once its plan has shown it (below).
   Drift is counted in the banner over the list.
-- **awaiting upload**: a row an upload wrote that the file has since moved past, because a change to `descriptions.json` (or a deleted entry) has merged and its *Upload descriptions* run has not been approved or run yet.
-  The site redeploys within minutes of a merge while the upload waits for approval, so this is the ordinary state between the two.
+- **awaiting upload**: a row an upload wrote that the file has since moved past, because a change to `descriptions.json` (or a deleted entry) has merged and its *Upload descriptions* run has not run yet, or stopped on a live edit.
+  The site redeploys within minutes of a merge, around when the upload runs, so this is the ordinary state between the two.
   It is not drift: there is nothing to commit, and the export never writes the API's older text back over the file or puts a deleted entry back.
 - **origin unknown**: shown only while the page talks to a comments API that does not report the marker (the worker deploy that adds it has not run).
   The page then cannot tell the two cases apart, so it counts the row as neither and leaves it out of the export.
@@ -559,10 +559,10 @@ The text and its timestamp do not change, so no phone downloads it again, and th
 A live edit committed in other words stays *drift*, and stays marked in the upload's plan, until that upload has run and the file's wording has replaced it.
 The upload's dry run lists every synced text it would replace.
 Text an earlier upload sent is listed plainly (`replaces uploaded text`): that is every routine edit, and raises no warning.
-A live edit the file does not match is marked `!` (`! replaces a live edit`, `! undoes a live clear`) and the run ends with a warning, so the approver sees drift that was missed before approving (`docs/deploys.md`).
+A live edit the file does not match is marked `!` (`! replaces a live edit`, `! undoes a live clear`) and the run stops before sending anything, so drift that was missed is never overwritten unseen (`docs/deploys.md`); *Run workflow* with `overwrite_live_edits` ticked overwrites it on purpose.
 The upload then undoes exactly the live edits that plan marked, and no other.
-A live edit made or changed after the plan was read (while the run waited for approval, or in the seconds before a write) is not replaced: its row is left as it is, the rest of the upload goes ahead, and the run fails with an error naming the waypoint.
-Nothing is lost by that: commit the edit and merge, or re-run the workflow (*Re-run all jobs*) so that its new plan shows the edit, and approve it to send the file's text.
+A live edit made or changed after the plan was read (in the seconds between the plan and a write) is not replaced: its row is left as it is, the rest of the upload goes ahead, and the run fails with an error naming the waypoint.
+Nothing is lost by that: commit the edit and merge, or *Run workflow* with `overwrite_live_edits` ticked, so that a new plan shows the edit and the file's text is sent.
 So an urgent live edit is safe from an upload that is already waiting, but not from the next one that is planned after it: it still has to reach the file.
 Against a comments API that does not say it records where a text came from, the upload cannot tell a live edit from uploaded text or protect a row that changes under it: its plan says so in a warning, and the upload itself then sends nothing and fails, until *Deploy comments API* has succeeded and the workflow is run again.
 

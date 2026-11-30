@@ -4,7 +4,7 @@ name: R2 cleanup
 # `upload:tiles` leaves behind, and the trail files each `publish:trail-data`
 # leaves behind (scripts/cleanup-superseded-tiles.ts, `--trail-data`). Weekly it
 # lists what would go, in the run summary, and deletes nothing. Deleting is a
-# manual run with `delete` ticked, which waits for approval of `production-data`.
+# manual run with `delete` ticked, which uses `production-data` (no reviewer).
 # Setup (the R2 access keys): docs/deploys.md.
 
 on:
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       delete:
-        description: 'Delete what the dry run lists (asks for approval)'
+        description: 'Delete what the dry run lists'
         type: boolean
         default: false
 
@@ -65,7 +65,7 @@ jobs:
           npm run -s cleanup:tiles -- --trail-data | tee -a "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
-  # Re-plans against the bucket as it is when approved, then deletes. It shares
+  # Re-plans against the bucket as it is when it runs, then deletes. It shares
   # Publish trail data's concurrency group, so a publish cannot re-list a trail
   # file between this plan and its delete; the --trail-data delete also re-reads
   # the live catalog right before each file. GitHub keeps one pending run per
