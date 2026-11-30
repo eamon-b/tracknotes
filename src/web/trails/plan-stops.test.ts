@@ -482,6 +482,52 @@ describe('the editor under a ticked row', () => {
   });
 });
 
+describe("an edit replayed on another tab's save", () => {
+  const key = `trail-plan-doc-${TRAIL_ID}`;
+
+  /** Save what the other tab holds, newer than ours, and tell this page. */
+  const otherTabSaves = (doc: Record<string, unknown>): void => {
+    localStorage.setItem(key, JSON.stringify({ ...doc, updatedAt: new Date(Date.now() + 1000).toISOString() }));
+    window.dispatchEvent(new StorageEvent('storage', { key }));
+  };
+
+  it('keeps a stop the other tab added too, rather than toggling it off', async () => {
+    await boot();
+    // The page's first save gives both tabs the same stored copy to start from.
+    clickRow('Camp One');
+    flushSave();
+    const base = savedDocument();
+
+    // Salida ticked here, still inside the debounce…
+    clickRow('Salida');
+    // …when another planner tab saves its own tick of Salida.
+    otherTabSaves({
+      ...base,
+      stops: [...base.stops, { waypointId: 'w_town', km: 30, name: 'Salida', nights: 1 }],
+    });
+    flushSave();
+
+    expect(savedDocument().stops.map(stop => stop.name)).toEqual(['Camp One', 'Salida']);
+    expect(stopItem('Salida').classList.contains('is-stop')).toBe(true);
+  });
+
+  it('sets the nights the click asked for, not one more than the other tab saved', async () => {
+    await boot();
+    clickRow('Salida');
+    flushSave();
+    const base = savedDocument();
+
+    // Two nights here, still inside the debounce…
+    stopItem('Salida').querySelector<HTMLButtonElement>('.nights-btn[data-nights-delta="1"]')!.click();
+    // …when another planner tab saves its own step to two nights.
+    otherTabSaves({ ...base, stops: base.stops.map(stop => ({ ...stop, nights: 2 })) });
+    flushSave();
+
+    expect(savedDocument().stops).toEqual([{ waypointId: 'w_town', km: 30, name: 'Salida', nights: 2 }]);
+    expect(stopItem('Salida').querySelector('.nights-value')?.textContent).toBe('2');
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Direction
 // ---------------------------------------------------------------------------

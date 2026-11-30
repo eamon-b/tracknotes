@@ -2184,12 +2184,22 @@ function selectDay(index: number | null): void {
  * @param km active-direction km (as shown in the UI); stored NOBO-absolute
  * @param id the waypoint's registry id, when it has one — the editor keys a
  *   stop by it, so a stop survives a rebuild that nudges the waypoint's km.
+ *
+ * The edit records whether the click added or removed the stop, not "toggle
+ * it": it may be replayed on a copy another tab saved (`plan-edit-queue.ts`),
+ * and a toggle replayed on a copy that already holds the same stop would take
+ * it out again.
  */
 function toggleStop(km: number, name: string, id?: string): void {
   if (readOnly) return;
   const noboKm = toNoboKm(km, direction(), routeTrail.track.totalDistance);
   const totalKm = routeTrail.track.totalDistance;
-  tryEdit(doc => editToggleStop(doc, { ...(id ? { id } : {}), km: noboKm, name }, { totalKm }));
+  const key: StopKey = { waypointId: id, km: noboKm };
+  const add = !isStopSelected(plan, key);
+  tryEdit(doc => {
+    if (isStopSelected(doc, key) === add) return doc;
+    return editToggleStop(doc, { ...(id ? { id } : {}), km: noboKm, name }, { totalKm });
+  });
 }
 
 /**
@@ -2268,12 +2278,18 @@ function setAlternate(name: string, take: boolean): void {
   renderAll();
 }
 
-/** Nights at a stop, by the row's − / + buttons. Clamped by the editor. */
+/**
+ * Nights at a stop, by the row's − / + buttons. Clamped by the editor.
+ *
+ * The edit records the number the click asked for, not "one more": it may be
+ * replayed on a copy another tab saved (`plan-edit-queue.ts`), and a step
+ * replayed on a copy that already took the same step would take it twice.
+ */
 function changeNights(key: StopKey, delta: number): void {
-  applyEdit(doc => {
-    const stop = findStop(doc, key);
-    return stop ? editNights(doc, key, stop.nights + delta) : doc;
-  });
+  const stop = findStop(plan, key);
+  if (!stop) return;
+  const nights = stop.nights + delta;
+  applyEdit(doc => editNights(doc, key, nights));
 }
 
 /**
