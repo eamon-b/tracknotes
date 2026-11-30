@@ -1,6 +1,6 @@
 {
   "trailId": "hume-and-hovell",
-  "note": "Gap-fill only, keyed by the stable ids in data/waypoint-ids.json. This file deliberately covers just the waypoints that carried no description in the source data; the 29 main-list waypoints and 3 off-track waypoints that already carry first-hand field notes are absent here and keep them, which is the point — those notes are primary data, and descriptions.json overrides source text. Applied by scripts/build-trails.ts and uploadable to the comments API with scripts/upload-descriptions.ts. Listed north to south, matching the km order of the generated trail data, with off-track waypoints appended at the end.",
+  "note": "Gap-fill only, keyed by the stable ids in data/waypoint-ids.json. This file deliberately covers just the waypoints that carried no description in the source data; the waypoints that already carry first-hand field notes are absent here and keep them, which is the point — those notes are primary data, and descriptions.json overrides source text. The exceptions are Reflections Burrinjuck Waters and Mannus Lake Campsite (#311), whose entries keep the substance of their field notes and add a dated boat-link suspension and the lake's algae alerts (sources: plans/waypoint-description-sources.md). Applied by scripts/build-trails.ts and uploadable to the comments API with scripts/upload-descriptions.ts. Listed north to south, matching the km order of the generated trail data, with off-track waypoints appended at the end.",
   "descriptions": [
     {
       "waypointId": "w_bb19d698",
@@ -18,14 +18,14 @@
       "description": "Rest site on crown land in the farmland country south of Yass. A simple place to stop or shelter, with no facilities or water marked."
     },
     {
+      "waypointId": "w_d3cc6a7f",
+      "name": "Reflections Burrinjuck Waters",
+      "description": "Caravan park on Lake Burrinjuck with showers, a laundry and a kiosk. Its boat link to Cathedral Rock, north of Wee Jasper, is how the track crosses the lake. As of November 2026 the boat link is suspended, with no operator since June 2026 and no return date posted, so the crossing needs road transport or an alternate route; the park has the latest."
+    },
+    {
       "waypointId": "w_0ea9676b",
       "name": "Billy Grace Reserve",
       "description": "Riverside camping reserve near Wee Jasper, on the flats beside the Goodradigbee. Open ground close to the Fitzpatrick trackhead; the water is untreated river water."
-    },
-    {
-      "waypointId": "w_d3cc6a7f",
-      "name": "Reflections Burrinjuck Waters",
-      "description": "Caravan park on Lake Burrinjuck with showers, a laundry and a kiosk. Its boat link to Cathedral Rock, north of Wee Jasper, crosses the lake (about $50, then camping free; Mondays and Thursdays; (02) 6227 8114). As of November 2026 the boat link is suspended, with no operator since June 2026 and no return date posted, so the crossing needs road transport or an alternate route."
     },
     {
       "waypointId": "w_eae5f76f",
@@ -50,7 +50,7 @@
     {
       "waypointId": "w_fadc709c",
       "name": "Mannus Lake Campsite",
-      "description": "Campsite beside Mannus Lake with toilets; the lake is the water source. The lake has recurring blue-green algae blooms (Snowy Valleys Council declared a red alert in November 2025), during which the water is toxic to people and animals. The council samples it weekly and posts the current alert level."
+      "description": "Campsite beside Mannus Lake with toilets; the lake is the water source. The lake has recurring blue-green algae blooms (Snowy Valleys Council declared red alerts in March 2023 and November 2025), during which the water is toxic to people and animals. During an alert the council samples weekly and posts the results on its website."
     },
     {
       "waypointId": "w_2b576c8d",
