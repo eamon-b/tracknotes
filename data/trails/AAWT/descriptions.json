@@ -105,7 +105,7 @@
     {
       "waypointId": "w_72c22192",
       "name": "Bob's Hut",
-      "description": "Hut site in the ranges north of the Jordan River. Whether a hut still stands here is unconfirmed: OpenStreetMap maps Christian's Hut at this point, and the Mount Selma hut of that name is recorded as burned in 2007. Don't count on shelter; there is room to camp."
+      "description": "Hut site in the ranges north of the Jordan River. OpenStreetMap maps Christian's Hut here; the Christians (Mount Selma) hut is recorded as burned in 2007, and no source confirms a hut standing now."
     },
     {
       "waypointId": "w_5dde2c99",
@@ -1010,7 +1010,7 @@
     {
       "waypointId": "w_38fbcc63",
       "name": "Limestone Caves and Hut",
-      "description": "Limestone Hut and its stockyards, in the limestone country around Limestone Creek. The hut is shelter rather than accommodation. The caves that give the point its name are unlit and undeveloped, and their exact position is not confirmed."
+      "description": "Limestone Hut and its stockyards, in the limestone country around Limestone Creek. No source places the caves that give the point its name."
     },
     {
       "waypointId": "w_68963ecd",

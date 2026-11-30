@@ -13,7 +13,7 @@ The trails authored before this note (Cape to Cape, AAWT, Bibbulmun, Hume & Hove
 
 ## Temporary closures in the descriptions
 
-Every dated sentence in the bundled text, across all trails, is tracked on #219 for review each quarter and before each fire season; find them with `grep -rn "As of " data/trails/*/descriptions.json`. Each was re-checked against its source on 2026-10-30, again on 2026-11-11, when every one still held and its date moved to "As of November 2026", and again with WebFetch on 2026-11-23, when every one still held. The Heysen ones are listed under that trail. The other four, three added on #219 and one on #311:
+Every dated sentence in the bundled text, across all trails, is tracked on #219 for review each quarter and before each fire season; find them with `grep -rn "As of " data/trails/*/descriptions.json`. Each was re-checked against its source on 2026-10-30, again on 2026-11-11, when every one still held and its date moved to "As of November 2026", and again with WebFetch on 2026-11-23, when every one still held. The Burrinjuck one was added on 2026-11-30. The Heysen ones are listed under that trail. The other four, three added on #219 and one on #311:
 
 - **Jenolan Caves** (Six Foot Track `w_9853df4e`): NSW National Parks' Six Foot Track [local alerts](https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/six-foot-track/local-alerts), read through the alerts feed the page loads (`api-prd.nswparks.cloud/api/v1/AlertsClosures/alerts/…`). The "Closure due to construction works" alert (published 9 Oct 2026, to be reviewed 18 Jan 2027) says the Jenolan Karst Conservation Reserve, "including the visitor precinct and walking tracks", is closed until 31 December 2026 for "major infrastructure repairs and upgrades", with "no access to the Reserve or Jenolan Caves via the Six Foot Track". The Blue Mountains "Closure due to damaged areas" alert adds that the Six Foot Track is closed at the reserve boundary. NSW National Parks still gives Binda Bush cabins as the track's end; the descriptions do not mention it. (On 2026-10-19 Visit NSW gave flood damage and landslips as the cause; the description follows NSW National Parks.) On 2026-11-11 the same feed still carried both alerts unchanged: the reserve closure (last modified 18 Oct 2026, review 18 Jan 2027) and the boundary closure (last modified 19 Oct 2026).
   On 2026-11-23 the local-alerts page, read with WebFetch, still said the reserve is closed until 31 December 2026 with "no access to the Reserve or Jenolan Caves via the Six Foot Track", and still listed the track as closed at the reserve boundary; remove or rewrite the sentence once that date passes.
@@ -595,22 +595,26 @@ Retyped: **Cape Jervis** (`w_56bc59b8`) from `town` to `poi` (GeoJSON folder Tow
 ## Entries corrected on #311
 
 The owner-decision list from the #218 waypoint QC, worked through on 2026-11-30.
-Each source below was read that day.
+Sources were read that day unless a line says otherwise.
 
 - **Mannus Lake Campsite** (Hume and Hovell `w_fadc709c`, new entry; the GPX field note "toilets, lake water" is kept in substance):
-  - the track's [red-alert post](https://www.humeandhovelltrack.com.au/track-updates/mannus-lake-blue-green-algae-red-alert-november-2025): Snowy Valleys Council declared a blue-green algae red alert on 28 November 2025, red alerts are bloom conditions "considered to be toxic to humans and animals", and the council samples weekly and posts results;
-  - earlier council releases (2018, March 2023) show the alerts recur.
-  The council's monitoring page refused automated reads (403), so the current level was not checked; the text gives no current level.
-- **Reflections Burrinjuck Waters** (Hume and Hovell `w_d3cc6a7f`, new entry): the facilities, the boat's price and days and the phone number are the GPX field note's; the suspension is under [Temporary closures](#temporary-closures-in-the-descriptions).
+  - the track's [red-alert post](https://www.humeandhovelltrack.com.au/track-updates/mannus-lake-blue-green-algae-red-alert-november-2025): Snowy Valleys Council declared a blue-green algae red alert on 28 November 2025, red alerts are bloom conditions "considered to be toxic to humans and animals", and weekly sampling would be done during the alert, with results on the council's website;
+  - the council's earlier [March 2023 red alert](https://www.snowyvalleys.nsw.gov.au/News-Media/Blue-Green-Algae-Red-Alert-for-Mannus-Lake-March-2023), seen in search results only (the council's site refuses automated reads with 403), shows the alerts recur.
+  The current alert level was not checked, so the text gives none.
+- **Reflections Burrinjuck Waters** (Hume and Hovell `w_d3cc6a7f`, new entry): the facilities are the GPX field note's.
+  The note's boat price, days and phone number describe the operator who has left, so they are dropped until the link resumes and they can be re-checked.
+  The suspension is under [Temporary closures](#temporary-closures-in-the-descriptions).
 - **Albany** (Bibbulmun `w_1a7c6b2c`): the Bibbulmun Track Foundation's [Denmark–Albany realignments](https://www.bibbulmuntrack.org.au/trip-planner/track-sections/denmark-albany/s-realignments/) page says the track was permanently realigned to a new Southern Terminus next to the Albany Visitor Centre, finishing "on the green on York St north of the Visitor's Centre".
-  The City of Albany's news item [Southern trail terminus finds new home](https://www.albany.wa.gov.au/news/southern-trail-terminus-finds-new-home/489) names the site as Alison Hartman Gardens, moved from Proudlove Parade.
+  The City of Albany's news item [Southern trail terminus finds new home](https://www.albany.wa.gov.au/news/southern-trail-terminus-finds-new-home/489) (13 April 2021) says it moved from Proudlove Parade to central York Street.
   The old text's "terminus marker on the Albany waterfront" was out of date.
   The `T Albany` and `Albany` points were not moved.
-- **Bob's Hut** (AAWT `w_72c22192`): the old text described a standing, unlocked timber hut, with no source.
-  OpenStreetMap maps "Christian's Hut" at this point, and mountainhuts.net records the Christians (Mt Selma) hut as burned in 2007 (both from the #218 review).
-  No source was found for a hut standing here now, so the text says so.
-- **Limestone Caves and Hut** (AAWT `w_38fbcc63`): ExplorOz lists Limestone Hut & Stockyards at about 36.86° S, 148.05° E, 977 m, which is this point.
-  No source places the caves, so the text says their position is unconfirmed.
-- **Tin Mine Huts** (AAWT `w_fbeed8e6`): left unchanged. The Kosciuszko Huts Association lists the Tin Mines Barn here, but its site refused automated reads, so nothing was added from it.
-- **Heysen rename:** Barossa Weintal Resort is now Mercure Barossa Valley (`w_ccfca739`, Accor, 235 Murray Street, Tanunda; [Glam Adelaide](https://glamadelaide.com.au/with-half-a-century-of-history-under-its-belt-this-barossa-hotel-begins-its-next-chapter/)).
+- **Bob's Hut** (AAWT `w_72c22192`): the old text described a standing, unlocked timber hut with camping outside, with no source.
+  OpenStreetMap maps "Christian's Hut" at this point, and mountainhuts.net records the Christians (Mt Selma) hut as burned in 2007; both were read for the #218 review, not re-read on 2026-11-30.
+  Both are hobby sources, below the primary-source bar, so the text only reports them and says no source confirms a hut standing now.
+  The waypoint is still typed `hut`.
+- **Limestone Caves and Hut** (AAWT `w_38fbcc63`): ExplorOz, a community site and the only source found, lists Limestone Hut & Stockyards at about 36.86° S, 148.05° E, 977 m, which is this point.
+  The old text's unsourced claims (shelter rather than accommodation; caves unlit and undeveloped) were dropped, and the text says no source places the caves.
+- **Tin Mine Huts** (AAWT `w_fbeed8e6`): left unchanged.
+  The Kosciuszko Huts Association lists the Tin Mines Barn here, but its site refused automated reads, so nothing was added from it.
+- **Heysen rename:** Barossa Weintal Resort is now Mercure Barossa Valley (`w_ccfca739`, 235 Murray Street, Tanunda), per Accor's [property page](https://all.accor.com/hotel/C588/index.en.shtml), seen in search results (it refuses automated reads).
   Renamed in `Heysen.gpx` and `Heysen.json`; the id is unchanged.
