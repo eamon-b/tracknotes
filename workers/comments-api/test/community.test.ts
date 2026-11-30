@@ -934,6 +934,33 @@ describe('established routes (#386)', () => {
     expect((await row(route.id)).status).toBe('removed');
   });
 
+  it('records an admin’s removal of a route they shared and released as an admin’s, blocking resubmission', async () => {
+    const admin = await registerDevice();
+    await makeAdmin(admin.userId);
+    const trail = makeTrail();
+    const route = await establishedRoute(admin, { trail });
+    expect((await release(admin, route.id)).status).toBe(200);
+    expect((await row(route.id)).released_at).not.toBeNull();
+
+    // No longer theirs, in the admin views too.
+    expect(((await (await getRoute(route.id, admin)).json()) as CommunityRouteDetail).isOwner).toBe(false);
+    const adminList = (await (
+      await SELF.fetch(url('/v1/admin/community/routes'), { headers: authHeaders(admin) })
+    ).json()) as CommunityAdminListResponse;
+    expect(adminList.routes.find((r) => r.id === route.id)?.isOwner).toBe(false);
+
+    // A plain DELETE is a moderator's removal, not the submitter's.
+    expect((await del(admin, route.id)).status).toBe(204);
+    expect(await row(route.id)).toMatchObject({ status: 'removed', removed_by: 'admin', blocks_resubmit: 1 });
+    for (const who of [admin, await registerDevice()]) {
+      const res = await submitRoute(who, submitBody({ trail }));
+      expect(res.status).toBe(409);
+      const body = (await res.json()) as { error: { code: string }; existingId?: string };
+      expect(body.error.code).toBe('duplicate');
+      expect(body.existingId).toBeUndefined();
+    }
+  });
+
   it('gives no existingId for a released route when its old owner shares the track again', async () => {
     const owner = await registerDevice();
     const body = submitBody();

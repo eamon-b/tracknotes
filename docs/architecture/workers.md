@@ -109,6 +109,7 @@ Reports spend the `communityReport` bucket (20 a day) through `consumeRateLimit`
 A banned account may still report a route (reporting is a safety action, as for comments and shared waypoints).
 The public list and "my routes" are keyset-paged (`?cursor=` / `nextCursor`).
 A route an admin removed (or its owner deleted while an admin had it hidden) sets `blocks_resubmit`, refusing the same track again.
+A removal counts as the owner's (`removed_by='owner'`) only while `ownsRoute` holds, so an admin's removal of a route they shared and then released is an admin's and blocks resubmission.
 **Established routes** (issue #386, migration `0015`): a live route shared at least `COMMUNITY_ESTABLISHED.minAgeDays` (30) ago, by `created_at`, with a live comment or shared waypoint from at least `minOtherPosters` (3) accounts other than its owner, is established.
 Only posts made when their account was at least `REPORTER_MIN_ACCOUNT_AGE_MS` (24 h) old count, as for reports, so fresh accounts cannot lock an owner out of deleting.
 The owner's and admins' detail (`GET /v1/community/routes/:id`, `GET /v1/me/community/routes`) carries `established` and `otherPosters` for a live route (`otherPosterCounts`: one statement for a whole page, the ids passed as one JSON array through `json_each`); the public detail never does.

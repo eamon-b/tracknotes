@@ -1424,7 +1424,9 @@ export async function deleteCommunityRoute(
   // being shared again, and so does an owner's delete of a route an admin had
   // hidden — deleting and re-sharing is not a way out of a moderator's hide.
   // An owner's own delete otherwise leaves the track free to share again.
-  const removedBy = row.user_id === user.id ? 'owner' : 'admin';
+  // A released route is no longer its submitter's (`ownsRoute`), so an admin
+  // who shared and then released it removes it as an admin.
+  const removedBy = isOwner ? 'owner' : 'admin';
   const now = stampAfter(row.updated_at);
   await env.DB.prepare(
     `UPDATE community_routes
@@ -1618,7 +1620,7 @@ export async function adminListCommunityRoutes(request: Request, env: Env, ctx: 
   const payload: CommunityAdminListResponse = {
     routes: rows.map((row) => {
       const entry = byRoute.get(row.id);
-      return toDetail(env, row, 'admin', row.user_id === admin.id, entry?.list ?? [], entry?.count);
+      return toDetail(env, row, 'admin', ownsRoute(row, admin), entry?.list ?? [], entry?.count);
     }),
   };
   return json(payload, 200, { 'Cache-Control': 'private, no-store' });
@@ -1700,7 +1702,7 @@ export async function adminSetCommunityStatus(
   if (status === 'hidden') await unpublish(env, id);
   const updated = await loadRoute(env, id);
   if (!updated) throw notFound();
-  return json(toDetail(env, updated, 'admin', updated.user_id === admin.id, await reportsFor(env, id)));
+  return json(toDetail(env, updated, 'admin', ownsRoute(updated, admin), await reportsFor(env, id)));
 }
 
 /**
@@ -1759,7 +1761,7 @@ export async function adminRerunCommunityReview(
   await reviewStoredRoute(env, id, { client: deps.client });
   const updated = await loadRoute(env, id);
   if (!updated) throw notFound();
-  return json(toDetail(env, updated, 'admin', updated.user_id === admin.id, await reportsFor(env, id)));
+  return json(toDetail(env, updated, 'admin', ownsRoute(updated, admin), await reportsFor(env, id)));
 }
 
 // ---------------------------------------------------------------------------
