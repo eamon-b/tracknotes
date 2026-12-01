@@ -43,7 +43,7 @@ jobs:
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       # The browser download is keyed on the Playwright release that wants it;
       # the system libraries (--with-deps) are not cached and install every run.
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
@@ -115,7 +115,7 @@ jobs:
         id: playwright
         if: steps.secret.outputs.present == 'true'
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         id: playwright-cache
         if: steps.secret.outputs.present == 'true'
         with:
