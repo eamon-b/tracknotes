@@ -13,9 +13,9 @@
  * hiker comes back within it, so a hiker walking a parallel track is told
  * once, not on every fix.
  *
- * Kept in its own module, with no knowledge of where fixes come from, because
- * the guide's foreground off-trail buzz is being built separately; the two are
- * to be reconciled into one alert path. The guide feeds it foreground fixes
+ * The app's one off-route alert: the navigation sheet's switch and Settings →
+ * Breadcrumb tracks both set `offRouteAlertM`. It has no knowledge of where
+ * fixes come from. The guide feeds it foreground fixes
  * (`useOffRouteAlerts`) and the breadcrumb recorder feeds it the background
  * ones; both go through the same instance, so one crossing alerts once.
  */

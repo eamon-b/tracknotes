@@ -22,26 +22,18 @@ export interface NavPrefs {
   staleFixMinutes: number;
   /** A fix less certain than ± this many metres is shown as vague. */
   vagueFixMeters: number;
-  /** Buzz once when this many metres off the route (foreground only). */
-  offRouteBuzzMeters: number;
-  /** Whether the off-route buzz is on at all. */
-  offRouteBuzzOn: boolean;
 }
 
 /** The inputs' initial values, shown in the sheet where the hiker can change them. */
 export const DEFAULT_NAV_PREFS: NavPrefs = {
   staleFixMinutes: 5,
   vagueFixMeters: 50,
-  offRouteBuzzMeters: 100,
-  // Off until the hiker turns it on: a buzz nobody asked for is a surprise.
-  offRouteBuzzOn: false,
 };
 
 /** Each numeric input's range and step, used by the sheet's steppers and the clamp. */
 export const NAV_PREF_LIMITS = {
   staleFixMinutes: { min: 1, max: 60, step: 1 },
   vagueFixMeters: { min: 10, max: 500, step: 10 },
-  offRouteBuzzMeters: { min: 30, max: 2000, step: 10 },
 } as const;
 
 export type NavNumberPref = keyof typeof NAV_PREF_LIMITS;
@@ -68,15 +60,11 @@ export function normaliseNavPrefs(saved: unknown): NavPrefs {
   return {
     staleFixMinutes: num('staleFixMinutes'),
     vagueFixMeters: num('vagueFixMeters'),
-    offRouteBuzzMeters: num('offRouteBuzzMeters'),
-    offRouteBuzzOn:
-      typeof s.offRouteBuzzOn === 'boolean' ? s.offRouteBuzzOn : DEFAULT_NAV_PREFS.offRouteBuzzOn,
   };
 }
 
 interface NavPrefsState extends NavPrefs {
   setNumber: (key: NavNumberPref, value: number) => void;
-  setOffRouteBuzzOn: (on: boolean) => void;
   /** Back to the defaults. */
   reset: () => void;
 }
@@ -86,7 +74,6 @@ export const useNavPrefsStore = create<NavPrefsState>()(
     (set) => ({
       ...DEFAULT_NAV_PREFS,
       setNumber: (key, value) => set({ [key]: clampNavPref(key, value) } as Partial<NavPrefs>),
-      setOffRouteBuzzOn: (offRouteBuzzOn) => set({ offRouteBuzzOn }),
       reset: () => set({ ...DEFAULT_NAV_PREFS }),
     }),
     {
@@ -95,8 +82,6 @@ export const useNavPrefsStore = create<NavPrefsState>()(
       partialize: (s): NavPrefs => ({
         staleFixMinutes: s.staleFixMinutes,
         vagueFixMeters: s.vagueFixMeters,
-        offRouteBuzzMeters: s.offRouteBuzzMeters,
-        offRouteBuzzOn: s.offRouteBuzzOn,
       }),
       merge: (persisted, current) => ({ ...current, ...normaliseNavPrefs(persisted) }),
     },
