@@ -1,0 +1,6 @@
+node_modules/
+# Downloaded third-party data (FIT SDK zip, XSDs, real-world sample files): fetched by the README commands.
+third-party/
+# Whole-Te-Araroa XML samples are megabytes; `npm run samples` regenerates them.
+samples/te_araroa-full.gpx
+samples/te_araroa-full.tcx

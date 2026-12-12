@@ -1,0 +1,1486 @@
+/**
+ * Proof of concept: the format-neutral core of "send route to watch".
+ *
+ * From a Tracknotes trail (already oriented in the hiker's direction, with the
+ * plan's alternates spliced in — exactly what `planToGpx` is handed) and a km
+ * range, to the pieces every watch format needs:
+ *
+ * 1. {@link sliceRoute} — the route between two km as one stretch per side of
+ *    each route break, with exact endpoints interpolated at the km boundaries.
+ * 2. {@link simplifyToBudget} — a hard maximum point count, with the error the
+ *    simplification introduced; {@link findLongSegments} for the opposite
+ *    problem (a sparse source track), which is reported and never "fixed".
+ * 3. {@link chooseCoursePoints} / {@link snapCoursePoints} — the waypoints in
+ *    range as course points on kept track points, with the type mapping
+ *    ({@link WAYPOINT_SYMBOLS}) for FIT, Suunto GPX and generic GPX.
+ * 4. {@link shortenName} / {@link courseName} — names that fit a watch.
+ *
+ * {@link buildWatchRoute} runs the four in order.
+ *
+ * Meant to move to `src/lib/`: pure TypeScript, no DOM, no Node, no `crypto`,
+ * no `TextEncoder`. POIs are never read (they are never waypoints).
+ */
+
+import { haversineDistance } from '../../../src/lib/distance';
+import { douglasPeuckerIndices } from '../../../src/lib/gpx-optimizer';
+import { KM_EPSILON, stopsToActive, type PlanDirection } from '../../../src/lib/plan-direction';
+import { routeBreakStarts, sliceAcrossRouteBreaks } from '../../../src/lib/route-breaks';
+import {
+  baseWaypointType,
+  isAccessWaypoint,
+  isResupplyWaypoint,
+  isWaterWaypoint,
+  type WaypointType,
+} from '../../../src/lib/waypoint-taxonomy';
+
+// ---------------------------------------------------------------------------
+// Input shapes (the parts of a built trail this reads)
+// ---------------------------------------------------------------------------
+
+export interface WatchTrackPoint {
+  lat: number;
+  lon: number;
+  /** Metres; absent or non-finite is "unknown". */
+  ele?: number | null;
+  /** Cumulative route km, in the active direction. */
+  dist: number;
+}
+
+export interface WatchWaypoint {
+  id?: string;
+  name: string;
+  type: string;
+  /** The place itself, which may be off the line. */
+  lat: number;
+  lon: number;
+  /** Route km where the route passes it. */
+  totalDistance: number;
+  /** Index into `track.points` of that place on the route. */
+  trackIndex?: number;
+}
+
+export interface WatchTrail {
+  config: { name: string; shortName?: string };
+  track: {
+    points: readonly WatchTrackPoint[];
+    totalDistance: number;
+    breaks?: readonly { index: number; displayIndex?: number }[];
+  };
+  /** On-route waypoints only. `offTrailWaypoints` and `pois` are deliberately not part of this shape. */
+  waypoints?: readonly WatchWaypoint[];
+}
+
+// ---------------------------------------------------------------------------
+// 1. Slicing
+// ---------------------------------------------------------------------------
+
+/** A point of a slice. `src` is its index in `trail.track.points`, or -1 for an interpolated endpoint. */
+export interface SlicePoint extends WatchTrackPoint {
+  src: number;
+}
+
+export interface RouteSlice {
+  /** The range actually cut, clamped to the route. */
+  fromKm: number;
+  toKm: number;
+  /** One per walkable stretch, in order; each has at least two points. */
+  stretches: SlicePoint[][];
+  pointCount: number;
+}
+
+/** Closer than this to an existing point, a km boundary uses that point instead of a new one (1 m). */
+const ENDPOINT_EPSILON_KM = 0.001;
+
+function finite(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function interpolate(a: WatchTrackPoint, b: WatchTrackPoint, km: number): SlicePoint {
+  const span = b.dist - a.dist;
+  const t = span > 0 ? (km - a.dist) / span : 0;
+  const point: SlicePoint = {
+    lat: a.lat + (b.lat - a.lat) * t,
+    lon: a.lon + (b.lon - a.lon) * t,
+    dist: km,
+    src: -1,
+  };
+  if (finite(a.ele) && finite(b.ele)) point.ele = a.ele + (b.ele - a.ele) * t;
+  return point;
+}
+
+/**
+ * The route between two route km, as stretches.
+ *
+ * A route break inside the range ends one stretch and starts the next; the two
+ * are never joined. Where a boundary falls between two track points, a point
+ * is interpolated on the straight line between them (position, elevation and
+ * km), so a day starts and ends exactly where the plan says and consecutive
+ * days share an endpoint. A boundary that falls in the unwalked step across a
+ * break is moved to the break's near edge instead: nothing is interpolated
+ * across water.
+ */
+export function sliceRoute(trail: WatchTrail, fromKm: number, toKm: number): RouteSlice {
+  const points = trail.track.points;
+  const empty = (): RouteSlice => ({ fromKm, toKm, stretches: [], pointCount: 0 });
+  if (points.length < 2 || !finite(fromKm) || !finite(toKm)) return empty();
+
+  const first = points[0].dist;
+  const last = points[points.length - 1].dist;
+  const a = Math.max(first, Math.min(fromKm, toKm));
+  const b = Math.min(last, Math.max(fromKm, toKm));
+  if (!(b > a)) return empty();
+
+  const breakStarts = routeBreakStarts(trail.track.breaks as { index: number; displayIndex: number }[], 'points');
+
+  // lo: first point at or after `a` (within epsilon). hi: last point at or before `b`.
+  const lo = lowerBound(points, a - ENDPOINT_EPSILON_KM);
+  const hi = lowerBound(points, b + ENDPOINT_EPSILON_KM) - 1;
+
+  let startPoint: SlicePoint | null = null;
+  if (lo > 0 && points[lo].dist - a > ENDPOINT_EPSILON_KM && !breakStarts.has(lo)) {
+    startPoint = interpolate(points[lo - 1], points[lo], a);
+  }
+  let endPoint: SlicePoint | null = null;
+  if (hi < points.length - 1 && b - points[hi].dist > ENDPOINT_EPSILON_KM && !breakStarts.has(hi + 1)) {
+    endPoint = interpolate(points[hi], points[hi + 1], b);
+  }
+
+  let stretches: SlicePoint[][] = [];
+  if (lo <= hi) {
+    const tagged: SlicePoint[] = [];
+    for (let i = lo; i <= hi; i++) {
+      const p = points[i];
+      const point: SlicePoint = { lat: p.lat, lon: p.lon, dist: p.dist, src: i };
+      if (finite(p.ele)) point.ele = p.ele;
+      tagged.push(point);
+    }
+    const shifted = new Set<number>();
+    for (const start of breakStarts) if (start > lo && start <= hi) shifted.add(start - lo);
+    stretches = sliceAcrossRouteBreaks(tagged, 0, tagged.length - 1, shifted);
+    if (startPoint) stretches[0].unshift(startPoint);
+    if (endPoint) stretches[stretches.length - 1].push(endPoint);
+  } else if (startPoint && endPoint) {
+    // Both boundaries inside one step of the track.
+    stretches = [[startPoint, endPoint]];
+  }
+
+  stretches = stretches.filter(stretch => stretch.length >= 2);
+  if (stretches.length === 0) return empty();
+  const firstStretch = stretches[0];
+  const lastStretch = stretches[stretches.length - 1];
+  return {
+    fromKm: firstStretch[0].dist,
+    toKm: lastStretch[lastStretch.length - 1].dist,
+    stretches,
+    pointCount: stretches.reduce((sum, stretch) => sum + stretch.length, 0),
+  };
+}
+
+/** First index whose `dist` is >= km (points.length if none). */
+function lowerBound(points: readonly { dist: number }[], km: number): number {
+  let lo = 0;
+  let hi = points.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (points[mid].dist < km) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** A km range. */
+export interface KmRange {
+  fromKm: number;
+  toKm: number;
+}
+
+/** The range one or several consecutive plan days cover (`computePlanDays` output: active route km). */
+export function rangeOfDays(days: readonly { startKm: number; endKm: number }[]): KmRange | null {
+  if (days.length === 0) return null;
+  return { fromKm: days[0].startKm, toKm: days[days.length - 1].endKm };
+}
+
+/** The range between two waypoints of the trail, by id, in walking order. Null when either is missing. */
+export function rangeBetweenWaypoints(trail: WatchTrail, idA: string, idB: string): KmRange | null {
+  const a = (trail.waypoints ?? []).find(wp => wp.id === idA);
+  const b = (trail.waypoints ?? []).find(wp => wp.id === idB);
+  if (!a || !b) return null;
+  const kmA = waypointKm(trail, a);
+  const kmB = waypointKm(trail, b);
+  return { fromKm: Math.min(kmA, kmB), toKm: Math.max(kmA, kmB) };
+}
+
+/** Where the route passes a waypoint: its track point's km when it has one, else its stated km. */
+function waypointKm(trail: WatchTrail, wp: WatchWaypoint): number {
+  const points = trail.track.points;
+  const i = wp.trackIndex;
+  if (typeof i === 'number' && Number.isInteger(i) && i >= 0 && i < points.length) return points[i].dist;
+  return wp.totalDistance;
+}
+
+// ---------------------------------------------------------------------------
+// 2. Budgeted simplification
+// ---------------------------------------------------------------------------
+
+const METRES_PER_DEGREE = 111194.93;
+
+/** Distance in metres from `p` to the segment a-b (equirectangular; fine at the scale of one segment). */
+export function distanceToSegmentM(
+  p: { lat: number; lon: number },
+  a: { lat: number; lon: number },
+  b: { lat: number; lon: number }
+): number {
+  const kx = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180) * METRES_PER_DEGREE;
+  const bx = (b.lon - a.lon) * kx;
+  const by = (b.lat - a.lat) * METRES_PER_DEGREE;
+  const px = (p.lon - a.lon) * kx;
+  const py = (p.lat - a.lat) * METRES_PER_DEGREE;
+  const len2 = bx * bx + by * by;
+  const t = len2 > 0 ? Math.max(0, Math.min(1, (px * bx + py * by) / len2)) : 0;
+  return Math.hypot(px - t * bx, py - t * by);
+}
+
+export interface SimplifyOptions {
+  /**
+   * The most points the result may hold, over all the stretches given. Hard:
+   * the result never exceeds it. To budget each stretch on its own (one file
+   * per stretch), call once per stretch.
+   */
+  maxPoints: number;
+  /**
+   * Per stretch, indices (into that stretch) that should survive: the points
+   * course points sit on. Honoured while the budget allows; see `droppedMustKeep`.
+   */
+  mustKeep?: readonly (ReadonlySet<number> | undefined)[];
+  /**
+   * Simplify at least this much even when the budget does not require it
+   * (metres). 0 or absent leaves a track that already fits untouched.
+   */
+  minToleranceM?: number;
+}
+
+export interface SimplifyResult<P> {
+  stretches: P[][];
+  /** Per stretch, the indices of the kept points in the input stretch, ascending. */
+  keptIndices: number[][];
+  inputPoints: number;
+  outputPoints: number;
+  /** The Douglas-Peucker tolerance used (m); 0 when nothing was dropped. */
+  toleranceM: number;
+  /**
+   * The farthest any dropped point lies from the simplified line (m), measured
+   * here rather than assumed from the tolerance: "accurate to within N m".
+   * It says nothing about how accurate the source was.
+   */
+  maxErrorM: number;
+  /** `mustKeep` points given up because they alone exceeded the budget. */
+  droppedMustKeep: number;
+}
+
+/** Douglas-Peucker on one stretch with pinned indices: each run between two pins is simplified on its own. */
+function simplifyPinned<P extends { lat: number; lon: number }>(
+  stretch: readonly P[],
+  pins: readonly number[],
+  toleranceM: number
+): number[] {
+  const kept: number[] = [pins[0]];
+  for (let k = 1; k < pins.length; k++) {
+    const a = pins[k - 1];
+    const b = pins[k];
+    if (b - a > 1 && Number.isFinite(toleranceM)) {
+      const run = douglasPeuckerIndices(stretch.slice(a, b + 1) as P[], toleranceM);
+      for (let j = 1; j < run.length - 1; j++) kept.push(a + run[j]);
+    }
+    kept.push(b);
+  }
+  return kept;
+}
+
+function errorOf<P extends { lat: number; lon: number }>(stretch: readonly P[], kept: readonly number[]): number {
+  let max = 0;
+  for (let k = 1; k < kept.length; k++) {
+    const a = kept[k - 1];
+    const b = kept[k];
+    for (let i = a + 1; i < b; i++) {
+      const d = distanceToSegmentM(stretch[i], stretch[a], stretch[b]);
+      if (d > max) max = d;
+    }
+  }
+  return max;
+}
+
+/**
+ * Simplify stretches to a hard point budget.
+ *
+ * One tolerance for all the stretches (so accuracy is uniform along the
+ * route), found by bisection over `douglasPeuckerIndices`. Douglas-Peucker's
+ * count is not strictly monotone in the tolerance, so the search only ever
+ * returns a tolerance whose count it has measured to fit, and the count is
+ * checked once more at the end.
+ *
+ * Never adds a point: a stretch that is already under budget comes back as it
+ * was (unless `minToleranceM` asks otherwise).
+ *
+ * @throws RangeError when the budget cannot hold two points per stretch.
+ */
+export function simplifyToBudget<P extends { lat: number; lon: number }>(
+  stretches: readonly (readonly P[])[],
+  options: SimplifyOptions
+): SimplifyResult<P> {
+  const maxPoints = Math.floor(options.maxPoints);
+  const inputPoints = stretches.reduce((sum, stretch) => sum + stretch.length, 0);
+  const endpoints = stretches.reduce((sum, stretch) => sum + Math.min(2, stretch.length), 0);
+  if (!(maxPoints >= endpoints)) {
+    throw new RangeError(
+      `A budget of ${options.maxPoints} points cannot hold ${stretches.length} stretch(es): ${endpoints} endpoints are needed`
+    );
+  }
+
+  // Pins: both ends of every stretch, then as many must-keeps as the budget has room for.
+  const wanted: { stretch: number; index: number }[] = [];
+  stretches.forEach((stretch, s) => {
+    const set = options.mustKeep?.[s];
+    if (!set) return;
+    for (const index of [...set].sort((x, y) => x - y)) {
+      if (Number.isInteger(index) && index > 0 && index < stretch.length - 1) wanted.push({ stretch: s, index });
+    }
+  });
+  const room = maxPoints - endpoints;
+  let pinned = wanted;
+  if (wanted.length > room) {
+    // Spread what fits evenly along the route rather than keeping only the first ones.
+    pinned = [];
+    for (let k = 0; k < room; k++) pinned.push(wanted[Math.floor(((k + 0.5) * wanted.length) / room)]);
+  }
+  const droppedMustKeep = wanted.length - pinned.length;
+  const pins: number[][] = stretches.map(stretch => (stretch.length > 1 ? [0, stretch.length - 1] : [0]));
+  for (const pin of pinned) pins[pin.stretch].push(pin.index);
+  for (const list of pins) list.sort((x, y) => x - y);
+
+  const run = (toleranceM: number): number[][] =>
+    stretches.map((stretch, s) => simplifyPinned(stretch, pins[s], toleranceM));
+  const count = (kept: number[][]): number => kept.reduce((sum, list) => sum + list.length, 0);
+  const all = (): number[][] => stretches.map(stretch => stretch.map((_, i) => i));
+
+  const floor = Math.max(0, options.minToleranceM ?? 0);
+  let tolerance = floor;
+  let kept = floor > 0 ? run(floor) : all();
+
+  if (count(kept) > maxPoints) {
+    let lo = floor; // known not to fit
+    let hi = Math.max(1, floor * 2);
+    let fit = run(hi);
+    while (count(fit) > maxPoints && hi < 1e7) {
+      lo = hi;
+      hi *= 2;
+      fit = run(hi);
+    }
+    if (count(fit) > maxPoints) {
+      // Only the pins are left at an infinite tolerance, and they fit by construction.
+      hi = Infinity;
+      fit = run(Infinity);
+    } else {
+      // Bisect to 2% or 5 cm: the smallest tolerance measured to fit.
+      for (let i = 0; i < 40 && hi - lo > Math.max(0.05, hi * 0.02); i++) {
+        const mid = (lo + hi) / 2;
+        const trial = run(mid);
+        if (count(trial) <= maxPoints) {
+          hi = mid;
+          fit = trial;
+        } else {
+          lo = mid;
+        }
+      }
+    }
+    tolerance = hi;
+    kept = fit;
+  }
+
+  const outputPoints = count(kept);
+  if (outputPoints > maxPoints) {
+    // Unreachable by construction; a hard limit is worth one more check.
+    throw new Error(`simplifyToBudget kept ${outputPoints} points for a budget of ${maxPoints}`);
+  }
+
+  let maxErrorM = 0;
+  stretches.forEach((stretch, s) => {
+    if (kept[s].length < stretch.length) maxErrorM = Math.max(maxErrorM, errorOf(stretch, kept[s]));
+  });
+
+  return {
+    stretches: stretches.map((stretch, s) => kept[s].map(i => stretch[i])),
+    keptIndices: kept,
+    inputPoints,
+    outputPoints,
+    toleranceM: outputPoints === inputPoints ? 0 : tolerance,
+    maxErrorM,
+    droppedMustKeep,
+  };
+}
+
+/** A step of the source track long enough that the line between its ends is a guess. */
+export interface LongSegment {
+  stretch: number;
+  /** Index (into the stretch) of the segment's first point. */
+  index: number;
+  fromKm: number;
+  toKm: number;
+  /** Straight-line length, metres. */
+  lengthM: number;
+}
+
+/**
+ * The steps of a (source, unsimplified) slice longer than `thresholdM`, and
+ * the longest step of all.
+ *
+ * A sparse source (the CDT and Te Araroa have single steps of 1.7 to 10 km)
+ * draws as a straight line on the watch, and the watch's off-course alarm
+ * measures against that line. This reports it so the export screen can say so;
+ * it never adds points, because there is no geometry to add.
+ *
+ * Run it on the slice, not on the simplified result: a long segment *after*
+ * simplification is within `maxErrorM` of the source and is not a problem.
+ */
+export function findLongSegments(
+  stretches: readonly (readonly WatchTrackPoint[])[],
+  thresholdM: number
+): { longestM: number; segments: LongSegment[] } {
+  let longestM = 0;
+  const segments: LongSegment[] = [];
+  stretches.forEach((stretch, s) => {
+    for (let i = 1; i < stretch.length; i++) {
+      const a = stretch[i - 1];
+      const b = stretch[i];
+      const lengthM = haversineDistance(a.lat, a.lon, b.lat, b.lon);
+      if (lengthM > longestM) longestM = lengthM;
+      if (lengthM > thresholdM) segments.push({ stretch: s, index: i - 1, fromKm: a.dist, toKm: b.dist, lengthM });
+    }
+  });
+  return { longestM, segments };
+}
+
+// ---------------------------------------------------------------------------
+// 3. Waypoints to course points
+// ---------------------------------------------------------------------------
+
+/** The names of the FIT profile's `course_point` enum (the keys of `COURSE_POINT_TYPE` in the FIT encoder). */
+export type FitCoursePointName =
+  | 'generic'
+  | 'summit'
+  | 'valley'
+  | 'water'
+  | 'food'
+  | 'danger'
+  | 'firstAid'
+  | 'campsite'
+  | 'aidStation'
+  | 'restArea'
+  | 'service'
+  | 'mileMarker'
+  | 'checkpoint'
+  | 'shelter'
+  | 'meetingSpot'
+  | 'overlook'
+  | 'toilet'
+  | 'bridge'
+  | 'obstacle'
+  | 'crossing'
+  | 'store'
+  | 'transport'
+  | 'alert'
+  | 'info';
+
+/** The `<type>` values Suunto's route import recognises (apizone.suunto.com/route-description), turns left out. */
+export const SUUNTO_WAYPOINT_TYPES = [
+  'Aid_station',
+  'Avalanche',
+  'Beach',
+  'Bedding',
+  'Begin',
+  'Big_fish',
+  'Biggame',
+  'Bird',
+  'Building',
+  'Cafe',
+  'Camp',
+  'Campfire',
+  'Camping',
+  'Car',
+  'Cave',
+  'Cliff',
+  'Coast',
+  'Coral_reef',
+  'Crossroads',
+  'Danger',
+  'Emergency',
+  'End',
+  'Fish',
+  'Fishing_spot',
+  'Food',
+  'Forest',
+  'Geocache',
+  'Hill',
+  'Home',
+  'Hostel',
+  'Hotel',
+  'Info',
+  'Kelp_forest',
+  'Lagoon',
+  'Lake',
+  'Lodging',
+  'Marine_mammals',
+  'Marine_reserve',
+  'Meadow',
+  'Mountain',
+  'Mushrooms',
+  'Parking',
+  'Peak',
+  'Prints',
+  'Restaurant',
+  'River',
+  'Road',
+  'Rock',
+  'Rub',
+  'Scrape',
+  'Shot',
+  'Sight',
+  'Smallgame',
+  'Stand',
+  'Trail',
+  'Trailcam',
+  'Valley',
+  'Water',
+  'Water_point',
+  'Waterfall',
+  'Waypoint',
+  'Wreck',
+] as const;
+export type SuuntoWaypointType = (typeof SUUNTO_WAYPOINT_TYPES)[number];
+
+export interface CoursePointSymbols {
+  /** FIT `course_point` type, current profile. */
+  fit: FitCoursePointName;
+  /** The nearest type from the profile's original set (0-25), for old firmware. */
+  fitLegacy: FitCoursePointName;
+  /** Suunto GPX `<type>`. */
+  suunto: SuuntoWaypointType;
+  /** Generic GPX `<sym>`: a Garmin symbol name, which most other readers ignore or understand. */
+  gpxSym: string;
+}
+
+/**
+ * What a turn-off is on a watch: a place on the route where you leave it.
+ * It never takes the served place's symbol: the water, hut or shop is
+ * somewhere else, and a water symbol on the route is a claim of water there.
+ */
+export const TURN_OFF_SYMBOLS: CoursePointSymbols = {
+  fit: 'generic',
+  fitLegacy: 'generic',
+  suunto: 'Crossroads',
+  gpxSym: 'Flag, Blue',
+};
+
+export const UNKNOWN_SYMBOLS: CoursePointSymbols = {
+  fit: 'generic',
+  fitLegacy: 'generic',
+  suunto: 'Waypoint',
+  gpxSym: 'Waypoint',
+};
+
+/** The roles a plan gives a place, which have symbols of their own when no waypoint supplies one. */
+export type PlanStopRole = 'night-stop' | 'resupply';
+
+/**
+ * The mapping table: one row per Tracknotes waypoint type, plus the two plan
+ * roles. The `Record` over `WaypointType` makes a new type a compile error
+ * here until it has a row. Read it through {@link symbolsForWaypointType}.
+ */
+export const WAYPOINT_SYMBOLS: Record<WaypointType | PlanStopRole, CoursePointSymbols> = {
+  campsite: { fit: 'campsite', fitLegacy: 'generic', suunto: 'Camping', gpxSym: 'Campground' },
+  hut: { fit: 'shelter', fitLegacy: 'generic', suunto: 'Lodging', gpxSym: 'Lodge' },
+  water: { fit: 'water', fitLegacy: 'water', suunto: 'Water_point', gpxSym: 'Drinking Water' },
+  'water-tank': { fit: 'water', fitLegacy: 'water', suunto: 'Water_point', gpxSym: 'Drinking Water' },
+  town: { fit: 'service', fitLegacy: 'generic', suunto: 'Building', gpxSym: 'City (Small)' },
+  resupply: { fit: 'store', fitLegacy: 'food', suunto: 'Food', gpxSym: 'Shopping Center' },
+  food: { fit: 'food', fitLegacy: 'food', suunto: 'Restaurant', gpxSym: 'Restaurant' },
+  accommodation: { fit: 'shelter', fitLegacy: 'generic', suunto: 'Hotel', gpxSym: 'Lodging' },
+  'caravan-park': { fit: 'campsite', fitLegacy: 'generic', suunto: 'Camping', gpxSym: 'RV Park' },
+  teahouse: { fit: 'shelter', fitLegacy: 'generic', suunto: 'Hostel', gpxSym: 'Lodge' },
+  'town-access': TURN_OFF_SYMBOLS,
+  'resupply-access': TURN_OFF_SYMBOLS,
+  'food-access': TURN_OFF_SYMBOLS,
+  'hut-access': TURN_OFF_SYMBOLS,
+  'campsite-access': TURN_OFF_SYMBOLS,
+  'accommodation-access': TURN_OFF_SYMBOLS,
+  'caravan-park-access': TURN_OFF_SYMBOLS,
+  'teahouse-access': TURN_OFF_SYMBOLS,
+  trailhead: { fit: 'generic', fitLegacy: 'generic', suunto: 'Parking', gpxSym: 'Trail Head' },
+  'road-crossing': { fit: 'crossing', fitLegacy: 'generic', suunto: 'Road', gpxSym: 'Crossing' },
+  'inlet-crossing': { fit: 'crossing', fitLegacy: 'generic', suunto: 'River', gpxSym: 'Crossing' },
+  // "Trail break": where the walking route stops at a ferry, river or lake.
+  gap: { fit: 'alert', fitLegacy: 'generic', suunto: 'Info', gpxSym: 'Information' },
+  junction: { fit: 'generic', fitLegacy: 'generic', suunto: 'Crossroads', gpxSym: 'Waypoint' },
+  milestone: { fit: 'mileMarker', fitLegacy: 'generic', suunto: 'Waypoint', gpxSym: 'Mile Marker' },
+  'side-trip': { fit: 'generic', fitLegacy: 'generic', suunto: 'Trail', gpxSym: 'Waypoint' },
+  mountain: { fit: 'summit', fitLegacy: 'summit', suunto: 'Peak', gpxSym: 'Summit' },
+  beach: { fit: 'generic', fitLegacy: 'generic', suunto: 'Beach', gpxSym: 'Beach' },
+  endpoint: { fit: 'generic', fitLegacy: 'generic', suunto: 'Waypoint', gpxSym: 'Flag, Green' },
+  poi: { fit: 'generic', fitLegacy: 'generic', suunto: 'Sight', gpxSym: 'Scenic Area' },
+  waypoint: UNKNOWN_SYMBOLS,
+  // A planned resupply stop that is no waypoint shares the `resupply` row above.
+  'night-stop': { fit: 'checkpoint', fitLegacy: 'generic', suunto: 'Camp', gpxSym: 'Flag, Green' },
+};
+
+/**
+ * The symbols for any type string, ours or an imported file's.
+ *
+ * Order matters. A turn-off (`*-access`, including a `water-access` the
+ * taxonomy does not list but the data may carry) is decided *before* any
+ * family lookup, so it can never come out as water or a shop. Only then do
+ * other people's words (`spring`, `store`, …) borrow the water and resupply
+ * rows through `isWaterWaypoint` / `isResupplyWaypoint`.
+ */
+export function symbolsForWaypointType(type: string | null | undefined): CoursePointSymbols {
+  const key = typeof type === 'string' ? type.trim().toLowerCase() : '';
+  if (isAccessWaypoint(key)) return TURN_OFF_SYMBOLS;
+  if (Object.prototype.hasOwnProperty.call(WAYPOINT_SYMBOLS, key)) {
+    return WAYPOINT_SYMBOLS[key as WaypointType];
+  }
+  if (isWaterWaypoint(key)) return WAYPOINT_SYMBOLS.water;
+  if (isResupplyWaypoint(key)) return WAYPOINT_SYMBOLS.resupply;
+  return UNKNOWN_SYMBOLS;
+}
+
+/**
+ * Types left out unless the hiker asks for them: unclassified points and mile
+ * markers are 611 of about 2,230 bundled waypoints and would crowd out the
+ * rest under a 50-point cap. This is the *initial value* of a visible option,
+ * not a rule: the export screen shows it and lets the hiker change it.
+ */
+export const DEFAULT_EXCLUDED_WAYPOINT_TYPES: readonly string[] = ['waypoint', 'milestone'];
+
+/**
+ * Which types survive first when a cap bites: lower is kept first. Read as
+ * `TYPE_PRIORITY[type] ?? TYPE_PRIORITY[baseWaypointType(type)]`, so a turn-off
+ * ranks with the place it serves (its *rank*, not its symbol).
+ * Also an initial value: the order is a judgement and belongs to the hiker.
+ */
+export const DEFAULT_TYPE_PRIORITY: Readonly<Record<string, number>> = {
+  water: 1,
+  'water-tank': 1,
+  town: 2,
+  resupply: 2,
+  food: 2,
+  teahouse: 2,
+  gap: 2,
+  hut: 3,
+  campsite: 3,
+  accommodation: 3,
+  'caravan-park': 3,
+  endpoint: 4,
+  trailhead: 4,
+  'road-crossing': 4,
+  'inlet-crossing': 4,
+  junction: 5,
+  'side-trip': 5,
+  mountain: 6,
+  beach: 6,
+  poi: 6,
+  milestone: 8,
+  waypoint: 8,
+};
+const UNLISTED_PRIORITY = 7;
+/** A place the plan names is kept before anything else. */
+const PLAN_PRIORITY = 0;
+
+/** A place the plan names, in active route km: a night stop a day ends at, or a planned resupply stop. */
+export interface PlanStopInput {
+  km: number;
+  name: string;
+  role: PlanStopRole;
+  /** The trail waypoint it is, when it is one. */
+  waypointId?: string;
+}
+
+/**
+ * The plan's places for an export, the way `planToGpx` picks them: a night
+ * stop for each given day that ends at a stop of the plan, and each planned
+ * resupply stop. `plan.stops` are as stored (NOBO-absolute route km, from
+ * `planToRoute`); `days` and `resupplyStops` are already in active km.
+ */
+export function planStopsForExport(input: {
+  plan: { direction: PlanDirection; stops: readonly { km: number; name: string; waypointId?: string }[] };
+  trail: WatchTrail;
+  /** Only the days being exported. */
+  days: readonly { endKm: number }[];
+  resupplyStops?: readonly { km: number; name: string; optionIds: readonly string[] }[];
+}): PlanStopInput[] {
+  const stops = stopsToActive([...input.plan.stops], input.plan.direction, input.trail.track.totalDistance);
+  const out: PlanStopInput[] = [];
+  for (const day of input.days) {
+    const stop = stops.find(s => Math.abs(s.km - day.endKm) <= KM_EPSILON);
+    if (stop) out.push({ km: stop.km, name: stop.name, role: 'night-stop', waypointId: stop.waypointId });
+  }
+  for (const stop of input.resupplyStops ?? []) {
+    out.push({
+      km: stop.km,
+      name: stop.name,
+      role: 'resupply',
+      waypointId: stop.optionIds.length === 1 ? stop.optionIds[0] : undefined,
+    });
+  }
+  return out;
+}
+
+export interface CoursePointOptions {
+  /** The most course points in the result. A device fact (see {@link WATCH_PRESETS}); required. */
+  maxCoursePoints: number;
+  /** Types to leave out (exact type strings). Default {@link DEFAULT_EXCLUDED_WAYPOINT_TYPES}. */
+  excludeTypes?: readonly string[];
+  /** When given, only these types (exact strings) are considered; `excludeTypes` still applies. */
+  includeTypes?: readonly string[];
+  /** Default {@link DEFAULT_TYPE_PRIORITY}. */
+  typePriority?: Readonly<Record<string, number>>;
+  /** The plan's night and resupply stops; always considered, whatever their type. */
+  planStops?: readonly PlanStopInput[];
+}
+
+/** A course point before simplification: chosen, and anchored to a point of the slice. */
+export interface CoursePointCandidate {
+  name: string;
+  /** The Tracknotes type as stored, or the plan role for a place that is no waypoint. */
+  type: string;
+  /** For a turn-off, the type of the place it serves (`town-access` → `town`); else the type. */
+  baseType: string;
+  isTurnOff: boolean;
+  roles: PlanStopRole[];
+  waypointId?: string;
+  /** Route km where the route passes it. */
+  km: number;
+  /** The place itself (a waypoint's own position); absent for a plan stop with no waypoint. */
+  place?: { lat: number; lon: number };
+  /** Where in the slice it sits. */
+  anchor: { stretch: number; index: number };
+  symbols: CoursePointSymbols;
+  priority: number;
+}
+
+export interface CoursePointChoice {
+  /** In route order. */
+  chosen: CoursePointCandidate[];
+  /** In-range waypoints by type, before any filter. */
+  inRangeByType: Record<string, number>;
+  /** Left out by the type filter. */
+  excludedByType: Record<string, number>;
+  /** Passed the filter but lost to the cap. */
+  cappedByType: Record<string, number>;
+}
+
+function bump(counts: Record<string, number>, key: string): void {
+  counts[key] = (counts[key] ?? 0) + 1;
+}
+
+/** Where a route position sits in a slice: by source index when the slice holds that point, else by km. */
+function anchorIn(slice: RouteSlice, km: number, srcIndex: number | undefined): { stretch: number; index: number } {
+  if (srcIndex !== undefined) {
+    for (let s = 0; s < slice.stretches.length; s++) {
+      const stretch = slice.stretches[s];
+      const offset = stretch[0].src === -1 ? 1 : 0;
+      if (offset >= stretch.length) continue;
+      const local: number = offset + (srcIndex - stretch[offset].src);
+      if (local >= offset && local < stretch.length && stretch[local].src === srcIndex)
+        return { stretch: s, index: local };
+    }
+  }
+  let best = { stretch: 0, index: 0 };
+  let bestDiff = Infinity;
+  slice.stretches.forEach((stretch, s) => {
+    const at = lowerBound(stretch, km);
+    for (const i of [at - 1, at]) {
+      if (i < 0 || i >= stretch.length) continue;
+      const diff = Math.abs(stretch[i].dist - km);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = { stretch: s, index: i };
+      }
+    }
+  });
+  return best;
+}
+
+/**
+ * Choose the course points for a slice: the trail's on-route waypoints in
+ * range that pass the type filter, plus the plan's stops, cut to the cap by
+ * priority (and, within the priority that overflows, evenly along the route).
+ *
+ * POIs are never read. `stretches` narrows the choice to some stretches of the
+ * slice (for one file per stretch).
+ */
+export function chooseCoursePoints(
+  trail: WatchTrail,
+  slice: RouteSlice,
+  options: CoursePointOptions,
+  stretches?: ReadonlySet<number>
+): CoursePointChoice {
+  const exclude = new Set((options.excludeTypes ?? DEFAULT_EXCLUDED_WAYPOINT_TYPES).map(t => t.trim().toLowerCase()));
+  const include = options.includeTypes ? new Set(options.includeTypes.map(t => t.trim().toLowerCase())) : null;
+  const priorities = options.typePriority ?? DEFAULT_TYPE_PRIORITY;
+  const inRangeByType: Record<string, number> = {};
+  const excludedByType: Record<string, number> = {};
+  const cappedByType: Record<string, number> = {};
+  const inRange = (km: number): boolean => km >= slice.fromKm - KM_EPSILON && km <= slice.toKm + KM_EPSILON;
+  const wantsStretch = (anchor: { stretch: number }): boolean => !stretches || stretches.has(anchor.stretch);
+
+  const planById = new Map<string, PlanStopInput[]>();
+  const loosePlanStops: PlanStopInput[] = [];
+  const waypointIds = new Set((trail.waypoints ?? []).map(wp => wp.id).filter(Boolean));
+  for (const stop of options.planStops ?? []) {
+    if (!inRange(stop.km)) continue;
+    if (stop.waypointId && waypointIds.has(stop.waypointId)) {
+      const list = planById.get(stop.waypointId) ?? [];
+      list.push(stop);
+      planById.set(stop.waypointId, list);
+    } else {
+      loosePlanStops.push(stop);
+    }
+  }
+
+  const candidates: CoursePointCandidate[] = [];
+  const seenIds = new Set<string>();
+  if (slice.stretches.length > 0) {
+    for (const wp of trail.waypoints ?? []) {
+      const km = waypointKm(trail, wp);
+      if (!inRange(km)) continue;
+      const anchor = anchorIn(slice, km, wp.trackIndex);
+      if (!wantsStretch(anchor)) continue;
+      const type = String(wp.type ?? '')
+        .trim()
+        .toLowerCase();
+      bump(inRangeByType, type);
+      // A trail lists a place once per pass; a plan role attaches to the first pass in range.
+      const planRoles = wp.id && !seenIds.has(wp.id) ? (planById.get(wp.id) ?? []) : [];
+      if (wp.id) seenIds.add(wp.id);
+      if (planRoles.length === 0 && (exclude.has(type) || (include !== null && !include.has(type)))) {
+        bump(excludedByType, type);
+        continue;
+      }
+      const base = baseWaypointType(type);
+      candidates.push({
+        name: wp.name,
+        type,
+        baseType: base,
+        isTurnOff: isAccessWaypoint(type),
+        roles: [...new Set(planRoles.map(stop => stop.role))],
+        waypointId: wp.id,
+        km,
+        place: { lat: wp.lat, lon: wp.lon },
+        anchor,
+        symbols: symbolsForWaypointType(type),
+        priority: planRoles.length > 0 ? PLAN_PRIORITY : (priorities[type] ?? priorities[base] ?? UNLISTED_PRIORITY),
+      });
+    }
+    for (const stop of loosePlanStops) {
+      const anchor = anchorIn(slice, stop.km, undefined);
+      if (!wantsStretch(anchor)) continue;
+      const same = candidates.find(
+        c => c.type === stop.role && c.name === stop.name && Math.abs(c.km - stop.km) <= KM_EPSILON
+      );
+      if (same) continue;
+      candidates.push({
+        name: stop.name,
+        type: stop.role,
+        baseType: stop.role,
+        isTurnOff: false,
+        roles: [stop.role],
+        km: stop.km,
+        anchor,
+        symbols: WAYPOINT_SYMBOLS[stop.role],
+        priority: PLAN_PRIORITY,
+      });
+    }
+  }
+
+  const byRoute = (a: CoursePointCandidate, b: CoursePointCandidate): number =>
+    a.anchor.stretch - b.anchor.stretch || a.anchor.index - b.anchor.index || a.km - b.km;
+  candidates.sort(byRoute);
+
+  const cap = Math.max(0, Math.floor(options.maxCoursePoints));
+  let chosen = candidates;
+  if (candidates.length > cap) {
+    chosen = [];
+    const tiers = [...new Set(candidates.map(c => c.priority))].sort((x, y) => x - y);
+    for (const tier of tiers) {
+      const inTier = candidates.filter(c => c.priority === tier);
+      const room = cap - chosen.length;
+      if (inTier.length <= room) {
+        chosen.push(...inTier);
+        continue;
+      }
+      const picked = new Set<number>();
+      for (let k = 0; k < room; k++) picked.add(Math.floor(((k + 0.5) * inTier.length) / room));
+      inTier.forEach((c, i) => {
+        if (picked.has(i)) chosen.push(c);
+      });
+    }
+    const kept = new Set(chosen);
+    for (const c of candidates) if (!kept.has(c)) bump(cappedByType, c.type);
+    chosen.sort(byRoute);
+  }
+  return { chosen, inRangeByType, excludedByType, cappedByType };
+}
+
+/** The slice indices course points sit on, per stretch: `simplifyToBudget`'s `mustKeep`. */
+export function mustKeepFor(slice: RouteSlice, chosen: readonly CoursePointCandidate[]): Set<number>[] {
+  const sets = slice.stretches.map(() => new Set<number>());
+  for (const c of chosen) sets[c.anchor.stretch]?.add(c.anchor.index);
+  return sets;
+}
+
+/** A course point, on a kept track point. */
+export interface WatchCoursePoint {
+  /** Full name, as the trail or plan has it. */
+  name: string;
+  /** Name cut to the limit given to {@link buildWatchRoute}; equal to `name` without one. */
+  shortName: string;
+  type: string;
+  baseType: string;
+  isTurnOff: boolean;
+  roles: PlanStopRole[];
+  waypointId?: string;
+  symbols: CoursePointSymbols;
+  /** Position: exactly that of `stretches[stretch][index]`, so a `<wpt>` written from it sits on a track point. */
+  lat: number;
+  lon: number;
+  ele?: number | null;
+  stretch: number;
+  index: number;
+  /** Route km of that track point. */
+  km: number;
+  /** Km from the start of the slice, along the route's km ladder. */
+  kmFromStart: number;
+  /** The place itself, when it is a waypoint. */
+  place?: { lat: number; lon: number };
+  /** Metres from the place to where the course point sits on the route (0 without a place). */
+  offRouteM: number;
+  /** Metres along the route the point was moved to reach a kept track point; 0 unless `mustKeep` was given up. */
+  snapM: number;
+}
+
+/**
+ * Put each chosen course point on the nearest kept track point of its stretch.
+ * With the candidates' anchors passed to `simplifyToBudget` as `mustKeep`, the
+ * nearest kept point *is* the anchor and `snapM` is 0.
+ */
+export function snapCoursePoints(
+  slice: RouteSlice,
+  simplified: Pick<SimplifyResult<SlicePoint>, 'stretches' | 'keptIndices'>,
+  chosen: readonly CoursePointCandidate[]
+): WatchCoursePoint[] {
+  const out: WatchCoursePoint[] = [];
+  for (const c of chosen) {
+    const source = slice.stretches[c.anchor.stretch];
+    const kept = simplified.keptIndices[c.anchor.stretch];
+    if (!source || !kept || kept.length === 0) continue;
+    const want = source[c.anchor.index];
+    // Nearest kept point along the route (by km, not by index count).
+    let lo = 0;
+    let hi = kept.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (kept[mid] < c.anchor.index) lo = mid + 1;
+      else hi = mid;
+    }
+    let k = lo;
+    if (lo > 0 && Math.abs(source[kept[lo - 1]].dist - want.dist) <= Math.abs(source[kept[lo]].dist - want.dist))
+      k = lo - 1;
+    const at = source[kept[k]];
+    out.push({
+      name: c.name,
+      shortName: c.name,
+      type: c.type,
+      baseType: c.baseType,
+      isTurnOff: c.isTurnOff,
+      roles: c.roles,
+      waypointId: c.waypointId,
+      symbols: c.symbols,
+      lat: at.lat,
+      lon: at.lon,
+      ele: at.ele,
+      stretch: c.anchor.stretch,
+      index: k,
+      km: at.dist,
+      kmFromStart: at.dist - slice.fromKm,
+      place: c.place,
+      offRouteM: c.place ? haversineDistance(c.place.lat, c.place.lon, at.lat, at.lon) : 0,
+      snapM: Math.abs(at.dist - want.dist) * 1000,
+    });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// 4. Names
+// ---------------------------------------------------------------------------
+
+const FOLD_MAP: Record<string, string> = {
+  ø: 'o',
+  Ø: 'O',
+  æ: 'ae',
+  Æ: 'AE',
+  œ: 'oe',
+  Œ: 'OE',
+  ß: 'ss',
+  ł: 'l',
+  Ł: 'L',
+  đ: 'd',
+  Đ: 'D',
+  þ: 'th',
+  Þ: 'Th',
+  ð: 'd',
+  '→': '>',
+  '←': '<',
+  '–': '-',
+  '—': '-',
+  '‘': "'",
+  '’': "'",
+  '“': '"',
+  '”': '"',
+  '…': '...',
+  '·': '-',
+  '×': 'x',
+};
+
+/**
+ * ASCII only: diacritics dropped (Ōtaki → Otaki), a few letters and
+ * punctuation marks spelled out, and anything else removed. A name with no
+ * Latin letters at all (a Japanese temple name) comes back empty: the caller
+ * decides what to show instead.
+ */
+export function foldToAscii(text: string): string {
+  let out = '';
+  for (const char of text.normalize('NFKD')) {
+    const code = char.codePointAt(0) ?? 0;
+    if (code >= 0x300 && code <= 0x36f) continue;
+    if (code >= 0x20 && code < 0x7f) out += char;
+    else if (FOLD_MAP[char] !== undefined) out += FOLD_MAP[char];
+    else if (char === '\t' || char === '\n' || char === '\r' || code === 0xa0) out += ' ';
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}
+
+/** UTF-8 length of a string, counted by hand (no `TextEncoder`: `src/lib` does not assume one). */
+export function utf8Length(text: string): number {
+  let bytes = 0;
+  for (const char of text) {
+    const code = char.codePointAt(0) ?? 0;
+    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
+
+export interface NameLimit {
+  /** The most the device shows or stores. */
+  maxLength: number;
+  /** What `maxLength` counts: characters (code points; default) or UTF-8 bytes (a FIT string field). */
+  unit?: 'chars' | 'bytes';
+  /** Fold to ASCII first, for devices whose fonts lack macrons and the like. Default false. */
+  ascii?: boolean;
+  /** Try common abbreviations (Junction → Jct) before cutting. Default true. */
+  abbreviate?: boolean;
+}
+
+function lengthOf(text: string, unit: 'chars' | 'bytes'): number {
+  if (unit === 'bytes') return utf8Length(text);
+  let n = 0;
+  for (const _ of text) n++;
+  return n;
+}
+
+/** Whole words only, English: applied in order, and only while the name is still too long. */
+const ABBREVIATIONS: readonly [RegExp, string][] = [
+  [/\bNational Park\b/gi, 'NP'],
+  [/\bConservation Park\b/gi, 'CP'],
+  [/\bCar ?park\b/gi, 'Cpk'],
+  [/\bCampground\b/gi, 'Camp'],
+  [/\bCampsite\b/gi, 'Camp'],
+  [/\bCamp ?site\b/gi, 'Camp'],
+  [/\bJunction\b/gi, 'Jct'],
+  [/\bTrailhead\b/gi, 'TH'],
+  [/\bCrossing\b/gi, 'Xing'],
+  [/\bMountain\b/gi, 'Mtn'],
+  [/\bMount\b/gi, 'Mt'],
+  [/\bHighway\b/gi, 'Hwy'],
+  [/\bRoad\b/gi, 'Rd'],
+  [/\bStreet\b/gi, 'St'],
+  [/\bTrack\b/gi, 'Tk'],
+  [/\bTrail\b/gi, 'Tr'],
+  [/\bCreek\b/gi, 'Ck'],
+  [/\bRiver\b/gi, 'R'],
+  [/\bLake\b/gi, 'Lk'],
+  [/\bPoint\b/gi, 'Pt'],
+  [/\bSaddle\b/gi, 'Sdl'],
+  [/\bShelter\b/gi, 'Shltr'],
+  [/\bStation\b/gi, 'Stn'],
+  [/\bBridge\b/gi, 'Br'],
+  [/\bReserve\b/gi, 'Res'],
+  [/\bNorth\b/gi, 'N'],
+  [/\bSouth\b/gi, 'S'],
+  [/\bEast\b/gi, 'E'],
+  [/\bWest\b/gi, 'W'],
+];
+
+function cutTo(text: string, maxLength: number, unit: 'chars' | 'bytes'): string {
+  let out = '';
+  let used = 0;
+  for (const char of text) {
+    const size = unit === 'bytes' ? utf8Length(char) : 1;
+    if (used + size > maxLength) break;
+    out += char;
+    used += size;
+  }
+  return out.replace(/[\s\-–—,;:/(>→]+$/u, '');
+}
+
+/**
+ * A name that fits: unchanged when it already does; otherwise, in order, its
+ * bracketed asides dropped ("Waterton Park (Alberta) (access: …)" →
+ * "Waterton Park"), common words abbreviated, and finally cut — never inside a
+ * character, with the start kept because watches show the start.
+ */
+export function shortenName(text: string, limit: NameLimit): string {
+  const unit = limit.unit ?? 'chars';
+  const max = Math.max(0, Math.floor(limit.maxLength));
+  let name = (limit.ascii ? foldToAscii(text) : text.normalize('NFC')).replace(/\s+/g, ' ').trim();
+  const fits = (): boolean => lengthOf(name, unit) <= max;
+  if (fits()) return name;
+
+  const bare = name.replace(/\s*[([][^)\]]*[)\]]?/g, '').trim();
+  if (bare) name = bare;
+  if (fits()) return name;
+
+  if (limit.abbreviate !== false) {
+    for (const [pattern, short] of ABBREVIATIONS) {
+      name = name.replace(pattern, short);
+      if (fits()) return name;
+    }
+  }
+  return cutTo(name, max, unit);
+}
+
+/** Initials of a trail name ("Te Araroa" → "TA", "Great North Walk" → "GNW"), for when it has no short name that fits. */
+export function trailCode(trailName: string): string {
+  const words = foldToAscii(trailName)
+    .split(/[^A-Za-z0-9]+/)
+    .filter(word => word && !/^(the|of|and|to)$/i.test(word));
+  return words.map(word => word[0].toUpperCase()).join('');
+}
+
+export interface CourseNameParts {
+  /** `config.name`. */
+  trailName: string;
+  /** `config.shortName`; used as the prefix when it is at most 5 characters, else the initials are. */
+  trailShortName?: string;
+  /** The day, or the first of several; `of` (the plan's day count) pads it so a watch's list sorts (D03 before D12). */
+  day?: { number: number; through?: number; of?: number };
+  /** Where the slice starts and ends (`ComputedDay.startName` / `endName`, or the section's waypoints). */
+  from?: string;
+  to?: string;
+  /** Which stretch of a slice cut by a route break, when each is a file of its own: adds a, b, c. */
+  part?: { index: number; count: number };
+}
+
+/**
+ * A course name for a watch's list: the distinguishing part first
+ * ("TA D12 Ōtaki→Waikanae"), stepping down as the limit tightens:
+ *
+ *   TA D12 Ōtaki→Waikanae   both ends
+ *   TA D12 Waikanae         where the day ends (what the hiker is walking to)
+ *   TA D12 Waikan           …cut
+ *   TA D12                  the tag alone
+ *   D12                     no trail prefix
+ *
+ * A whole-trail or plain section name (no day) keeps both ends as long as it
+ * can, cutting each to half the room. The arrow is `>` with `ascii`.
+ */
+export function courseName(parts: CourseNameParts, limit: NameLimit): string {
+  const unit = limit.unit ?? 'chars';
+  const max = Math.max(0, Math.floor(limit.maxLength));
+  const clean = (text: string | undefined): string =>
+    text ? (limit.ascii ? foldToAscii(text) : text.normalize('NFC')).replace(/\s+/g, ' ').trim() : '';
+  const len = (text: string): number => lengthOf(text, unit);
+  const arrow = limit.ascii ? '>' : '→';
+
+  const short = clean(parts.trailShortName);
+  const prefix = short && len(short) <= 5 ? short : trailCode(parts.trailName);
+  const letter = parts.part && parts.part.count > 1 ? String.fromCharCode(97 + (parts.part.index % 26)) : '';
+  let dayTag = '';
+  if (parts.day) {
+    const width = parts.day.of ? String(parts.day.of).length : 1;
+    const pad = (n: number): string => String(n).padStart(width, '0');
+    dayTag = `D${pad(parts.day.number)}`;
+    if (parts.day.through !== undefined && parts.day.through !== parts.day.number)
+      dayTag += `-${pad(parts.day.through)}`;
+  }
+  const from = clean(parts.from);
+  const to = clean(parts.to);
+
+  if (!dayTag && !from && !to) {
+    // The whole trail.
+    const whole = clean(parts.trailShortName) || clean(parts.trailName);
+    if (!letter) return shortenName(whole, limit);
+    const head = shortenName(whole, { ...limit, maxLength: Math.max(0, max - 2) });
+    return head ? `${head} ${letter}` : cutTo(prefix + letter, max, unit);
+  }
+
+  const tag = [prefix, dayTag + letter].filter(Boolean).join(' ');
+  const room = max - len(tag) - 1;
+  const candidates: string[] = [];
+  if (from && to) candidates.push(`${tag} ${from}${arrow}${to}`);
+  if (dayTag && to) {
+    candidates.push(`${tag} ${to}`);
+    if (room >= 3) candidates.push(`${tag} ${shortenName(to, { ...limit, maxLength: room })}`);
+  } else if (from && to) {
+    const each = Math.floor((room - len(arrow)) / 2);
+    if (each >= 3) {
+      const head = shortenName(from, { ...limit, maxLength: each });
+      const tail = shortenName(to, { ...limit, maxLength: room - len(arrow) - len(head) });
+      if (head && tail) candidates.push(`${tag} ${head}${arrow}${tail}`);
+    }
+  } else if ((from || to) && room >= 3) {
+    candidates.push(`${tag} ${shortenName(from || to, { ...limit, maxLength: room })}`);
+  }
+  candidates.push(tag);
+  if (dayTag) candidates.push(dayTag + letter);
+  for (const candidate of candidates) {
+    const trimmed = candidate.trim();
+    if (trimmed && len(trimmed) <= max) return trimmed;
+  }
+  return cutTo(dayTag ? dayTag + letter : tag, max, unit);
+}
+
+// ---------------------------------------------------------------------------
+// Device presets (facts about devices, with how sure we are)
+// ---------------------------------------------------------------------------
+
+export interface WatchPreset {
+  label: string;
+  /** Track points per file. */
+  maxTrackPoints: number;
+  /** Course points per file. */
+  maxCoursePoints: number;
+  /** Course (route) name and course point name limits, in characters. */
+  courseNameChars: number;
+  pointNameChars: number;
+  /** Where the figures come from; "assumed" means no source, a cautious guess to be replaced by a device test. */
+  basis: string;
+}
+
+/**
+ * Starting figures per device family, from `plans/watch-export/research-*.md`.
+ * Only Polar's point counts are documented by a vendor; the rest are field
+ * reports or cautious assumptions, and every name length is an assumption.
+ */
+export const WATCH_PRESETS = {
+  'any-watch': {
+    label: 'Any watch',
+    maxTrackPoints: 1000,
+    maxCoursePoints: 50,
+    courseNameChars: 15,
+    pointNameChars: 10,
+    basis:
+      'The tightest figure of each column except Polar legacy points: fits Polar (1500), Garmin (50), COROS (<200).',
+  },
+  'polar-legacy': {
+    label: 'Polar Grit X / Pacer Pro / Vantage V2 and older',
+    maxTrackPoints: 500,
+    maxCoursePoints: 50,
+    courseNameChars: 15,
+    pointNameChars: 10,
+    basis: 'Polar documents compression to 500 points. Waypoint handling undocumented (assume dropped); names assumed.',
+  },
+  polar: {
+    label: 'Polar Grit X2 / Vantage V3 / M3',
+    maxTrackPoints: 1500,
+    maxCoursePoints: 50,
+    courseNameChars: 15,
+    pointNameChars: 10,
+    basis:
+      'Polar documents compression to 1500 points. Waypoint handling undocumented (assume dropped); names assumed.',
+  },
+  coros: {
+    label: 'COROS',
+    maxTrackPoints: 5000,
+    maxCoursePoints: 199,
+    courseNameChars: 24,
+    pointNameChars: 16,
+    basis:
+      'COROS recommends fewer than 200 waypoints (DURA). Track point limit undocumented: 5000 assumed. Names assumed.',
+  },
+  suunto: {
+    label: 'Suunto',
+    maxTrackPoints: 2000,
+    maxCoursePoints: 100,
+    courseNameChars: 24,
+    pointNameChars: 16,
+    basis:
+      'No published limits; forum reports of trouble editing routes over 500 points and of splitting over 40 km. All assumed.',
+  },
+  'garmin-safe': {
+    label: 'Garmin (any model)',
+    maxTrackPoints: 10000,
+    maxCoursePoints: 50,
+    courseNameChars: 15,
+    pointNameChars: 10,
+    basis:
+      'Older watches cap at 50 course points (reported). No published track limit; lag reported above 10-14k points. Names assumed.',
+  },
+  'garmin-modern': {
+    label: 'Garmin fenix 5 Plus and later, Forerunner 945/955, Edge',
+    maxTrackPoints: 10000,
+    maxCoursePoints: 200,
+    courseNameChars: 15,
+    pointNameChars: 15,
+    basis: 'These cap at 200 course points (reported); newer firmware may have none. Track and names as garmin-safe.',
+  },
+} as const satisfies Record<string, WatchPreset>;
+export type WatchPresetId = keyof typeof WATCH_PRESETS;
+
+/**
+ * Garmin Connect's GPX import turns a `<wpt>` into a course point only when it
+ * lies within about this far of the track (reported), and Suunto needs it
+ * exactly on a track point. Snapped course points satisfy both; this is here
+ * for a writer that is tempted to write the place's own position instead.
+ */
+export const GARMIN_GPX_WAYPOINT_SNAP_M = 35;
+
+// ---------------------------------------------------------------------------
+// The whole thing
+// ---------------------------------------------------------------------------
+
+export interface WatchRouteOptions extends CoursePointOptions {
+  fromKm: number;
+  toKm: number;
+  /** Track point budget (a device fact; see {@link WATCH_PRESETS}). */
+  maxTrackPoints: number;
+  /**
+   * What the two budgets apply to. `'stretch'` (default): each stretch between
+   * route breaks is a file of its own and gets the whole budget, which is what
+   * the research recommends (most watches join or drop a second segment).
+   * `'route'`: all stretches share one budget, for a single multi-segment file.
+   */
+  budgetPer?: 'stretch' | 'route';
+  minToleranceM?: number;
+  /**
+   * Report source steps longer than this (m). No default: what counts as "too
+   * far between points to follow" is the hiker's call. Without it only the
+   * longest step is reported.
+   */
+  flagSegmentsOverM?: number;
+  /** Shorten course point names to this. */
+  pointNameLimit?: NameLimit;
+}
+
+export interface WatchRouteStretch {
+  points: SlicePoint[];
+  fromKm: number;
+  toKm: number;
+  inputPoints: number;
+  toleranceM: number;
+  maxErrorM: number;
+}
+
+export interface WatchRoute {
+  fromKm: number;
+  toKm: number;
+  /** One per walkable stretch; a writer makes each a file or a segment, never one joined line. */
+  stretches: WatchRouteStretch[];
+  /** In route order; `stretch`/`index` point into `stretches[].points`. */
+  coursePoints: WatchCoursePoint[];
+  stats: {
+    inputPoints: number;
+    outputPoints: number;
+    /** The worst over all stretches: "accurate to within N m of the Tracknotes track". */
+    maxErrorM: number;
+    toleranceM: number;
+    /** Longest step of the *source* slice, m: how coarse the data itself is. */
+    longestSourceSegmentM: number;
+    /** Source steps over `flagSegmentsOverM`. */
+    longSegments: LongSegment[];
+    waypointsInRangeByType: Record<string, number>;
+    excludedByType: Record<string, number>;
+    cappedByType: Record<string, number>;
+    /** Course points that could not sit on their own track point (budget too small). */
+    coursePointsMoved: number;
+  };
+}
+
+/** Slice, choose course points, simplify to the budget around them, snap, name. */
+export function buildWatchRoute(trail: WatchTrail, options: WatchRouteOptions): WatchRoute {
+  const slice = sliceRoute(trail, options.fromKm, options.toKm);
+  const long = findLongSegments(slice.stretches, options.flagSegmentsOverM ?? Infinity);
+  const perStretch = (options.budgetPer ?? 'stretch') === 'stretch';
+
+  const groups: number[][] = perStretch ? slice.stretches.map((_, s) => [s]) : [slice.stretches.map((_, s) => s)];
+  const stretches: WatchRouteStretch[] = [];
+  const keptIndices: number[][] = [];
+  const chosenAll: CoursePointCandidate[] = [];
+  const inRange: Record<string, number> = {};
+  const excluded: Record<string, number> = {};
+  const capped: Record<string, number> = {};
+  const add = (into: Record<string, number>, from: Record<string, number>): void => {
+    for (const [key, n] of Object.entries(from)) into[key] = (into[key] ?? 0) + n;
+  };
+
+  for (const group of groups) {
+    if (group.length === 0) continue;
+    const choice = chooseCoursePoints(trail, slice, options, new Set(group));
+    add(inRange, choice.inRangeByType);
+    add(excluded, choice.excludedByType);
+    add(capped, choice.cappedByType);
+    chosenAll.push(...choice.chosen);
+    const pins = mustKeepFor(slice, choice.chosen);
+    const result = simplifyToBudget(
+      group.map(s => slice.stretches[s]),
+      { maxPoints: options.maxTrackPoints, mustKeep: group.map(s => pins[s]), minToleranceM: options.minToleranceM }
+    );
+    group.forEach((s, g) => {
+      const points = result.stretches[g];
+      keptIndices[s] = result.keptIndices[g];
+      stretches[s] = {
+        points,
+        fromKm: points[0].dist,
+        toKm: points[points.length - 1].dist,
+        inputPoints: slice.stretches[s].length,
+        toleranceM: result.toleranceM,
+        maxErrorM:
+          result.keptIndices[g].length < slice.stretches[s].length
+            ? errorOf(slice.stretches[s], result.keptIndices[g])
+            : 0,
+      };
+    });
+  }
+
+  const coursePoints = snapCoursePoints(slice, { stretches: stretches.map(s => s.points), keptIndices }, chosenAll);
+  if (options.pointNameLimit) {
+    for (const cp of coursePoints) cp.shortName = shortenName(cp.name, options.pointNameLimit) || cp.shortName;
+  }
+
+  return {
+    fromKm: slice.fromKm,
+    toKm: slice.toKm,
+    stretches,
+    coursePoints,
+    stats: {
+      inputPoints: slice.pointCount,
+      outputPoints: stretches.reduce((sum, s) => sum + s.points.length, 0),
+      maxErrorM: stretches.reduce((max, s) => Math.max(max, s.maxErrorM), 0),
+      toleranceM: stretches.reduce((max, s) => Math.max(max, s.toleranceM), 0),
+      longestSourceSegmentM: long.longestM,
+      longSegments: long.segments,
+      waypointsInRangeByType: inRange,
+      excludedByType: excluded,
+      cappedByType: capped,
+      coursePointsMoved: coursePoints.filter(cp => cp.snapM > 0).length,
+    },
+  };
+}

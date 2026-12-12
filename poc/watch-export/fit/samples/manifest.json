@@ -1,0 +1,62 @@
+[
+  {
+    "file": "six_foot_track-full",
+    "name": "Six Foot Track",
+    "km": 44.458,
+    "points": 1734,
+    "coursePoints": 11,
+    "breaks": 0,
+    "speedKmh": 4,
+    "bytes": {
+      "fit": 37045,
+      "fitNoTime": 26574,
+      "gpx": 127274,
+      "tcx": 451875
+    }
+  },
+  {
+    "file": "six_foot_track-day-0-25km",
+    "name": "Six Foot Track day 1",
+    "km": 24.97,
+    "points": 1054,
+    "coursePoints": 8,
+    "breaks": 0,
+    "speedKmh": 4,
+    "bytes": {
+      "fit": 22663,
+      "fitNoTime": 16284,
+      "gpx": 77418,
+      "tcx": 274958
+    }
+  },
+  {
+    "file": "te_araroa-day-395-420km",
+    "name": "Te Araroa km 395–420",
+    "km": 24.949,
+    "points": 254,
+    "coursePoints": 8,
+    "breaks": 1,
+    "speedKmh": 4,
+    "bytes": {
+      "fit": 5865,
+      "fitNoTime": 4286,
+      "gpx": 19461,
+      "tcx": 68528
+    }
+  },
+  {
+    "file": "te_araroa-full",
+    "name": "Te Araroa",
+    "km": 3056.76,
+    "points": 35441,
+    "coursePoints": 598,
+    "breaks": 6,
+    "speedKmh": 4,
+    "bytes": {
+      "fit": 766019,
+      "fitNoTime": 550958,
+      "gpx": 2613758,
+      "tcx": 9382497
+    }
+  }
+]

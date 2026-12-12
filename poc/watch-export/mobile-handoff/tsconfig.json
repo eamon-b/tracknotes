@@ -1,0 +1,16 @@
+{
+  // Typechecks the POC with the mobile project's compiler options. Packages
+  // resolve through ./node_modules, whose entries (bar expo-intent-launcher)
+  // are symlinks into mobile/node_modules: see package.json.
+  "extends": "../../../mobile/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // `paths` replaces the inherited map, so mobile's aliases are restated.
+    "paths": {
+      "@/*": ["../../../mobile/*"],
+      "@lib/*": ["../../../src/lib/*"]
+    }
+  },
+  "include": ["*.ts", "*.tsx", "__tests__/*.ts"],
+  "exclude": ["node_modules"]
+}

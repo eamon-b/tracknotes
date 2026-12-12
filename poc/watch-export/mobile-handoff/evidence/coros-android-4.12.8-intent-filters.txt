@@ -1,0 +1,84 @@
+# COROS for Android, com.yf.smart.coros.dist, versionName 4.12.8 (versionCode 412080300, targetSdk 36)
+# Read 2026-12-13 from an installed copy on a moto g86 power 5G (Android 16) with:
+#   adb shell dumpsys package com.yf.smart.coros.dist
+# Below: the 'MIME Typed Actions' part of its Activity Resolver Table, verbatim (every filter that takes a typed intent).
+# Not shown: its https/app-link, geo: and custom-scheme filters, which have no MIME type.
+
+  MIME Typed Actions:
+      android.intent.action.SEND:
+        37aebd3 com.yf.smart.coros.dist/com.yf.smart.weloopx.app.UriEntryActivity filter 4fb203c
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "*"
+      android.intent.action.VIEW:
+        58a024b com.yf.smart.coros.dist/com.yf.smart.weloopx.module.explore.ExploreDetailActivity filter 9780428
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "file"
+          Scheme: "content"
+          Authority: "": -1 WILD
+          Path: "PatternMatcher{GLOB: /.*\.gpx.*}"
+          Path: "PatternMatcher{GLOB: /.*\..*\.gpx.*}"
+          Path: "PatternMatcher{GLOB: /.*\..*\..*\.gpx.*}"
+          Path: "PatternMatcher{GLOB: /.*\..*\..*\..*\.gpx.*}"
+          Path: "PatternMatcher{GLOB: /.*\..*\..*\..*\..*\.gpx.*}"
+          Path: "PatternMatcher{GLOB: /.*\.GPX.*}"
+          Path: "PatternMatcher{GLOB: /.*\..*\.GPX.*}"
+          Path: "PatternMatcher{GLOB: /.*\..*\..*\.GPX.*}"
+          Path: "PatternMatcher{GLOB: /.*\..*\..*\..*\.GPX.*}"
+          Path: "PatternMatcher{GLOB: /.*\..*\..*\..*\..*\.GPX.*}"
+          Path: "PatternMatcher{GLOB: /.*\.kml.*}"
+          Path: "PatternMatcher{GLOB: /.*\..*\.kml.*}"
+          Path: "PatternMatcher{GLOB: /.*\..*\..*\.kml.*}"
+          Path: "PatternMatcher{GLOB: /.*\..*\..*\..*\.kml.*}"
+          Path: "PatternMatcher{GLOB: /.*\..*\..*\..*\..*\.kml.*}"
+          Path: "PatternMatcher{GLOB: /.*\.KML.*}"
+          Path: "PatternMatcher{GLOB: /.*\..*\.KML.*}"
+          Path: "PatternMatcher{GLOB: /.*\..*\..*\.KML.*}"
+          Path: "PatternMatcher{GLOB: /.*\..*\..*\..*\.KML.*}"
+          Path: "PatternMatcher{GLOB: /.*\..*\..*\..*\..*\.KML.*}"
+          StaticType: "*"
+        58a024b com.yf.smart.coros.dist/com.yf.smart.weloopx.module.explore.ExploreDetailActivity filter 84e2541
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "file"
+          StaticType: "text/xml"
+          StaticType: "text/plain"
+          StaticType: "application/gpx"
+          StaticType: "application/gpx+xml"
+          StaticType: "application/gpx; charset=utf-8"
+          StaticType: "application/gpx+xml; charset=utf-8"
+          StaticType: "application/kml"
+          StaticType: "application/kml+xml"
+          StaticType: "application/kml; charset=utf-8"
+          StaticType: "application/kml+xml; charset=utf-8"
+          StaticType: "application/xml"
+        58a024b com.yf.smart.coros.dist/com.yf.smart.weloopx.module.explore.ExploreDetailActivity filter 9e5dae6
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          StaticType: "text/xml"
+          StaticType: "text/plain"
+          StaticType: "application/gpx"
+          StaticType: "application/gpx+xml"
+          StaticType: "application/gpx; charset=utf-8"
+          StaticType: "application/gpx+xml; charset=utf-8"
+          StaticType: "application/kml"
+          StaticType: "application/kml+xml"
+          StaticType: "application/kml; charset=utf-8"
+          StaticType: "application/kml+xml; charset=utf-8"
+          StaticType: "application/xml"
+        58a024b com.yf.smart.coros.dist/com.yf.smart.weloopx.module.explore.ExploreDetailActivity filter 596d47d
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "binary/octet-stream"
+          StaticType: "application/octet-stream"
+          StaticType: "application/vnd.google-earth.kml+xml"
+
+Receiver Resolver Table:

@@ -1,0 +1,23 @@
+{
+  "name": "tracknotes-poc-mobile-handoff",
+  "private": true,
+  "description": "Proof of concept: handing a route file to a watch vendor's phone app. The file: entries are symlinks into mobile/node_modules, so the POC is checked against the versions the app ships (run `npm ci` in mobile/ first); expo-intent-launcher is the one package the app does not have yet.",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "cd ../../../mobile && jest --config ../poc/watch-export/mobile-handoff/jest.config.js"
+  },
+  "dependencies": {
+    "expo-intent-launcher": "~58.0.3"
+  },
+  "devDependencies": {
+    "@types/jest": "file:../../../mobile/node_modules/@types/jest",
+    "@types/node": "file:../../../mobile/node_modules/@types/node",
+    "@types/react": "file:../../../mobile/node_modules/@types/react",
+    "expo-file-system": "file:../../../mobile/node_modules/expo-file-system",
+    "expo-sharing": "file:../../../mobile/node_modules/expo-sharing",
+    "jest": "file:../../../mobile/node_modules/jest",
+    "react": "file:../../../mobile/node_modules/react",
+    "react-native": "file:../../../mobile/node_modules/react-native",
+    "typescript": "file:../../../mobile/node_modules/typescript"
+  }
+}
