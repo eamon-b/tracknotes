@@ -165,9 +165,44 @@ export const WATCH_BUDGET_MIN: Readonly<Record<keyof WatchBudget, number>> = {
 
 export const WATCH_BUDGET_KEYS = Object.keys(WATCH_BUDGET_MIN) as (keyof WatchBudget)[];
 
-/** Whether `value` is a figure the budget field `key` can hold: a whole number of at least its minimum. */
+/**
+ * The largest figure each budget field takes; `exportForWatch` throws a
+ * `RangeError` for more. These are what the formats and this encoder can
+ * carry, not a view on what a hiker should choose: ten times the largest
+ * route any watch here is known to take, twenty times the most course points,
+ * and a name longer than any name field (a FIT string holds 47 bytes). They
+ * keep a mistyped or damaged figure from costing minutes or memory.
+ */
+export const WATCH_BUDGET_MAX: Readonly<Record<keyof WatchBudget, number>> = {
+  maxTrackPoints: 100_000,
+  maxCoursePoints: 1_000,
+  courseNameChars: 64,
+  pointNameChars: 64,
+};
+
+/** Whether `value` is a figure the budget field `key` can hold: a whole number from its minimum to its maximum. */
 export function usableWatchBudget(key: keyof WatchBudget, value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= WATCH_BUDGET_MIN[key];
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= WATCH_BUDGET_MIN[key] &&
+    value <= WATCH_BUDGET_MAX[key]
+  );
+}
+
+/**
+ * The walking speeds a FIT course can be timed at, km/h. Bounds of the
+ * encoder, not of a hiker: at the minimum a 10,000 km route still ends well
+ * inside a FIT timestamp (uint32 seconds), where a stray `1e-9` would not, and
+ * the maximum is under the most a record's speed field (uint16 mm/s, 235 km/h)
+ * can hold.
+ */
+export const WATCH_PACE_MIN_KMH = 0.1;
+export const WATCH_PACE_MAX_KMH = 200;
+
+/** Whether `kmh` is a pace `exportForWatch` can time a FIT course at. */
+export function usableWatchPace(kmh: unknown): kmh is number {
+  return typeof kmh === 'number' && Number.isFinite(kmh) && kmh >= WATCH_PACE_MIN_KMH && kmh <= WATCH_PACE_MAX_KMH;
 }
 
 export interface WatchExportInput {
@@ -256,9 +291,12 @@ function sum(counts: Record<string, number>): number {
   return Object.values(counts).reduce((total, n) => total + n, 0);
 }
 
-function wholeNumber(value: number, what: string, min: number): number {
-  if (!Number.isFinite(value) || Math.floor(value) < min) {
-    throw new RangeError(`Watch export: ${what} must be a number of at least ${min}, got ${String(value)}`);
+function budgetFigure(budget: WatchBudget, key: keyof WatchBudget, what: string): number {
+  const value = budget[key];
+  const min = WATCH_BUDGET_MIN[key];
+  const max = WATCH_BUDGET_MAX[key];
+  if (typeof value !== 'number' || !Number.isFinite(value) || Math.floor(value) < min || Math.floor(value) > max) {
+    throw new RangeError(`Watch export: ${what} must be a number from ${min} to ${max}, got ${String(value)}`);
   }
   return Math.floor(value);
 }
@@ -302,28 +340,22 @@ function timingFor(
  *
  * @throws RangeError when a budget figure is unusable, or the track budget
  *   cannot hold a stretch's two ends.
- * @throws Error for FIT without a positive `pace.baseKmh` or a `startTime`.
+ * @throws Error for FIT without a usable `pace.baseKmh` (`usableWatchPace`) or a `startTime`.
  */
 export function exportForWatch(input: WatchExportInput): WatchExportFile[] {
   const { trail, range, format } = input;
   const info = WATCH_FORMATS[format];
-  const maxTrackPoints = wholeNumber(input.budget.maxTrackPoints, 'track points', WATCH_BUDGET_MIN.maxTrackPoints);
-  const maxCoursePoints = wholeNumber(input.budget.maxCoursePoints, 'waypoints', WATCH_BUDGET_MIN.maxCoursePoints);
-  const courseNameChars = wholeNumber(
-    input.budget.courseNameChars,
-    'course name length',
-    WATCH_BUDGET_MIN.courseNameChars
-  );
-  const pointNameChars = wholeNumber(
-    input.budget.pointNameChars,
-    'waypoint name length',
-    WATCH_BUDGET_MIN.pointNameChars
-  );
+  const maxTrackPoints = budgetFigure(input.budget, 'maxTrackPoints', 'track points');
+  const maxCoursePoints = budgetFigure(input.budget, 'maxCoursePoints', 'waypoints');
+  const courseNameChars = budgetFigure(input.budget, 'courseNameChars', 'course name length');
+  const pointNameChars = budgetFigure(input.budget, 'pointNameChars', 'waypoint name length');
 
   const pace = input.pace;
   if (info.needsPace) {
-    if (!pace || !Number.isFinite(pace.baseKmh) || !(pace.baseKmh > 0)) {
-      throw new Error('Watch export: a FIT course needs the hiker’s pace (pace.baseKmh, km/h)');
+    if (!pace || !usableWatchPace(pace.baseKmh)) {
+      throw new Error(
+        `Watch export: a FIT course needs the hiker’s pace (pace.baseKmh, ${WATCH_PACE_MIN_KMH} to ${WATCH_PACE_MAX_KMH} km/h)`
+      );
     }
     if (typeof input.startTime !== 'number' || !Number.isFinite(input.startTime)) {
       throw new Error('Watch export: a FIT course needs a startTime (Unix seconds)');

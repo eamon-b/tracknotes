@@ -84,6 +84,22 @@ describe('sanitiseWatchExportPrefs', () => {
     });
   });
 
+  it('a figure over the field’s maximum becomes the preset’s too', () => {
+    const preset = watchBudgetFor('garmin');
+    expect(
+      sanitiseWatchExportPrefs({
+        ...good,
+        budget: { maxTrackPoints: 1e308, maxCoursePoints: 1001, courseNameChars: 65, pointNameChars: 1e9 },
+      })?.budget
+    ).toEqual(preset);
+    expect(
+      sanitiseWatchExportPrefs({
+        ...good,
+        budget: { maxTrackPoints: 100_000, maxCoursePoints: 1000, courseNameChars: 64, pointNameChars: 64 },
+      })?.budget
+    ).toEqual({ maxTrackPoints: 100_000, maxCoursePoints: 1000, courseNameChars: 64, pointNameChars: 64 });
+  });
+
   it('a format the brand does not take becomes its first', () => {
     expect(sanitiseWatchExportPrefs({ ...good, brand: 'coros' })?.format).toBe('gpx');
     expect(sanitiseWatchExportPrefs({ ...good, format: 'tcx' })?.format).toBe('gpx');

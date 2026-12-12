@@ -296,11 +296,13 @@ Shared processing modules (used by both web and mobile):
   `baseWaypointType()` is used for its cap priority only.
   The `fitLegacy` column is `fit-course`'s `legacyCoursePointType` of the `fit` column, held equal by a test.
   `shortenName` (bracketed asides, then what follows a spaced dash, then abbreviations, then a cut that never splits a character), `courseName` ("TA D012 Ōtaki→Waikanae", stepping down to "TA D012 Waikanae" and "TA D012", lettered a/b per stretch of a range cut by a break) and `distinctNames` (a numeric suffix on names that come out equal) fit names to a watch;
-  with `ascii` a name with no Latin letters is kept rather than folded to nothing.
+  with `ascii` a name is kept as written when folding would drop most of what it says (none or fewer than half of its letters survive: "第1番 霊山寺" is never "1"), and folded otherwise.
   `NameLimit.maxBytes` also holds a name to a UTF-8 byte count (a FIT string field), applied before names are made distinct.
   `WATCH_PRESETS` (Garmin 10,000 points / 50 waypoints, COROS, Suunto, Polar with its older-models figure, Other) and `DEFAULT_EXCLUDED_WAYPOINT_TYPES` (`waypoint`, `milestone`) are the initial values of visible, editable fields and are never read here on the hiker's behalf: the budgets and `excludeTypes` are required parameters.
   `buildWatchRoute` runs the steps in order, with the budget and cap applied per stretch
-  Each `WatchRouteStretch` also carries `startName`/`endName` when a waypoint sits at that end: a break landing's place ("Trail ends - Devonport" gives "Devonport"), else the nearest waypoint within `END_NAME_KM`.
+  Each `WatchRouteStretch` also carries `startName`/`endName` when a place sits at that end: a break landing's place ("Trail ends - Devonport" gives "Devonport"), else the nearest named town, hut, campsite, trailhead, crossing or the like within `END_NAME_KM`, else the place on the other side of the break it ends at.
+  A tap, a tank, a toilet, a mile marker, a turn-off or an unclassified point never names an end, so Great North Walk's parts read Sydney, Brooklyn and Newcastle.
+  The per-type counts are objects with no prototype and type-keyed lookups are own-property reads, because a type is text from someone else's file: `constructor` or `__proto__` is counted like any other type.
   `rangeOfDays` and `rangeOfResupplyLegs` (one of `computeResupplyLegs`' legs or several consecutive ones, turn-off to turn-off, with the stops' names) turn the plan's days and legs into the `KmRange` to export.
   `planStopsForExport` takes every day of the plan for a range that is no set of days (two waypoints, a resupply leg, the whole trail): `chooseCoursePoints` writes only the stops whose km is inside the range, so cutting the days to the range first changes nothing.
   `waypointTypesInRange` is the type checklist's rows (type, label, count, most frequent first) before anything is exported, counted by `chooseCoursePoints` itself so the rows add up to the files' `waypointsInRange`.
@@ -323,7 +325,10 @@ Shared processing modules (used by both web and mobile):
   A part with one end known keeps the arrow ("TA g Lake Wakatipu→"), so two parts that meet at a landing never share a name.
   `contents` is GPX text or FIT bytes (`WATCH_FORMATS`: GPX for every brand, FIT for Garmin by USB cable).
   `WATCH_FORMATS` also holds the types a file travels under on both platforms (`mimeType`, Android's `viewMimeTypes`, the iOS `uti`): a FIT goes as `application/octet-stream`, because no app on an Android test phone answered its registered `application/vnd.ant.fit`.
-  `WATCH_BUDGET_MIN` (2 track points, 0 waypoints, 1 character for each name) is what the budget fields and `exportForWatch` both hold a figure to (`usableWatchBudget`), and `watchPaceModelFor` is the timing rule: a range of plan days (`range.day`) over the climb, any other range flat.
+  `WATCH_BUDGET_MIN` (2 track points, 0 waypoints, 1 character for each name) and `WATCH_BUDGET_MAX` (100,000 / 1,000 / 64 / 64: what the formats and the encoder can carry, not a view on what to choose) are what the budget fields, the stored settings and `exportForWatch` all hold a figure to (`usableWatchBudget`).
+  `usableWatchPace` does the same for a FIT's pace (`WATCH_PACE_MIN_KMH` 0.1 to `WATCH_PACE_MAX_KMH` 200, the encoder's range).
+  `watchPaceModelFor` is the timing rule: a range of plan days (`range.day`) over the climb, any other range flat.
+  A whole-trail range is passed with no `fromName`/`toName`: a single file is then named by the trail, and lettered parts by their own ends.
   For FIT the names are also held to the fields' byte limits in `watch-route`, so the encoder never cuts one again and `courseName` is the name in the file.
   FIT requires `pace` (`baseKmh` with `model: 'flat'`, or `'climb'` for the day calculator's `hoursBetweenIndexed` over the trail's own climb, so a plan day's course ends at the day card's hours) and `startTime`, and throws without them;
   GPX carries no times.
@@ -334,7 +339,7 @@ Shared processing modules (used by both web and mobile):
   Every brand is `testedByUs: false` until its device test (`plans/watch-export.md` section 6), and `watchBrandTestedNote` gives the "Not yet tested by us" line a UI shows beside the steps.
   `UNSUPPORTED_WATCHES` lists the watches with no route import.
   The brand is the hiker's choice, kept per device, never guessed from installed apps
-- `watch-prefs.ts` - `WatchExportPrefs` (brand, budget, unticked types, format): the export screen's settings as both platforms store them, per device (web `PlanUiPrefs.watch`, mobile `plan-inputs-store`) and never in the synced `PlanDocument`.
+- `watch-prefs.ts` - `WatchExportPrefs` (brand, budget, unticked types, format): the export screen's settings as both platforms store them, one set per device (the web under its `tracknotes:watch-export` storage key, mobile in `plan-inputs-store` outside `byTrail`) and never in the synced `PlanDocument`.
   `watchBudgetFor(brand)` is the brand's preset row as the fields' initial values;
   `watchPrefsForBrand` is what picking a brand does (budget refilled, checklist kept, format kept only if the brand takes it);
   `sanitiseWatchExportPrefs` scrubs whatever storage returns: null without a known brand, an unusable figure back to the preset's, an unknown format to the brand's first

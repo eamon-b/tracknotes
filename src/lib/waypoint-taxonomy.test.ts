@@ -105,6 +105,13 @@ describe('waypoint-taxonomy', () => {
   });
 
   describe('waypointTypeLabel', () => {
+    it('reads a type that is a property of every object as a foreign slug, not as that property', () => {
+      expect(waypointTypeLabel('constructor')).toBe('Constructor');
+      expect(waypointTypeLabel('toString')).toBe('ToString');
+      expect(waypointTypeLabel('__proto__')).toBe('Proto');
+      expect(waypointTypeLabel('hasOwnProperty')).toBe('HasOwnProperty');
+    });
+
     it('uses the curated label for a canonical type', () => {
       expect(waypointTypeLabel('water-tank')).toBe('Water tank');
       expect(waypointTypeLabel('hut')).toBe('Hut / shelter');

@@ -155,7 +155,10 @@ export function isKnownWaypointType(type: string | undefined | null): type is Wa
 export function waypointTypeLabel(type: string | undefined | null): string {
   if (!type) return WAYPOINT_TYPE_LABELS.waypoint;
   if (isKnownWaypointType(type)) return WAYPOINT_TYPE_LABELS[type];
-  const foreign = FOREIGN_TYPE_LABELS[type];
+  // An own-property read: a type is user-supplied text, and `constructor` must not find Object's.
+  const foreign = Object.prototype.hasOwnProperty.call(FOREIGN_TYPE_LABELS, type)
+    ? FOREIGN_TYPE_LABELS[type]
+    : undefined;
   if (foreign) return foreign;
   const words = type.replace(/[_-]+/g, ' ').trim();
   if (!words) return WAYPOINT_TYPE_LABELS.waypoint;

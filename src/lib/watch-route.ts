@@ -907,8 +907,22 @@ export interface CoursePointChoice {
   cappedByType: Record<string, number>;
 }
 
-function bump(counts: Record<string, number>, key: string): void {
-  counts[key] = (counts[key] ?? 0) + 1;
+/**
+ * An empty per-type count. A waypoint's type is text from a file someone else
+ * may have written, so the object has no prototype: a type of `constructor`,
+ * `toString` or `__proto__` is a key like any other, and is counted as one.
+ */
+function typeCounts(): Record<string, number> {
+  return Object.create(null) as Record<string, number>;
+}
+
+function bump(counts: Record<string, number>, key: string, by = 1): void {
+  counts[key] = (counts[key] ?? 0) + by;
+}
+
+/** `map[key]` when `map` itself holds the key, never an inherited property. */
+function own<T>(map: Readonly<Record<string, T>>, key: string): T | undefined {
+  return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
 }
 
 /**
@@ -994,9 +1008,9 @@ export function chooseCoursePoints(
   const exclude = new Set(options.excludeTypes.map(t => t.trim().toLowerCase()));
   const include = options.includeTypes ? new Set(options.includeTypes.map(t => t.trim().toLowerCase())) : null;
   const priorities = options.typePriority ?? DEFAULT_TYPE_PRIORITY;
-  const inRangeByType: Record<string, number> = {};
-  const excludedByType: Record<string, number> = {};
-  const cappedByType: Record<string, number> = {};
+  const inRangeByType = typeCounts();
+  const excludedByType = typeCounts();
+  const cappedByType = typeCounts();
   const inRange = (km: number): boolean => km >= slice.fromKm - KM_EPSILON && km <= slice.toKm + KM_EPSILON;
   const wantsStretch = (anchor: { stretch: number }): boolean => !stretches || stretches.has(anchor.stretch);
 
@@ -1051,7 +1065,8 @@ export function chooseCoursePoints(
         ...(finite(wp.offTrailKm) && wp.offTrailKm > 0 ? { offTrailKm: wp.offTrailKm } : {}),
         anchor,
         symbols: symbolsForWaypointType(type),
-        priority: planRoles.length > 0 ? PLAN_PRIORITY : (priorities[type] ?? priorities[base] ?? UNLISTED_PRIORITY),
+        priority:
+          planRoles.length > 0 ? PLAN_PRIORITY : (own(priorities, type) ?? own(priorities, base) ?? UNLISTED_PRIORITY),
       });
     }
     for (const stop of loosePlanStops) {
@@ -1284,8 +1299,32 @@ function lengthOf(text: string, unit: 'chars' | 'bytes'): number {
 /** A name ready to measure: folded when asked (unless that leaves nothing), NFC, single spaces. */
 function cleanName(text: string | undefined, ascii: boolean | undefined): string {
   if (!text) return '';
-  const folded = ascii ? foldToAscii(text) : '';
+  const folded = ascii && !foldLosesTheName(text) ? foldToAscii(text) : '';
   return (folded || text.normalize('NFC')).replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Whether folding to ASCII would drop most of what a name says: "第1番 霊山寺"
+ * folds to "1" and "Камень 3" to "3", which name nothing, so such a name is
+ * kept as written (as one with no ASCII in it at all always was). Counted over
+ * the characters that carry the name — not spaces, ASCII digits or
+ * punctuation, or combining marks — a name is kept unfolded when fewer than
+ * half of them survive. "Café 東京" still folds (to "Cafe"), and every
+ * accented Latin name folds as before.
+ */
+function foldLosesTheName(text: string): boolean {
+  let carrying = 0;
+  let kept = 0;
+  for (const char of text.normalize('NFKD')) {
+    const code = char.codePointAt(0) ?? 0;
+    if (code >= 0x300 && code <= 0x36f) continue;
+    const asciiLetter = (code >= 0x41 && code <= 0x5a) || (code >= 0x61 && code <= 0x7a);
+    if (code < 0x80 && !asciiLetter) continue;
+    if (code === 0xa0 || char.trim() === '') continue;
+    carrying++;
+    if (asciiLetter || FOLD_MAP[char] !== undefined) kept++;
+  }
+  return carrying > 0 && kept * 2 < carrying;
 }
 
 /** Whole words only, English: applied in order, and only while the name is still too long. */
@@ -1359,7 +1398,10 @@ function withinLimit(text: string, limit: NameLimit): boolean {
 function withinBytes(limit: NameLimit, shorten: (limit: NameLimit) => string): string {
   let result = shorten(limit);
   if (withinLimit(result, limit)) return result;
-  for (let n = Math.floor(limit.maxLength) - 1; n >= 1; n--) {
+  // A character is at least a byte, so nothing longer than `maxBytes` can fit: the step-down
+  // starts there, and takes at most `maxBytes` steps however large the length the hiker typed.
+  const from = Math.min(Math.floor(limit.maxLength) - 1, Math.max(0, Math.floor(limit.maxBytes ?? 0)));
+  for (let n = from; n >= 1; n--) {
     result = shorten({ ...limit, maxLength: n });
     if (withinLimit(result, limit)) return result;
   }
@@ -1648,11 +1690,13 @@ export interface WatchRouteStretch {
   /** Longest step of this stretch's *source* points, m. */
   longestSourceSegmentM: number;
   /**
-   * The place at each end of this stretch, when a waypoint sits there: the
-   * landing of a route break ("Trail ends - Devonport" → "Devonport"), else
-   * the nearest waypoint within `END_NAME_KM`. What a part of a range cut by
-   * a break is named from, since the range's own end names fit only its
-   * first and last part.
+   * The place at each end of this stretch, when one is there: the landing
+   * of a route break ("Trail ends - Devonport" → "Devonport"), else the
+   * nearest town, hut, trailhead or other named place within `END_NAME_KM`
+   * (never a tap, a toilet, a mile marker or an unclassified point), else
+   * the place on the other side of the break it ends at. What a part of a
+   * range cut by a break is named from, since the range's own end names fit
+   * only its first and last part.
    */
   startName?: string;
   endName?: string;
@@ -1691,17 +1735,45 @@ export interface WatchRoute {
 
 /** "Trail ends - Devonport" → "Devonport": a break landing's place, without the words that mark it as one. */
 function landingName(name: string): string {
-  const match = /^Trail (?:ends|resumes)\s*[-–—:]\s*(.+)$/i.exec(name);
+  const match = LANDING_NAME.exec(name);
   return (match ? match[1] : name).trim();
 }
+
+const LANDING_NAME = /^Trail (?:ends|resumes)\s*[-–—:]\s*(.+)$/i;
+
+/**
+ * The waypoint types that can name the end of a stretch: places a hiker would
+ * say they walked from or to. A tap, a tank, a toilet, a mile marker, an
+ * unclassified point or a turn-off sits near many ends and names none of them
+ * ("GNW b Drinking water→Drinking water"), so an end with only those in reach
+ * goes unnamed. A list of what names a place, so a type from someone else's
+ * file is left out until it is known.
+ */
+const END_NAME_TYPES: ReadonlySet<string> = new Set<WaypointType>([
+  'town',
+  'resupply',
+  'accommodation',
+  'caravan-park',
+  'teahouse',
+  'hut',
+  'campsite',
+  'trailhead',
+  'endpoint',
+  'road-crossing',
+  'inlet-crossing',
+  'junction',
+  'mountain',
+  'beach',
+]);
 
 /** The name of the place at each end of each stretch (see {@link WatchRouteStretch.startName}). */
 function stretchEndNames(trail: WatchTrail, slice: RouteSlice): { startName?: string; endName?: string }[] {
   const breakStarts = trackBreakStarts(trail);
-  type Best = { name: string; off: number; gap: boolean } | null;
-  const better = (best: Best, name: string, off: number, gap: boolean): Best =>
-    off <= END_NAME_KM && (best === null || (gap && !best.gap) || (gap === best.gap && off < best.off))
-      ? { name, off, gap }
+  type Best = { name: string; off: number; landing: boolean } | null;
+  // A landing before any other place; otherwise the nearest, and the first listed of two as near.
+  const better = (best: Best, name: string, off: number, landing: boolean): Best =>
+    off <= END_NAME_KM && (best === null || (landing && !best.landing) || (landing === best.landing && off < best.off))
+      ? { name, off, landing }
       : best;
   const starts: Best[] = slice.stretches.map(() => null);
   const ends: Best[] = slice.stretches.map(() => null);
@@ -1713,16 +1785,23 @@ function stretchEndNames(trail: WatchTrail, slice: RouteSlice): { startName?: st
     const anchor = anchorIn(slice, km, home);
     if (home !== undefined && breakBetween(home, sourceIndexAt(slice, anchor), breakStarts)) continue;
     const stretch = slice.stretches[anchor.stretch];
+    const landing = wp.type === 'gap' && LANDING_NAME.test(wp.name);
+    if (!landing && !END_NAME_TYPES.has(wp.type)) continue;
     const name = landingName(wp.name);
-    if (!name) continue;
-    const gap = wp.type === 'gap';
-    starts[anchor.stretch] = better(starts[anchor.stretch], name, Math.abs(km - stretch[0].dist), gap);
-    ends[anchor.stretch] = better(ends[anchor.stretch], name, Math.abs(km - stretch[stretch.length - 1].dist), gap);
+    // A place with no name of its own carries its type's label, which names nowhere.
+    if (!name || name === waypointTypeLabel(wp.type)) continue;
+    starts[anchor.stretch] = better(starts[anchor.stretch], name, Math.abs(km - stretch[0].dist), landing);
+    ends[anchor.stretch] = better(ends[anchor.stretch], name, Math.abs(km - stretch[stretch.length - 1].dist), landing);
   }
-  return slice.stretches.map((_, s) => ({
-    ...(starts[s] ? { startName: starts[s].name } : {}),
-    ...(ends[s] ? { endName: ends[s].name } : {}),
-  }));
+  return slice.stretches.map((_, s) => {
+    // The two landings of a break are one crossing: where only one side has a place in reach
+    // (Brooklyn, with nothing at the far wharf), both parts that meet there are named by it.
+    const startName = starts[s]?.name ?? ends[s - 1]?.name;
+    let endName = ends[s]?.name ?? starts[s + 1]?.name;
+    // One place within reach of both ends of a very short stretch names where it starts.
+    if (endName !== undefined && endName === startName) endName = undefined;
+    return { ...(startName ? { startName } : {}), ...(endName ? { endName } : {}) };
+  });
 }
 
 /** Slice, choose course points, simplify to the budget around them, snap, name. */
@@ -1736,11 +1815,11 @@ export function buildWatchRoute(trail: WatchTrail, options: WatchRouteOptions): 
   const stretches: WatchRouteStretch[] = [];
   const keptIndices: number[][] = [];
   const chosenAll: CoursePointCandidate[] = [];
-  const inRange: Record<string, number> = {};
-  const excluded: Record<string, number> = {};
-  const capped: Record<string, number> = {};
+  const inRange = typeCounts();
+  const excluded = typeCounts();
+  const capped = typeCounts();
   const add = (into: Record<string, number>, from: Record<string, number>): void => {
-    for (const [key, n] of Object.entries(from)) into[key] = (into[key] ?? 0) + n;
+    for (const [key, n] of Object.entries(from)) bump(into, key, n);
   };
 
   for (const group of groups) {
