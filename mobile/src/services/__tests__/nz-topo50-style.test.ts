@@ -2,6 +2,7 @@ import {
   addTopo50Layer,
   addTopo50PackLayer,
   topo50PackLayerId,
+  topo50PackZoomId,
   TOPO50_BRIGHTNESS_MAX,
   TOPO50_LAYER_ID,
   TOPO50_SOURCE_ID,
@@ -87,19 +88,45 @@ describe('Topo50 for downloaded section packs', () => {
     expect(style.layers.at(-1)).toMatchObject({ id: 'nz-topo50-south', source: 'nz-topo50-south' });
   });
 
-  it('adds a pack as a 256 px raster mbtiles source on top, dimmed at night', () => {
+  it('adds a pack as one 256 px raster mbtiles source per zoom on top, dimmed at night', () => {
     const url = 'mbtiles:///docs/tiles/te_araroa.topo50-north/topo50-2.mbtiles';
+    const before = liberty().layers.length;
     const style = addTopo50PackLayer(liberty(), 'dark', { section: 'north', url });
-    const id = topo50PackLayerId('north');
-    expect(id).toBe('nz-topo50-pack-north');
-    expect(style.sources[id]).toEqual({
+    expect(topo50PackLayerId('north')).toBe('nz-topo50-pack-north');
+    const added = style.layers.slice(before);
+    expect(added.map((l) => l.id)).toEqual(
+      [8, 9, 10, 11, 12, 13, 14, 15].map((z) => `nz-topo50-pack-north-z${z}`),
+    );
+    for (const layer of added) {
+      expect(layer).toMatchObject({ type: 'raster', source: layer.id });
+      expect(layer.paint).toEqual({ 'raster-brightness-max': TOPO50_BRIGHTNESS_MAX.dark });
+    }
+    // From `tiles`, not `url`: maplibre-native takes a `url` source's zoom range
+    // from the file and would ignore these.
+    expect(style.sources[topo50PackZoomId('north', 12)]).toEqual({
       type: 'raster',
-      url,
+      tiles: [`${url}?file={x}/{y}/{z}.png`],
+      minzoom: 12,
+      maxzoom: 12,
       tileSize: 256,
       attribution: expect.stringMatching(/LINZ/),
     });
-    const layer = style.layers.at(-1)!;
-    expect(layer).toMatchObject({ id, type: 'raster', source: id });
-    expect(layer.paint).toEqual({ 'raster-brightness-max': TOPO50_BRIGHTNESS_MAX.dark });
+  });
+
+  it('shows each zoom of a pack at that zoom alone, so an absent tile never borrows a lower one', () => {
+    const url = 'mbtiles:///docs/tiles/te_araroa.topo50-north/topo50-2.mbtiles';
+    const style = addTopo50PackLayer(liberty(), 'light', { section: 'north', url });
+    const layer = (z: number) => style.layers.find((l) => l.id === topo50PackZoomId('north', z));
+    expect(layer(8)).toMatchObject({ minzoom: 8, maxzoom: 9 });
+    expect(layer(13)).toMatchObject({ minzoom: 13, maxzoom: 14 });
+    // z14 stays on under z15, for the band between the 2 km and 5 km corridors.
+    expect(layer(14)).toMatchObject({ minzoom: 14 });
+    expect(layer(14)).not.toHaveProperty('maxzoom');
+    expect(layer(15)).toMatchObject({ minzoom: 15 });
+    expect(layer(15)).not.toHaveProperty('maxzoom');
+    const ids = style.layers.map((l) => l.id);
+    expect(ids.indexOf(topo50PackZoomId('north', 14))).toBeLessThan(
+      ids.indexOf(topo50PackZoomId('north', 15)),
+    );
   });
 });

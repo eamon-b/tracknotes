@@ -194,6 +194,10 @@ As built (2026-12-13), where it differs from the above:
 
 - The kind comes from the pack id (`tile-paths` `packKindOf`: `<trailId>.topo50-<section>` is raster), because the status of a pack not yet downloaded has to be answered before any manifest exists; `tile-service` `parseTileManifest` refuses a served manifest whose `kind` disagrees, and a raster pack without a manifest.
   The manifest assumed is PR 2's plan: `{ trailId, version, kind: 'raster', files: [{ name: 'topo50.mbtiles', size, sha256, md5, key }], totalSize, bounds, zoomRange: [8, 15] }`.
+  PR 2 (#422) writes exactly that.
+- The spike, done on a moto g86 (Android 16) with PR 2's packs served locally: a raster `mbtiles://` source of PNG8 tiles draws.
+  Drawn as one source it blurred off the corridor, where MapLibre scales up the lower-zoom tiles that reach past it, so each zoom is a source and layer of its own (`addTopo50PackLayer`; `docs/architecture/mobile.md`).
+  Not yet checked on an iPhone.
 - The sections table is `@lib/nz-topo50` `nzTopo50Packs` (pack id, island name, island bounds, an estimated size), so the build script can share it.
 - `getOfflineStyle(packId | null, theme, { basemap, online, topo50Sections, topo50PackIds })`; the "Topo50 alone" ground is `tile-service` `buildTopo50PackBase`, and the layers are `nz-topo50-style` `addTopo50PackLayer`.
 - A downloaded section is used whether or not the phone is online (same map, no data); online, LINZ is asked only for the sections not downloaded, each bounded to its island; offline, never (see #417's fix: cached Topo50 overzooms into a blur over the pack).
