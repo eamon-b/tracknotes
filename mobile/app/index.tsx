@@ -56,6 +56,7 @@ import { isApiConfigured } from '../src/api/client';
 import { CommunityStatusPill } from '../src/features/community/CommunityUi';
 import { classifyIncomingUrl } from '../src/features/import/incoming-file';
 import { ScreenSectionList } from '../src/navigation/ScreenScrollView';
+import { RecordingBanner } from '../src/features/breadcrumb/RecordingBanner';
 
 // Once per app process: the launch has been offered its current-trail guide.
 // Module-level so remounting this screen never opens it a second time.
@@ -295,6 +296,8 @@ export default function GuideListScreen() {
       }
       ListHeaderComponent={
         <View style={styles.header}>
+          {/* A breadcrumb armed from a guide stays visible, with Stop, here. */}
+          <RecordingBanner />
           <Text style={[styles.heading, { color: colors.textPrimary }]}>My Guides</Text>
           <TextInput
             value={query}

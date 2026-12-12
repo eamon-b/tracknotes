@@ -17,7 +17,7 @@ Where Cloudflare actually holds the data, and how that is checked, is in
 `docs/data-residency.md`.
 -->
 
-**Last updated: 2026-12-12**
+**Last updated: 2026-12-13**
 
 Tracknotes is a hiking guide app for long-distance trails, mostly in
 Australia, with built-in guides for New Zealand, the United States, Japan and
@@ -80,9 +80,48 @@ them: a shared waypoint placed with "Use my location" is stored at that
 position; a community route you share is a track you may have walked and
 recorded, and its original GPX file, if you include it, can hold the times you
 walked it; and a synced plan names the places you plan to stop at and how far
-along the trail they are. The app does not track your location in the
-background. Check-in sharing composes a message with your
+along the trail they are. Check-in sharing composes a message with your
 position that is sent only through apps *you* choose in the system share sheet.
+
+**Background location and breadcrumb tracks (phone app, optional).** A
+breadcrumb is a track of where you have walked, recorded on your phone so you
+can retrace your steps. The app uses your location in the background (with the
+screen locked or another app open) **only while a breadcrumb recording is
+armed**, and a recording is armed in exactly these three ways:
+
+1. You tap "Record from here" on a guide's map: until the recording stops at
+   the trail distance you chose, after you have been back on the trail for the
+   number of minutes you set, or when you tap Stop.
+2. You turn on "Record when I leave the trail": while a guide has your location
+   on, to notice when you go more than 50 m from the trail, and then while that
+   recording runs.
+3. You turn on "Record in marked off-track sections": while a guide whose trail
+   data marks such sections has your location on, to notice when you enter one,
+   and then while that recording runs.
+
+At no other time. Background use needs a permission you grant ("Always" on
+iPhone, "Allow all the time" on Android), which the app asks for only when you
+first start a recording or turn one of these on, after explaining the above;
+without it, a breadcrumb records only while the app is open on screen. While
+the app uses your location in the background, Android shows a notification
+saying so and iPhone shows its location indicator. If the app is closed, the
+recording ends there.
+
+A breadcrumb track (its positions, heights and the times you were there) is
+stored **on your device only** and is never sent to us. It leaves the phone only
+if you export it as a GPX file to an app you choose in the share sheet, or save
+it as a guide and then share that guide as a community route (see **Community
+routes**). To stop recording, tap Stop on the Recording banner; to stop the
+automatic recordings, turn their switches off in Settings → Breadcrumb tracks,
+where you can also delete any track. You can withdraw the background permission
+in your phone's settings at any time.
+
+**Off-route alerts (phone app, optional).** If you set an alert distance, the
+app compares your position with the trail on your device and buzzes and shows a
+notification when you are further from it than that distance. With the app open
+it does this whenever your location is on; with the screen locked, only while a
+breadcrumb is recording. The notification is created on the phone; nothing is
+sent to us.
 
 **Plans.** Once the app has a device identity (however it was created,
 including by filing a report), the day plans you make for the built-in trails
@@ -227,8 +266,8 @@ We send them nothing else: not your account, your route or your plan.
 ## Where data is stored
 
 - **On your device:** downloaded maps, trail guides, your settings, favorites,
-  routes, plans, your waypoints (private and shared), and a cached copy of
-  comments and shared waypoints (so the app works offline).
+  routes, plans, your waypoints (private and shared), breadcrumb tracks, and a
+  cached copy of comments and shared waypoints (so the app works offline).
 - **On our servers:** posted comments, water reports, photos, shared
   waypoints, plans and their share links, display names, linked-browser
   records, moderation reports, the short-lived network-address records above,
@@ -289,8 +328,8 @@ already deleted or hidden:
 On the phone itself, deleting your account removes your own comments, your
 synced plans and any comment or plan export file the app prepared for sharing.
 A copy you already saved or sent elsewhere is outside the app, and yours to
-delete. Local data on your own device (favorites, routes, downloaded maps)
-stays on your device until you clear it or uninstall.
+delete. Local data on your own device (favorites, routes, breadcrumb tracks,
+downloaded maps) stays on your device until you clear it or uninstall.
 
 What stays in our database for each is an empty record: its ID, the trail (and
 waypoint or place) it belonged to, a waypoint's type, and when it was created,

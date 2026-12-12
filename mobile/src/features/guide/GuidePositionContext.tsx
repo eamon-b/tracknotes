@@ -11,11 +11,14 @@
 
 import React, { createContext, useContext } from 'react';
 import { useGuidePosition, type GuidePosition } from '../../hooks/useGuidePosition';
+import { useBreadcrumbGuide } from '../breadcrumb/use-breadcrumb-guide';
 
 const GuidePositionContext = createContext<GuidePosition | null>(null);
 
 export function GuidePositionProvider({ children }: { children: React.ReactNode }) {
   const value = useGuidePosition();
+  // The breadcrumb recorder and the off-route alerts follow this session.
+  useBreadcrumbGuide(value);
   return <GuidePositionContext.Provider value={value}>{children}</GuidePositionContext.Provider>;
 }
 

@@ -1,0 +1,359 @@
+import * as Location from 'expo-location';
+import * as Notifications from 'expo-notifications';
+import { AppState } from 'react-native';
+import { createMigratedTestDb } from '../../../db/__tests__/test-helpers';
+import type { TestDatabase } from '../../../db/__tests__/sqlite-test-adapter';
+import * as repo from '../../../db/breadcrumbs-repo';
+import type { LocationUpdate } from '../../../services/location-service';
+import { handleBackgroundLocationTask } from '../../../services/background-location';
+import { useBreadcrumbSettingsStore } from '../../../state/breadcrumb-settings-store';
+import {
+  flushBreadcrumbRecorder,
+  refreshBreadcrumbArming,
+  resetBreadcrumbRecorderForTests,
+  restoreBreadcrumbsOnLaunch,
+  setBreadcrumbGuide,
+  startManualRecording,
+  stopRecording,
+  useBreadcrumbStore,
+  type BreadcrumbGuide,
+} from '../breadcrumb-recorder';
+import { resetOffRouteAlertsForTests } from '../off-route-alert';
+
+let mockDb: TestDatabase;
+jest.mock('../../../db/database', () => ({
+  getDatabase: () => Promise.resolve(mockDb),
+}));
+
+// The shared foreground watch: capture the recorder's subscription.
+const mockForegroundSubscribers = new Set<(u: LocationUpdate) => void>();
+jest.mock('../../../services/location-service', () => {
+  const actual = jest.requireActual('../../../services/location-service');
+  return {
+    ...actual,
+    startLocationTracking: jest.fn(async (cb: (u: LocationUpdate) => void) => {
+      mockForegroundSubscribers.add(cb);
+    }),
+    stopLocationTracking: jest.fn(async (cb: (u: LocationUpdate) => void) => {
+      mockForegroundSubscribers.delete(cb);
+    }),
+  };
+});
+
+const loc = Location as jest.Mocked<typeof Location>;
+let backgroundRunning = false;
+
+/** A straight trail due north from (-35, 149): ~111 m and 0.1112 km a point. */
+const POINTS = Array.from({ length: 200 }, (_, i) => ({
+  lat: -35 + i * 0.001,
+  lon: 149,
+  dist: i * 0.1112,
+}));
+
+function guide(overrides: Partial<BreadcrumbGuide> = {}): BreadcrumbGuide {
+  return {
+    trailId: 'aawt',
+    trailName: 'Australian Alps Walking Track',
+    points: POINTS,
+    sections: [],
+    gpsOn: true,
+    ...overrides,
+  };
+}
+
+const MIN = 60_000;
+const T0 = Date.UTC(2026, 11, 13, 0, 0, 0);
+
+/** A fix `i` points along, `offM` metres east of the line, at minute `m`. */
+function at(i: number, m: number, offM = 0): LocationUpdate {
+  return {
+    latitude: -35 + i * 0.001,
+    // ~91 m per 0.001° of longitude at 35° S.
+    longitude: 149 + (offM / 91) * 0.001,
+    altitude: 800,
+    accuracy: 5,
+    heading: null,
+    speed: null,
+    timestamp: T0 + m * MIN,
+  };
+}
+
+async function feed(...updates: LocationUpdate[]) {
+  for (const u of updates) for (const cb of [...mockForegroundSubscribers]) cb(u);
+  await flushBreadcrumbRecorder();
+}
+
+function setAppState(state: 'active' | 'background') {
+  Object.defineProperty(AppState, 'currentState', { value: state, configurable: true });
+}
+
+beforeEach(async () => {
+  mockDb = await createMigratedTestDb();
+  await resetBreadcrumbRecorderForTests();
+  resetOffRouteAlertsForTests();
+  mockForegroundSubscribers.clear();
+  backgroundRunning = false;
+  jest.clearAllMocks();
+  loc.getBackgroundPermissionsAsync.mockResolvedValue({ status: 'granted' } as never);
+  loc.startLocationUpdatesAsync.mockImplementation(async () => {
+    backgroundRunning = true;
+  });
+  loc.stopLocationUpdatesAsync.mockImplementation(async () => {
+    backgroundRunning = false;
+  });
+  loc.hasStartedLocationUpdatesAsync.mockImplementation(async () => backgroundRunning);
+  useBreadcrumbSettingsStore.setState({
+    autoRecordOffTrail: false,
+    autoRecordOffTrackSections: false,
+    backOnTrailMinutes: 10,
+    offRouteAlertM: null,
+    backgroundExplained: true,
+  });
+  setAppState('active');
+});
+
+describe('arming: background location only while armed', () => {
+  it('a guide with GPS on and no trigger turned on arms nothing', async () => {
+    await setBreadcrumbGuide(guide());
+    expect(useBreadcrumbStore.getState().armed).toBe(false);
+    expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled();
+    expect(mockForegroundSubscribers.size).toBe(0);
+  });
+
+  it('an automatic trigger arms only while a guide has location on', async () => {
+    useBreadcrumbSettingsStore.setState({ autoRecordOffTrail: true });
+    await setBreadcrumbGuide(guide({ gpsOn: false }));
+    expect(useBreadcrumbStore.getState().armed).toBe(false);
+    expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled();
+
+    await setBreadcrumbGuide(guide({ gpsOn: true }));
+    expect(useBreadcrumbStore.getState()).toMatchObject({
+      armed: true,
+      watching: { offTrail: true, offTrackSections: false },
+      background: 'on',
+    });
+    expect(backgroundRunning).toBe(true);
+    const options = loc.startLocationUpdatesAsync.mock.calls[0][1]!;
+    expect(options.showsBackgroundLocationIndicator).toBe(true);
+    expect(options.foregroundService?.notificationTitle).toBe('Breadcrumb auto-record is on');
+    expect(options.foregroundService?.notificationBody).toContain('turn auto-record off');
+
+    // Location off in the guide: disarmed, background stopped.
+    await setBreadcrumbGuide(guide({ gpsOn: false }));
+    expect(useBreadcrumbStore.getState().armed).toBe(false);
+    expect(backgroundRunning).toBe(false);
+    expect(mockForegroundSubscribers.size).toBe(0);
+  });
+
+  it('turning the trigger off disarms, as does closing the guide', async () => {
+    useBreadcrumbSettingsStore.setState({ autoRecordOffTrail: true });
+    await setBreadcrumbGuide(guide());
+    expect(backgroundRunning).toBe(true);
+    useBreadcrumbSettingsStore.setState({ autoRecordOffTrail: false });
+    await refreshBreadcrumbArming();
+    expect(backgroundRunning).toBe(false);
+
+    useBreadcrumbSettingsStore.setState({ autoRecordOffTrail: true });
+    await refreshBreadcrumbArming();
+    expect(backgroundRunning).toBe(true);
+    await setBreadcrumbGuide(null);
+    expect(backgroundRunning).toBe(false);
+    expect(useBreadcrumbStore.getState().armed).toBe(false);
+  });
+
+  it('the section trigger is inert on a trail that marks no sections', async () => {
+    useBreadcrumbSettingsStore.setState({ autoRecordOffTrackSections: true });
+    await setBreadcrumbGuide(guide({ sections: [] }));
+    expect(useBreadcrumbStore.getState().armed).toBe(false);
+    expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled();
+  });
+
+  it('without background permission records in the foreground only, and never starts background updates', async () => {
+    loc.getBackgroundPermissionsAsync.mockResolvedValue({ status: 'denied' } as never);
+    await setBreadcrumbGuide(guide());
+    await startManualRecording({ kind: 'manual' });
+    expect(useBreadcrumbStore.getState()).toMatchObject({
+      armed: true,
+      background: 'foreground-only',
+    });
+    expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled();
+    await feed(at(1, 0), at(2, 1));
+    expect(useBreadcrumbStore.getState().recording?.pointCount).toBe(2);
+  });
+});
+
+describe('manual recording', () => {
+  it('arms on Record, records, and on Stop finishes the track and stops background location', async () => {
+    await setBreadcrumbGuide(guide({ gpsOn: false }));
+    await startManualRecording({ kind: 'manual' });
+    const rec = useBreadcrumbStore.getState().recording!;
+    expect(rec.trigger).toBe('manual');
+    expect(backgroundRunning).toBe(true);
+    expect(
+      loc.startLocationUpdatesAsync.mock.calls.at(-1)![1]!.foregroundService?.notificationTitle,
+    ).toBe('Recording your breadcrumb track');
+
+    await feed(at(1, 0), at(2, 1), at(3, 2));
+    expect(useBreadcrumbStore.getState().livePath).toHaveLength(3);
+
+    await stopRecording();
+    expect(useBreadcrumbStore.getState()).toMatchObject({ recording: null, armed: false });
+    expect(backgroundRunning).toBe(false);
+    const track = await repo.getTrack(mockDb as never, rec.trackId);
+    expect(track).toMatchObject({ pointCount: 3, endedAt: new Date(T0 + 2 * MIN).toISOString() });
+  });
+
+  it('thins fixes closer than 10 m', async () => {
+    await setBreadcrumbGuide(guide());
+    await startManualRecording({ kind: 'manual' });
+    const a = at(1, 0);
+    const b = { ...a, latitude: a.latitude + 0.00003, timestamp: a.timestamp + 1000 }; // ~3 m
+    await feed(a, b, at(2, 1));
+    expect(useBreadcrumbStore.getState().recording?.pointCount).toBe(2);
+  });
+
+  it('stops by itself at the chosen km', async () => {
+    await setBreadcrumbGuide(guide());
+    await startManualRecording({ kind: 'at-km', km: 0.5 }, 0.5);
+    await feed(at(2, 0), at(3, 1), at(4, 2));
+    expect(useBreadcrumbStore.getState().recording).not.toBeNull();
+    await feed(at(5, 3)); // 0.556 km: crossed
+    expect(useBreadcrumbStore.getState().recording).toBeNull();
+    expect(backgroundRunning).toBe(false);
+  });
+
+  it('back-on-trail stops only after leaving and the minutes back', async () => {
+    await setBreadcrumbGuide(guide());
+    await startManualRecording({ kind: 'back-on-trail', minutes: 10 });
+    await feed(at(1, 0), at(2, 20)); // on the trail throughout: keeps going
+    expect(useBreadcrumbStore.getState().recording).not.toBeNull();
+    await feed(at(3, 21, 200), at(4, 22), at(5, 31));
+    expect(useBreadcrumbStore.getState().recording).not.toBeNull();
+    await feed(at(6, 32));
+    expect(useBreadcrumbStore.getState().recording).toBeNull();
+  });
+});
+
+describe('automatic recording', () => {
+  it('off the trail: starts at the point the hiker left, and stops once back on the trail for the minutes set', async () => {
+    useBreadcrumbSettingsStore.setState({ autoRecordOffTrail: true, backOnTrailMinutes: 5 });
+    await setBreadcrumbGuide(guide());
+    await feed(at(1, 0), at(2, 1), at(3, 2, 20)); // on the trail (20 m is within 50 m)
+    expect(useBreadcrumbStore.getState().recording).toBeNull();
+
+    await feed(at(4, 3, 150));
+    const rec = useBreadcrumbStore.getState().recording!;
+    expect(rec.trigger).toBe('off-trail');
+    expect(rec.autoStop).toEqual({ kind: 'back-on-trail', minutes: 5 });
+    // The recording begins with the last on-trail fix, from the ring buffer.
+    const first = (await repo.getTrackPoints(mockDb as never, rec.trackId))[0];
+    expect(first.timeMs).toBe(T0 + 2 * MIN);
+    expect(
+      loc.startLocationUpdatesAsync.mock.calls.at(-1)![1]!.foregroundService?.notificationTitle,
+    ).toBe('Recording your breadcrumb track');
+
+    await feed(at(5, 4, 300), at(6, 6), at(7, 10));
+    expect(useBreadcrumbStore.getState().recording).not.toBeNull();
+    await feed(at(8, 11));
+    expect(useBreadcrumbStore.getState().recording).toBeNull();
+    // Still watching: the trigger is on and the guide has location on.
+    expect(useBreadcrumbStore.getState()).toMatchObject({
+      armed: true,
+      watching: { offTrail: true },
+    });
+    expect(backgroundRunning).toBe(true);
+    expect((await repo.getTrack(mockDb as never, rec.trackId))!.endedAt).not.toBeNull();
+  });
+
+  it('in a marked off-track section: starts on entering it', async () => {
+    useBreadcrumbSettingsStore.setState({
+      autoRecordOffTrackSections: true,
+      backOnTrailMinutes: 5,
+    });
+    await setBreadcrumbGuide(guide({ sections: [{ startKm: 1, endKm: 1.5, kind: 'pathless' }] }));
+    expect(useBreadcrumbStore.getState().watching).toEqual({
+      offTrail: false,
+      offTrackSections: true,
+    });
+    await feed(at(7, 0), at(8, 1));
+    expect(useBreadcrumbStore.getState().recording).toBeNull();
+    await feed(at(9, 2)); // 1.0 km
+    expect(useBreadcrumbStore.getState().recording?.trigger).toBe('off-track-section');
+    await feed(at(12, 5), at(14, 8), at(15, 12)); // out of the section at 1.67 km from minute 12
+    expect(useBreadcrumbStore.getState().recording).not.toBeNull();
+    await feed(at(16, 17));
+    expect(useBreadcrumbStore.getState().recording).toBeNull();
+  });
+
+  it('takes fixes delivered by the background task, once each', async () => {
+    useBreadcrumbSettingsStore.setState({ autoRecordOffTrail: true });
+    await setBreadcrumbGuide(guide());
+    const toObject = (u: LocationUpdate) => ({
+      coords: {
+        latitude: u.latitude,
+        longitude: u.longitude,
+        altitude: u.altitude,
+        accuracy: u.accuracy,
+        heading: null,
+        speed: null,
+        altitudeAccuracy: null,
+      },
+      timestamp: u.timestamp,
+    });
+    await handleBackgroundLocationTask({
+      data: { locations: [at(1, 0), at(2, 1, 200), at(3, 2, 250)].map(toObject) as never },
+    });
+    await flushBreadcrumbRecorder();
+    // The same fix again from the foreground watch is ignored.
+    await feed(at(3, 2, 250));
+    const rec = useBreadcrumbStore.getState().recording!;
+    expect(rec.trigger).toBe('off-trail');
+    expect(rec.pointCount).toBe(3);
+  });
+});
+
+describe('background task and launch', () => {
+  it('the task stops the updates when nothing is armed in its JS context', async () => {
+    backgroundRunning = true;
+    await handleBackgroundLocationTask({ data: { locations: [] } });
+    expect(loc.stopLocationUpdatesAsync).toHaveBeenCalled();
+    expect(backgroundRunning).toBe(false);
+  });
+
+  it('launch stops leftover background updates and closes a track left open', async () => {
+    backgroundRunning = true;
+    await repo.createTrack(mockDb as never, {
+      id: 'b_open',
+      trailId: 'aawt',
+      trailName: null,
+      name: 'x',
+      trigger: 'manual',
+      startedAt: new Date(T0).toISOString(),
+    });
+    await restoreBreadcrumbsOnLaunch();
+    expect(backgroundRunning).toBe(false);
+    expect((await repo.getTrack(mockDb as never, 'b_open'))!.endedAt).toBe(
+      new Date(T0).toISOString(),
+    );
+  });
+});
+
+describe('off-route alerts in the background', () => {
+  it('fire with the screen locked only while a breadcrumb records', async () => {
+    useBreadcrumbSettingsStore.setState({
+      offRouteAlertM: 100,
+      autoRecordOffTrackSections: true,
+    });
+    // Armed (watching for a far-away section), nothing recording.
+    await setBreadcrumbGuide(guide({ sections: [{ startKm: 20, endKm: 21, kind: 'x' }] }));
+    setAppState('background');
+    await feed(at(1, 0), at(2, 1, 400));
+    await new Promise((r) => setImmediate(r));
+    expect(Notifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+
+    await startManualRecording({ kind: 'manual' });
+    await feed(at(3, 2, 420));
+    await new Promise((r) => setImmediate(r));
+    expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+  });
+});

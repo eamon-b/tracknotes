@@ -1,5 +1,5 @@
 /**
- * App settings — units, "Check now" for guide updates, the account sections (rename the comment display name,
+ * App settings — units, "Check now" for guide updates, Breadcrumb tracks, the account sections (rename the comment display name,
  * link a browser to this account's plans, the routes it shared to the
  * community, export its comments, delete the account), and About, which
  * carries the privacy-policy link the app stores require in-app and the terms of service.
@@ -11,6 +11,7 @@ import { KeyboardAwareScrollView } from '../src/navigation/KeyboardAwareScrollVi
 import { spacing, typography } from '../src/tokens';
 import { SegmentedControl } from '../src/features/guide/SegmentedControl';
 import { GuideUpdatesSection } from '../src/features/settings/GuideUpdatesSection';
+import { BreadcrumbsSection } from '../src/features/settings/BreadcrumbsSection';
 import { DisplayNameSection } from '../src/features/settings/DisplayNameSection';
 import { LinkedBrowsersSection } from '../src/features/settings/LinkedBrowsersSection';
 import { SharedRoutesSection } from '../src/features/settings/SharedRoutesSection';
@@ -40,6 +41,7 @@ export default function SettingsScreen() {
       </View>
 
       <GuideUpdatesSection />
+      <BreadcrumbsSection />
       <DisplayNameSection />
       {/* Between the name and the delete button: both are about the account,
           and linking is the one that needs the account to exist first. */}
