@@ -1,0 +1,202 @@
+/* ---- The "For your watch" dialog (watch-export-ui.ts) ---- */
+/*
+  One dialog on the plan pages and the trail pages, so it brings its own
+  controls rather than leaning on either page's. The head stays put and the
+  body scrolls: the list of steps and the files are below a tall form.
+*/
+.watch-dialog {
+  width: min(36rem, calc(100vw - 1.5rem));
+  max-height: min(48rem, calc(100vh - 1.5rem));
+  max-height: min(48rem, calc(100dvh - 1.5rem));
+  /* The pages' resets zero every margin, which would pin a modal dialog to the corner. */
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--text);
+  overflow: hidden;
+}
+.watch-dialog[open] { display: flex; }
+.watch-dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
+.watch-dialog *, .watch-dialog *::before, .watch-dialog *::after { box-sizing: border-box; }
+/* The rows are grids and flex boxes, which would otherwise outrank the `hidden` attribute. */
+.watch-dialog [hidden] { display: none; }
+
+.watch-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+}
+.watch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+.watch-title { margin: 0; font-size: 1.05rem; }
+.watch-close {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.watch-close:hover { background: var(--bg-secondary); color: var(--text); }
+
+.watch-body {
+  padding: 0.9rem 1rem 1.1rem;
+  overflow-y: auto;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.watch-intro { margin: 0 0 0.85rem; color: var(--text-secondary); }
+.watch-note { margin: 0.4rem 0 0; font-size: 0.8rem; color: var(--text-secondary); }
+
+.watch-group {
+  min-width: 0;
+  margin: 1rem 0 0;
+  padding: 0.75rem 0 0;
+  border: none;
+  border-top: 1px solid var(--border-color);
+}
+.watch-group > legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 0.55rem;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+/* The legend is floated so the rule above it spans the dialog; what follows starts below it. */
+.watch-group > legend + * { clear: both; }
+
+.watch-row {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.45rem;
+}
+.watch-label { font-size: 0.8rem; color: var(--text-secondary); }
+.watch-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.1rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+}
+.watch-input:focus-visible,
+.watch-btn:focus-visible,
+.watch-close:focus-visible,
+.watch-check input:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 1px;
+}
+
+.watch-budget {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 0.75rem;
+}
+.watch-budget-field { display: flex; flex-direction: column; gap: 0.2rem; }
+.watch-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.55rem; }
+
+.watch-types {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.15rem 0.75rem;
+}
+.watch-types > .watch-note { grid-column: 1 / -1; margin: 0; }
+.watch-check {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.2rem 0;
+  cursor: pointer;
+}
+.watch-check input { flex-shrink: 0; margin: 0; accent-color: var(--accent-color); }
+.watch-count { color: var(--text-secondary); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.watch-formats { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.watch-formats > .watch-note { margin: 0 0 0.2rem; }
+
+.watch-btn {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background: var(--bg-primary);
+  color: var(--accent-color);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.watch-btn:hover { background: var(--bg-secondary); border-color: var(--accent-color); }
+.watch-btn.is-primary {
+  max-width: 100%;
+  background: var(--accent-color);
+  border-color: var(--accent-color);
+  color: var(--on-primary);
+  overflow-wrap: anywhere;
+}
+.watch-btn.is-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+.watch-result { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color); }
+.watch-result:empty { display: none; }
+.watch-result > .watch-note { margin: 0 0 0.6rem; }
+.watch-files { margin: 0 0 0.6rem; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.6rem; }
+.watch-file {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+}
+.watch-file-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.75rem; }
+.watch-file-name { font-weight: 600; overflow-wrap: anywhere; }
+.watch-file-facts { font-size: 0.8rem; color: var(--text-secondary); }
+.watch-file-stats {
+  margin: 0.35rem 0 0.6rem;
+  padding-left: 1.1rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.watch-error { margin: 0; color: var(--danger); }
+
+.watch-steps { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color); }
+.watch-steps-title { margin: 0 0 0.4rem; font-size: 0.875rem; }
+.watch-steps ol { margin: 0; padding-left: 1.3rem; }
+.watch-steps li { margin-bottom: 0.2rem; }
+.watch-untested {
+  margin-top: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--tint-warn-border);
+  border-radius: 4px;
+  background: var(--tint-warn);
+  color: var(--tint-warn-text-strong);
+}
+
+.watch-unsupported { margin-top: 0.9rem; font-size: 0.8rem; color: var(--text-secondary); }
+.watch-unsupported > summary { cursor: pointer; }
+.watch-unsupported ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
+
+@media (max-width: 480px) {
+  .watch-row { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+  .watch-types { grid-template-columns: minmax(0, 1fr); }
+}

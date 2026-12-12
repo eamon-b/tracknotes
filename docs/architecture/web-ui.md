@@ -54,7 +54,8 @@ Raising the floor is a deliberate change to that list, not a side effect of a Vi
 - `trails/access-path.ts` - An off-route place's walk in from the route (`offTrailPath`) as a dotted Leaflet line, shared by both viewers; drawing only
 - `linkify-text.ts` - Waypoint descriptions as escaped HTML with their URLs, email addresses and phone numbers made links (`@lib/text-links`, hrefs through `safeHttpUrl`/`safeTelUrl`); kept out of `web-utils.ts` so the landing page does not load `@lib/poi-display`
 - `trails/trail-export.ts` - The text of the trail page's two downloads (datasheet CSV and GPX), kept out of the viewer so the formats are testable without a map;
-  guards CSV cells against spreadsheet formula injection
+  guards CSV cells against spreadsheet formula injection.
+  The export row (`.export-buttons` in `trail-template.html`, `my-trail.html` and `community-route.html`) also has "For your watch" (`#export-watch-btn`), which opens the watch dialog below on `trailState.currentTrail` (the direction the page shows, main route only, with no plan and so no per-day range), and a line under the row says the GPX download is not sized for a watch
 - `trails/climate-template.html` - Template for climate data pages
 - `trails/plan-template.html` - Template for plan visualization pages
 - `trails/plan-shell.html` - The one copy of the plan page's `#plan-shell` markup (header + three panels).
@@ -88,7 +89,24 @@ Raising the floor is a deliberate change to that list, not a side effect of a Vi
   the calendar button is disabled with a note until the plan has a start date (`refresh` from `renderAll`).
   "Print / Save as PDF" fills `#plan-print` (`planPrintHtml`: heading with the hiker's pace and hours, days with rest-day rows and stop notes, resupply legs; all escaped) and calls `window.print()`;
   `beforeprint` fills it for a browser-menu print too.
-  The `@media print` block at the end of `plan-page.css` hides everything but `#plan-print`, and overrides the under-900px rule that hides the shell
+  The `@media print` block at the end of `plan-page.css` hides everything but `#plan-print`, and overrides the under-900px rule that hides the shell.
+  `downloadText` and `downloadBytes` (a FIT file) are the two ways a file leaves the page.
+  The menu's "For your watch…" item (`#export-watch`) closes the menu and opens the watch dialog, and a note under the GPX item says that file is not sized for a watch
+- `trails/watch-export-ui.ts` / `trails/watch-export-prefs.ts` (+ `watch-export.css`, imported by `plan-page.css` and `trail-page.css`) - The "For your watch" dialog: a stretch of the route as a file for a GPS watch (`@lib/watch-export` `exportForWatch`), with the steps left in the maker's app (`@lib/watch-brands`).
+  `initWatchExport(host)` appends one `<dialog>` to the page and returns `open({ dayIndex?, returnFocus? })`; the pages carry only the buttons.
+  It opens from the plan page's Export menu, from each day card (`.day-card-watch` in `renderDayList`, on that day, without selecting the card) and from the trail pages' export row.
+  The host hands over the trail as the page shows it (`activeTrail()` on the plan page: direction applied, the plan's alternates spliced in; `trailState.currentTrail` on the trail page), and the dialog never reverses, splices or reads a stored km.
+  `watchTrailFrom` fits the pages' loosely typed waypoints to the library's shape: one with no position or route km is left out, and one with no type counts as unclassified.
+  Nothing is made until the hiker picks a brand (never guessed), whose `WATCH_PRESETS` row then fills four editable fields (track points, waypoints, route and waypoint name length); "Reset to the … figures" and Polar's older-models button refill them.
+  Ranges: one plan day, several consecutive days, between two waypoints, and the whole trail, which carries a note and its measured error; the day ranges exist only where the plan has stops (`WatchExportHost.plan`), so the trail page offers the last two.
+  The waypoint checklist lists the types in the range with their counts (`stats.waypointsInRangeByType`), with `DEFAULT_EXCLUDED_WAYPOINT_TYPES` unticked at first, and the plan's night and resupply stops go in whatever is ticked (`planStopsForExport`).
+  FIT is offered under Garmin only and needs a pace and a start time: the pace field starts from the plan page's own pace input (`baseKmh()`), and on the trail page it starts empty and is required.
+  Each file (one per continuous stretch, so several when the range crosses a route break) shows `watchStatsText`'s lines and its own download button, with "Download all" beside several.
+  The brand's steps, fallback, model note and `watchBrandTestedNote` follow, then `UNSUPPORTED_WATCHES`.
+  Every name goes through `escapeHtml`.
+  The fields are kept in `PlanUiPrefs.watch` (`usableWatchPrefs` guards the stored value), written by both pages for the trail's id; a read-only shared plan exports with fields held for the visit only.
+  A native modal `<dialog>` (focus trap and Esc from the browser, a click on the backdrop closes it), with focus returned to the opener.
+  Tested in `watch-export-page.test.ts`; device results and the re-test steps are in `docs/watch-export.md`
 - `trails/resupply-template.html` / `trails/resupply-page.ts` / `trails/resupply-view.ts` (+ `resupply-page.css`) - The resupply page, `trails/<id>/resupply.html` (generated by `build-trails.ts` like `plan.html`) and `my-resupply.html?id=…` (+ `my-resupply.ts`, an imported trail from IndexedDB).
   The numbers and the options, no map: modelled on the owner's spreadsheet planner, one table row per candidate stop in active-direction order — km, stop (type, "show on map" link to the planner at `?focus=<optionId>`), store (`storeLabel`, blank when unknown), off-trail km one way, access (on trail / walk / hitch / shuttle / boat, from `optionAccess`), boxes, the choice, zero days, the leg *arriving* there from the previous chosen stop (walked km with `legSideTripText`/`legRidesText` under it, ascent, descent, days with a long-carry flag, food kg) and services (the POI strip, for places within 1 km of the route) and notes (`firstSentence`, full text in a `<details>`).
   A group with one option is Yes/No;
@@ -121,7 +139,7 @@ Raising the floor is a deliberate change to that list, not a side effect of a Vi
     The best is previewed on the map as dashed day lines with numbered flags, and "Use this plan" applies one.
   - It talks to the viewer through `NextDaysHost`, and is removed on a read-only (shared) page.
   - The page also shows the tail after the last stop as a dashed "Not planned yet" card, not a day, via `splitUnplannedTail`.
-- `trails/plan-state.ts` - Plan state management: the `PlanDocument` under `trail-plan-doc-<id>`, the one-off migration of the legacy `PlanState` (`trail-plan-<id>`, left in place), and `PlanUiPrefs` under `trail-plan-ui-<id>` — the Stops tab's "show all" switch, the header's pace and hours/day, the planning thresholds (dry stretch beside the water carries, food per day and long carry in the Resupply tab), and the next-days inputs (`suggest`).
+- `trails/plan-state.ts` - Plan state management: the `PlanDocument` under `trail-plan-doc-<id>`, the one-off migration of the legacy `PlanState` (`trail-plan-<id>`, left in place), and `PlanUiPrefs` under `trail-plan-ui-<id>` — the Stops tab's "show all" switch, the header's pace and hours/day, the planning thresholds (dry stretch beside the water carries, food per day and long carry in the Resupply tab), and the next-days inputs (`suggest`), and the watch dialog's fields (`watch`, also written by the trail page).
   Pace and hours are per browser, not part of the document (the phone keeps its own in `plan-inputs-store`), and the migration carries a legacy save's values into the prefs.
   `loadPlanState` rejects a record whose *shape* is wrong, but drops only an unusable `pace`/`dailyHours`.
   The inputs' initial values and parsing (`INITIAL_PACE`, `INITIAL_DAILY_HOURS`, `DAILY_HOURS_RANGE`, `prefPace`/`prefDailyHours`/`prefThreshold`, `parseDailyHours`/`parseThreshold`) live here so the planner and the resupply page read the same figures

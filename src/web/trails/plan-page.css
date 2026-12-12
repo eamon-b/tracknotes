@@ -1,5 +1,7 @@
 /* The sync arm's header controls, link dialog and share panel, shared with resupply-page.css. */
 @import url('./plan-sync.css');
+/* The "For your watch" dialog, shared with trail-page.css. */
+@import url('./watch-export.css');
 
 /* ---- Reset ---- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -253,6 +255,19 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   font-weight: 600;
   color: var(--text-secondary);
 }
+/* Opens the "For your watch" dialog on this day (watch-export-ui.ts). */
+.day-card-watch {
+  display: block;
+  margin: 0.35rem 0 0 auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-color);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.day-card-watch:hover { text-decoration: underline; }
 .day-card-via {
   margin-top: 0.3rem;
   font-size: 0.72rem;

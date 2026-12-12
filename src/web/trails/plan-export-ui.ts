@@ -1,6 +1,7 @@
 /**
- * The plan page's Export menu: the plan as GPX, as a calendar (.ics), and a
- * printable summary (the browser's print dialog, which also saves a PDF).
+ * The plan page's Export menu: the plan as GPX, as a calendar (.ics), a
+ * printable summary (the browser's print dialog, which also saves a PDF), and
+ * the way in to the "For your watch" dialog (`watch-export-ui.ts`).
  *
  * The files are written by `@lib/plan-export` from what the page has already
  * worked out — the same days, stops and resupply the page shows — so this
@@ -28,6 +29,8 @@ import { legsArrivingAtStops } from '@lib/resupply-plan';
 export interface PlanExportHost {
   /** What the page shows now: the plan in route km, its active trail, days and resupply. */
   input(): PlanExportInput;
+  /** Open the "For your watch" dialog (`watch-export-ui.ts`); focus returns to `returnFocus` when it closes. */
+  openWatchExport?(returnFocus: HTMLElement | null): void;
   /** Context for the printed page's heading — the hiker's own inputs, as they are set. */
   printContext(): PlanPrintContext;
 }
@@ -59,9 +62,7 @@ function formatDate(iso: string): string {
   });
 }
 
-/** Hand `text` to the browser as a file download. */
-export function downloadText(fileName: string, mimeType: string, text: string): void {
-  const blob = new Blob([text], { type: mimeType });
+function downloadBlob(fileName: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -70,6 +71,16 @@ export function downloadText(fileName: string, mimeType: string, text: string): 
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+
+/** Hand `text` to the browser as a file download. */
+export function downloadText(fileName: string, mimeType: string, text: string): void {
+  downloadBlob(fileName, new Blob([text], { type: mimeType }));
+}
+
+/** Hand binary `bytes` (a watch's FIT file) to the browser as a file download. */
+export function downloadBytes(fileName: string, mimeType: string, bytes: Uint8Array): void {
+  downloadBlob(fileName, new Blob([bytes as BlobPart], { type: mimeType }));
 }
 
 function planTitle(input: PlanExportInput): string {
@@ -206,6 +217,12 @@ export function initPlanExport(host: PlanExportHost): PlanExportController {
     if (ics === null) return;
     downloadText(planExportFileName(planTitle(input), 'ics'), 'text/calendar;charset=utf-8', ics);
     close();
+  });
+
+  // The menu closes before the dialog opens, so focus comes back to its summary.
+  document.getElementById('export-watch')?.addEventListener('click', () => {
+    close();
+    host.openWatchExport?.(menu?.querySelector('summary') ?? null);
   });
 
   const fillPrint = () => {

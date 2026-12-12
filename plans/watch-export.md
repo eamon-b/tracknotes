@@ -1,6 +1,6 @@
 # Watch export
 
-Status: the decisions in sections 3 and 4 are approved; phase 1a (`src/lib`: `watch-route`, `fit-course`, `watch-gpx`, `watch-export`, `watch-brands`) is implemented, and no file has been loaded on a watch.
+Status: the decisions in sections 3 and 4 are approved; phase 1a (`src/lib`: `watch-route`, `fit-course`, `watch-gpx`, `watch-export`, `watch-brands`) and phase 1b (the web's "For your watch" dialog, `src/web/trails/watch-export-ui.ts`) are implemented, and no file has been loaded on a watch.
 The POCs cited below (`poc/watch-export/`) stay on the research branch and are not part of the repository.
 Decisions marked **[proposed]** need the maintainer's approval before implementation; those marked **[device]** are provisional until the test plan in section 6 settles them.
 Sources: `plans/watch-export/research-garmin.md` (RG), `research-coros-suunto-polar.md` (RCSP), `research-other-brands.md` (ROB), `codebase-survey.md` (CS), and the POCs in `poc/watch-export/` (`fit/`, `core/`, `mobile-handoff/`).
