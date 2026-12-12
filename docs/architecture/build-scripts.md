@@ -190,8 +190,8 @@ keep this file in step with the code it describes.
   Checks `mobile/assets/trails/index.json` matches its files byte for byte, then uploads each file to R2 at content-addressed `trails/v1/<id>.<md5[0..12]>.json` (only keys the live catalog lacks) and `trails/v1/catalog.json` **last**.
   Each trail's full-resolution track file goes up the same way at `trails/v1/<id>.track.<trackMd5[0..12]>.json`, by its own key, with `trackMd5`/`trackBytes`/`trackKey` in its catalog entry after the fields older app builds read.
   The track files are read from the gitignored `data/track-files/`, so a publish with one to upload needs the build to have run in the checkout, and `trackFileProblems` stops it when a file is missing, is not the bytes `index.json` describes, or is not that trail's track;
-  the plan, `--check` and a publish with no track file to upload need only the committed index.
-  `--dry-run` prints the plan, `--check` exits 1 when the live catalog differs, `--all` re-uploads everything.
+  the plan, `--check`, `--dry-run` and a publish with no track file to upload need only the committed index.
+  `--dry-run` prints the plan (after a note of what `trackFileProblems` would stop the publish on, when the files are not built), `--check` exits 1 when the live catalog differs, `--all` re-uploads everything.
   Two guards against a publish from a stale checkout: it refuses to roll a trail's live `updatedAt` back, and the catalog records the `sourceCommit` it was published from, so a checkout whose HEAD does not descend from it is refused too (`--force` overrides both; without git it warns and continues).
   Dropping a trail the live catalog has is refused unless that id is named with `--remove <id>` (or `--force`), because a trail missing from `index.json` is usually a build that failed for it, not a decision.
   `--hold <id>` (`holdTrails`) leaves one trail exactly as it is live — the live entry for a live trail (never re-uploaded, even with `--all`), nothing for one not live yet — so a new trail can wait while the rest publishes;

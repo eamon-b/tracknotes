@@ -1,10 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   describeDiff,
   gitHead,
   gitIsAncestor,
   holdTrails,
   localDataProblems,
+  main,
   parseArgs,
   rollbacks,
   trackFileProblems,
@@ -165,7 +169,7 @@ describe('trackFileProblems', () => {
               { lat: 0, lon: 0.01, ele: 2, dist: 1.1 },
             ],
           },
-          waypoints: [{ trackIndex: 1 }],
+          waypoints: [{ id: 'w_1', trackIndex: 1 }],
         })
       )
     );
@@ -222,5 +226,40 @@ describe('describeDiff track fields', () => {
     expect(gained[0]).toContain('trackKey undefined -> "alpha.track.cccccccccccc.json"');
     const lost = describeDiff(diffCatalogs(plain, tracked), plain, tracked);
     expect(lost[0]).toContain('trackKey "alpha.track.cccccccccccc.json" -> undefined');
+  });
+});
+
+describe('main --dry-run without built track files', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('prints the plan and what the publish would stop on, and exits 0', async () => {
+    // No live catalog (404), so every committed trail and its track is due; and
+    // a checkout that never ran the build: an empty track directory.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('', { status: 404 }))
+    );
+    const lines: string[] = [];
+    vi.spyOn(console, 'log').mockImplementation((...args) => void lines.push(args.join(' ')));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'no-track-files-'));
+
+    try {
+      expect(await main(['--dry-run'], { trackFilesDir: empty })).toBe(0);
+    } finally {
+      fs.rmSync(empty, { recursive: true, force: true });
+    }
+
+    const out = lines.join('\n');
+    expect(out).toMatch(/Note: the publish itself would stop here/);
+    expect(out).toMatch(/cdt\.track\.json: not built in this checkout/);
+    expect(out).toMatch(/Would upload \d+ trail file\(s\) .* and \d+ track file\(s\)/);
+    expect(out).toMatch(/would put trails\/v1\/cdt\.track\.[0-9a-f]{12}\.json/);
+    expect(out).toMatch(/would put trails\/v1\/catalog\.json \(last\)/);
+    expect(errors).not.toHaveBeenCalled();
   });
 });

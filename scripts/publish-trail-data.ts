@@ -13,11 +13,12 @@
  *
  * The track files (`@lib/track-file`) are not committed: `build-mobile-trails.ts`
  * writes them to `data/track-files/` and records each one's md5 and size in
- * index.json. So the catalog, `--check` and the plan need only the committed
+ * index.json. So the catalog, `--check` and `--dry-run` need only the committed
  * index, and a publish that has a track file to upload needs the build to have
  * run in this checkout (`npm run sync:te-araroa && npm run build:trails &&
  * npm run build:mobile-trails`); a file that is missing, or is not the one the
- * index describes (left over from another checkout), stops the publish.
+ * index describes (left over from another checkout), stops the publish. A dry
+ * run prints the same findings as a note and goes on to print the plan.
  *
  * The catalog is the commit point, as the tile manifest is in upload-tiles.sh:
  * trail files go to keys named by their content, so a published catalog never
@@ -366,7 +367,10 @@ function warnAboutCommentsAllowlist(ids: string[]): void {
   }
 }
 
-export async function main(argv = process.argv.slice(2)): Promise<number> {
+export async function main(
+  argv = process.argv.slice(2),
+  io: { trackFilesDir: string } = { trackFilesDir: TRACK_FILES_DIR }
+): Promise<number> {
   const options = parseArgs(argv);
   const baseUrl = process.env.TRAIL_DATA_BASE_URL ?? DEFAULT_BASE_URL;
   const bucket = process.env.R2_BUCKET ?? DEFAULT_BUCKET;
@@ -473,18 +477,25 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   }
 
   const readTrack: ReadTrailFile = id => {
-    const file = path.join(TRACK_FILES_DIR, trackFileName(id));
+    const file = path.join(io.trackFilesDir, trackFileName(id));
     return fs.existsSync(file) ? fs.readFileSync(file) : undefined;
   };
+  // A dry run uploads nothing, so it does not need the files: it says what the
+  // publish would stop on and still prints the plan.
   const trackProblems = trackFileProblems(plan.trackFiles, readTrack);
   if (trackProblems.length > 0) {
-    console.error(`The track files to upload are not the ones ${indexPath} describes:`);
-    for (const problem of trackProblems) console.error(`  ${problem}`);
-    console.error(
-      'They are built, not committed. Run `npm run sync:te-araroa && npm run build:trails && ' +
-        'npm run build:mobile-trails` in this checkout, then retry.'
+    const say = options.dryRun ? console.log : console.error;
+    say(
+      options.dryRun
+        ? `Note: the publish itself would stop here. The track files to upload are not the ones ${indexPath} describes:`
+        : `The track files to upload are not the ones ${indexPath} describes:`
     );
-    return 1;
+    for (const problem of trackProblems) say(`  ${problem}`);
+    say(
+      'They are built, not committed. Run `npm run sync:te-araroa && npm run build:trails && ' +
+        `npm run build:mobile-trails\` in this checkout${options.dryRun ? ' before publishing.' : ', then retry.'}`
+    );
+    if (!options.dryRun) return 1;
   }
 
   // Written out even on a dry run, so the catalog can be inspected.
@@ -524,7 +535,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     putObject(
       bucket,
       `${TRAIL_DATA_PREFIX}/${trail.trackKey}`,
-      path.join(TRACK_FILES_DIR, trackFileName(trail.id)),
+      path.join(io.trackFilesDir, trackFileName(trail.id)),
       TRAIL_FILE_CACHE_CONTROL
     );
   }

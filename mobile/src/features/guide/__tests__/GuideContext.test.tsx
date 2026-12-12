@@ -614,6 +614,7 @@ describe('GuideProvider newer data while open', () => {
     reloading: boolean;
     reload: () => void;
     dataUpdatedAt: string | null;
+    dataVersion: string | null;
   };
   let mounts: number;
 
@@ -628,6 +629,7 @@ describe('GuideProvider newer data while open', () => {
       reloading: g.dataUpdate.reloading,
       reload: g.dataUpdate.reload,
       dataUpdatedAt: g.dataUpdatedAt,
+      dataVersion: g.dataVersion,
     };
     return null;
   }
@@ -674,6 +676,8 @@ describe('GuideProvider newer data while open', () => {
     // A plan is measured against the copy shown, not the one installed —
     // which the guide still knows while it waits on Reload.
     expect(seen.dataUpdatedAt).toBe('time-of-bundle-md5');
+    // And so is anything paired with a copy by md5 (its full-resolution track).
+    expect(seen.dataVersion).toBe('bundle-md5');
   });
 
   it('does not report a bump that leaves the installed copy unchanged', () => {
@@ -759,9 +763,12 @@ describe('GuideProvider newer data while open', () => {
     expect(seen.available).toBe(false);
     expect(seen.dataUpdatedAt).toBe('time-of-download-md5');
 
+    expect(seen.dataVersion).toBe('download-md5');
+
     installNewer('newer-md5');
     expect(seen.available).toBe(true);
     expect(seen.dataUpdatedAt).toBe('time-of-download-md5');
+    expect(seen.dataVersion).toBe('download-md5');
   });
 
   it('never offers a reload for a trail with no catalog version', async () => {

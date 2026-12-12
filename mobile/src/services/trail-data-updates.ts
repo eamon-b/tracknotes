@@ -263,6 +263,11 @@ export function catalogEntry(id: string): CatalogEntry | null {
   return getState().catalog?.trails.find((entry) => entry.id === id) ?? null;
 }
 
+/** Whether a catalog has ever been fetched (and so `catalogEntry` can say "not published"). */
+export function hasCatalog(): boolean {
+  return getState().catalog !== null;
+}
+
 /**
  * Read the active downloaded copy. Null when there is none or it is unreadable.
  *
