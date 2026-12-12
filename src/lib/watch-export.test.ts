@@ -197,6 +197,9 @@ describe('exportForWatch: GPX', () => {
       excludedByType: { milestone: 1 },
     });
     expect(files[0].stats.cappedByType).toEqual({});
+    // The checklist's rows: every type in the stretch, the unticked one included.
+    expect(files[0].stats.waypointsInRangeByType).toMatchObject({ milestone: 1 });
+    expect(Object.values(files[0].stats.waypointsInRangeByType).reduce((a, b) => a + b, 0)).toBe(4);
 
     // Text is escaped, the cut name's full form is in <desc>, and the link is on the trail's page.
     const xml = gpxOf(files[0]);
