@@ -23,6 +23,8 @@ import {
   DEFAULT_EXCLUDED_WAYPOINT_TYPES,
   placedWaypoints,
   rangeOfResupplyLegs,
+  START_COURSE_POINT_MAX_M,
+  START_COURSE_POINT_MIN_M,
   SUUNTO_WAYPOINT_TYPES,
   WATCH_PRESETS,
   WAYPOINT_SYMBOLS,
@@ -97,9 +99,15 @@ function expectSound(trail: WatchTrail, route: WatchRoute, maxTrackPoints: numbe
         expect(p.lon).toBe(trail.track.points[p.src].lon);
       }
     }
-    // Only the two ends of the whole slice may be interpolated.
+    // Only the two ends of the whole slice may be interpolated, and the one point a start-point
+    // waypoint is moved onto, which is within 50 m of the stretch's first.
     const inner = stretch.points.slice(1, -1);
-    expect(inner.every(p => p.src >= 0)).toBe(true);
+    const added = inner.filter(p => p.src < 0);
+    expect(added.length).toBeLessThanOrEqual(1);
+    for (const p of added) {
+      expect(inner.indexOf(p)).toBeLessThanOrEqual(1);
+      expect(haversineDistance(p.lat, p.lon, stretch.points[0].lat, stretch.points[0].lon)).toBeLessThanOrEqual(50);
+    }
   }
   if (!perStretch) expect(route.stats.outputPoints).toBeLessThanOrEqual(maxTrackPoints);
   let lastKm = -Infinity;
@@ -146,7 +154,10 @@ describe('real trails', () => {
     });
     expectSound(trail, route, 1000);
     expect(route.stretches).toHaveLength(2);
-    expect(route.stats.outputPoints).toBe(route.stats.inputPoints); // already under budget: untouched
+    // Every point of the trail's, and the one a start-point waypoint is moved onto.
+    const addedPoints = route.stretches.reduce((n, st) => n + st.points.slice(1, -1).filter(p => p.src < 0).length, 0);
+    expect(route.stats.outputPoints).toBe(route.stats.inputPoints + addedPoints);
+    expect(addedPoints).toBeLessThanOrEqual(2);
     expect(route.stats.maxErrorM).toBe(0);
     // The "Trail ends"/"Trail resumes" waypoints sit one on each side.
     expect(new Set(route.coursePoints.map(cp => cp.stretch)).size).toBe(2);
@@ -232,8 +243,11 @@ describe('real trails', () => {
       expect(route.stats.maxErrorM).toBeLessThan(25);
       // The reported error is no smaller than what an independent check finds.
       expect(route.stats.maxErrorM).toBeLessThanOrEqual(route.stats.toleranceM * 1.05 + 0.5);
-      // Every course point kept its own track point.
-      expect(route.stats.coursePointsMoved).toBe(0);
+      // Every course point kept its own track point, but those at the day's start, moved in off the first point.
+      const moved = route.coursePoints.filter(cp => cp.snapM > 0);
+      expect(moved.every(cp => cp.index > 0 && cp.snapM <= START_COURSE_POINT_MAX_M)).toBe(true);
+      expect(route.stats.coursePointsMoved).toBe(moved.length);
+      expect(route.stats.coursePointsOnFirstPoint).toBe(0);
       const night = route.coursePoints.find(cp => cp.roles.includes('night-stop'))!;
       expect(night.waypointId).toBe(stopB.id);
       expect(night.symbols.fit).toBe('shelter'); // a hut keeps the hut's symbol; the role is extra
@@ -507,7 +521,10 @@ describe('waypoint placement', () => {
         ['Trail ends', 0],
         ['Trail resumes', 1],
       ]);
-      expect(route.coursePoints.every(cp => cp.offRouteM < 1)).toBe(true);
+      // The far landing is the first point of its file: its marker is moved in off it, a short way.
+      expect(route.coursePoints[0].offRouteM).toBeLessThan(1);
+      expect(route.coursePoints[1].index).toBeGreaterThan(0);
+      expect(route.coursePoints[1].offRouteM).toBeLessThanOrEqual(START_COURSE_POINT_MAX_M);
       // Counts are per stretch, since each is a file of its own.
       expect(route.stretches.map(st => st.waypoints?.inRangeByType)).toEqual([{ gap: 1 }, { gap: 1 }]);
     }
@@ -674,6 +691,162 @@ describe('a range boundary at a route break', () => {
         }
       }
     }
+  });
+});
+
+describe('the ends of a file (COROS device test, 13 December 2026)', () => {
+  const metres = (a: { lat: number; lon: number }, b: { lat: number; lon: number }): number =>
+    haversineDistance(a.lat, a.lon, b.lat, b.lon);
+
+  /** A straight track, `stepM` between points, with exact km. */
+  function line(count: number, stepM: number): WatchTrail {
+    const points = Array.from({ length: count }, (_, i) => ({
+      lat: -35 - (i * stepM) / 111_320,
+      lon: 149,
+      ele: 500 + i,
+      dist: (i * stepM) / 1000,
+    }));
+    return { config: { name: 'Line Track' }, track: { points, totalDistance: points[count - 1].dist }, waypoints: [] };
+  }
+  const at = (trail: WatchTrail, i: number, name: string, type = 'hut') => ({
+    id: `l_${i}_${name}`,
+    name,
+    type,
+    lat: trail.track.points[i].lat,
+    lon: trail.track.points[i].lon,
+    totalDistance: trail.track.points[i].dist,
+    trackIndex: i,
+  });
+  const options = { maxTrackPoints: 1000, maxCoursePoints: 50, excludeTypes: [] };
+
+  it('Six Foot Track day 1: nothing on the first point, the night stop on the last', () => {
+    // The plan of the device test: day 1 ends at Old Ford Reserve, km 7.9 in the phone's copy.
+    const trail = load('six_foot_track') as WatchTrail;
+    const stop = placedWaypoints(trail).find(wp => wp.name === 'Old Ford Reserve')!;
+    const route = buildWatchRoute(trail, {
+      ...options,
+      fromKm: 0,
+      toKm: stop.totalDistance,
+      planStops: [{ km: stop.totalDistance, name: stop.name, role: 'night-stop', waypointId: stop.id }],
+    });
+    const [stretch] = route.stretches;
+    const first = stretch.points[0];
+    const last = stretch.points[stretch.points.length - 1];
+    expect(route.coursePoints.map(cp => cp.name)).toEqual(
+      [
+        'Pulpit Hill',
+        'Katoomba (2 km east)',
+        'Six Foot Track Information Shelter',
+        'Norths Lookout',
+        'Therabulat Lookout',
+        'Old Ford Reserve',
+      ].slice(0, route.coursePoints.length)
+    );
+    expect(route.coursePoints).toHaveLength(6);
+
+    // The two places at km 0 were on the first track point, where COROS showed no checkpoint.
+    expect(route.coursePoints.filter(cp => cp.index === 0)).toEqual([]);
+    expect(route.stats.coursePointsOnFirstPoint).toBe(0);
+    for (const cp of route.coursePoints.slice(0, 2)) {
+      const fromStart = metres(cp, first);
+      expect(fromStart).toBeGreaterThanOrEqual(START_COURSE_POINT_MIN_M);
+      expect(fromStart).toBeLessThanOrEqual(START_COURSE_POINT_MAX_M);
+      expect(cp.snapM).toBeGreaterThan(0);
+      // On a point of the trail's own track here: none had to be added.
+      expect(stretch.points[cp.index].src).toBeGreaterThan(0);
+    }
+    expect(route.stats.coursePointsMoved).toBe(2);
+    expect(route.stats.inputPoints).toBe(264);
+
+    // The night stop was two points and 59 m short of the end of its own day.
+    const night = route.coursePoints[5];
+    expect(night.roles).toEqual(['night-stop']);
+    expect(night.index).toBe(stretch.points.length - 1);
+    expect(metres(night, last)).toBe(0);
+  });
+
+  it('a place at either end of a range sits on that end, whichever of several points at that km is its own', () => {
+    // 20 m steps with km rounded to 0.1, as the phone's copies are: five points read "1.0".
+    const trail = line(200, 20);
+    const points = trail.track.points.map(p => ({ ...p, dist: Math.round(p.dist * 10) / 10 }));
+    const rounded: WatchTrail = { ...trail, track: { ...trail.track, points } };
+    const firstAt = (km: number): number => points.findIndex(p => p.dist === km);
+    const a = firstAt(1);
+    const b = firstAt(2);
+    rounded.waypoints = [
+      { ...at(trail, a, 'Camp A', 'campsite'), totalDistance: 1 },
+      { ...at(trail, b, 'Camp B', 'campsite'), totalDistance: 2 },
+    ];
+    const route = buildWatchRoute(rounded, {
+      ...options,
+      fromKm: 1,
+      toKm: 2,
+      planStops: [{ km: 2, name: 'Camp B', role: 'night-stop', waypointId: rounded.waypoints[1].id }],
+    });
+    const [stretch] = route.stretches;
+    const [campA, campB] = route.coursePoints;
+    expect(campB.name).toBe('Camp B');
+    expect(campB.index).toBe(stretch.points.length - 1);
+    // The start of the day is last night's camp: on the start, then moved in off the first point.
+    expect(campA.name).toBe('Camp A');
+    expect(campA.index).toBeGreaterThan(0);
+    expect(metres(campA, stretch.points[0])).toBeLessThanOrEqual(START_COURSE_POINT_MAX_M);
+    // A place a little further in is nobody's end and stays on its own point.
+    rounded.waypoints = [...rounded.waypoints, { ...at(trail, firstAt(1.5), 'Midway', 'hut'), totalDistance: 1.5 }];
+    const again = buildWatchRoute(rounded, { ...options, fromKm: 1, toKm: 2 });
+    const mid = again.coursePoints.find(cp => cp.name === 'Midway')!;
+    expect(again.stretches[0].points[mid.index].src).toBe(firstAt(1.5));
+  });
+
+  it('a start-point waypoint on a sparse track is carried by a point added 25 m in, inside the budget', () => {
+    const trail = line(40, 180);
+    trail.waypoints = [at(trail, 0, 'Trailhead', 'trailhead'), at(trail, 20, 'Hut')];
+    for (const maxTrackPoints of [1000, 10, 4]) {
+      const route = buildWatchRoute(trail, { ...options, maxTrackPoints, fromKm: 0, toKm: trail.track.totalDistance });
+      const [stretch] = route.stretches;
+      expect(stretch.points.length).toBeLessThanOrEqual(maxTrackPoints);
+      const head = route.coursePoints[0];
+      expect(head.name).toBe('Trailhead');
+      expect(head.index).toBe(1);
+      expect(stretch.points[1].src).toBe(-1);
+      expect(metres(head, stretch.points[0])).toBeCloseTo(25, 0);
+      expect(head.snapM).toBeCloseTo(25, 5);
+      expect(head.ele).toBeCloseTo(500 + 25 / 180, 3);
+      // The added point is not one of the trail's.
+      expect(stretch.inputPoints).toBe(40);
+      expect(route.stats.inputPoints).toBe(40);
+      expect(route.stats.coursePointsOnFirstPoint).toBe(0);
+    }
+    // A day that starts between two points: its interpolated start, then the added point.
+    const mid = buildWatchRoute(trail, {
+      ...options,
+      fromKm: 1.0,
+      toKm: 3,
+      planStops: [{ km: 1.0, name: 'Last night', role: 'night-stop' }],
+    });
+    expect(mid.coursePoints[0].name).toBe('Last night');
+    expect(mid.coursePoints[0].index).toBe(1);
+    expect(metres(mid.coursePoints[0], mid.stretches[0].points[0])).toBeCloseTo(25, 0);
+    // With no waypoint at the start, nothing is added.
+    trail.waypoints = [at(trail, 20, 'Hut')];
+    const plain = buildWatchRoute(trail, { ...options, fromKm: 0, toKm: trail.track.totalDistance });
+    expect(plain.stretches[0].points.every(p => p.src >= 0)).toBe(true);
+  });
+
+  it('each file of a range cut by a break is treated alone, and a two-point budget is reported, not hidden', () => {
+    const trail = line(40, 180);
+    trail.track.breaks = [{ index: 20 }];
+    trail.waypoints = [at(trail, 0, 'Trailhead', 'trailhead'), at(trail, 20, 'Far wharf', 'trailhead')];
+    const route = buildWatchRoute(trail, { ...options, fromKm: 0, toKm: trail.track.totalDistance });
+    expect(route.coursePoints.map(cp => [cp.name, cp.stretch, cp.index])).toEqual([
+      ['Trailhead', 0, 1],
+      ['Far wharf', 1, 1],
+    ]);
+    // Two points cannot hold a third: the waypoint stays on the first, and the stats say so.
+    const tiny = buildWatchRoute(trail, { ...options, maxTrackPoints: 2, fromKm: 0, toKm: trail.track.totalDistance });
+    expect(tiny.stretches.map(st => st.points.length)).toEqual([2, 2]);
+    expect(tiny.stats.coursePointsOnFirstPoint).toBe(tiny.coursePoints.filter(cp => cp.index === 0).length);
+    expect(tiny.stats.coursePointsOnFirstPoint).toBeGreaterThan(0);
   });
 });
 

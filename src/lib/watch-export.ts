@@ -268,6 +268,11 @@ export interface WatchFileStats {
   cappedByType: Record<string, number>;
   /** Course points that could not sit on their own track point because the track budget was too small. */
   waypointsMoved: number;
+  /**
+   * Course points on the file's first track point, which COROS's app is known not to show as
+   * checkpoints. 0 unless the stretch or the track budget is too short to move them in from the start.
+   */
+  waypointsOnFirstPoint: number;
   /** FIT only: the walking time the file states, from the pace given. */
   estimatedHours?: number;
 }
@@ -460,6 +465,7 @@ export function exportForWatch(input: WatchExportInput): WatchExportFile[] {
         excludedByType: counts.excludedByType,
         cappedByType: counts.cappedByType,
         waypointsMoved: coursePoints.filter(cp => cp.snapM > 0).length,
+        waypointsOnFirstPoint: coursePoints.filter(cp => cp.index === 0).length,
         ...(estimatedHours !== undefined ? { estimatedHours } : {}),
       },
     };
@@ -492,8 +498,10 @@ export interface WatchStatsText {
   longestGap: string;
   /** "20 of 35 waypoints. Left out: Mile marker × 15 (over the waypoint limit)". */
   waypoints: string;
-  /** Present when the track budget moved waypoints off their own track point. */
+  /** Present when waypoints were moved off their own track point: by the track budget, or in from the route's first point. */
   moved?: string;
+  /** Present when a waypoint is still on the route's first point (`WatchFileStats.waypointsOnFirstPoint`). */
+  atStart?: string;
 }
 
 /**
@@ -507,7 +515,7 @@ export function watchStatsText(
 ): WatchStatsText {
   const accuracy =
     stats.trackPoints >= stats.sourcePoints
-      ? `All ${grouped(stats.trackPoints)} points of the Tracknotes track`
+      ? `All ${grouped(stats.sourcePoints)} points of the Tracknotes track`
       : `${grouped(stats.trackPoints)} of ${grouped(stats.sourcePoints)} points, within ${formatMetres(Math.ceil(stats.maxErrorM))} of the Tracknotes track`;
 
   const excluded = typeCountsText(stats.excludedByType);
@@ -523,7 +531,12 @@ export function watchStatsText(
     waypoints: leftOut.length > 0 ? `${kept}. Left out: ${leftOut.join('; ')}` : kept,
     ...(stats.waypointsMoved > 0
       ? {
-          moved: `${grouped(stats.waypointsMoved)} ${stats.waypointsMoved === 1 ? 'waypoint was' : 'waypoints were'} moved along the route to the nearest point kept`,
+          moved: `${grouped(stats.waypointsMoved)} ${stats.waypointsMoved === 1 ? 'waypoint was' : 'waypoints were'} moved a short way along the route, to a point the file keeps`,
+        }
+      : {}),
+    ...(stats.waypointsOnFirstPoint > 0
+      ? {
+          atStart: `${grouped(stats.waypointsOnFirstPoint)} ${stats.waypointsOnFirstPoint === 1 ? 'waypoint is' : 'waypoints are'} on the first point of the route, where some watch apps do not show one`,
         }
       : {}),
   };
