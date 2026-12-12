@@ -22,6 +22,23 @@ export interface WebWatchPrefs extends WatchExportPrefs {
   paceKmh?: number;
 }
 
+/**
+ * What the FIT pace field takes, km/h. The bounds of an input, like the
+ * planner's hours a day: a figure outside them is refused where it is typed
+ * and dropped where it was stored, never swapped for another.
+ */
+export const WATCH_PACE_KMH_RANGE = { min: 0.5, max: 15 } as const;
+
+/** Whether `value` is a pace the field takes. */
+export function usableWatchPace(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= WATCH_PACE_KMH_RANGE.min &&
+    value <= WATCH_PACE_KMH_RANGE.max
+  );
+}
+
 /** The dialog's fields after the hiker picks `brand` (`watchPrefsForBrand`), keeping the web's own two. */
 export function webWatchPrefsForBrand(brand: WatchBrandId, current?: WebWatchPrefs): WebWatchPrefs {
   const { asciiNames, paceKmh } = current ?? {};
@@ -38,7 +55,7 @@ export function usableWatchPrefs(value: unknown): WebWatchPrefs | undefined {
   if (!prefs) return undefined;
   const obj = value as Record<string, unknown>;
   if (typeof obj.asciiNames === 'boolean') prefs.asciiNames = obj.asciiNames;
-  if (typeof obj.paceKmh === 'number' && Number.isFinite(obj.paceKmh) && obj.paceKmh > 0) prefs.paceKmh = obj.paceKmh;
+  if (usableWatchPace(obj.paceKmh)) prefs.paceKmh = obj.paceKmh;
   return prefs;
 }
 
