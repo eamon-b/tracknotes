@@ -38,6 +38,7 @@ export function DayWaypointList({
   endLead,
   entries,
   pois,
+  onForWatch,
 }: {
   trailId: string;
   day: ComputedDay;
@@ -49,6 +50,8 @@ export function DayWaypointList({
   entries: TodayEntry[];
   /** Every POI along the day, unfiltered — what the filter chips count. */
   pois: TrailPOI[];
+  /** Open "For your watch" on this day; the button is left out when absent. */
+  onForWatch?: () => void;
 }) {
   const router = useRouter();
   const { colors } = useTheme();
@@ -81,6 +84,22 @@ export function DayWaypointList({
               {`${formatDistance(day.distanceKm, units)} · ↑ ${formatElevation(day.ascentM, units)} · ↓ ${formatElevation(day.descentM, units)} · ${formatHours(day.estimatedHours)}${light ? ` · ${formatHours(light.daylightHours)} daylight` : ''}`}
             </Text>
           </View>
+          {onForWatch ? (
+            <Pressable
+              onPress={onForWatch}
+              accessibilityRole="button"
+              accessibilityLabel="This day for your watch"
+              style={({ pressed }) => [
+                styles.forWatch,
+                { borderColor: colors.border },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={[styles.forWatchText, { color: colors.textPrimary }]}>
+                For your watch
+              </Text>
+            </Pressable>
+          ) : null}
           <PoiFilterChips pois={pois} />
         </View>
       }
@@ -269,6 +288,15 @@ const styles = StyleSheet.create({
   summaryLead: { ...typography.caption, fontVariant: ['tabular-nums'] },
   summaryRoute: { ...typography.titleSmall },
   summaryStats: { ...typography.bodySmall, fontVariant: ['tabular-nums'] },
+  forWatch: {
+    alignSelf: 'flex-start',
+    minHeight: touchTarget.min,
+    paddingHorizontal: spacing.lg,
+    justifyContent: 'center',
+    borderRadius: radii.sm,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  forWatchText: { ...typography.titleSmall },
   row: {
     flexDirection: 'row',
     borderWidth: StyleSheet.hairlineWidth,

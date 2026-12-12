@@ -295,6 +295,17 @@ export function todayEntries(
   );
 }
 
+/** The Plan screen's section as Expo Router params (`sectionFromRouteParams` reads them back). */
+export function sectionRouteParams(section?: SectionConfig): Record<string, string> {
+  if (!section) return {};
+  return {
+    sectionStartKm: String(section.startKm),
+    sectionEndKm: String(section.endKm),
+    sectionStartName: section.startName,
+    sectionEndName: section.endName,
+  };
+}
+
 /**
  * A day as Expo Router params, for the Day screen a Plan screen day card opens.
  *
@@ -305,14 +316,7 @@ export function todayEntries(
  */
 export function dayRouteParams(day: ComputedDay, section?: SectionConfig): Record<string, string> {
   return {
-    ...(section
-      ? {
-          sectionStartKm: String(section.startKm),
-          sectionEndKm: String(section.endKm),
-          sectionStartName: section.startName,
-          sectionEndName: section.endName,
-        }
-      : {}),
+    ...sectionRouteParams(section),
     dayNumber: String(day.dayNumber),
     ...(day.date !== undefined ? { date: day.date } : {}),
     startName: day.startName,

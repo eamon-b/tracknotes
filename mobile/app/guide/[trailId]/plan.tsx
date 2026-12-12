@@ -141,6 +141,7 @@ import { dayEndWarning, stopIssueRows } from '../../../src/features/plan/stop-is
 import { PlanExportCard } from '../../../src/features/plan/PlanExportCard';
 import { sharePlanExport, type PlanExportKind } from '../../../src/features/plan/plan-export-share';
 import { planExportTrail, thinTrackNote } from '../../../src/features/plan/plan-export-trail';
+import { watchExportRouteParams } from '../../../src/features/watch-export/watch-export-model';
 
 export default function PlanScreen() {
   const { colors } = useTheme();
@@ -851,6 +852,12 @@ export default function PlanScreen() {
               <PlanExportCard
                 canExportCalendar={canExportIcs({ plan: displayPlan, days: plannedDays })}
                 onExport={exportPlan}
+                onForWatch={() =>
+                  router.push({
+                    pathname: '/guide/[trailId]/watch-export',
+                    params: { trailId, ...watchExportRouteParams(sectionConfig) },
+                  })
+                }
               />
             </Section>
           </>
