@@ -11,6 +11,7 @@ import {
   fetchWithRetries,
   httpRangeReader,
   readPrefix,
+  readMetadata,
   readZoomTiles,
   tableColumns,
   indexColumns,
@@ -239,6 +240,30 @@ describe('readZoomTiles', () => {
     await expect(readZoomTiles(failing, 9)).rejects.toThrow(
       /^tile 9\/\d+\/\d+ \(TMS\): range request to data\.example failed after 5 attempts: fetch failed$/
     );
+  });
+});
+
+describe('readMetadata', () => {
+  itWithSqlite3('reads every metadata row as text', async () => {
+    const file = path.join(dir, 'metadata.mbtiles');
+    const long = 'x'.repeat(3000); // overflows a 512-byte page
+    sqlite(file, 512, [
+      'CREATE TABLE metadata (name text, value text);',
+      "INSERT INTO metadata VALUES ('format', 'png');",
+      "INSERT INTO metadata VALUES ('minzoom', 8);",
+      `INSERT INTO metadata VALUES ('description', '${long}');`,
+      "INSERT INTO metadata VALUES ('empty', NULL);",
+      'CREATE TABLE tiles (zoom_level integer, tile_column integer, tile_row integer, tile_data blob);',
+    ]);
+    const { read, reads, size } = readerFor(file);
+    expect(await readMetadata(read)).toEqual({ format: 'png', minzoom: '8', description: long, empty: '' });
+    expect(reads.reduce((a, [s, e]) => a + e - s + 1, 0)).toBeLessThanOrEqual(size);
+  });
+
+  itWithSqlite3('refuses a database with no metadata table', async () => {
+    const file = path.join(dir, 'no-metadata.mbtiles');
+    sqlite(file, 4096, ['CREATE TABLE tiles (zoom_level integer);']);
+    await expect(readMetadata(readerFor(file).read)).rejects.toThrow(/no metadata table/);
   });
 });
 

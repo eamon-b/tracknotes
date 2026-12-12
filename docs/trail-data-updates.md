@@ -214,3 +214,4 @@ gets it without an app update. It still needs:
 - **Offline maps.** Build and upload its tile pack
   (`npm run build:tiles -- --trail <id>`, then `npm run upload:tiles <id>`).
   The `tile-packs` check fails until the pack exists.
+  A New Zealand trail can also have NZ Topo50 packs (`docs/topo50-packs.md`); Te Araroa's need a rebuild when its route leaves their corridor.

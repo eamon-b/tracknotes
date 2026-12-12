@@ -946,12 +946,16 @@ export interface ManifestFileInput {
  * @param outputDir - Directory to write manifest.json into
  * @param bounds - Geographic bounds [west, south, east, north]
  * @param files - List of tile files to include in the manifest
+ * @param options - `kind` for a pack that is not the default vector one (written
+ *   only when given, so a vector manifest is unchanged), and its `zoomRange` when
+ *   that is not the vector packs' MIN_ZOOM–MAX_ZOOM
  */
 export function writeManifest(
   id: string,
   outputDir: string,
   bounds: { west: number; south: number; east: number; north: number },
-  files: ManifestFileInput[]
+  files: ManifestFileInput[],
+  options: { kind?: TileManifest['kind']; zoomRange?: [number, number] } = {}
 ): TileManifest {
   const manifestFiles: TileManifestFile[] = [];
 
@@ -985,11 +989,12 @@ export function writeManifest(
 
   const manifest: TileManifest = {
     trailId: id,
+    ...(options.kind ? { kind: options.kind } : {}),
     version: new Date().toISOString().split('T')[0],
     files: manifestFiles,
     totalSize: manifestFiles.reduce((sum, f) => sum + f.size, 0),
     bounds: [bounds.west, bounds.south, bounds.east, bounds.north],
-    zoomRange: [MIN_ZOOM, MAX_ZOOM],
+    zoomRange: options.zoomRange ?? [MIN_ZOOM, MAX_ZOOM],
   };
 
   const manifestPath = path.join(outputDir, 'manifest.json');

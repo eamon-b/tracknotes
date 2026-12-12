@@ -66,6 +66,14 @@
  *                           maxZoom 15 and world bounds: corridor packs stop at
  *                           this health check without it. A failure since the
  *                           planet was uploaded (BASEMAP_UPLOADED below).
+ *   9. NZ Topo50 packs    — (--topo50, and every full run) each raster pack
+ *                           (scripts/lib/topo50-pack-ids.mjs) has a manifest
+ *                           of kind "raster" listing only topo50.mbtiles, the
+ *                           object at the manifest size, and metadata (format
+ *                           png, the manifest's zooms, the LINZ credit) and
+ *                           lowest-zoom tiles that are palette PNGs, read
+ *                           with Range requests. A missing pack only warns
+ *                           until they are uploaded (TOPO50_UPLOADED below).
  *
  * No build state or external npm deps required — reads only the committed
  * trail index, hits public URLs, uses Node's built-in fetch + zlib. Exits
@@ -77,6 +85,7 @@
  *         node scripts/e2e-tile-check.mjs --packs --tiered  # packs, and tiered contours
  *         node scripts/e2e-tile-check.mjs --alias    # contours alias of world (after deploy + purge)
  *         node scripts/e2e-tile-check.mjs --base     # the app tile worker's basemap
+ *         node scripts/e2e-tile-check.mjs --topo50   # the NZ Topo50 packs
  * Env:    CONTOUR_TILE_URL   (default: the worker the app's builds use)
  *         BASEMAP_TILE_URL   (default: the app tile worker the app's builds use)
  *         TILE_BASE_URL      (default: the pack host the app's builds use)
@@ -87,7 +96,8 @@
 
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { fetchWithRetries, httpRangeReader, readPrefix, readZoomTiles } from './lib/http-mbtiles.mjs';
+import { fetchWithRetries, httpRangeReader, readMetadata, readPrefix, readZoomTiles } from './lib/http-mbtiles.mjs';
+import { TOPO50_PACK_IDS } from './lib/topo50-pack-ids.mjs';
 import { checkZ9Tiered } from './lib/mvt-contours.mjs';
 
 const CONTOUR_URL = (process.env.CONTOUR_TILE_URL || 'https://tiles.contour-map-tiles.net').replace(/\/$/, '');
@@ -489,6 +499,61 @@ const REQUIRED_FILES = ['base.mbtiles', 'contours.mbtiles'];
 const MIN_MBTILES_BYTES = 500_000;
 const SQLITE_MAGIC = 'SQLite format 3 ';
 
+/**
+ * One mbtiles a pack's manifest lists: present at the manifest size, starting
+ * with the SQLite magic, and not a stub. Problems go to `failures`.
+ */
+async function checkPackObject(packId, file) {
+  // Objects are stored under the content-addressed `key` (uploads write
+  // new keys and swap the manifest last). Manifests published before
+  // content addressing have no key — those objects live at `name`.
+  const objectKey = file.key ?? file.name;
+  // Report the logical name, plus the object it actually resolved to.
+  const label = file.key ? `${file.name} → ${objectKey}` : file.name;
+  const fileUrl = `${TILE_BASE_URL}/${packId}/${objectKey}`;
+  try {
+    // Range-read the first 16 bytes: verifies existence, SQLite magic,
+    // and (via Content-Range) the full object size — no full download.
+    // A 200 is the whole object (the edge ignored the Range): take its
+    // first bytes and drop the rest unread, not a gigabyte for the CDT.
+    // Network errors, 5xx and 429s are retried (fetchWithRetries).
+    const res = await fetchWithRetries(fileUrl, { headers: { Range: 'bytes=0-15' } }, async r => {
+      if (r.status !== 206 && r.status !== 200) {
+        await r.body?.cancel?.().catch(() => {});
+        return { status: r.status };
+      }
+      const contentRange = r.headers.get('content-range') || '';
+      const totalSize =
+        r.status === 206
+          ? parseInt(contentRange.split('/')[1] ?? '', 10)
+          : parseInt(r.headers.get('content-length') ?? '', 10);
+      const head = Buffer.from(r.status === 206 ? await r.arrayBuffer() : await readPrefix(r, 16));
+      return { status: r.status, totalSize, head };
+    });
+    if (res.status !== 206 && res.status !== 200) {
+      failures.push(`[${packId}] ${label} → HTTP ${res.status}`);
+      return;
+    }
+
+    const { totalSize, head } = res;
+    if (Number.isFinite(totalSize) && totalSize !== file.size) {
+      failures.push(`[${packId}] ${label} size mismatch: manifest says ${file.size}, object is ${totalSize}`);
+    }
+    if (file.size < MIN_MBTILES_BYTES) {
+      failures.push(`[${packId}] ${label} is suspiciously small (${file.size} bytes) — likely an empty stub`);
+    }
+
+    const magic = head.subarray(0, 16).toString('latin1');
+    if (res.status === 206 || head.length >= 16) {
+      if (magic !== SQLITE_MAGIC) {
+        failures.push(`[${packId}] ${label} does not start with the SQLite magic header`);
+      }
+    }
+  } catch (e) {
+    failures.push(`[${packId}] ${label} check failed: ${e.message}`);
+  }
+}
+
 async function checkTrailOfflineArtifacts() {
   console.log(`\n[trails] Offline pack for each of the app's ${TRAIL_IDS.length} bundled trails`);
   for (const trailId of TRAIL_IDS) {
@@ -516,6 +581,11 @@ async function checkTrailOfflineArtifacts() {
     }
 
     const failuresBefore = failures.length;
+    // `kind` is absent on every vector manifest; a raster one here would be a
+    // Topo50 pack uploaded under the trail's own prefix (scripts/build-topo50.ts).
+    if (manifest.kind !== undefined && manifest.kind !== 'vector') {
+      failures.push(`[${trailId}] manifest.json is kind "${manifest.kind}", not a vector pack`);
+    }
     const listed = new Set(manifest.files.map(file => file.name));
     for (const name of REQUIRED_FILES) {
       if (!listed.has(name)) {
@@ -526,56 +596,9 @@ async function checkTrailOfflineArtifacts() {
     let md5Files = 0;
     for (const file of manifest.files) {
       if (!file.name?.endsWith('.mbtiles')) continue;
-      // Objects are stored under the content-addressed `key` (uploads write
-      // new keys and swap the manifest last). Manifests published before
-      // content addressing have no key — those objects live at `name`.
-      const objectKey = file.key ?? file.name;
       if (file.key) keyedFiles++;
       if (file.md5) md5Files++;
-      // Report the logical name, plus the object it actually resolved to.
-      const label = file.key ? `${file.name} → ${objectKey}` : file.name;
-      const fileUrl = `${TILE_BASE_URL}/${trailId}/${objectKey}`;
-      try {
-        // Range-read the first 16 bytes: verifies existence, SQLite magic,
-        // and (via Content-Range) the full object size — no full download.
-        // A 200 is the whole object (the edge ignored the Range): take its
-        // first bytes and drop the rest unread, not a gigabyte for the CDT.
-        // Network errors, 5xx and 429s are retried (fetchWithRetries).
-        const res = await fetchWithRetries(fileUrl, { headers: { Range: 'bytes=0-15' } }, async r => {
-          if (r.status !== 206 && r.status !== 200) {
-            await r.body?.cancel?.().catch(() => {});
-            return { status: r.status };
-          }
-          const contentRange = r.headers.get('content-range') || '';
-          const totalSize =
-            r.status === 206
-              ? parseInt(contentRange.split('/')[1] ?? '', 10)
-              : parseInt(r.headers.get('content-length') ?? '', 10);
-          const head = Buffer.from(r.status === 206 ? await r.arrayBuffer() : await readPrefix(r, 16));
-          return { status: r.status, totalSize, head };
-        });
-        if (res.status !== 206 && res.status !== 200) {
-          failures.push(`[${trailId}] ${label} → HTTP ${res.status}`);
-          continue;
-        }
-
-        const { totalSize, head } = res;
-        if (Number.isFinite(totalSize) && totalSize !== file.size) {
-          failures.push(`[${trailId}] ${label} size mismatch: manifest says ${file.size}, object is ${totalSize}`);
-        }
-        if (file.size < MIN_MBTILES_BYTES) {
-          failures.push(`[${trailId}] ${label} is suspiciously small (${file.size} bytes) — likely an empty stub`);
-        }
-
-        const magic = head.subarray(0, 16).toString('latin1');
-        if (res.status === 206 || head.length >= 16) {
-          if (magic !== SQLITE_MAGIC) {
-            failures.push(`[${trailId}] ${label} does not start with the SQLite magic header`);
-          }
-        }
-      } catch (e) {
-        failures.push(`[${trailId}] ${label} check failed: ${e.message}`);
-      }
+      await checkPackObject(trailId, file);
     }
     if (failures.length === failuresBefore) {
       // md5 is reported, not verified: checking it would mean downloading whole
@@ -590,6 +613,95 @@ async function checkTrailOfflineArtifacts() {
       );
     } else {
       console.log(`      ✗ ${trailId}: ${failures.length - failuresBefore} problem(s) — see failures below`);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// NZ Topo50 packs (issue #414): optional raster downloads beside Te Araroa's
+// vector pack, each under its own prefix (`te_araroa.topo50-north`), so the
+// trail check above never sees them. Built by scripts/build-topo50.ts and
+// uploaded by the maintainer with `upload:tiles <pack id>`.
+// ---------------------------------------------------------------------------
+
+/**
+ * False until the packs are uploaded: a pack the host answers 404 for only
+ * warns. Set it to true after the first upload, so that losing one fails this
+ * check. A pack that is there is held to every check below either way.
+ */
+const TOPO50_UPLOADED = false;
+const TOPO50_FILE = 'topo50.mbtiles';
+const PNG_SIGNATURE = '89504e470d0a1a0a';
+
+async function checkTopo50Packs() {
+  console.log(`\n[topo50] NZ Topo50 packs (${TOPO50_PACK_IDS.length})`);
+  for (const packId of TOPO50_PACK_IDS) {
+    const failuresBefore = failures.length;
+    let manifest;
+    try {
+      const answer = await fetchPackManifest(packId, {});
+      if (answer === null) {
+        const message = `[${packId}] manifest.json not served${TOPO50_UPLOADED ? '' : ' (not uploaded yet)'}`;
+        console.log(`      ${TOPO50_UPLOADED ? '✗' : '⚠'} ${message}`);
+        (TOPO50_UPLOADED ? failures : warnings).push(message);
+        continue;
+      }
+      manifest = answer;
+    } catch (e) {
+      failures.push(`[${packId}] manifest.json fetch/parse failed: ${e.message}`);
+      continue;
+    }
+
+    if (manifest.kind !== 'raster') {
+      failures.push(`[${packId}] manifest.json kind is ${JSON.stringify(manifest.kind)}, expected "raster"`);
+    }
+    const names = Array.isArray(manifest.files) ? manifest.files.map(f => f.name) : [];
+    if (names.length !== 1 || names[0] !== TOPO50_FILE) {
+      failures.push(`[${packId}] manifest.json lists ${JSON.stringify(names)}, expected ["${TOPO50_FILE}"]`);
+      continue;
+    }
+    const file = manifest.files[0];
+    await checkPackObject(packId, file);
+    if (failures.length > failuresBefore) {
+      console.log(`      ✗ ${packId}: ${failures.length - failuresBefore} problem(s) — see failures below`);
+      continue;
+    }
+
+    // The metadata and the lowest zoom's tiles, by range requests: a few
+    // hundred KB, not the pack.
+    try {
+      const read = httpRangeReader(`${TILE_BASE_URL}/${packId}/${file.key ?? file.name}`);
+      const meta = await readMetadata(read);
+      const [minZoom, maxZoom] = manifest.zoomRange ?? [];
+      if (meta.format !== 'png') failures.push(`[${packId}] metadata format is "${meta.format}", expected "png"`);
+      if (meta.minzoom !== String(minZoom) || meta.maxzoom !== String(maxZoom)) {
+        failures.push(
+          `[${packId}] metadata zooms ${meta.minzoom}–${meta.maxzoom} differ from the manifest's ${minZoom}–${maxZoom}`
+        );
+      }
+      if (!meta.attribution?.includes('LINZ Data Service')) {
+        failures.push(`[${packId}] metadata attribution does not credit the LINZ Data Service (CC BY 4.0)`);
+      }
+      const tiles = await readZoomTiles(read, minZoom);
+      const notPalette = tiles.filter(t => {
+        const bytes = Buffer.from(t.data);
+        return bytes.subarray(0, 8).toString('hex') !== PNG_SIGNATURE || bytes[25] !== 3;
+      });
+      if (tiles.length === 0) failures.push(`[${packId}] has no z${minZoom} tiles`);
+      if (notPalette.length > 0) {
+        failures.push(`[${packId}] ${notPalette.length} of ${tiles.length} z${minZoom} tiles are not palette PNGs`);
+      }
+      if (failures.length === failuresBefore) {
+        console.log(
+          `      ✓ ${packId}: manifest ok (v${manifest.version}), ${file.size} bytes, png z${minZoom}–z${maxZoom}, ` +
+            `${tiles.length} z${minZoom} palette tiles`
+        );
+      }
+    } catch (e) {
+      failures.push(`[${packId}] could not read ${TOPO50_FILE}: ${e.message}`);
+    }
+    if (failures.length > failuresBefore) {
+      console.log(`      ✗ ${packId}: ${failures.length - failuresBefore} problem(s) — see failures below`);
     }
   }
 }
@@ -914,8 +1026,10 @@ async function main() {
   // every full run includes it, and the weekly tile-packs job is a full run.
   const alias = process.argv.includes('--alias');
   const basemap = process.argv.includes('--base');
-  if (packs || tiered || alias || basemap) {
+  const topo50 = process.argv.includes('--topo50');
+  if (packs || tiered || alias || basemap || topo50) {
     if (packs) await checkTrailOfflineArtifacts();
+    if (topo50) await checkTopo50Packs();
     if (tiered) await checkTieredSpotTiles();
     if (tiered) await checkTieredPacks();
     if (alias) await checkContoursAlias();
@@ -925,6 +1039,7 @@ async function main() {
     await checkContourWorker();
     await checkHighZoomTiles();
     await checkTrailOfflineArtifacts();
+    await checkTopo50Packs();
     await checkTieredSpotTiles();
     await checkContoursAlias();
     await checkTieredPacks();
