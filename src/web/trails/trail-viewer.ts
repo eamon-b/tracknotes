@@ -34,7 +34,7 @@ import { linkifyText } from '../linkify-text';
 import { addBaseLayers } from './basemaps';
 import { isNewZealandTrail } from '@lib/nz-topo50';
 import { buildGpx, csvQuote } from './trail-export';
-import { loadPlanUiPrefs, updatePlanUiPrefs } from './plan-state';
+import { loadWatchPrefs, saveWatchPrefs } from './watch-export-prefs';
 import { bundledTrailLink, initWatchExport } from './watch-export-ui';
 import { waypointFamilyClass, waypointIcon } from './waypoint-icons';
 import { accessPathLayer, hasAccessPath } from './access-path';
@@ -2975,17 +2975,15 @@ export async function initTrailViewer(
   }
 
   // "For your watch": the route in the direction the page shows, with no plan
-  // (so no per-day range). Its fields are kept beside the trail's plan
-  // preferences, the one per-device store keyed by trail.
+  // (so no per-day range), and the main route only: this page lists
+  // alternates beside the route and does not splice them in.
   const exportWatchBtn = document.getElementById('export-watch-btn') as HTMLButtonElement | null;
   if (exportWatchBtn) {
     const watchExport = initWatchExport({
       trail: () => trailState.currentTrail ?? trail,
       link: () => bundledTrailLink(window.location),
-      prefs: () => loadPlanUiPrefs(trailId).watch,
-      savePrefs: watch => {
-        updatePlanUiPrefs(trailId, { watch });
-      },
+      prefs: loadWatchPrefs,
+      savePrefs: saveWatchPrefs,
     });
     exportWatchBtn.disabled = false;
     exportWatchBtn.addEventListener('click', () => watchExport.open({ returnFocus: exportWatchBtn }));

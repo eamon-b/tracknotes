@@ -1,9 +1,10 @@
 /**
  * What the "For your watch" dialog remembers on this device: the watch brand
- * the hiker picked and every figure they left in its fields. Part of
- * `PlanUiPrefs` (`plan-state.ts`), so it is kept per browser and per trail and
- * never travels in the synced `PlanDocument`: it describes the hiker's watch,
- * not the route.
+ * the hiker picked and every figure they left in its fields. One record for
+ * the whole browser (`tracknotes:watch-export`), not one per trail: it
+ * describes the hiker's watch, not a route, so the watch is picked once. It
+ * never travels in the synced `PlanDocument`. The stretch being sent is not
+ * kept at all; it is chosen each time the dialog opens.
  *
  * The brand's `WATCH_PRESETS` row is only where the budget fields start; what
  * is stored is the fields as the hiker left them.
@@ -77,4 +78,25 @@ export function usableWatchPrefs(value: unknown): WatchExportPrefs | undefined {
   if (typeof obj.paceKmh === 'number' && Number.isFinite(obj.paceKmh) && obj.paceKmh > 0) prefs.paceKmh = obj.paceKmh;
   if (obj.paceModel === 'flat' || obj.paceModel === 'climb') prefs.paceModel = obj.paceModel;
   return prefs;
+}
+
+const WATCH_PREFS_KEY = 'tracknotes:watch-export';
+
+/** This device's watch fields, or undefined when no brand has been picked here (or storage is unavailable). */
+export function loadWatchPrefs(): WatchExportPrefs | undefined {
+  try {
+    const raw = localStorage.getItem(WATCH_PREFS_KEY);
+    return raw ? usableWatchPrefs(JSON.parse(raw)) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Keep the watch fields for this device. A storage failure is swallowed: the dialog still works for the visit. */
+export function saveWatchPrefs(prefs: WatchExportPrefs): void {
+  try {
+    localStorage.setItem(WATCH_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore
+  }
 }
