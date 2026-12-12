@@ -17,6 +17,8 @@
  *     would re-fetch or drop). CI runs it, since `build` only fills trails
  *     that have no file at all.
  *   - With trail-id: processes only that trail
+ *   - OPEN_METEO_API_KEY in the environment: use Open-Meteo's customer
+ *     endpoint with that key instead of the free tier's daily quota
  *
  * A trail is only written when every configured location was fetched (or
  * reused): a file with a location silently missing is worse than the old one.
@@ -101,7 +103,15 @@ const DATA_DIR = path.join(PROJECT_ROOT, 'data/trails');
 const GENERATED_DIR = path.join(PROJECT_ROOT, 'public/data/generated');
 const CLIMATE_FILENAME = 'climate.json';
 
-const OPEN_METEO_ENDPOINT = 'https://archive-api.open-meteo.com/v1/archive';
+/**
+ * The free endpoint, or the customer endpoint when `OPEN_METEO_API_KEY` is set:
+ * one 30-year daily series weighs about 230 of the free tier's 10,000 calls a
+ * day, so the free tier fills roughly 40 locations a day.
+ */
+const OPEN_METEO_API_KEY = process.env.OPEN_METEO_API_KEY?.trim() || undefined;
+const OPEN_METEO_ENDPOINT = OPEN_METEO_API_KEY
+  ? 'https://customer-archive-api.open-meteo.com/v1/archive'
+  : 'https://archive-api.open-meteo.com/v1/archive';
 const DELAY_BETWEEN_QUERIES_MS = 1000; // Rate limiting
 const RATE_LIMIT_RETRY_DELAY_MS = 61000; // Wait 61 seconds on 429 errors
 const MAX_RETRIES = 3;
@@ -135,6 +145,7 @@ async function fetchHistoricalClimate(lat: number, lon: number, elevation?: numb
   if (elevation !== undefined) {
     params.set('elevation', elevation.toString());
   }
+  if (OPEN_METEO_API_KEY) params.set('apikey', OPEN_METEO_API_KEY);
 
   const url = `${OPEN_METEO_ENDPOINT}?${params}`;
   const response = await fetch(url);
