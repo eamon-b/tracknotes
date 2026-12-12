@@ -13,6 +13,7 @@
  * Variant reversal math lives in `variant-reverse.ts` and is reused here.
  */
 
+import { mirrorOffTrackSections } from './off-track';
 import { mirrorPoiDistances } from './poi-display';
 import { routeBreakStarts } from './route-breaks';
 import { calculateElevationBetween, type ElevationPoint } from './track-geometry';
@@ -107,6 +108,8 @@ export interface ReversibleTrail<
   sideTrips?: V[];
   /** OSM points of interest. Absent on a trail that was never enriched. */
   pois?: ReversiblePoi[];
+  /** Off-track sections (`@lib/off-track`), in main-route km. Absent on most trails. */
+  offTrackSections?: Array<{ startKm: number; endKm: number }>;
 }
 
 /**
@@ -224,9 +227,9 @@ function firstLegClimb(
  *
  * Total ascent/descent swap, track and waypoint km are mirrored about the
  * trail total, and attached variants are re-anchored to their mirrored
- * junctions. POI km are mirrored too, so the web viewer and the mobile guide
- * both get a reversed trail whose POIs read from the new start rather than the
- * old one. Any extra fields on the trail object (config, climate, …) are passed
+ * junctions. POI km and off-track sections are mirrored too, so the web viewer
+ * and the mobile guide both get a reversed trail whose POIs and sections read
+ * from the new start rather than the old one. Any extra fields on the trail object (config, climate, …) are passed
  * through unchanged.
  */
 export function createReversedTrail<T extends ReversibleTrail>(trail: T): T {
@@ -273,5 +276,7 @@ export function createReversedTrail<T extends ReversibleTrail>(trail: T): T {
           }),
         }
       : {}),
+    // Off-track sections are main-route km ranges: mirrored like the track.
+    ...(trail.offTrackSections ? { offTrackSections: mirrorOffTrackSections(trail.offTrackSections, totalDist) } : {}),
   } as T;
 }

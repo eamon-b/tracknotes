@@ -1,0 +1,12 @@
+{
+  "note": "From this repo's curated descriptions. Not tagged: the sandy bed of the Finke River near the Finke River camp, where the description says the trail follows it in places but not where.",
+  "sections": [
+    {
+      "from": { "waypoint": "w_dfe1bb40" },
+      "to": { "waypoint": "w_e0a5c31e" },
+      "kind": "rock-hop",
+      "note": "The walk down Hugh Gorge: rock-hopping, with pools that sometimes have to be waded; most of a half day.",
+      "source": "Hugh Gorge Junction description (data/trails/larapinta/descriptions.json)"
+    }
+  ]
+}

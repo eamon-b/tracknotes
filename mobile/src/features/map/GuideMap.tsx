@@ -89,6 +89,7 @@ import { poiColor, waypointColor } from '../elevation/waypoint-category';
 import {
   accuracyCircleRadiusExpression,
   buildAccessPathCollection,
+  buildOffTrackCollection,
   buildPoiCollection,
   buildRouteBreakCollection,
   buildPlannedTrailLines,
@@ -327,6 +328,12 @@ export interface GuideMapProps {
    * `displayPoints`.
    */
   breaks?: RouteBreak[];
+  /**
+   * The trail's off-track sections (`TrailJson.offTrackSections`), in the km of
+   * `displayPoints`: drawn as dashes inside the main track. Read loosely; absent
+   * or empty draws none, with the source still mounted.
+   */
+  offTrackSections?: unknown;
   /** Alternate routes (dashed overlay). */
   alternates?: MapVariant[];
   /**
@@ -594,6 +601,15 @@ function buildTrackStyles(theme: MapTheme) {
       lineJoin: 'round' as const,
       lineDasharray: TRACK_DASH.access as unknown as number[],
     },
+    /** Off-track sections (`@lib/off-track`): dashes inside the main track. */
+    offTrack: {
+      lineColor: track.offTrack,
+      lineWidth: trackWidthExpression(TRACK_WIDTHS.offTrack) as unknown as number,
+      lineOpacity: 1,
+      lineCap: 'butt' as const,
+      lineJoin: 'round' as const,
+      lineDasharray: TRACK_DASH.offTrack as unknown as number[],
+    },
   };
 }
 
@@ -619,6 +635,7 @@ export const GuideMap = memo(
       online = true,
       displayPoints,
       breaks,
+      offTrackSections,
       alternates,
       takenAlternateIds,
       bypassedKm,
@@ -850,6 +867,10 @@ export const GuideMap = memo(
     const routeBreakCollection = useMemo(
       () => buildRouteBreakCollection(displayPoints, breaks),
       [displayPoints, breaks],
+    );
+    const offTrackCollection = useMemo(
+      () => buildOffTrackCollection(displayPoints as KmLatLon[], breaks, offTrackSections),
+      [displayPoints, breaks, offTrackSections],
     );
     const resupplyLegCollection = useMemo(
       () =>
@@ -1538,6 +1559,13 @@ export const GuideMap = memo(
         <GeoJSONSource id="guide-trail-line" data={trailLine ?? EMPTY_COLLECTION}>
           <Layer type="line" id="guide-trail-line-casing" style={trackStyles.mainCasing} />
           <Layer type="line" id="guide-trail-line-layer" style={trackStyles.main} />
+        </GeoJSONSource>
+
+        {/* Off-track sections: dashes inside the main track where there is no
+            formed or marked track. Always mounted (empty for most trails), as
+            every overlay source is. */}
+        <GeoJSONSource id="guide-off-track" data={offTrackCollection}>
+          <Layer type="line" id="guide-off-track-layer" style={trackStyles.offTrack} />
         </GeoJSONSource>
 
         {/* Ferries, river crossings and lake links between stretches. Dashed

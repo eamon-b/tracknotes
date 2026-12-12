@@ -120,6 +120,12 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
   `guide/[trailId]/poi/[poiKey]` is the detail screen.
   A POI takes comments like a waypoint, filed under `poiCommentId` (the worker needs no change: the id is just another waypoint id on an allowed trail).
   Direction reversal mirrors POI km inside `@lib/trail-reverse`, so nothing on mobile special-cases it.
+- **Off-track sections** (`TrailJson.offTrackSections`, `@lib/off-track`; bundled trails carry them as `build-mobile-trails.ts` copies them, an import has none): stretches of the main route with no formed or marked track, in the guide trail's own km, which `createReversedTrail` mirrors and `use-plan-route` moves to route km, so no screen converts them.
+  The map draws them as white dashes inside the main track (`map-geojson` `buildOffTrackCollection`, the `guide-off-track` source above the trail line, always mounted and empty for most trails, as every overlay source is; `TRACK_DASH.offTrack`, `trackColors().offTrack`).
+  The elevation pane shades them behind the trace in the warning hue (`ElevationProfile` `offTrackRanges`), on the route as planned.
+  The distance strip's `OffTrackChip` (wording in `features/guide/off-track-chip.ts`) names the section the fix is in and what is left of it ("Glacier · 1.2 km left"), or else the next one ahead however far ("Rock-hopping in 3.4 km"), measured on the guide trail like the water and camp chips;
+  a tap shows the km range, the data's note and its source.
+  None of it changes what the app does; it says what the ground is.
 
 ## Mobile Route Structure (`mobile/app/`)
 

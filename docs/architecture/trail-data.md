@@ -65,6 +65,17 @@ Each trail has its own directory containing:
   The local waypoint editor (`docs/waypoint-editor.md`) edits these entries, and waypoint names, types and positions, from a map, and adds and deletes waypoints;
   the deployed live description editor (`src/web/admin-descriptions.html`) writes the synced text directly, for urgency, and exports it back into this file, which stays the source of truth: an upload overwrites synced text the file does not have.
   a move there carries the waypoint's registry entry with it, so the id survives a move of any distance.
+- `off-track.json` - Optional, hand-written: the stretches of the main route that are not a formed or marked track (`scripts/lib/trail-off-track-file.ts`, `@lib/off-track`), published as the trail JSON's `offTrackSections`.
+  Shape: `{ note?, sections: [{ from, to, kind, note?, source? }] }`, where `kind` is one of `unmarked`, `cross-country`, `river`, `snow`, `glacier`, `scree`, `beach` and `rock-hop`, `note` is the text the apps show (factual, never addressed to the hiker) and `source` says where the tag comes from.
+  Each end is a main-route waypoint's stable id (`{ "waypoint": "w_…", "offsetKm"?: n }`, a later pass as `w_…_2`), a coordinate snapped to the main route within 250 m (`{ "lat", "lon" }`, an end only ever after its start), or a km as built (`{ "km" }`);
+  waypoint and coordinate ends survive a GPX edit that moves every km, so prefer them.
+  `buildTrail` resolves them to km on the route it has just built, sorted by start and rounded to the metre, and fails the build on an end it cannot place (a retired id, a coordinate off the route) or a section that runs backwards.
+  The built field is `offTrackSections: [{ startKm, endKm, kind, note?, source? }]` in main-route km as built (NOBO-absolute: the scale of waypoint km and of a fix snapped to `track.points`);
+  main route only, since alternates and side trips carry none yet.
+  A trail without the file gets no key, so its JSON is byte-identical.
+  Three Passes (the Ngozumpa, Cho La and Khumbu glaciers and the Kongma La boulders), the Larapinta (Hugh Gorge) and the Thorsborne (Nina Bay headland, Mulligan Bay) have one;
+  each file's `note` says what was left untagged and why.
+  Te Araroa has none and must not: its sections belong upstream in `te-araroa-data`, like the rest of its data.
 
 A trail may also carry `Terminus: <name>` tracks — alternative starts/finishes, declared with `trackClassification.terminusPatterns` and drawn junction-first, with a `<wpt>` of `<type>endpoint</type>` at the free end.
 `buildTrail` attaches the one junction at whichever end is actually nearer the route (turning the line round if the generator drew it backwards), attaches the nearby waypoints including that endpoint to the variant, and keeps the endpoint out of `offTrailWaypoints` so a place the route reaches is never also listed as a place it misses.
@@ -155,4 +166,4 @@ When the wind farm is finished, put the old points back from git history rather 
 Built at build time:
 - `index.json` - Trail index (the landing page's list): `id`, `name`, `shortName`, `lengthKm`, `region`, `country`, `states`, `featured` when true, and `start` (the route's first point, 5 decimals) for the landing page's map overview.
   The mobile index copies only the fields it names, so `start` stays web-only
-- `{trail-id}.json` - Processed trail data with simplified tracks
+- `{trail-id}.json` - Processed trail data with simplified tracks, plus `offTrackSections` where the trail has an `off-track.json`

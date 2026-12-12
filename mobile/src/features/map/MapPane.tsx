@@ -675,6 +675,7 @@ export function MapPane() {
           online={online !== false}
           displayPoints={displayPoints}
           breaks={routeBreaks}
+          offTrackSections={trail.offTrackSections}
           alternates={alternates}
           takenAlternateIds={takenAlternateIds}
           bypassedKm={plannedLines?.bypassedKm}

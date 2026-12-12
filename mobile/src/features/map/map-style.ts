@@ -323,6 +323,12 @@ const TRACK_PALETTES = {
     alternate: '#7B2CBF',
     /** Side trips: deep teal. */
     sideTrip: '#0B7285',
+    /**
+     * Off-track sections: white dashes inside the main track, so the route
+     * reads as the same route, broken where there is no formed track, and
+     * takes no hue from the budget.
+     */
+    offTrack: '#FFFFFF',
   },
   dark: {
     /** Main track: the same red lifted to clear a near-black ground. */
@@ -333,6 +339,8 @@ const TRACK_PALETTES = {
     alternate: '#B18AFF',
     /** Side trips: teal, tinted. */
     sideTrip: '#2FD4C0',
+    /** Off-track dashes: white on the lifted red reads on the dark ground too. */
+    offTrack: '#FFFFFF',
   },
 } as const;
 
@@ -443,6 +451,8 @@ export const TRACK_DASH = {
    * the main track's red — the way off the trail, not a track of its own.
    */
   access: [0, 2],
+  /** Off-track sections: short white dashes over the main track's red. */
+  offTrack: [1, 1.5],
 } as const;
 
 /**
@@ -486,6 +496,8 @@ export const TRACK_WIDTHS = {
   accessCasing: 6,
   /** A resupply leg's band, wide enough to show either side of the main casing. */
   resupplyLeg: 12,
+  /** Off-track dashes, inside the main track's width so its red edges show. */
+  offTrack: 2,
 } as const;
 
 interface MapLogEvent {

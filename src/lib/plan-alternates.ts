@@ -119,6 +119,8 @@ export interface PlannableTrail {
   sideTrips?: PlannableVariant[];
   /** Position and cross-track distance let a POI found along an alternate follow it (`poiVariantFinder`). */
   pois?: Array<{ distanceAlongTrail: number; lat?: number; lon?: number; distanceFromTrail?: number }>;
+  /** Off-track sections (`@lib/off-track`), in main-route km. */
+  offTrackSections?: Array<{ startKm: number; endKm: number }>;
 }
 
 // ---------------------------------------------------------------------------
@@ -503,6 +505,7 @@ function mapMainIndex(line: SplicedLine<RoutePoint>, index: number): number {
  * - POIs, side trips and the alternates not taken move to route km; any the
  *   route no longer passes are left out. A POI found along a variant is
  *   placed as `routePois` says.
+ * - Off-track sections move to route km, cut where an alternate bypasses them.
  *
  * Returns `trail` itself when the route takes no alternate and no POI moves.
  */
@@ -636,7 +639,35 @@ export function plannedRouteTrail<T extends PlannableTrail>(trail: T, route: Pla
     });
   }
   if (trail.pois) result.pois = routePois(trail, route);
+  if (trail.offTrackSections) result.offTrackSections = routeOffTrackSections(trail.offTrackSections, route);
   return result as T;
+}
+
+/**
+ * Main-route off-track sections in route km: each cut to the main stretches the
+ * route walks (a part a taken alternate bypasses is dropped) and moved along by
+ * the alternates before it. The alternate's own ground is not described: only
+ * the main route carries sections.
+ */
+function routeOffTrackSections<S extends { startKm: number; endKm: number }>(
+  sections: readonly S[],
+  route: PlannedRoute
+): S[] {
+  const placed: S[] = [];
+  for (const section of sections) {
+    for (const segment of route.segments) {
+      if (segment.kind !== 'main') continue;
+      const from = Math.max(section.startKm, segment.fromKm);
+      const to = Math.min(section.endKm, segment.toKm);
+      if (!(to > from)) continue;
+      placed.push({
+        ...section,
+        startKm: segment.routeFromKm + (from - segment.fromKm),
+        endKm: segment.routeFromKm + (to - segment.fromKm),
+      });
+    }
+  }
+  return placed;
 }
 
 /**

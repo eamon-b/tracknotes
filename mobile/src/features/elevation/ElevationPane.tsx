@@ -63,6 +63,7 @@ import {
 } from '../plan/plan-overlay';
 import { guideKmOnRoute, usePlanRoute } from '../plan/use-plan-route';
 import { toActiveKm } from '@lib/plan-direction';
+import { readOffTrackSections } from '@lib/off-track';
 import { useRoutesStore } from '../routes/routes-store';
 import { routeHighlightRanges, type RouteTrackPoint } from '../routes/route-geometry';
 import { ElevationProfile, type ProfileReadout, type ProfileWaypoint } from './ElevationProfile';
@@ -150,6 +151,13 @@ export function ElevationPane() {
           })
         : undefined,
     [activePoints, basePoints, route, planDirection, totalKm],
+  );
+
+  // Off-track sections on the route as planned, direction-applied: the
+  // splice and the reversal carry them into this trail's km.
+  const offTrackRanges = useMemo(
+    () => readOffTrackSections(trail.offTrackSections),
+    [trail.offTrackSections],
   );
 
   const [window, setWindow] = useState<KmWindow>({ startKm: 0, endKm: totalKm });
@@ -350,6 +358,7 @@ export function ElevationPane() {
           eleBounds={bounds}
           onEleWindowChange={setEleWindow}
           highlightRanges={highlightRanges}
+          offTrackRanges={offTrackRanges}
           stopKms={stopKms}
           onWaypointTap={onWaypointTap}
           onScrub={setReadout}
