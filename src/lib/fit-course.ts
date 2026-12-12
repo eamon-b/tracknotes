@@ -297,7 +297,9 @@ export function toSemicircles(degrees: number): number {
  * surrogates become U+FFFD, as `TextEncoder` makes them. Control characters
  * (including NUL, which would end the FIT string early) become spaces.
  */
-export function utf8Truncated(text: string, maxBytes: number): Uint8Array {
+export function utf8Truncated(value: string, maxBytes: number): Uint8Array {
+  // A missing name is an empty one: the platforms' waypoint names are optional, and a course never fails on one.
+  const text = typeof value === 'string' ? value : '';
   const out: number[] = [];
   for (let i = 0; i < text.length; i++) {
     let cp = text.charCodeAt(i);
@@ -504,7 +506,7 @@ export function encodeFitCourse(input: FitCourseInput): Uint8Array {
   const coursePoints = (input.coursePoints ?? [])
     .map(cp => {
       if (!Number.isFinite(cp.lat) || !Number.isFinite(cp.lon) || !Number.isFinite(cp.dist)) {
-        throw new Error(`FIT course: course point "${cp.name}" has a non-finite lat, lon or dist`);
+        throw new Error(`FIT course: course point "${cp.name ?? ''}" has a non-finite lat, lon or dist`);
       }
       const type = options.legacyCoursePointTypes ? legacyCoursePointType(cp.type) : cp.type;
       const typeNumber = COURSE_POINT_TYPE[type];

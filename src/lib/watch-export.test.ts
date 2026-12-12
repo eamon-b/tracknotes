@@ -36,6 +36,7 @@ import {
 import { watchGpx } from './watch-gpx';
 import {
   DEFAULT_EXCLUDED_WAYPOINT_TYPES,
+  placedWaypoints,
   SUUNTO_WAYPOINT_TYPES,
   WATCH_PRESETS,
   planStopsForExport,
@@ -164,10 +165,10 @@ describe('exportForWatch: GPX', () => {
       link: 'https://tracknotes.info/trails/otaki-ridge.html',
     });
     expect(files).toHaveLength(2);
-    expect(files.map(f => f.courseName)).toEqual(['ORT D03a Waitewaewae Hut', 'ORT D03b Waitewaewae Hut']);
+    expect(files.map(f => f.courseName)).toEqual(['ORT D03a Harbour', 'ORT D03b Waitewaewae Hut']);
     expect(files.map(f => f.fileName)).toEqual([
-      'ort-d03a-otaki-forks-waitewaewae-hut-watch.gpx',
-      'ort-d03b-otaki-forks-waitewaewae-hut-watch.gpx',
+      'ort-d03a-otaki-forks-harbour-watch.gpx',
+      'ort-d03b-harbour-waitewaewae-hut-watch.gpx',
     ]);
     expect(files.map(f => f.stats.part)).toEqual([
       { index: 0, count: 2 },
@@ -402,7 +403,7 @@ describe('exportForWatch: GPX', () => {
       excludeTypes: [],
     });
     expect(files).toHaveLength(2);
-    expect(files.map(f => f.courseName)).toEqual(['Te Araroa a', 'Te Araroa b']);
+    expect(files.map(f => f.courseName)).toEqual(['TA a →Whangārei', 'TA b Whangārei→']);
     const [a, b] = files.map(expectWatchGpx);
     const name = (wpt: Element): string => wpt.querySelector('name')?.textContent ?? '';
     expect(a.wpts.map(name).filter(n => /^Trail (ends|resumes)/.test(n))).toEqual(['Trail ends']);
@@ -424,6 +425,132 @@ describe('exportForWatch: GPX', () => {
     const { wpts } = expectWatchGpx(file);
     expect(wpts).toHaveLength(stored.waypoints.length);
     expect(file.stats.waypointsInRange).toBe(stored.waypoints.length);
+  });
+});
+
+describe('a trail as the platforms hold it: waypoint fields optional', () => {
+  /** The fixture with three waypoints a platform type allows: no name, no type, and no position or km. */
+  function loose(): WatchExportTrail {
+    const trail = fixture();
+    const p = trail.track.points;
+    return {
+      ...trail,
+      waypoints: [
+        ...(trail.waypoints ?? []),
+        { id: 'w_tank', type: 'water-tank', lat: p[40].lat, lon: p[40].lon, totalDistance: p[40].dist, trackIndex: 40 },
+        { id: 'w_blank', name: '   ', type: 'hut', lat: p[45].lat, lon: p[45].lon, totalDistance: p[45].dist },
+        { id: 'w_untyped', name: 'Old cairn', lat: p[50].lat, lon: p[50].lon, totalDistance: p[50].dist },
+        { id: 'w_nowhere', name: 'No position', type: 'hut', totalDistance: p[55].dist },
+        { id: 'w_nokm', name: 'No km', type: 'hut', lat: p[56].lat, lon: p[56].lon, totalDistance: null },
+        { id: 'w_nan', name: 'Bad km', type: 'hut', lat: p[57].lat, lon: p[57].lon, totalDistance: NaN },
+      ],
+    };
+  }
+
+  it('tidies them once, in the library', () => {
+    const placed = placedWaypoints(loose());
+    const byId = new Map(placed.map(wp => [wp.id, wp]));
+    expect(byId.get('w_tank')?.name).toBe('Water tank');
+    expect(byId.get('w_blank')?.name).toBe('Hut / shelter');
+    expect(byId.get('w_untyped')?.type).toBe('waypoint');
+    expect(placed.some(wp => ['w_nowhere', 'w_nokm', 'w_nan'].includes(wp.id ?? ''))).toBe(false);
+  });
+
+  it('GPX: a nameless waypoint is named by its type, an untyped one is unclassified, an unplaced one left out', () => {
+    const range = { fromKm: 0, toKm: 11 };
+    const [file] = exportForWatch({ trail: loose(), range, ...fields('coros') });
+    const { wpts } = expectWatchGpx(file);
+    const names = wpts.map(w => w.querySelector('name')?.textContent);
+    expect(names).toEqual(['Ōtaki Forks <Cam', 'Water tank', 'Hut / shelter', 'Creek turn-off']);
+    // No type counts as `waypoint`, which the initial exclusion covers; nothing is counted under ''.
+    expect(file.stats.waypointsInRangeByType).toEqual({
+      campsite: 1,
+      'water-tank': 1,
+      hut: 1,
+      waypoint: 1,
+      'water-access': 1,
+      milestone: 1,
+    });
+    expect(file.stats.excludedByType).toEqual({ waypoint: 1, milestone: 1 });
+    // Ticked, the untyped one is written under its own name.
+    const [all] = exportForWatch({ trail: loose(), range, ...fields('coros'), excludeTypes: [] });
+    expect(gpxOf(all)).toContain('<name>Old cairn</name>');
+    expect(gpxOf(all)).not.toMatch(/No position|No km|Bad km/);
+  });
+
+  it('FIT: never throws on a missing or empty name', () => {
+    const [file] = exportForWatch({
+      trail: loose(),
+      range: { fromKm: 0, toKm: 11 },
+      ...fields('garmin', 'fit'),
+      excludeTypes: [],
+      pace: { baseKmh: 4, model: 'flat' },
+      startTime: START,
+    });
+    const messages = decodeFit(file);
+    const names = messages.coursePointMesgs.map(cp => cp.name);
+    expect(names).toContain('Water tank');
+    expect(names).toContain('Hut / shelter');
+    expect(names).toContain('Old cairn');
+    expect(names.every(n => typeof n === 'string' && n.length > 0)).toBe(true);
+  });
+
+  it('FIT: a plan stop with no name is named by its role', () => {
+    const [file] = exportForWatch({
+      trail: fixture(),
+      range: { fromKm: 0, toKm: 8 },
+      ...fields('garmin', 'fit'),
+      planStops: [{ km: 8, name: '', role: 'night-stop' }],
+      pace: { baseKmh: 4, model: 'flat' },
+      startTime: START,
+    });
+    expect(decodeFit(file).coursePointMesgs.map(cp => cp.name)).toContain('Night stop');
+  });
+});
+
+describe('the parts of a range cut by route breaks', () => {
+  it('each part is named by its own ends, the range’s names on its first and last', () => {
+    const files = exportForWatch({
+      trail: fixture(),
+      range: { fromKm: 2.05, toKm: 18, fromName: 'Ōtaki Forks', toName: 'Waitewaewae Hut' },
+      ...fields('coros'),
+    });
+    expect(files.map(f => f.courseName)).toEqual(['ORT a Ōtaki Fo→Harbour', 'ORT b Harbour→Waitewaewa']);
+    expect(files.map(f => f.fileName)).toEqual([
+      'ort-a-otaki-forks-harbour-watch.gpx',
+      'ort-b-harbour-waitewaewae-hut-watch.gpx',
+    ]);
+  });
+
+  it('with no names given, the landings and the waypoints at the ends name them', () => {
+    const trail = fixture();
+    const p = trail.track.points;
+    trail.waypoints = [
+      { id: 'w_start', name: 'Road end', type: 'trailhead', lat: p[2].lat, lon: p[2].lon, totalDistance: p[2].dist },
+      ...(trail.waypoints ?? []),
+    ];
+    const files = exportForWatch({ trail, range: { fromKm: 0, toKm: 19.9 }, ...fields('coros') });
+    // The far end has no waypoint within reach, so the arrow says which end "Harbour" is.
+    expect(files.map(f => f.courseName)).toEqual(['ORT a Road end→Harbour', 'ORT b Harbour→']);
+  });
+
+  it('the whole Te Araroa: seven files, no two with the same ends', () => {
+    const trail = load('te_araroa') as WatchExportTrail;
+    const files = exportForWatch({
+      trail,
+      range: { fromKm: 0, toKm: trail.track.totalDistance, fromName: '0 km', toName: 'Bluff' },
+      ...fields('garmin'),
+      budget: { ...fields('garmin').budget, courseNameChars: 40 },
+    });
+    expect(files).toHaveLength((trail.track.breaks?.length ?? 0) + 1);
+    const names = files.map(f => f.courseName);
+    expect(new Set(names).size).toBe(names.length);
+    expect(names[0]).toMatch(/^TA a 0 km→/);
+    expect(names[names.length - 1]).toMatch(/→Bluff$/);
+    // Every inner end is a landing's own place, and a part starts where the one before it stopped being walkable.
+    for (const name of names.slice(1, -1)) expect(name).toMatch(/^TA [b-z] .+→.+$/);
+    expect(names.some(name => /0 km→Bluff/.test(name))).toBe(false);
+    expect(new Set(files.map(f => f.fileName)).size).toBe(files.length);
   });
 });
 
@@ -511,7 +638,7 @@ describe('exportForWatch: FIT', () => {
 
   it('times a course with the day calculator’s climb, to the hours the day card gives', () => {
     const stored = load('overland') as WatchExportTrail;
-    const hut = stored.waypoints!.find(wp => wp.type === 'hut' && wp.totalDistance > 15)!;
+    const hut = placedWaypoints(stored).find(wp => wp.type === 'hut' && wp.totalDistance > 15)!;
     const plan = {
       id: 'plan-1',
       trailId: 'overland',
@@ -615,8 +742,8 @@ describe('exportForWatch: FIT', () => {
       pace: { baseKmh: 5, model: 'flat' },
       startTime: START,
     });
-    expect(files.map(f => f.courseName)).toEqual(['ORT a', 'ORT b']);
-    expect(files.map(f => f.fileName)).toEqual(['ort-a-watch.fit', 'ort-b-watch.fit']);
+    expect(files.map(f => f.courseName)).toEqual(['ORT a >Harbour', 'ORT b Harbour>']);
+    expect(files.map(f => f.fileName)).toEqual(['ort-a-harbour-watch.fit', 'ort-b-harbour-watch.fit']);
     for (const file of files) {
       const messages = decodeFit(file);
       expect(messages.eventMesgs).toHaveLength(2); // start and stop: no break is ever inside a file
