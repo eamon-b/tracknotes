@@ -36,7 +36,6 @@ import { MapPane } from '../map/MapPane';
 import { RecordingBanner } from '../breadcrumb/RecordingBanner';
 import { DirectionToggle } from './DirectionToggle';
 import { DistanceStrip } from './DistanceStrip';
-import { OffRouteBuzz } from '../navigation/off-route-buzz';
 import { SegmentedControl } from './SegmentedControl';
 import { WaypointListPane } from './WaypointListPane';
 import { useGuide } from './GuideContext';
@@ -131,7 +130,6 @@ function GuidePanes() {
 
       <DistanceStrip />
       {/* Headless: the off-route haptic buzz, while this guide is open. */}
-      <OffRouteBuzz />
 
       <View style={styles.panes}>
         <FrozenPane active={pane === 'map'}>
