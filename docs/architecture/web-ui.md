@@ -104,6 +104,7 @@ Raising the floor is a deliberate change to that list, not a side effect of a Vi
   How the pace is applied is the library's rule (`watchPaceModelFor`: over the climb for plan days, flat otherwise), and the dialog says which.
   The whole-trail range passes no end names: the library names a single file by the trail and the lettered parts of a route with breaks by their own landings, and a waypoint that happens to sit near an end is never the trail's name.
   The pace field takes the library's bounds (`usableWatchPace`, `WATCH_PACE_MIN_KMH` to `WATCH_PACE_MAX_KMH`) and the budget fields theirs (`usableWatchBudget`): a figure outside them is refused with a message (the pace field marked invalid), and a stored one is dropped.
+  A refused limit stays in its field and never enters the stored settings, so the last good figure is kept.
   Each file (one per continuous stretch, so several when the range crosses a route break) shows `watchStatsText`'s lines and its own download button, with "Download all" beside several.
   The brand's steps, fallback, model note and `watchBrandTestedNote` follow, then `UNSUPPORTED_WATCHES`.
   Every name goes through `escapeHtml`.
