@@ -246,6 +246,13 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   flex-wrap: wrap;
 }
 .day-card-stats .water-info { color: var(--water); }
+/* What the ground is, not a warning: muted, like the via line. */
+.day-card-offtrack {
+  margin-top: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
 .day-card-via {
   margin-top: 0.3rem;
   font-size: 0.72rem;

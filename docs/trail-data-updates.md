@@ -198,6 +198,36 @@ wrong:
   usually a build that failed for it, not a decision, so name each trail to
   drop with `--remove <id>` (or pass `--force`).
 
+## Tagging off-track sections
+
+A stretch of a trail with no formed or marked track (a glacier, a gorge walked
+by rock-hopping, a beach, a riverbed) is tagged in
+`data/trails/<dir>/off-track.json`; the shape is in
+`docs/architecture/trail-data.md`. To add one:
+
+1. Find the evidence first: a waypoint description, a curated description, the
+   trail's own description, or a source you can cite. Do not tag from memory.
+   Put where it comes from in the section's `source`, and anything the
+   evidence leaves uncertain (an approximate end) in its `note`.
+2. Anchor both ends on main-route waypoint ids (from `data/waypoint-ids.json`
+   or the generated JSON's `waypoints[].id`; a later pass is `<id>_2`), with
+   `offsetKm` when the end is a known distance from one, or on a coordinate
+   on the line. Use `{ "km": n }` only as a last resort: a track edit moves
+   it.
+3. Rebuild and commit the output:
+   ```bash
+   npm run build:trails && npm run build:mobile-trails
+   ```
+   The build prints each trail's section count and fails on an end it cannot
+   place. Check the resolved km in `public/data/generated/<id>.json`
+   (`offTrackSections`) against the waypoints either side.
+4. Publish as for a waypoint fix (above). The field is optional, so it stays
+   in `trails/v1/`: an older app build ignores it.
+
+Te Araroa is the exception: its sections belong upstream in
+[te-araroa-data](https://github.com/eamon-b/te-araroa-data), never in this
+repo.
+
 ## Adding a brand-new trail
 
 A trail published to the catalog that an app build has not bundled still

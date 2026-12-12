@@ -11,6 +11,7 @@
  * Platform-neutral: no Node, DOM or React Native imports.
  */
 
+import type { OffTrackSection } from './off-track';
 import type { TrackClassificationConfig, WaypointAccess } from './types';
 
 /** Where a trail's climate data was sampled. */
@@ -419,6 +420,13 @@ export interface ProcessedTrail {
   direction: DirectionConfig | null;
   /** OSM points of interest near the trail, sorted by `distanceAlongTrail`. Absent when never fetched. */
   pois?: TrailPOI[];
+  /**
+   * Stretches of the main route that are not a formed or marked track (a
+   * glacier, a gorge walked by rock-hopping, a beach), in main-route km as
+   * built, sorted by `startKm`. Resolved by `buildTrail` from the trail's
+   * `off-track.json` (`@lib/off-track`); absent when the trail has none.
+   */
+  offTrackSections?: OffTrackSection[];
   /**
    * Web build only: when this data was published, on the clock the web page
    * and the phone share for "which data is newer" — stamped on a plan as

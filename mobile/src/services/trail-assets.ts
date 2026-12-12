@@ -7,6 +7,7 @@
  */
 
 import type { TrackData, TrailPOI } from '@lib/trail-types';
+import type { OffTrackSection } from '@lib/off-track';
 import type { WaypointAccess } from '@lib/types';
 
 /**
@@ -60,6 +61,12 @@ export interface TrailJson {
    * an empty array: no `pois` key, no POI control at all.
    */
   pois?: TrailPOI[];
+  /**
+   * Stretches of the main route with no formed or marked track
+   * (`@lib/off-track`), in the trail's own km. Absent on most trails; read
+   * through `readOffTrackSections`, which drops anything malformed.
+   */
+  offTrackSections?: OffTrackSection[];
   [key: string]: unknown;
 }
 

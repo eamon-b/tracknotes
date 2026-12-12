@@ -5,7 +5,8 @@ import type * as Leaflet from 'leaflet';
 import { findNearestByDistance } from '@lib/track-geometry';
 import { eleAxis, eleBounds } from '@lib/elevation-axis';
 import { createReversedTrail } from '@lib/trail-reverse';
-import { routeBreakCrossings, splitAtRouteBreaks } from '@lib/route-breaks';
+import { routeBreakCrossings, routeBreakStarts, splitAtRouteBreaks } from '@lib/route-breaks';
+import { offTrackKindLabel, offTrackSectionPaths, readOffTrackSections, type OffTrackSection } from '@lib/off-track';
 import { buildPointIndex, type PointIndex } from '@lib/point-index';
 import type { RouteBreak } from '@lib/trail-types';
 import { getDirectionLabel as directionLabelFor } from '@lib/plan-direction';
@@ -188,6 +189,12 @@ interface Trail {
    * empty one.
    */
   pois?: TrailPOI[];
+  /**
+   * Stretches of the main route that are not a formed or marked track
+   * (`@lib/off-track`), in this trail's km. Absent on most trails and on
+   * imports; read through `readOffTrackSections`, never trusted raw.
+   */
+  offTrackSections?: OffTrackSection[];
 }
 
 /**
@@ -217,6 +224,7 @@ let map: L.Map | null = null;
 let hoverMarker: L.Marker | null = null;
 let mainRoutePolyline: L.Polyline | null = null;
 let routeBreakPolylines: L.Polyline[] = [];
+let offTrackPolylines: L.Polyline[] = [];
 let trackPoints: TrackPoint[] = [];
 let displayPoints: TrackPoint[] = [];
 // Nearest-point lookup over `displayPoints`, for the map's hover readout. A
@@ -1080,6 +1088,7 @@ function drawMainRoute(trail: Trail): void {
   }).addTo(map!);
 
   drawRouteBreaks(trail);
+  drawOffTrackSections(trail);
 
   trackPoints = trail.track.points;
 
@@ -1123,6 +1132,82 @@ function drawRouteBreaks(trail: Trail): void {
       );
     routeBreakPolylines.push(line);
   }
+}
+
+/**
+ * Off-track sections over the main route: white dashes inside the route's own
+ * line, so the route reads as the same route but broken where there is no
+ * formed track, and every overlay hue stays free. A click names the ground.
+ * Cut at route breaks like the route itself, and redrawn on a direction flip.
+ */
+function drawOffTrackSections(trail: Trail): void {
+  offTrackPolylines.forEach(line => {
+    if (map && map.hasLayer(line)) map.removeLayer(line);
+  });
+  offTrackPolylines = [];
+
+  if (!map) return;
+  const which = trail.track.displayPoints ? 'displayPoints' : 'points';
+  const breakStarts = routeBreakStarts(trail.track.breaks, which);
+  for (const section of readOffTrackSections(trail.offTrackSections)) {
+    const popup = offTrackPopupHtml(section);
+    for (const run of offTrackSectionPaths(displayPoints, section, breakStarts)) {
+      const line = L.polyline(
+        run.map(p => [p.lat, p.lon] as [number, number]),
+        { color: '#ffffff', weight: 3, opacity: 0.95, dashArray: '3 6', lineCap: 'butt' }
+      )
+        .addTo(map)
+        .bindPopup(popup);
+      // The dashes sit on the route line, so they carry its hover readout too.
+      line.on('mousemove', handleMapHover);
+      line.on('mouseout', hideElevationHover);
+      offTrackPolylines.push(line);
+    }
+  }
+}
+
+/** A section's popup: what kind of ground, where, and the data's own note. */
+function offTrackPopupHtml(section: OffTrackSection): string {
+  const lengthKm = section.endKm - section.startKm;
+  return (
+    `<strong>Off-track: ${escapeHtml(offTrackKindLabel(section.kind))}</strong><br>` +
+    `km ${section.startKm.toFixed(1)}–${section.endKm.toFixed(1)} (${lengthKm.toFixed(1)} km)` +
+    (section.note ? `<br>${escapeHtml(section.note)}` : '') +
+    (section.source ? `<br><small>Source: ${escapeHtml(section.source)}</small>` : '')
+  );
+}
+
+/**
+ * The list under the elevation profile: one row per section, in the direction
+ * shown, so the shaded bands have words. Hidden when the trail has none.
+ */
+function renderOffTrackList(trail: Trail): void {
+  const profile = document.querySelector('.elevation-profile');
+  if (!profile) return;
+  let host = document.getElementById('off-track-sections');
+  const sections = readOffTrackSections(trail.offTrackSections);
+  if (sections.length === 0) {
+    host?.remove();
+    return;
+  }
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'off-track-sections';
+    host.className = 'off-track-sections';
+    profile.insertAdjacentElement('afterend', host);
+  }
+  const rows = sections
+    .map(
+      s =>
+        `<li><span class="off-track-km">km ${s.startKm.toFixed(1)}–${s.endKm.toFixed(1)}</span> ` +
+        `<strong>${escapeHtml(offTrackKindLabel(s.kind))}</strong> (${(s.endKm - s.startKm).toFixed(1)} km)` +
+        (s.note ? ` — ${escapeHtml(s.note)}` : '') +
+        '</li>'
+    )
+    .join('');
+  host.innerHTML =
+    '<p class="off-track-caption">Shaded on the profile and dashed on the map: stretches with no formed or marked track.</p>' +
+    `<ul>${rows}</ul>`;
 }
 
 function drawAlternates(alternates: RouteVariant[]): void {
@@ -1955,7 +2040,7 @@ function updateStats(trail: Trail): void {
   document.getElementById('points')!.textContent = trail.track.points.length.toLocaleString();
 }
 
-function drawElevationProfile(points: TrackPoint[]): void {
+function drawElevationProfile(points: TrackPoint[], offTrack: readonly OffTrackSection[] = []): void {
   const canvas = document.getElementById('elevation-canvas') as HTMLCanvasElement;
   const ctx = canvas.getContext('2d')!;
   const rect = canvas.getBoundingClientRect();
@@ -2021,6 +2106,16 @@ function drawElevationProfile(points: TrackPoint[]): void {
     ctx.lineTo(x, padding.top + height);
     ctx.stroke();
     ctx.fillText(`${Math.round(tick)} km`, x, padding.top + height + 5);
+  }
+
+  // Off-track sections as shaded bands behind the line, from the axis up.
+  if (offTrack.length > 0) {
+    ctx.fillStyle = themeColor('--chart-off-track', 'rgba(217, 119, 6, 0.16)');
+    for (const section of offTrack) {
+      const x1 = padding.left + (Math.max(0, section.startKm) / maxDist) * width;
+      const x2 = padding.left + (Math.min(maxDist, section.endKm) / maxDist) * width;
+      if (x2 > x1) ctx.fillRect(x1, padding.top, Math.max(1, x2 - x1), height);
+    }
   }
 
   // Draw elevation profile line
@@ -2539,7 +2634,8 @@ function refreshDisplay(trail: Trail): void {
   maxDistance = trail.track.totalDistance;
 
   updateStats(trail);
-  drawElevationProfile(trail.track.points);
+  drawElevationProfile(trail.track.points, readOffTrackSections(trail.offTrackSections));
+  renderOffTrackList(trail);
   renderWaypoints(trail.waypoints, trail.alternates, trail.sideTrips, trail.offTrailWaypoints);
 
   // Update waypoint markers
@@ -2557,6 +2653,7 @@ function refreshDisplay(trail: Trail): void {
   if (map && mainRoutePolyline) {
     mainRoutePolyline.setLatLngs(mainRouteLatLngs(trail));
     drawRouteBreaks(trail);
+    drawOffTrackSections(trail);
   }
 }
 
@@ -2687,7 +2784,8 @@ export async function initTrailViewer(
     const reversedTrail = getReversedTrail();
     updateStats(reversedTrail);
     initMap(reversedTrail);
-    drawElevationProfile(reversedTrail.track.points);
+    drawElevationProfile(reversedTrail.track.points, readOffTrackSections(reversedTrail.offTrackSections));
+    renderOffTrackList(reversedTrail);
     setupElevationHover();
     renderWaypoints(
       reversedTrail.waypoints,
@@ -2698,7 +2796,8 @@ export async function initTrailViewer(
   } else {
     updateStats(trail);
     initMap(trail);
-    drawElevationProfile(trail.track.points);
+    drawElevationProfile(trail.track.points, readOffTrackSections(trail.offTrackSections));
+    renderOffTrackList(trail);
     setupElevationHover();
     renderWaypoints(trail.waypoints, trail.alternates, trail.sideTrips, trail.offTrailWaypoints);
   }
@@ -2877,7 +2976,8 @@ export async function initTrailViewer(
     'resize',
     debounce(() => {
       if (trailState.currentTrail) {
-        drawElevationProfile(trailState.currentTrail.track.points);
+        const current = trailState.currentTrail;
+        drawElevationProfile(current.track.points, readOffTrackSections(current.offTrackSections));
       }
       if (map) map.invalidateSize();
     }, 150)
@@ -2887,7 +2987,8 @@ export async function initTrailViewer(
   // when the theme changes.
   onThemeChange(() => {
     if (trailState.currentTrail) {
-      drawElevationProfile(trailState.currentTrail.track.points);
+      const current = trailState.currentTrail;
+      drawElevationProfile(current.track.points, readOffTrackSections(current.offTrackSections));
     }
   });
 }

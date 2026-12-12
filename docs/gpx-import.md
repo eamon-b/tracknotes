@@ -356,6 +356,9 @@ built, so it keeps any line the trail has.
 - Waypoint ids are minted locally (`uw_…`) and never sent to the comments
   service; imported trails have no shared comments.
 
+An imported trail has no off-track sections (`offTrackSections`): only a
+bundled trail's hand-written `off-track.json` produces them.
+
 ## The web-to-phone file
 
 **Export for Tracknotes** on an imported trail's page (and on a community

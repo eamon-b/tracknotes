@@ -1,0 +1,19 @@
+{
+  "note": "From this repo's curated descriptions. Other beaches (Ramsay Bay at the start, Zoe Bay) are not tagged: the descriptions do not say how much of them the route walks.",
+  "sections": [
+    {
+      "from": { "waypoint": "w_360268e6" },
+      "to": { "waypoint": "w_43389253" },
+      "kind": "rock-hop",
+      "note": "Nina Bay's beach, then rock-hopping around the headland to Little Ramsay Bay.",
+      "source": "Little Ramsay Bay campsite description (data/trails/thorsborne/descriptions.json)"
+    },
+    {
+      "from": { "lat": -18.44893, "lon": 146.32763 },
+      "to": { "waypoint": "w_fc1b14f4" },
+      "kind": "beach",
+      "note": "The beach along Mulligan Bay to George Point, about 5 km. Its start here is where the track comes down to sea level.",
+      "source": "George Point campsite description (data/trails/thorsborne/descriptions.json); start from the track profile"
+    }
+  ]
+}

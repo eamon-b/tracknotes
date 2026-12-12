@@ -14,6 +14,7 @@
 import { EARTH_RADIUS_METERS, haversineDistance as haversineDistanceMeters } from './distance';
 import { snapToTrail } from './position-on-trail';
 import { NO_BREAK_STARTS } from './track-geometry';
+import { resolveOffTrackSections, type OffTrackSectionSpec } from './off-track';
 import {
   douglasPeuckerIndices,
   removeElevationSpikes,
@@ -1691,6 +1692,14 @@ export interface BuildTrailOptions {
    */
   waypointStores?: ReadonlyMap<string, StoreKind>;
   /**
+   * Off-track sections authored for this trail (the build reads them from
+   * `data/trails/<dir>/off-track.json`), resolved to km on the main route once
+   * its waypoints are placed and published as `offTrackSections`. Absent or
+   * empty adds no key, so a trail without them builds exactly as before.
+   * Imports never pass any.
+   */
+  offTrackSections?: readonly OffTrackSectionSpec[];
+  /**
    * What to do when the route passes one waypoint twice, fanning a single
    * source waypoint into several output rows that share an id. The build script
    * throws (the fix is a trail.json change); imports disambiguate instead.
@@ -2257,6 +2266,20 @@ export function buildTrail(gpx: ParsedGpxResult, options: BuildTrailOptions): Pr
     log(`  ✓ ${offTrailWaypoints.length} off-trail waypoints (beyond ${waypointMaxDist}m threshold)`);
   }
 
+  // Off-track sections are anchored on the waypoints just placed (or on
+  // coordinates, or km), so they are resolved against this build's route.
+  const offTrackSections =
+    options.offTrackSections && options.offTrackSections.length > 0
+      ? resolveOffTrackSections(options.offTrackSections, {
+          points,
+          totalDistance,
+          waypoints: outputWaypoints,
+        })
+      : [];
+  if (offTrackSections.length > 0) {
+    log(`  ✓ ${offTrackSections.length} off-track section(s)`);
+  }
+
   options.onDiagnostics?.({
     classificationSummary: selection.classificationSummary,
     tracksFound: gpx.tracks.length,
@@ -2292,6 +2315,7 @@ export function buildTrail(gpx: ParsedGpxResult, options: BuildTrailOptions): Pr
     climate: null,
     climateLocations: config.climateLocations || null,
     direction: config.direction || null,
+    ...(offTrackSections.length > 0 ? { offTrackSections } : {}),
   };
 }
 

@@ -11,6 +11,9 @@
  *                   resupply plan
  *   off-trail     — a leading "X m off trail" chip, then the same next chips
  *
+ * With a fix, an off-track chip (`OffTrackChip`) names the section of ground
+ * with no formed track the hiker is in, or the next one ahead.
+ *
  * While GPS is on (acquiring, fix, off-trail) a "Turn off location" button sits
  * at the end of the row: tracking is opt-in, so it must be as easy to stop.
  *
@@ -61,6 +64,7 @@ import { useCheckInShare } from '../share/use-check-in-share';
 import { useGuide } from './GuideContext';
 import { orderedWaypoints } from './guide-trail';
 import { useGuidePositionContext } from './GuidePositionContext';
+import { OffTrackChip } from './OffTrackChip';
 import { formatShortDistance } from './waypoint-filters';
 
 export function DistanceStrip() {
@@ -216,6 +220,7 @@ export function DistanceStrip() {
             </Text>
           </View>
         )}
+        <OffTrackChip sections={trail.offTrackSections} currentKm={currentKm} />
         {chips.map((chip) => (
           <View
             key={chip.key}

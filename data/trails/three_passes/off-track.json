@@ -1,0 +1,33 @@
+{
+  "note": "Glacier and boulder ground on the main route, from this repo's own waypoint descriptions and trail description. Ends without a waypoint are coordinates on the line where the track's elevation profile changes (flat moraine to a steady climb, or the gentle glacier below the Cho La to the steep descent), so those ends are approximate. Not tagged: the loose boulders on the west side of the Cho La (described, but their extent is not), and every side trip.",
+  "sections": [
+    {
+      "from": { "waypoint": "w_d5484bd1" },
+      "to": { "waypoint": "w_a7b20c9d" },
+      "kind": "glacier",
+      "note": "Crossing of the debris-covered Ngozumpa glacier between Gokyo and Thagnak (Dragnag), about 2 hours. The way over the moraine moves from year to year and is cairned.",
+      "source": "Thagnak waypoint description and the trail description (data/trails/three_passes)"
+    },
+    {
+      "from": { "waypoint": "w_991e7ed4" },
+      "to": { "lat": 27.96185, "lon": 86.75935 },
+      "kind": "glacier",
+      "note": "The small glacier on the east side of the Cho La, with crevasses near the top. Its lower end here is approximate.",
+      "source": "Cho La waypoint description (data/trails/three_passes); lower end from the track profile"
+    },
+    {
+      "from": { "waypoint": "w_07233ee1_2" },
+      "to": { "lat": 27.939, "lon": 86.82346 },
+      "kind": "glacier",
+      "note": "Crossing of the Khumbu glacier east of Lobuche, before the climb to the Kongma La. Its east end here is approximate.",
+      "source": "Kongma La waypoint description (data/trails/three_passes); east end from the track profile"
+    },
+    {
+      "from": { "lat": 27.939, "lon": 86.82346 },
+      "to": { "waypoint": "w_fec991c7" },
+      "kind": "scree",
+      "note": "Boulder slopes past frozen tarns up to the Kongma La, with little shelter and no water.",
+      "source": "Kongma La waypoint description (data/trails/three_passes)"
+    }
+  ]
+}
