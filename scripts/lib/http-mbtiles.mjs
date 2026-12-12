@@ -592,6 +592,29 @@ function column(row, table, name, rowid) {
   return table.columns[i].rowidAlias ? rowid : row[i];
 }
 
+/**
+ * The `metadata` table as `{ name: value }` (values as text), read with range
+ * requests like {@link readZoomTiles}: a few pages, not the file.
+ * @param {RangeReader} read
+ * @returns {Promise<Record<string, string>>}
+ */
+export async function readMetadata(read) {
+  const db = await new RemoteSqlite(read).open();
+  const table = db.table('metadata');
+  if (!table) throw new Error('no metadata table');
+  const nameAt = table.columns.findIndex(c => c.name === 'name');
+  const valueAt = table.columns.findIndex(c => c.name === 'value');
+  if (nameAt < 0 || valueAt < 0) throw new Error('the metadata table has no name and value columns');
+  const metadata = {};
+  for await (const { payload } of db.scanTable(table.rootPage)) {
+    const row = parseRecord(payload);
+    const name = row[nameAt];
+    const value = row[valueAt];
+    if (typeof name === 'string') metadata[name] = value == null ? '' : String(value);
+  }
+  return metadata;
+}
+
 const ZOOM_INDEX = ['zoom_level', 'tile_column', 'tile_row'];
 
 /**

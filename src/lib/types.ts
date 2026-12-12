@@ -254,7 +254,14 @@ export interface TileManifestFile {
 }
 
 export interface TileManifest {
+  /** The pack id, which is also its prefix on the tile host: a trail id, or e.g. `te_araroa.topo50-north`. */
   trailId: string;
+  /**
+   * What the pack holds. Absent (every manifest before #414) means `vector`:
+   * `base.mbtiles` + `contours.mbtiles`. `raster` is an NZ Topo50 pack
+   * (`scripts/build-topo50.ts`): one `topo50.mbtiles` of 256 px palette PNGs.
+   */
+  kind?: 'vector' | 'raster';
   version: string;
   files: TileManifestFile[];
   totalSize: number;

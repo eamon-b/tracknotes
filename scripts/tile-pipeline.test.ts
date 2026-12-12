@@ -477,4 +477,35 @@ describeWithSqlite3('writeManifest (needs the sqlite3 CLI)', () => {
     expect(second.files[0].key).toBe(first.files[0].key);
     expect(second.files[0].md5).toBe(first.files[0].md5);
   });
+
+  it('writes no kind for a vector pack, so its manifest keeps the shape every app build reads', () => {
+    const dir = outDir('vector-kind');
+    const contours = makeMbtiles('contours-vector', { zooms: contourZooms });
+    const manifest = writeManifest('demo', dir, bounds, [
+      { name: 'contours.mbtiles', path: contours, expectedZoom: CONTOUR_ZOOM_EXPECTATION },
+    ]);
+    const written = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf-8'));
+    expect('kind' in written).toBe(false);
+    expect(Object.keys(written)).toEqual(['trailId', 'version', 'files', 'totalSize', 'bounds', 'zoomRange']);
+    expect(manifest.zoomRange).toEqual([4, MAX_ZOOM]);
+  });
+
+  it('writes the kind and zoom range of a raster pack', () => {
+    const dir = outDir('raster-kind');
+    const topo = makeMbtiles('topo50', { zooms: [8, 12, 15] });
+    const manifest = writeManifest(
+      'te_araroa.topo50-north',
+      dir,
+      bounds,
+      [{ name: 'topo50.mbtiles', path: topo, expectedZoom: { minZoom: 8, maxZoom: 15 } }],
+      { kind: 'raster', zoomRange: [8, 15] }
+    );
+    const written = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf-8'));
+    expect(written).toEqual(manifest);
+    expect(Object.keys(written)).toEqual(['trailId', 'kind', 'version', 'files', 'totalSize', 'bounds', 'zoomRange']);
+    expect(written).toMatchObject({ trailId: 'te_araroa.topo50-north', kind: 'raster', zoomRange: [8, 15] });
+    expect(written.files.map((f: { name: string; key: string }) => [f.name, f.key.startsWith('topo50.')])).toEqual([
+      ['topo50.mbtiles', true],
+    ]);
+  });
 });
