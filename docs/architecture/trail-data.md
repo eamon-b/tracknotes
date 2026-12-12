@@ -167,3 +167,7 @@ Built at build time:
 - `index.json` - Trail index (the landing page's list): `id`, `name`, `shortName`, `lengthKm`, `region`, `country`, `states`, `featured` when true, and `start` (the route's first point, 5 decimals) for the landing page's map overview.
   The mobile index copies only the fields it names, so `start` stays web-only
 - `{trail-id}.json` - Processed trail data with simplified tracks, plus `offTrackSections` where the trail has an `off-track.json`
+
+`data/track-files/` (gitignored, written by `npm run build:mobile-trails`):
+- `{trail-id}.track.json` - The phone's full-resolution track file (`@lib/track-file`), from the same `{trail-id}.json`: every main-route, alternate and side-trip point and the indices into them.
+  Not bundled in the app and not committed: `publish:trail-data` uploads it, the phone fetches it on demand, and `mobile/assets/trails/index.json` records its `trackMd5` and `trackBytes` (`docs/trail-data-updates.md`, "The full-resolution track file")

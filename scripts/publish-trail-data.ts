@@ -7,14 +7,24 @@
  * then uploads to the `tracknotes-data` bucket (public at
  * https://data.tracknotes.info):
  *
- *   trails/v1/<id>.<md5[0..12]>.json   each trail file, content-addressed, immutable
- *   trails/v1/catalog.json             the catalog of them — uploaded LAST
+ *   trails/v1/<id>.<md5[0..12]>.json        each trail file, content-addressed, immutable
+ *   trails/v1/<id>.track.<md5[0..12]>.json  its full-resolution track file, likewise
+ *   trails/v1/catalog.json                  the catalog of them — uploaded LAST
+ *
+ * The track files (`@lib/track-file`) are not committed: `build-mobile-trails.ts`
+ * writes them to `data/track-files/` and records each one's md5 and size in
+ * index.json. So the catalog, `--check` and the plan need only the committed
+ * index, and a publish that has a track file to upload needs the build to have
+ * run in this checkout (`npm run sync:te-araroa && npm run build:trails &&
+ * npm run build:mobile-trails`); a file that is missing, or is not the one the
+ * index describes (left over from another checkout), stops the publish.
  *
  * The catalog is the commit point, as the tile manifest is in upload-tiles.sh:
  * trail files go to keys named by their content, so a published catalog never
  * points at bytes that get overwritten, and a failure part-way leaves the live
  * catalog (and every phone) on the previous consistent set. Only files whose
- * key the live catalog does not list yet are uploaded.
+ * key the live catalog does not list yet are uploaded, trail and track files
+ * each by their own key.
  *
  * Usage:
  *   npm run publish:trail-data -- --dry-run   # print the plan, upload nothing
@@ -71,9 +81,12 @@ import {
   trailFileProblems,
   unapprovedRemovals,
   type CatalogDiff,
+  type CatalogTrail,
   type MobileIndexEntry,
   type TrailCatalog,
 } from './lib/trail-data-catalog.js';
+import { parseTrackFile } from '../src/lib/track-file.js';
+import { TRACK_FILES_DIR, trackFileName } from './build-mobile-trails.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -213,6 +226,41 @@ export function localDataProblems(index: unknown, readFile: ReadTrailFile): stri
 }
 
 /**
+ * Every problem with the track files a publish is about to upload: one that
+ * was never built here, one whose bytes are not the ones index.json describes
+ * (`data/track-files/` is gitignored, so a file can be left over from another
+ * commit), or one that is not a track file for that trail.
+ */
+export function trackFileProblems(trails: readonly CatalogTrail[], readFile: ReadTrailFile): string[] {
+  const problems: string[] = [];
+  for (const trail of trails) {
+    const name = trackFileName(trail.id);
+    const bytes = readFile(trail.id);
+    if (!bytes) {
+      problems.push(`${name}: not built in this checkout`);
+      continue;
+    }
+    const digest = digestTrailFile(bytes);
+    if (digest.md5 !== trail.trackMd5 || digest.bytes !== trail.trackBytes) {
+      problems.push(
+        `${name}: index.json says md5 ${trail.trackMd5} / ${trail.trackBytes} bytes, ` +
+          `the file is ${digest.md5} / ${digest.bytes} bytes`
+      );
+      continue;
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(bytes.toString('utf-8'));
+    } catch (error) {
+      problems.push(`${name}: not valid JSON (${(error as Error).message})`);
+      continue;
+    }
+    if (!parseTrackFile(parsed, trail.id)) problems.push(`${name}: not a track file for "${trail.id}"`);
+  }
+  return problems;
+}
+
+/**
  * Trails the local data would roll back: listed live with a later `updatedAt`
  * than the local copy. A publish from a stale checkout would otherwise hand
  * fresh installs older data than the phones that already updated.
@@ -242,7 +290,8 @@ export function describeDiff(diff: CatalogDiff, local: TrailCatalog, live: Trail
   for (const id of diff.changed) {
     const before = liveById.get(id)!;
     const after = localById.get(id)!;
-    const fields = (Object.keys(after) as (keyof typeof after)[]).filter(
+    // Both sides' fields: a track file can be gained or lost.
+    const fields = ([...new Set([...Object.keys(after), ...Object.keys(before)])] as (keyof typeof after)[]).filter(
       field => JSON.stringify(before[field]) !== JSON.stringify(after[field])
     );
     lines.push(
@@ -396,7 +445,11 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   // A held trail's catalog entry is the live one, so its file is already
   // there; `--all` must not re-upload this checkout's bytes under that key.
   const held = new Set(options.hold);
-  const plan = { ...planned, files: planned.files.filter(trail => !held.has(trail.id)) };
+  const plan = {
+    ...planned,
+    files: planned.files.filter(trail => !held.has(trail.id)),
+    trackFiles: planned.trackFiles.filter(trail => !held.has(trail.id)),
+  };
 
   const removals = unapprovedRemovals(plan.diff, new Set(options.remove));
   if (removals.length > 0 && !options.force) {
@@ -414,9 +467,24 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     for (const line of diffLines) console.log(line);
   }
 
-  if (plan.files.length === 0 && !plan.uploadCatalog) {
+  if (plan.files.length === 0 && plan.trackFiles.length === 0 && !plan.uploadCatalog) {
     console.log('Nothing to publish: the live catalog already matches. (Use --all to re-upload anyway.)');
     return 0;
+  }
+
+  const readTrack: ReadTrailFile = id => {
+    const file = path.join(TRACK_FILES_DIR, trackFileName(id));
+    return fs.existsSync(file) ? fs.readFileSync(file) : undefined;
+  };
+  const trackProblems = trackFileProblems(plan.trackFiles, readTrack);
+  if (trackProblems.length > 0) {
+    console.error(`The track files to upload are not the ones ${indexPath} describes:`);
+    for (const problem of trackProblems) console.error(`  ${problem}`);
+    console.error(
+      'They are built, not committed. Run `npm run sync:te-araroa && npm run build:trails && ' +
+        'npm run build:mobile-trails` in this checkout, then retry.'
+    );
+    return 1;
   }
 
   // Written out even on a dry run, so the catalog can be inspected.
@@ -424,15 +492,20 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   fs.writeFileSync(catalogFile, JSON.stringify(local, null, 2) + '\n');
 
   const totalBytes = plan.files.reduce((sum, trail) => sum + trail.bytes, 0);
+  const totalTrackBytes = plan.trackFiles.reduce((sum, trail) => sum + (trail.trackBytes ?? 0), 0);
   console.log(
     `${options.dryRun ? 'Would upload' : 'Uploading'} ${plan.files.length} trail file(s) ` +
-      `(${(totalBytes / 1024 / 1024).toFixed(2)} MB) to ${bucket}/${TRAIL_DATA_PREFIX}/` +
+      `(${(totalBytes / 1024 / 1024).toFixed(2)} MB) and ${plan.trackFiles.length} track file(s) ` +
+      `(${(totalTrackBytes / 1024 / 1024).toFixed(2)} MB) to ${bucket}/${TRAIL_DATA_PREFIX}/` +
       (plan.uploadCatalog ? `, then ${CATALOG_KEY}` : '')
   );
 
   if (options.dryRun) {
     for (const trail of plan.files) {
       console.log(`  would put ${TRAIL_DATA_PREFIX}/${trail.key} (${trail.bytes} bytes)`);
+    }
+    for (const trail of plan.trackFiles) {
+      console.log(`  would put ${TRAIL_DATA_PREFIX}/${trail.trackKey} (${trail.trackBytes} bytes)`);
     }
     if (plan.uploadCatalog) console.log(`  would put ${CATALOG_KEY} (last) — written to ${catalogFile}`);
     return 0;
@@ -444,6 +517,14 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       bucket,
       `${TRAIL_DATA_PREFIX}/${trail.key}`,
       path.join(MOBILE_TRAILS_DIR, `${trail.id}.json`),
+      TRAIL_FILE_CACHE_CONTROL
+    );
+  }
+  for (const trail of plan.trackFiles) {
+    putObject(
+      bucket,
+      `${TRAIL_DATA_PREFIX}/${trail.trackKey}`,
+      path.join(TRACK_FILES_DIR, trackFileName(trail.id)),
       TRAIL_FILE_CACHE_CONTROL
     );
   }

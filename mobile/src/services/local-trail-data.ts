@@ -14,7 +14,8 @@
  * - its own offline map: the corridor pack built on the phone under
  *   `tiles/{trailId}/` (`corridor-pack`), with any interrupted build's staging
  *   files, and its download state. A *borrowed* bundled pack is a different
- *   directory and stays — other guides may use it.
+ *   directory and stays — other guides may use it;
+ * - its cached full-resolution track file (`track-file`), when it has one.
  *
  * The plan is HARD-deleted, not tombstoned: only local-only guides (`u_`
  * imports, `c_` community routes) are ever removed, and their plans were never
@@ -38,6 +39,7 @@ import { useSettingsStore } from '../state/settings-store';
 import { useDownloadsStore } from '../state/downloads-store';
 import { isLocalOnlyTrailId } from './server-trails';
 import { tileManager } from './tile-manager';
+import { deleteTrackFile } from './track-file';
 
 export async function deleteLocalTrailData(db: SqlDatabase, trailId: string): Promise<void> {
   if (!isLocalOnlyTrailId(trailId)) return;
@@ -68,4 +70,5 @@ export async function deleteLocalTrailData(db: SqlDatabase, trailId: string): Pr
     console.warn(`[local-trail-data] could not delete offline maps for ${trailId}`, err);
   }
   downloads.forget(trailId);
+  deleteTrackFile(trailId);
 }

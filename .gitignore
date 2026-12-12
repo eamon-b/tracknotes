@@ -29,6 +29,10 @@ data/tiles/
 data/topo50/
 data/experiments/
 public/data/tiles/
+
+# Full-resolution track files for the phone, written by `npm run build:mobile-trails`
+# and uploaded by `npm run publish:trail-data` (docs/trail-data-updates.md)
+data/track-files/
 aus-map-data/
 
 # Remote build logs + generated shard runners (contours/scripts/remote/run-shard.sh)

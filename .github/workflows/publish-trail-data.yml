@@ -117,6 +117,19 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The full-resolution track files are built, not committed (data/track-files/):
+      # the publish uploads the ones this build writes, checked against the md5
+      # index.json records for each. `plan` has already shown the build is clean.
+      - name: Build the track files
+        run: |
+          npm run sync:te-araroa
+          npm run build:trails
+          npm run build:mobile-trails
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "::error::The committed trail data does not match what its sources build."
+            exit 1
+          fi
       # The script re-runs every guard against the live catalog as it is now,
       # so a run that queued behind another cannot publish over a newer publish
       - name: Publish

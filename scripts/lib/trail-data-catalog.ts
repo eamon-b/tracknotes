@@ -55,12 +55,22 @@ export interface MobileIndexEntry extends TrailIndexBase {
   /** md5 of the exact bytes of `<id>.json`, 32 lowercase hex. */
   md5: string;
   bytes: number;
+  /**
+   * md5 of the exact bytes of the trail's full-resolution track file
+   * (`<id>.track.json`, `@lib/track-file`), which is built with the trail file
+   * but neither committed nor bundled. Paired with `md5`: this is the track
+   * for that copy of the trail. A change here alone does not move `updatedAt`.
+   */
+  trackMd5?: string;
+  trackBytes?: number;
 }
 
 /** One trail in `trails/v1/catalog.json`. */
 export interface CatalogTrail extends MobileIndexEntry {
   /** Object key under `trails/v1/`, content-addressed: `<id>.<md5[0..12]>.json`. */
   key: string;
+  /** The track file's key under `trails/v1/`: `<id>.track.<trackMd5[0..12]>.json`. */
+  trackKey?: string;
 }
 
 export interface TrailCatalog {
@@ -104,19 +114,32 @@ function listFields(entry: { country?: unknown; states?: unknown }): Pick<TrailI
   return out;
 }
 
+/** The track-file fields of an entry that has both, and nothing otherwise. */
+function trackFields(entry: {
+  trackMd5?: unknown;
+  trackBytes?: unknown;
+}): Pick<MobileIndexEntry, 'trackMd5' | 'trackBytes'> {
+  return typeof entry.trackMd5 === 'string' && typeof entry.trackBytes === 'number'
+    ? { trackMd5: entry.trackMd5, trackBytes: entry.trackBytes }
+    : {};
+}
+
 /**
  * The index entry for a freshly written trail file.
  *
  * Same md5 as the previous entry: the content has not changed, so the previous
  * `updatedAt` and `dataVersion` are kept — re-running the build must not make
  * every phone download every trail again. Otherwise both are stamped `now`.
- * Name, short name and length always come from the new build.
+ * Name, short name and length always come from the new build, and so does the
+ * track file's digest (`track`), which never moves the stamps: the app orders
+ * copies of the trail file, and fetches the track by its own md5.
  */
 export function mergeIndexEntry(
   base: TrailIndexBase,
   digest: FileDigest,
   previous: Partial<MobileIndexEntry> | undefined,
-  now: Date
+  now: Date,
+  track?: FileDigest
 ): MobileIndexEntry {
   const unchanged =
     previous !== undefined &&
@@ -135,6 +158,7 @@ export function mergeIndexEntry(
     updatedAt,
     md5: digest.md5,
     bytes: digest.bytes,
+    ...(track ? { trackMd5: track.md5, trackBytes: track.bytes } : {}),
   };
 }
 
@@ -171,6 +195,11 @@ export function catalogKey(id: string, md5: string): string {
   return `${id}.${md5.slice(0, 12)}.json`;
 }
 
+/** The content-addressed object name of a trail's track file, relative to `trails/v1/`. */
+export function trackCatalogKey(id: string, trackMd5: string): string {
+  return `${id}.track.${trackMd5.slice(0, 12)}.json`;
+}
+
 /**
  * The catalog for an index, trails in index order. `sourceCommit` is written
  * only when known, so a publish without git produces the same shape as before.
@@ -191,6 +220,11 @@ export function buildCatalog(index: MobileIndexEntry[], generatedAt: Date, sourc
       md5: entry.md5,
       bytes: entry.bytes,
       key: catalogKey(entry.id, entry.md5),
+      // After `key`, and only when the index has them: an app build from
+      // before the track file reads the entry as it always did.
+      ...(typeof entry.trackMd5 === 'string'
+        ? { ...trackFields(entry), trackKey: trackCatalogKey(entry.id, entry.trackMd5) }
+        : {}),
     })),
   };
 }
@@ -233,6 +267,12 @@ export function indexEntryProblems(entry: unknown): string[] {
     problems.push(`${label}: md5 must be 32 lowercase hex characters`);
   if (typeof e.bytes !== 'number' || !Number.isInteger(e.bytes) || e.bytes <= 0) {
     problems.push(`${label}: bytes must be a positive integer`);
+  }
+  if (e.trackMd5 !== undefined || e.trackBytes !== undefined) {
+    if (typeof e.trackMd5 !== 'string' || !MD5_RE.test(e.trackMd5))
+      problems.push(`${label}: trackMd5 must be 32 lowercase hex characters`);
+    if (typeof e.trackBytes !== 'number' || !Number.isInteger(e.trackBytes) || e.trackBytes <= 0)
+      problems.push(`${label}: trackBytes must be a positive integer`);
   }
   return problems;
 }
@@ -314,6 +354,9 @@ function trailSignature(trail: CatalogTrail): string {
     trail.md5,
     trail.bytes,
     trail.key,
+    trail.trackMd5 ?? null,
+    trail.trackBytes ?? null,
+    trail.trackKey ?? null,
   ]);
 }
 
@@ -353,6 +396,8 @@ export function catalogsDiffer(diff: CatalogDiff): boolean {
 export interface UploadPlan {
   /** Trail files to upload, in catalog order. */
   files: CatalogTrail[];
+  /** Trails whose track file (`trackKey`) to upload, in catalog order. */
+  trackFiles: CatalogTrail[];
   /** Whether to upload the catalog (always last). */
   uploadCatalog: boolean;
   diff: CatalogDiff;
@@ -361,8 +406,9 @@ export interface UploadPlan {
 /**
  * What a publish has to upload. A trail file whose content-addressed key the
  * live catalog already lists is already in the bucket, so only new keys go up;
- * `all` re-uploads every file. The catalog goes up when anything about it
- * differs (or with `all`).
+ * `all` re-uploads every file. Track files go by the same rule on their own
+ * key, so a waypoint's text changing re-uploads the trail file and not its
+ * track. The catalog goes up when anything about it differs (or with `all`).
  */
 export function planUpload(
   local: TrailCatalog,
@@ -370,9 +416,12 @@ export function planUpload(
   options: { all?: boolean } = {}
 ): UploadPlan {
   const liveKeys = new Set((live?.trails ?? []).map(trail => trail.key));
+  const liveTrackKeys = new Set((live?.trails ?? []).map(trail => trail.trackKey));
   const diff = diffCatalogs(local, live);
+  const withTrack = local.trails.filter(trail => trail.trackKey !== undefined);
   return {
     files: options.all ? [...local.trails] : local.trails.filter(trail => !liveKeys.has(trail.key)),
+    trackFiles: options.all ? withTrack : withTrack.filter(trail => !liveTrackKeys.has(trail.trackKey)),
     uploadCatalog: Boolean(options.all) || catalogsDiffer(diff),
     diff,
   };

@@ -54,6 +54,12 @@ export interface TrailVersionInfo {
   country?: string;
   /** State/region codes; the first is the group the trail is listed under. */
   states?: string[];
+  /**
+   * MD5 and size of the full-resolution track file built with this copy of the
+   * trail (`@lib/track-file`, fetched by `track-file.ts`). Both or neither.
+   */
+  trackMd5?: string;
+  trackBytes?: number;
 }
 
 /** One published trail. */
@@ -75,6 +81,27 @@ export interface TrailCatalog {
 export interface InstalledTrail extends CatalogEntry {
   /** File name under the trail-data directory. */
   file: string;
+}
+
+/** The object key a trail's track file is published under: `<id>.track.<md5[0..12]>.json`. */
+export function trackCatalogKey(id: string, trackMd5: string): string {
+  return `${id}.track.${trackMd5.slice(0, 12)}.json`;
+}
+
+/**
+ * The optional track-file fields, read leniently like the region fields: a
+ * malformed pair is dropped (the trail then has no full-resolution track to
+ * fetch) and never rejects the entry.
+ */
+export function trackFields(e: Record<string, unknown>): {
+  trackMd5?: string;
+  trackBytes?: number;
+} {
+  if (typeof e.trackMd5 !== 'string' || !MD5.test(e.trackMd5)) return {};
+  if (!isFiniteNumber(e.trackBytes) || !Number.isInteger(e.trackBytes) || e.trackBytes <= 0) {
+    return {};
+  }
+  return { trackMd5: e.trackMd5, trackBytes: e.trackBytes };
 }
 
 /** The object key a trail's file is published under: `<id>.<md5[0..12]>.json`. */
@@ -128,6 +155,7 @@ function parseEntry(raw: unknown): CatalogEntry | null {
     md5: e.md5,
     bytes: e.bytes,
     key: e.key,
+    ...trackFields(e),
   };
 }
 

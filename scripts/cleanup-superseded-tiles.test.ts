@@ -204,4 +204,43 @@ describe('listedTrailKeys', () => {
     expect(listedTrailKeys(new Error('404'))).toMatch(/cannot read/);
     expect(listedTrailKeys({ trails: [{ key: 'x' }] })).toMatch(/without a valid key/);
   });
+
+  it('lists each track file key too, and refuses one that is not a track key', () => {
+    expect(
+      listedTrailKeys({ trails: [{ key: 'heysen.aaaaaaaaaaaa.json', trackKey: 'heysen.track.cccccccccccc.json' }] })
+    ).toEqual(new Set(['heysen.aaaaaaaaaaaa.json', 'heysen.track.cccccccccccc.json']));
+    expect(
+      listedTrailKeys({ trails: [{ key: 'heysen.aaaaaaaaaaaa.json', trackKey: 'heysen.cccccccccccc.json' }] })
+    ).toMatch(/invalid trackKey/);
+    expect(listedTrailKeys({ trails: [{ key: 'heysen.track.aaaaaaaaaaaa.json' }] })).toMatch(/without a valid key/);
+  });
+});
+
+describe('planTrailDataCleanup track files', () => {
+  const opts = { now: NOW, graceDays: 7 };
+  const catalog = {
+    format: 1,
+    trails: [{ id: 'heysen', key: 'heysen.aaaaaaaaaaaa.json', trackKey: 'heysen.track.cccccccccccc.json' }],
+  };
+  const objects = [
+    obj('trails/v1/catalog.json', '2026-10-10T00:00:00Z'),
+    obj('trails/v1/heysen.aaaaaaaaaaaa.json'),
+    obj('trails/v1/heysen.track.cccccccccccc.json'),
+    obj('trails/v1/heysen.track.111111111111.json'),
+    obj('trails/v1/heysen.track.222222222222.json', RECENT),
+  ];
+
+  it('keeps the listed track file and deletes a superseded one past the grace', () => {
+    const plan = planTrailDataCleanup(objects, catalog, opts);
+    expect(plan.delete.map(o => o.path)).toEqual(['trails/v1/heysen.track.111111111111.json']);
+    expect(plan.keptRecent.map(o => o.path)).toEqual(['trails/v1/heysen.track.222222222222.json']);
+  });
+
+  it('deletes every track file once the catalog lists none', () => {
+    const plain = { format: 1, trails: [{ id: 'heysen', key: 'heysen.aaaaaaaaaaaa.json' }] };
+    expect(planTrailDataCleanup(objects, plain, opts).delete.map(o => o.path)).toEqual([
+      'trails/v1/heysen.track.cccccccccccc.json',
+      'trails/v1/heysen.track.111111111111.json',
+    ]);
+  });
 });
