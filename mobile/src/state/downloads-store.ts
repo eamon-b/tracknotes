@@ -19,6 +19,10 @@
  * aborts the in-flight tile requests as well. It is never checked against the
  * R2 manifest URL (`checkForUpdates` skips it): its "update" is the route
  * changing, which the screen compares itself.
+ *
+ * An NZ Topo50 section pack (`te_araroa.topo50-north`) is a pack like any
+ * other here, under its own id: the tile service takes its one raster file
+ * from the id's kind (`tile-paths` `packKindOf`).
  */
 
 import { create } from 'zustand';
@@ -51,6 +55,11 @@ export interface TrailDownload {
   updateAvailable?: boolean;
   /** Version string of the newer remote pack, when one was found. */
   remoteVersion?: string;
+  /**
+   * The served pack's size in bytes, from its manifest (`loadRemoteSizes`):
+   * what the Offline maps screen quotes before a download. Absent until read.
+   */
+  remoteSizeBytes?: number;
   /** Corridor builds only: tiles fetched (or found already staged) so far. */
   tilesDone?: number;
   /** Corridor builds only: tiles this build fetches in all. */
@@ -85,6 +94,11 @@ export interface DownloadsState {
    * Only complete packs are checked, and failures are silent (see below).
    */
   checkForUpdates: (trailIds: string[], baseUrl: string) => Promise<void>;
+  /**
+   * Read each pack's served manifest for its size (`remoteSizeBytes`). Like
+   * the update check, a failure shows nothing: the screen quotes an estimate.
+   */
+  loadRemoteSizes: (packIds: string[], baseUrl: string) => Promise<void>;
   /** Begin downloading a trail's tiles from `baseUrl`. */
   startDownload: (trailId: string, baseUrl: string) => Promise<void>;
   /** Build (or rebuild, or resume) a route's corridor pack on the phone. */
@@ -188,6 +202,21 @@ export const useDownloadsStore = create<DownloadsState>((set, get) => {
             // question the user never asked, so a failed answer shows nothing:
             // no badge, no error banner, and no clobbering of a previous
             // successful verdict.
+          }
+        }),
+      );
+    },
+
+    loadRemoteSizes: async (packIds, baseUrl) => {
+      if (!baseUrl) return;
+      await Promise.all(
+        packIds.map(async (packId) => {
+          try {
+            const manifest = await tileManager.getRemoteManifest(packId, baseUrl);
+            const size = manifest?.files.reduce((sum, f) => sum + f.size, 0) ?? manifest?.totalSize;
+            if (typeof size === 'number' && size > 0) patch(packId, { remoteSizeBytes: size });
+          } catch {
+            // No size to quote; the screen falls back to its estimate.
           }
         }),
       );

@@ -13,6 +13,7 @@
 
 import { NZ_TOPO_50_SOURCE_URL } from '@lib/nz-topo50';
 import { safeHttpUrl } from '@lib/poi-display';
+import type { Topo50Drawn } from '../features/map/map-style';
 
 /** The base map that mounted (`map-style`'s `MapStyleSource`), or null for the bare fallback. */
 export type CreditBasemap = 'online' | 'offline' | null;
@@ -73,6 +74,17 @@ export const NZ_TOPO50_LINE: CreditLine = {
   linkText: 'data.linz.govt.nz',
 };
 
+/**
+ * NZ Topo50 from a downloaded section pack: the same source, and CC BY 4.0's
+ * "indicate if changes were made" for the reprojection and tiling.
+ */
+export const NZ_TOPO50_PACK_LINE: CreditLine = {
+  ...NZ_TOPO50_LINE,
+  text:
+    'Sourced from the Toitū Te Whenua LINZ Data Service and licensed for reuse under CC BY 4.0; ' +
+    'reprojected and tiled by Tracknotes for offline use.',
+};
+
 export const CONTOURS_LINE: CreditLine = {
   label: 'Contours',
   text:
@@ -111,25 +123,28 @@ export function trailDataCredit(dataSource: unknown): CreditLine | null {
  * Every credit for the map as it is drawn: the base map that mounted (none for
  * the bare fallback style), OpenStreetMap, contours, then the trail's data.
  *
- * `topo50` is true when NZ Topo50 was drawn (the hiker's pick on an NZ guide).
- * Online it replaces OpenFreeMap and the contours, which are not drawn; over an
- * offline pack it comes first and the pack's credits stay, since the pack
- * shows wherever a Topo50 tile fails to load. The bare fallback has no Topo50.
- * Offline with no network the pane draws the pack alone, so `topo50` is false
- * then (`effectiveBasemap`).
+ * `topo50` is which NZ Topo50 was drawn (the hiker's pick on an NZ guide;
+ * `map-style` `Topo50Drawn`). Online over OpenFreeMap it replaces OpenFreeMap
+ * and the contours, which are not drawn; over an offline pack, online or from
+ * section packs, it comes first and the pack's credits stay, since the pack
+ * shows wherever Topo50 does not; section packs alone (`'pack-only'`) leave
+ * only Topo50, OpenStreetMap (the POIs) and the trail. A section pack's line
+ * says Tracknotes reprojected and tiled it. The bare fallback has no Topo50.
  */
 export function mapCredits(
   basemap: CreditBasemap,
   dataSource: unknown,
-  topo50 = false,
+  topo50: Topo50Drawn = null,
 ): CreditLine[] {
   const lines: CreditLine[] = [];
-  const withTopo50 = topo50 && basemap !== null;
-  if (withTopo50) lines.push(NZ_TOPO50_LINE);
-  if (basemap === 'online' && !withTopo50) lines.push(ONLINE_BASEMAP_LINE);
-  if (basemap === 'offline') lines.push(OFFLINE_BASEMAP_LINE);
+  const drawn = basemap === null ? null : topo50;
+  if (drawn === 'online') lines.push(NZ_TOPO50_LINE);
+  if (drawn === 'pack' || drawn === 'pack-only') lines.push(NZ_TOPO50_PACK_LINE);
+  const vectorUnder = drawn !== 'pack-only';
+  if (basemap === 'online' && drawn === null) lines.push(ONLINE_BASEMAP_LINE);
+  if (basemap === 'offline' && vectorUnder) lines.push(OFFLINE_BASEMAP_LINE);
   lines.push(OSM_LINE);
-  if (!(withTopo50 && basemap === 'online')) lines.push(CONTOURS_LINE);
+  if (vectorUnder && !(drawn === 'online' && basemap === 'online')) lines.push(CONTOURS_LINE);
   const trail = trailDataCredit(dataSource);
   if (trail) lines.push(trail);
   return lines;
@@ -139,9 +154,13 @@ export function mapCredits(
  * The short credit drawn on the map itself, which the OSMF and OpenMapTiles
  * licences ask to be visible there rather than only behind a button.
  */
-export function mapCreditLabel(basemap: CreditBasemap, topo50 = false): string {
-  if (topo50 && basemap === 'online') return 'NZ Topo50 LINZ CC BY 4.0';
-  if (topo50 && basemap === 'offline') return 'NZ Topo50 LINZ · Protomaps © OpenStreetMap';
+export function mapCreditLabel(basemap: CreditBasemap, topo50: Topo50Drawn = null): string {
+  if (basemap !== null && topo50 !== null) {
+    if (topo50 === 'pack-only' || (topo50 === 'online' && basemap === 'online')) {
+      return 'NZ Topo50 LINZ CC BY 4.0';
+    }
+    return 'NZ Topo50 LINZ · Protomaps © OpenStreetMap';
+  }
   if (basemap === 'online') return '© OpenMapTiles © OpenStreetMap';
   if (basemap === 'offline') return 'Protomaps © OpenStreetMap';
   return '© OpenStreetMap';

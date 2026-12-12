@@ -105,6 +105,7 @@ import {
   type MapWaypoint,
   type WaterStatusLookup,
 } from './map-geojson';
+import type { NzTopo50SectionPack } from '@lib/nz-topo50';
 import type { RouteBreak } from '@lib/trail-types';
 import { WAYPOINT_ICON_IMAGES } from './waypoint-icon-images';
 import {
@@ -285,6 +286,22 @@ export interface GuideMapProps {
    * part of the remount key. Default `'default'`.
    */
   basemap?: MapBasemap;
+  /**
+   * Whether the trail's vector pack is to be mounted. Default: when
+   * `styleSource` is `'offline'`. False when the map is offline only for
+   * downloaded NZ Topo50 section packs (`map-style` `planBaseMap`).
+   */
+  vectorPack?: boolean;
+  /**
+   * The trail's NZ Topo50 section packs, and which of them to draw (complete,
+   * not being rewritten). Only with `basemap` `'nz-topo50'`.
+   */
+  topo50?: { sections: readonly NzTopo50SectionPack[]; packIds: readonly string[] };
+  /**
+   * Whether the phone has a connection: the online NZ Topo50 layer is only
+   * drawn then. Default true.
+   */
+  online?: boolean;
   /** Main-track display points for the trail polyline. */
   displayPoints: LatLon[];
   /**
@@ -575,6 +592,9 @@ export const GuideMap = memo(
       tilePackId,
       styleSource,
       basemap = 'default',
+      vectorPack,
+      topo50,
+      online = true,
       displayPoints,
       breaks,
       alternates,
@@ -640,6 +660,10 @@ export const GuideMap = memo(
       theme: MapTheme;
       basemap: MapBasemap;
       view: InitialViewState | null;
+      /** The Topo50 layers in the style (`OfflineStyleResult.topo50Key`). */
+      topo50Key: string;
+      /** The request this style answers (`requestKey` below). */
+      requestKey: string;
     } | null>(null);
     // The offline tiles may belong to a *different* trail than this guide (an
     // import borrowing a bundled pack), so style resolution keys on the pack,
@@ -659,22 +683,52 @@ export const GuideMap = memo(
       return last && last.points === pointsRef.current ? last.view : null;
     };
 
+    const useVectorPack = vectorPack ?? styleSource === 'offline';
+    // Strings, so the effect below re-runs on what the arrays say rather than
+    // on their identity.
+    const topo50Sections = topo50?.sections;
+    const topo50SectionsKey = (topo50Sections ?? []).map((s) => s.packId).join(',');
+    const topo50PackIdsKey = (topo50?.packIds ?? []).join(',');
+    // Everything the style depends on beyond theme and basemap: a render whose
+    // request moved on shows the spinner rather than the last request's style.
+    const requestKey = [
+      packId,
+      styleSource,
+      useVectorPack,
+      topo50SectionsKey,
+      topo50PackIdsKey,
+      // Connectivity only changes the style when Topo50 is picked; any other
+      // map must not remount each time the signal comes and goes.
+      basemap === 'nz-topo50' && online,
+    ].join('|');
     useEffect(() => {
       let cancelled = false;
       setResolved(null);
+      const topo50PackIds = topo50PackIdsKey ? topo50PackIdsKey.split(',') : [];
 
-      const resolve = async (): Promise<{ style: object; resolution: MapStyleResolution }> => {
+      const resolve = async (): Promise<{
+        style: object;
+        resolution: MapStyleResolution;
+        topo50Key: string;
+      }> => {
         if (styleSource === 'offline') {
-          const offline = await tileManager.getOfflineStyle(packId, mapTheme, basemap);
+          const offline = await tileManager.getOfflineStyle(
+            useVectorPack ? packId : null,
+            mapTheme,
+            { basemap, online, topo50Sections, topo50PackIds },
+          );
           if (offline) {
             return {
               style: offline.style,
+              topo50Key: offline.topo50Key,
               resolution: {
                 requested: 'offline',
                 resolved: 'offline',
                 contoursDropped: offline.contoursDropped,
                 fallback: false,
                 reason: offline.reason,
+                basemap,
+                topo50: offline.topo50,
               },
             };
           }
@@ -682,27 +736,33 @@ export const GuideMap = memo(
           // goes online, and says so.
           return {
             style: await getOnlineMapStyle(mapTheme, basemap),
+            topo50Key: '',
             resolution: {
               requested: 'offline',
               resolved: 'online',
               contoursDropped: false,
               fallback: false,
+              basemap,
+              topo50: basemap === 'nz-topo50' ? 'online' : null,
             },
           };
         }
         return {
           style: await getOnlineMapStyle(mapTheme, basemap),
+          topo50Key: '',
           resolution: {
             requested: 'online',
             resolved: 'online',
             contoursDropped: false,
             fallback: false,
+            basemap,
+            topo50: basemap === 'nz-topo50' ? 'online' : null,
           },
         };
       };
 
       resolve()
-        .then(({ style, resolution }) => {
+        .then(({ style, resolution, topo50Key }) => {
           if (cancelled) return;
           setResolved({
             style,
@@ -710,6 +770,8 @@ export const GuideMap = memo(
             theme: mapTheme,
             basemap,
             view: settledView(),
+            topo50Key,
+            requestKey,
           });
           onStyleResolvedRef.current?.(resolution);
         })
@@ -724,6 +786,8 @@ export const GuideMap = memo(
             theme: mapTheme,
             basemap,
             view: settledView(),
+            topo50Key: '',
+            requestKey,
           });
           onStyleResolvedRef.current?.({
             requested: styleSource,
@@ -731,13 +795,17 @@ export const GuideMap = memo(
             contoursDropped: false,
             fallback: true,
             reason: error instanceof Error ? error.message : String(error),
+            basemap,
+            topo50: null,
           });
         });
 
       return () => {
         cancelled = true;
       };
-    }, [packId, styleSource, mapTheme, basemap]);
+      // The keys stand for `topo50` and the pack ids (see above).
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [requestKey, mapTheme, basemap]);
 
     const resolvedSource = resolved?.source ?? styleSource;
     const labelFont = useMemo(() => labelFontForSource(resolvedSource), [resolvedSource]);
@@ -1280,7 +1348,12 @@ export const GuideMap = memo(
       [onMapLongPress],
     );
 
-    if (!resolved || resolved.theme !== mapTheme || resolved.basemap !== basemap) {
+    if (
+      !resolved ||
+      resolved.theme !== mapTheme ||
+      resolved.basemap !== basemap ||
+      resolved.requestKey !== requestKey
+    ) {
       return (
         <View style={[styles.loading, { backgroundColor: colors.background }]}>
           <ActivityIndicator size="small" color={colors.accent} />
@@ -1291,7 +1364,7 @@ export const GuideMap = memo(
 
     return (
       <MapLibreMap
-        key={mapRemountKey(resolved.source, resolved.theme, resolved.basemap)}
+        key={mapRemountKey(resolved.source, resolved.theme, resolved.basemap, resolved.topo50Key)}
         style={styles.map}
         mapStyle={resolved.style as StyleSpecification}
         logo={false}

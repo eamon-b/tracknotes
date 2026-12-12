@@ -253,6 +253,15 @@ export interface TileManifestFile {
   key?: string;
 }
 
+/**
+ * What a tile pack holds. `vector` (the default, and every manifest written
+ * before kinds existed, which has no `kind`) is a trail's basemap +
+ * contours pair, `base.mbtiles` and `contours.mbtiles`; `raster` is an NZ
+ * Topo50 section pack, one `topo50.mbtiles` of 256 px PNG tiles
+ * (`plans/mobile-nz-topo50.md`).
+ */
+export type TilePackKind = 'vector' | 'raster';
+
 export interface TileManifest {
   /** The pack id, which is also its prefix on the tile host: a trail id, or e.g. `te_araroa.topo50-north`. */
   trailId: string;
@@ -263,6 +272,8 @@ export interface TileManifest {
    */
   kind?: 'vector' | 'raster';
   version: string;
+  /** Absent means `vector`. */
+  kind?: TilePackKind;
   files: TileManifestFile[];
   totalSize: number;
   bounds: [number, number, number, number]; // [west, south, east, north]
