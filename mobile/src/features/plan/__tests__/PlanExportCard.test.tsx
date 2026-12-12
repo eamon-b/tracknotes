@@ -49,6 +49,18 @@ async function press(r: ReactTestRenderer, label: string) {
 }
 
 describe('PlanExportCard', () => {
+  it('shows what an export says about its file, until the next export', async () => {
+    const note =
+      "Shared from the app's reduced track: 28 points over 25.0 km, longest gap 11.8 km.";
+    const onExport = jest.fn().mockResolvedValueOnce(note).mockResolvedValueOnce(null);
+    const r = mount({ canExportCalendar: true, onExport });
+    expect(text(r)).not.toContain('reduced track');
+    await press(r, 'Share GPX');
+    expect(text(r)).toContain(note);
+    await press(r, 'Share GPX');
+    expect(text(r)).not.toContain('reduced track');
+  });
+
   it('shares GPX and the calendar', async () => {
     const onExport = jest.fn().mockResolvedValue(undefined);
     const r = mount({ canExportCalendar: true, onExport });

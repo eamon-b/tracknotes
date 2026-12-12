@@ -20,12 +20,14 @@ keep this file in step with the code it describes.
   Every point of both arrays also gets `cumAscent`/`cumDescent`, measured on the full-resolution track *before* thinning (`annotateCumulativeElevation`, skipping the step into each break) and rounded to whole metres: thinning keeps the shape of the line, not its ups and downs, so without them the phone's plans, ETAs and route stats under-counted climb by 14-35%.
   `processTrail` is exported and `main()` guarded so this is testable.
   `index.json` records each file's `md5`/`bytes`, and a trail's `updatedAt`/`dataVersion` move only when its md5 changes (the previous index is read back), because `updatedAt` is what the app orders over-the-air copies by.
+  It also writes each trail's full-resolution track file to `data/track-files/<id>.track.json` (gitignored; `trackFileJson`, which is `@lib/track-file` `buildTrackFile` over the same generated JSON), prints each one's size raw and gzipped, and records its `trackMd5`/`trackBytes` in `index.json`, which never moves `updatedAt`;
+  an index the trail carries that does not point into its own points stops the build.
   It exits 1, writing nothing, when its input is incomplete (`missingInputProblem`): no generated index, a listed trail with no generated file, or a trail the app bundles that the generated index lacks — what `build:trails` leaves when it fails a trail — each of which used to drop the trail from the app's index with a `SKIP` line and exit 0
 - `check-data-unchanged.ts` - `npm run check:data-unchanged`: does this tree build the same trail data as a baseline? `public/data/generated/` is gitignored, so git cannot show what a change to `trail-ingest`/`gpx-parser`/`track-simplify` did to it.
   `-- --baseline` builds `origin/main` as last fetched (`git fetch origin` first for today's; `--ref <ref>` for another) in a temporary `git worktree`, borrowing this checkout's `node_modules` when the lockfiles match and running `npm ci` there otherwise, and saves the outputs to a snapshot in the system temp directory (one per checkout; `--snapshot <dir>` to choose);
   `--baseline --current` snapshots this tree instead, for a check before you start editing.
-  A plain run rebuilds this tree in place (`sync:te-araroa`, `build:trails`, `build:mobile-trails`, as CI's trail-data job does; `--no-build` compares what is on disk) and compares every file in `public/data/generated/`, `mobile/assets/trails/`, the generated `src/web/trails/<id>/` pages and `data/waypoint-ids.json`.
-  After a build it skips gitignored files in `public/data/generated/` and `src/web/trails/<id>/` older than that build — leftovers of a renamed or removed trail, which a fresh baseline worktree never has and which would otherwise read as added;
+  A plain run rebuilds this tree in place (`sync:te-araroa`, `build:trails`, `build:mobile-trails`, as CI's trail-data job does; `--no-build` compares what is on disk) and compares every file in `public/data/generated/`, `mobile/assets/trails/`, `data/track-files/`, the generated `src/web/trails/<id>/` pages and `data/waypoint-ids.json`.
+  After a build it skips gitignored files in `public/data/generated/`, `data/track-files/` and `src/web/trails/<id>/` older than that build — leftovers of a renamed or removed trail, which a fresh baseline worktree never has and which would otherwise read as added;
   `--no-build` compares everything on disk.
   It prints each differing file with the keys that changed (two levels deep) and how arrays moved (lengths; for arrays of `{ id }` records, which ids came, went or changed), and exits 1 on any difference, 2 when a build fails.
   Ignored are only the clock fields, listed in `lib/data-diff.ts`: a generated trail's `dataUpdatedAt` and the app index's `updatedAt`/`dataVersion` (its `md5` is still compared).
@@ -168,7 +170,7 @@ keep this file in step with the code it describes.
   Never touches a prefix whose manifest it cannot read, sub-directories, other files or other prefixes.
   Dry run by default, `--delete` deletes;
   `--world-build` does the same over `contours/world-build/`, refusing unless `contours/world.pmtiles` is newer than everything under it;
-  `--trail-data` does it over `trails/v1/` (`planTrailDataCleanup`): the trail files the live `catalog.json` does not list by `key`, once the catalog is past the grace, refusing a catalog it cannot read or that lists no trails;
+  `--trail-data` does it over `trails/v1/` (`planTrailDataCleanup`): the trail files the live `catalog.json` does not list by `key` and the track files it does not list by `trackKey`, once the catalog is past the grace, refusing a catalog it cannot read or that lists no trails;
   with `--delete` it re-reads the live catalog before each trail file (`listedTrailKeys`) and keeps one a publish has listed again meanwhile.
   The *R2 cleanup* workflow dry-runs both weekly; deleting is a manual run (`docs/deploys.md`)
 - `tile-pipeline.ts` - Orchestrates the full tile generation pipeline
@@ -186,6 +188,9 @@ keep this file in step with the code it describes.
   `npx tsx scripts/process-three-passes.ts [nepal-dir] [output.gpx]`, then rebuild.
 - `publish-trail-data.ts` - Over-the-air trail data (`npm run publish:trail-data`; runbook: `docs/trail-data-updates.md`).
   Checks `mobile/assets/trails/index.json` matches its files byte for byte, then uploads each file to R2 at content-addressed `trails/v1/<id>.<md5[0..12]>.json` (only keys the live catalog lacks) and `trails/v1/catalog.json` **last**.
+  Each trail's full-resolution track file goes up the same way at `trails/v1/<id>.track.<trackMd5[0..12]>.json`, by its own key, with `trackMd5`/`trackBytes`/`trackKey` in its catalog entry after the fields older app builds read.
+  The track files are read from the gitignored `data/track-files/`, so a publish with one to upload needs the build to have run in the checkout, and `trackFileProblems` stops it when a file is missing, is not the bytes `index.json` describes, or is not that trail's track;
+  the plan, `--check` and a publish with no track file to upload need only the committed index.
   `--dry-run` prints the plan, `--check` exits 1 when the live catalog differs, `--all` re-uploads everything.
   Two guards against a publish from a stale checkout: it refuses to roll a trail's live `updatedAt` back, and the catalog records the `sourceCommit` it was published from, so a checkout whose HEAD does not descend from it is refused too (`--force` overrides both; without git it warns and continues).
   Dropping a trail the live catalog has is refused unless that id is named with `--remove <id>` (or `--force`), because a trail missing from `index.json` is usually a build that failed for it, not a decision.

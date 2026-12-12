@@ -7,7 +7,9 @@ import {
   localDataProblems,
   parseArgs,
   rollbacks,
+  trackFileProblems,
 } from './publish-trail-data.js';
+import { buildTrackFile } from '../src/lib/track-file.js';
 import { buildCatalog, diffCatalogs, digestTrailFile, type MobileIndexEntry } from './lib/trail-data-catalog.js';
 
 function trailFile(id: string, extra: Record<string, unknown> = {}): Buffer {
@@ -149,5 +151,76 @@ describe('rollbacks', () => {
     ]);
     expect(rollbacks(buildCatalog([newer, b], new Date()), buildCatalog([a, b], new Date()))).toEqual([]);
     expect(rollbacks(buildCatalog([a], new Date()), null)).toEqual([]);
+  });
+});
+
+describe('trackFileProblems', () => {
+  const track = (id: string): Buffer =>
+    Buffer.from(
+      JSON.stringify(
+        buildTrackFile(id, {
+          track: {
+            points: [
+              { lat: 0, lon: 0, ele: 1, dist: 0 },
+              { lat: 0, lon: 0.01, ele: 2, dist: 1.1 },
+            ],
+          },
+          waypoints: [{ trackIndex: 1 }],
+        })
+      )
+    );
+  const catalogFor = (tracks: Record<string, Buffer>) =>
+    buildCatalog(
+      indexFor(Object.fromEntries(Object.keys(tracks).map(id => [id, trailFile(id)]))).map(entry => {
+        const digest = digestTrailFile(tracks[entry.id]);
+        return { ...entry, trackMd5: digest.md5, trackBytes: digest.bytes };
+      }),
+      new Date('2026-10-06T00:00:00Z')
+    ).trails;
+
+  it('passes the files the index describes', () => {
+    const tracks = { alpha: track('alpha'), beta: track('beta') };
+    expect(trackFileProblems(catalogFor(tracks), id => tracks[id as keyof typeof tracks])).toEqual([]);
+  });
+
+  it('names a track that was never built in this checkout', () => {
+    const tracks = { alpha: track('alpha') };
+    expect(trackFileProblems(catalogFor(tracks), () => undefined)).toEqual([
+      'alpha.track.json: not built in this checkout',
+    ]);
+  });
+
+  it('refuses a file left over from another build', () => {
+    const tracks = { alpha: track('alpha') };
+    const stale = Buffer.from(tracks.alpha.toString('utf-8').replace('1.1', '1.2'));
+    expect(trackFileProblems(catalogFor(tracks), () => stale)[0]).toMatch(/^alpha\.track\.json: index\.json says md5 /);
+  });
+
+  it("refuses bytes that match the index but are not that trail's track", () => {
+    const notJson = { alpha: Buffer.from('{') };
+    expect(trackFileProblems(catalogFor(notJson), () => notJson.alpha)[0]).toMatch(/not valid JSON/);
+    const other = { alpha: track('beta') };
+    expect(trackFileProblems(catalogFor(other), () => other.alpha)).toEqual([
+      'alpha.track.json: not a track file for "alpha"',
+    ]);
+    const trail = { alpha: trailFile('alpha') };
+    expect(trackFileProblems(catalogFor(trail), () => trail.alpha)).toEqual([
+      'alpha.track.json: not a track file for "alpha"',
+    ]);
+  });
+});
+
+describe('describeDiff track fields', () => {
+  it('names a track file gained and one lost', () => {
+    const files = { alpha: trailFile('alpha') };
+    const plain = buildCatalog(indexFor(files), new Date('2026-10-06T00:00:00Z'));
+    const tracked = buildCatalog(
+      indexFor(files).map(entry => ({ ...entry, trackMd5: 'c'.repeat(32), trackBytes: 9 })),
+      new Date('2026-10-06T00:00:00Z')
+    );
+    const gained = describeDiff(diffCatalogs(tracked, plain), tracked, plain);
+    expect(gained[0]).toContain('trackKey undefined -> "alpha.track.cccccccccccc.json"');
+    const lost = describeDiff(diffCatalogs(plain, tracked), plain, tracked);
+    expect(lost[0]).toContain('trackKey "alpha.track.cccccccccccc.json" -> undefined');
   });
 });

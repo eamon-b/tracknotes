@@ -13,7 +13,9 @@
     "dataVersion": "2026-11-30",
     "updatedAt": "2026-11-30T10:20:00.958Z",
     "md5": "1a2b4590019bbc50a11967fb6a279716",
-    "bytes": 1166573
+    "bytes": 1166573,
+    "trackMd5": "d3ca8a795c36069fae4030b073abfd3f",
+    "trackBytes": 732147
   },
   {
     "id": "hume-and-hovell",
@@ -27,7 +29,9 @@
     "dataVersion": "2026-11-30",
     "updatedAt": "2026-11-30T10:20:00.958Z",
     "md5": "0bb372e656716ffb26e940be50514285",
-    "bytes": 721103
+    "bytes": 721103,
+    "trackMd5": "6731d5556a6f967805665efdb0616412",
+    "trackBytes": 203385
   },
   {
     "id": "bibbulmun",
@@ -41,7 +45,9 @@
     "dataVersion": "2026-11-30",
     "updatedAt": "2026-11-30T10:20:00.958Z",
     "md5": "3a801ad14166f0fe48dd5441e02cab25",
-    "bytes": 1088681
+    "bytes": 1088681,
+    "trackMd5": "d8942f7203a6d53dc129f90b7889afa9",
+    "trackBytes": 1946346
   },
   {
     "id": "cape_to_cape",
@@ -55,7 +61,9 @@
     "dataVersion": "2026-11-18",
     "updatedAt": "2026-11-18T10:11:59.344Z",
     "md5": "aba53e9311d08efa72462079d6ab80d4",
-    "bytes": 572348
+    "bytes": 572348,
+    "trackMd5": "83fe558c4490b9db350222559dbecabc",
+    "trackBytes": 151873
   },
   {
     "id": "cdt",
@@ -67,7 +75,9 @@
     "dataVersion": "2026-11-05",
     "updatedAt": "2026-11-05T21:19:31.590Z",
     "md5": "377ea043c456aec18a7bc0fe2f436981",
-    "bytes": 3106521
+    "bytes": 3106521,
+    "trackMd5": "410dbf7f2a17669c2aa07c8e0c36e406",
+    "trackBytes": 3485113
   },
   {
     "id": "grampians_peaks",
@@ -81,7 +91,9 @@
     "dataVersion": "2026-11-05",
     "updatedAt": "2026-11-05T21:14:21.656Z",
     "md5": "4524ac8da1707859fb754f159b487ffc",
-    "bytes": 693399
+    "bytes": 693399,
+    "trackMd5": "6ae81784b266d1c8d614de7767681cb5",
+    "trackBytes": 296447
   },
   {
     "id": "great_north_walk",
@@ -95,7 +107,9 @@
     "dataVersion": "2026-11-24",
     "updatedAt": "2026-11-24T10:55:32.328Z",
     "md5": "c21d22ae66912be92b79220a3eae2142",
-    "bytes": 781399
+    "bytes": 781399,
+    "trackMd5": "af505374de775e734705bab279aa7adf",
+    "trackBytes": 309464
   },
   {
     "id": "great_ocean_walk",
@@ -109,7 +123,9 @@
     "dataVersion": "2026-11-05",
     "updatedAt": "2026-11-05T21:14:21.656Z",
     "md5": "1980d9848b484a494a492c1bf4468671",
-    "bytes": 588577
+    "bytes": 588577,
+    "trackMd5": "e6c9eb519ebf6d93b685625e75e8cdc4",
+    "trackBytes": 262877
   },
   {
     "id": "great_south_west_walk",
@@ -123,7 +139,9 @@
     "dataVersion": "2026-11-05",
     "updatedAt": "2026-11-05T21:14:21.656Z",
     "md5": "80d0248df027c3cd75365a741ca6fd62",
-    "bytes": 594460
+    "bytes": 594460,
+    "trackMd5": "89883e62059fa7295ac4e79d96d05537",
+    "trackBytes": 518414
   },
   {
     "id": "heysen",
@@ -137,7 +155,9 @@
     "dataVersion": "2026-11-30",
     "updatedAt": "2026-11-30T10:09:42.550Z",
     "md5": "3006046333bc445247ee215922f02156",
-    "bytes": 1229802
+    "bytes": 1229802,
+    "trackMd5": "11337e1c7a14941097b8b4f50d968858",
+    "trackBytes": 2095353
   },
   {
     "id": "kep_track",
@@ -151,7 +171,9 @@
     "dataVersion": "2026-11-24",
     "updatedAt": "2026-11-24T10:55:32.328Z",
     "md5": "7025d34b330c92e5474852dee74703e7",
-    "bytes": 314114
+    "bytes": 314114,
+    "trackMd5": "bd3c4e6d24e1dc81a79be757bc8dac26",
+    "trackBytes": 54679
   },
   {
     "id": "larapinta",
@@ -162,10 +184,12 @@
     "states": [
       "NT"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T20:53:15.290Z",
-    "md5": "863170e4f2b837ee92ef55df49ab6b73",
-    "bytes": 777279
+    "dataVersion": "2026-11-18",
+    "updatedAt": "2026-11-18T10:11:59.344Z",
+    "md5": "c19b530bfd8961ef3324c3f84fd1b760",
+    "bytes": 777010,
+    "trackMd5": "3a1aa27a88c8388428691b32935111c5",
+    "trackBytes": 435871
   },
   {
     "id": "overland",
@@ -179,7 +203,9 @@
     "dataVersion": "2026-11-24",
     "updatedAt": "2026-11-24T10:45:48.487Z",
     "md5": "ce7e6d6ad72f0dc29f36b81ec9c2d366",
-    "bytes": 659767
+    "bytes": 659767,
+    "trackMd5": "c422b4b360fdab12bd0e73e913a60507",
+    "trackBytes": 508117
   },
   {
     "id": "royal_coast_track",
@@ -193,7 +219,9 @@
     "dataVersion": "2026-10-25",
     "updatedAt": "2026-10-25T01:13:57.095Z",
     "md5": "f5577d9123b7a8a78e2b553cde3ec467",
-    "bytes": 275887
+    "bytes": 275887,
+    "trackMd5": "b5851a902e7f7cda4febdff944eb5354",
+    "trackBytes": 49411
   },
   {
     "id": "shikoku",
@@ -205,7 +233,9 @@
     "dataVersion": "2026-11-13",
     "updatedAt": "2026-11-13T00:57:04.422Z",
     "md5": "ae1eeadbd084163bb7adc7354ff85093",
-    "bytes": 676021
+    "bytes": 676021,
+    "trackMd5": "1a18a9e639553cdd2c3e249fbe38792a",
+    "trackBytes": 98264
   },
   {
     "id": "six_foot_track",
@@ -219,7 +249,9 @@
     "dataVersion": "2026-11-11",
     "updatedAt": "2026-11-11T21:12:34.899Z",
     "md5": "dd2c58c8700d460cfffaae4f8063c3af",
-    "bytes": 349409
+    "bytes": 349409,
+    "trackMd5": "cea5e17e59405e3364b9bdabd5cd0a85",
+    "trackBytes": 63698
   },
   {
     "id": "south_coast_track",
@@ -233,7 +265,9 @@
     "dataVersion": "2026-11-05",
     "updatedAt": "2026-11-05T21:14:21.656Z",
     "md5": "ab35b5a99743a52b7093e76e180543ca",
-    "bytes": 345845
+    "bytes": 345845,
+    "trackMd5": "95019c4faeee9e89206855edbbce43c8",
+    "trackBytes": 176267
   },
   {
     "id": "te_araroa",
@@ -248,7 +282,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T06:20:36.331Z",
     "md5": "cfd08aefb9dd439116ae19314c5d6fd8",
-    "bytes": 1925370
+    "bytes": 1925370,
+    "trackMd5": "abafa2b13b81921a3b0c71265b372e70",
+    "trackBytes": 1382234
   },
   {
     "id": "thorsborne",
@@ -259,10 +295,12 @@
     "states": [
       "QLD"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T20:53:15.290Z",
-    "md5": "299cee18ed9192b94d00419ef307ba26",
-    "bytes": 91845
+    "dataVersion": "2026-11-23",
+    "updatedAt": "2026-11-23T07:24:26.356Z",
+    "md5": "6c6a77136ec8eb2705ae2c9f999d43ec",
+    "bytes": 91305,
+    "trackMd5": "fdf4675c1a42a87cedd675616e0ef6b1",
+    "trackBytes": 15178
   },
   {
     "id": "three_capes",
@@ -276,7 +314,9 @@
     "dataVersion": "2026-11-11",
     "updatedAt": "2026-11-11T21:16:56.142Z",
     "md5": "b11ca8a40bc8d33f32eb2461bd97175e",
-    "bytes": 471352
+    "bytes": 471352,
+    "trackMd5": "6644a7f5279125829f26ddedbf8b66bd",
+    "trackBytes": 123043
   },
   {
     "id": "three_passes",
@@ -285,9 +325,11 @@
     "lengthKm": 215.4,
     "country": "NP",
     "states": [],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:07:25.056Z",
-    "md5": "d49bb415115f242f1984cabe17225830",
-    "bytes": 972280
+    "dataVersion": "2026-11-23",
+    "updatedAt": "2026-11-23T07:23:02.091Z",
+    "md5": "38fe97b15712266624cdb642a6e66f7e",
+    "bytes": 971170,
+    "trackMd5": "d87b3bbe1f44029a44d30b0c524a1d4f",
+    "trackBytes": 226348
   }
 ]

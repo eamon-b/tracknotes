@@ -12,6 +12,7 @@ import {
   parseCatalog,
   parseInstalled,
   planTrailDataSync,
+  trackCatalogKey,
   type CatalogEntry,
   type InstalledTrail,
   type TrailVersionInfo,
@@ -239,5 +240,53 @@ describe('isUsableTrailJson', () => {
     expect(isUsableTrailJson({ ...trail, track: { points: [] } }, 'shikoku')).toBe(false);
     expect(isUsableTrailJson({ ...trail, waypoints: undefined }, 'shikoku')).toBe(false);
     expect(isUsableTrailJson(null, 'shikoku')).toBe(false);
+  });
+});
+
+describe('track file fields', () => {
+  const tracked = { ...entry('heysen', T1, MD5_A), trackMd5: MD5_C, trackBytes: 2046000 };
+
+  it('keeps a valid pair on a catalog entry and on a recorded download', () => {
+    const catalog = parseCatalog({ format: TRAIL_DATA_FORMAT, trails: [tracked] });
+    expect(catalog?.trails[0]).toEqual(tracked);
+    expect(parseInstalled({ ...tracked, file: tracked.key })).toEqual({
+      ...tracked,
+      file: tracked.key,
+    });
+  });
+
+  it('reads an entry from before the fields as it always did', () => {
+    const catalog = parseCatalog({
+      format: TRAIL_DATA_FORMAT,
+      trails: [entry('heysen', T1, MD5_A)],
+    });
+    expect(catalog?.trails[0]).toEqual(entry('heysen', T1, MD5_A));
+    expect('trackMd5' in catalog!.trails[0]).toBe(false);
+  });
+
+  it('drops a malformed pair without dropping the trail', () => {
+    for (const bad of [
+      { trackMd5: 'nope', trackBytes: 10 },
+      { trackMd5: MD5_C },
+      { trackBytes: 10 },
+      { trackMd5: MD5_C, trackBytes: 0 },
+      { trackMd5: MD5_C, trackBytes: 1.5 },
+      { trackMd5: MD5_C, trackBytes: '10' },
+    ]) {
+      const catalog = parseCatalog({
+        format: TRAIL_DATA_FORMAT,
+        trails: [{ ...entry('heysen', T1, MD5_A), ...bad }],
+      });
+      expect(catalog?.trails[0]).toEqual(entry('heysen', T1, MD5_A));
+    }
+  });
+
+  it('ignores the trackKey a catalog carries: the key is derived from the md5', () => {
+    const catalog = parseCatalog({
+      format: TRAIL_DATA_FORMAT,
+      trails: [{ ...tracked, trackKey: '../state.json' }],
+    });
+    expect(catalog?.trails[0]).toEqual(tracked);
+    expect(trackCatalogKey('heysen', MD5_C)).toBe('heysen.track.cccccccccccc.json');
   });
 });

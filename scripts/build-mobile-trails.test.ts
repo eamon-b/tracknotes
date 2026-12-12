@@ -13,7 +13,9 @@
  */
 
 import { beforeAll, describe, it, expect } from 'vitest';
-import { missingInputProblem, processTrail, type TrailJson } from './build-mobile-trails.js';
+import { missingInputProblem, processTrail, trackFileJson, type TrailJson } from './build-mobile-trails.js';
+import { parseTrackFile, withFullTrack } from '../src/lib/track-file.js';
+import { createReversedTrail } from '../src/lib/trail-reverse.js';
 import { calculateElevationBetween } from '../src/lib/track-geometry.js';
 import { routeBreakStarts } from '../src/lib/route-breaks.js';
 import { stopWalk } from '../src/lib/day-calculator.js';
@@ -573,5 +575,106 @@ describe('missingInputProblem', () => {
     expect(missingInputProblem(['a'], ['a', 'te_araroa'], all)).toMatch(
       /the app bundles te_araroa but public\/data\/generated\/index.json does not list it/
     );
+  });
+});
+
+describe('the track file beside the phone trail', () => {
+  /** The broken trail with waypoints either side of the break and an alternate over it. */
+  function trackedTrail(): TrailJson {
+    const trail = brokenTrail();
+    const points = trail.track.points;
+    return {
+      ...trail,
+      waypoints: [
+        { id: 'w_a', name: 'North end', totalDistance: 0, trackIndex: 0 },
+        { id: 'w_b', name: 'Ferry south', totalDistance: points[8003].dist, trackIndex: 8003 },
+        { id: 'w_c', name: 'South end', totalDistance: points[15999].dist, trackIndex: 15999 },
+      ],
+      alternates: [
+        {
+          name: 'Ridge',
+          type: 'alternate',
+          points: stretch(-41.2, 3000, 0).map(({ lat, lon, ele }) => ({ lat, lon, ele })) as TrackPoint[],
+          distance: 33,
+          elevation: { ascent: 10, descent: 10 },
+          startTrackIndex: 2000,
+          startDistance: points[2000].dist,
+          endTrackIndex: 5000,
+          endDistance: points[5000].dist,
+          waypoints: [{ id: 'w_d', name: 'Tarn', totalDistance: points[2000].dist + 10, variantTrackIndex: 1500 }],
+        },
+      ],
+      sideTrips: [],
+    };
+  }
+
+  let source: TrailJson;
+  let phone: TrailJson;
+  let full: TrailJson;
+  beforeAll(() => {
+    source = trackedTrail();
+    phone = JSON.parse(JSON.stringify(processTrail(source))) as TrailJson;
+    const file = parseTrackFile(JSON.parse(trackFileJson('test', source)), 'test');
+    full = withFullTrack(phone, file!) as TrailJson;
+  });
+
+  it('is deterministic: the same build writes the same bytes', () => {
+    expect(trackFileJson('test', trackedTrail())).toBe(trackFileJson('test', source));
+  });
+
+  it('gives the thinned phone trail its full track back', () => {
+    expect(phone.track.points.length).toBeLessThan(6000);
+    expect(phone.alternates![0].points!.length).toBeLessThanOrEqual(1100);
+    expect(full.track.points).toHaveLength(16000);
+    expect(full.alternates![0].points).toHaveLength(3000);
+    const at = source.track.points[8003];
+    expect(full.track.points[8003]).toEqual({
+      lat: Math.round(at.lat * 1e6) / 1e6,
+      lon: Math.round(at.lon * 1e6) / 1e6,
+      ele: at.ele,
+      dist: Math.round(at.dist * 1e4) / 1e4,
+    });
+  });
+
+  it('puts the break, the waypoints and the junctions on the vertices the web build has them on', () => {
+    expect(phone.track.breaks![0].index).not.toBe(8000);
+    expect(full.track.breaks![0].index).toBe(8000);
+    expect(full.track.breaks![0].displayIndex).toBe(phone.track.breaks![0].displayIndex);
+    expect(full.waypoints.map(wp => wp.trackIndex)).toEqual([0, 8003, 15999]);
+    expect(full.alternates![0]).toMatchObject({ startTrackIndex: 2000, endTrackIndex: 5000 });
+    expect((full.alternates![0].waypoints as Array<{ variantTrackIndex: number }>)[0].variantTrackIndex).toBe(1500);
+    // Each waypoint's vertex is where its km says it is.
+    for (const wp of full.waypoints) {
+      const point = full.track.points[wp.trackIndex as number];
+      expect(Math.abs(point.dist - (wp.totalDistance as number))).toBeLessThan(0.06);
+    }
+  });
+
+  it('keeps everything else the phone trail carries', () => {
+    expect(full.track.displayPoints).toEqual(phone.track.displayPoints);
+    expect(full.track.totalDistance).toBe(phone.track.totalDistance);
+    expect(full.config).toEqual(phone.config);
+    expect(full.waypoints.map(wp => wp.name)).toEqual(['North end', 'Ferry south', 'South end']);
+  });
+
+  it('reverses like any trail, the break still between its two stretches', () => {
+    const reversed = createReversedTrail(full as unknown as Parameters<typeof createReversedTrail>[0]);
+    const index = reversed.track.breaks![0].index;
+    expect(index).toBe(8000);
+    expect((reversed.track.points[index - 1] as TrackPoint).lat).toBe(full.track.points[8000].lat);
+    expect(reversed.track.points[0].dist).toBeGreaterThanOrEqual(0);
+  });
+
+  it('refuses the track of a build with another waypoint', () => {
+    const other = trackedTrail();
+    other.waypoints.pop();
+    const file = parseTrackFile(JSON.parse(trackFileJson('test', other)), 'test');
+    expect(withFullTrack(phone, file!)).toBeNull();
+  });
+
+  it('stops the build on a waypoint index outside the track', () => {
+    const bad = trackedTrail();
+    bad.waypoints[2] = { ...bad.waypoints[2], trackIndex: 16000 };
+    expect(() => trackFileJson('test', bad)).toThrow(/waypoint 2 trackIndex/);
   });
 });

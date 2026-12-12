@@ -19,6 +19,9 @@ import { useDownloadsStore } from '../../state/downloads-store';
 import { useSettingsStore } from '../../state/settings-store';
 import { deleteLocalTrailData } from '../local-trail-data';
 import { tileManager } from '../tile-manager';
+import { deleteTrackFile } from '../track-file';
+
+jest.mock('../track-file', () => ({ deleteTrackFile: jest.fn() }));
 
 const GONE = 'c_AbCdEfGhIjKlMnOp';
 const KEPT = 'u_kept';
@@ -122,6 +125,17 @@ describe('deleteLocalTrailData', () => {
     expect(deleteTrail).toHaveBeenCalledWith(GONE);
     expect(deleteTrail).not.toHaveBeenCalledWith(KEPT);
     expect(Object.keys(useDownloadsStore.getState().byTrail)).toEqual([KEPT]);
+    deleteTrail.mockRestore();
+  });
+
+  it('removes its cached full-resolution track file', async () => {
+    const db = await createMigratedTestDb();
+    const deleteTrail = jest.spyOn(tileManager, 'deleteTrail').mockImplementation(() => {});
+    (deleteTrackFile as jest.Mock).mockClear();
+    await deleteLocalTrailData(db as never, GONE);
+    expect(deleteTrackFile).toHaveBeenCalledWith(GONE);
+    await deleteLocalTrailData(db as never, 'heysen');
+    expect(deleteTrackFile).toHaveBeenCalledTimes(1);
     deleteTrail.mockRestore();
   });
 

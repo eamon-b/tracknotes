@@ -4,6 +4,9 @@
  * walking and rest day). The calendar needs a start date and says so while the
  * plan has none. Cancelling the share sheet is not an error (expo-sharing does
  * not say whether the sheet was used or dismissed).
+ *
+ * An export may come back with a note — what the file was made from, when that
+ * is the app's thinned track — which stays under the buttons until the next one.
  */
 
 import React, { useState } from 'react';
@@ -22,18 +25,21 @@ export function PlanExportCard({
 }: {
   /** The plan has a start date (and a planned day), so a calendar can be written. */
   canExportCalendar: boolean;
-  onExport: (kind: PlanExportKind) => Promise<void>;
+  /** Resolves with a line to show about the file just shared, if there is one. */
+  onExport: (kind: PlanExportKind) => Promise<string | null | void>;
 }) {
   const { colors } = useTheme();
   const [busy, setBusy] = useState<PlanExportKind | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
 
   const run = async (kind: PlanExportKind) => {
     if (busy) return;
     setBusy(kind);
     setError(null);
+    setNote(null);
     try {
-      await onExport(kind);
+      setNote((await onExport(kind)) || null);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : PLAN_EXPORT_FAILED);
     } finally {
@@ -76,6 +82,7 @@ export function PlanExportCard({
       <Text style={[styles.hint, { color: colors.textSecondary }]}>
         {canExportCalendar ? ICS_REEXPORT_NOTE : ICS_NEEDS_START_DATE}
       </Text>
+      {note ? <Text style={[styles.hint, { color: colors.textSecondary }]}>{note}</Text> : null}
       {error ? (
         <Text style={[styles.hint, { color: colors.danger }]} accessibilityRole="alert">
           {error}

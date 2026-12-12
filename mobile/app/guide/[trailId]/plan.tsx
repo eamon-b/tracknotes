@@ -140,6 +140,7 @@ import { StopIssuesCard } from '../../../src/features/plan/StopIssuesCard';
 import { dayEndWarning, stopIssueRows } from '../../../src/features/plan/stop-issues';
 import { PlanExportCard } from '../../../src/features/plan/PlanExportCard';
 import { sharePlanExport, type PlanExportKind } from '../../../src/features/plan/plan-export-share';
+import { planExportTrail, thinTrackNote } from '../../../src/features/plan/plan-export-trail';
 
 export default function PlanScreen() {
   const { colors } = useTheme();
@@ -429,7 +430,14 @@ export default function PlanScreen() {
   // as planned, the day cards — and only a resupply selection the hiker made
   // (an absent one is every option, which plans nothing). Built on press, so
   // the legs with their arrival days are worked out only when asked for.
-  const exportPlan = async (kind: PlanExportKind) => {
+  // A GPX is written from the full-resolution track when the phone has it (or
+  // gets it within a few seconds); from the thinned one otherwise, and then the
+  // card says what that track is made of.
+  const exportPlan = async (kind: PlanExportKind): Promise<string | null> => {
+    const exportTrail =
+      kind === 'gpx'
+        ? await planExportTrail(trailId, baseTrail, trail, direction, plan)
+        : { trail, fullResolution: true };
     const chosen = displayPlan.resupplyStops ?? prefs.resupplyStops;
     const resupply = chosen
       ? computeResupplyPlan(
@@ -449,7 +457,7 @@ export default function PlanScreen() {
       : null;
     await sharePlanExport(kind, {
       plan: { ...displayPlan, name: displayPlan.name || trail.config.name },
-      trail: trail as unknown as PlanExportTrail,
+      trail: exportTrail.trail as unknown as PlanExportTrail,
       days: plannedDays,
       unplanned,
       resupplyStops: resupply?.stops ?? [],
@@ -457,6 +465,15 @@ export default function PlanScreen() {
       formatDistance: (km) => formatDistance(km, units),
       formatElevation: (m) => formatElevation(m, units),
     });
+    if (exportTrail.fullResolution) return null;
+    const range = [...plannedDays, ...(unplanned ? [unplanned] : [])];
+    return thinTrackNote(
+      trailId,
+      trail,
+      range.length > 0 ? range[0].startKm : 0,
+      range.length > 0 ? range[range.length - 1].endKm : trail.track.totalDistance,
+      (km) => formatDistance(km, units),
+    );
   };
 
   const [showAllWaypoints, setShowAllWaypoints] = useState(false);

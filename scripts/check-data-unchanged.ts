@@ -23,8 +23,9 @@
  * `--ref` is resolved locally: `origin/main` is wherever the last `git fetch`
  * left it, so fetch first for today's main.
  *
- * Compared: every file in `public/data/generated/`, `mobile/assets/trails/` and
- * the generated `src/web/trails/<id>/` pages, and `data/waypoint-ids.json`.
+ * Compared: every file in `public/data/generated/`, `mobile/assets/trails/`,
+ * `data/track-files/` and the generated `src/web/trails/<id>/` pages, and
+ * `data/waypoint-ids.json`.
  * After a build, gitignored files it did not write (left over from a renamed or
  * removed trail) are skipped; `--no-build` compares everything on disk.
  * Ignored: only the clock fields listed in `lib/data-diff.ts`. Exit 0 when
@@ -52,6 +53,8 @@ const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const SOURCES: Array<{ prefix: string; dir: string; recurse: boolean; gitignored: boolean }> = [
   { prefix: 'generated', dir: 'public/data/generated', recurse: false, gitignored: true },
   { prefix: 'mobile', dir: 'mobile/assets/trails', recurse: false, gitignored: false },
+  // The phone's full-resolution track files (`build:mobile-trails`), published but not committed.
+  { prefix: 'tracks', dir: 'data/track-files', recurse: false, gitignored: true },
   // One directory per trail; the templates and modules beside them are source.
   { prefix: 'pages', dir: 'src/web/trails', recurse: true, gitignored: true },
 ];
