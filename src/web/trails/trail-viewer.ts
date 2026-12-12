@@ -30,6 +30,7 @@ import {
 import { escapeHtml } from '../web-utils';
 import { debounce, loadGeneratedTrail, niceAxisTicks } from './viewer-utils';
 import { linkifyText } from '../linkify-text';
+import { addBaseLayers, isNewZealandTrail } from './basemaps';
 import { buildGpx, csvQuote } from './trail-export';
 import { waypointFamilyClass, waypointIcon } from './waypoint-icons';
 import { accessPathLayer, hasAccessPath } from './access-path';
@@ -163,6 +164,8 @@ interface Trail {
     id: string;
     name: string;
     region: string;
+    /** ISO 3166-1 alpha-2; absent on an import. */
+    country?: string;
     direction?: DirectionConfig;
   };
   track: {
@@ -966,10 +969,7 @@ function initMap(trail: Trail): void {
       scrollWheelZoom: true,
     });
 
-    L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-      maxZoom: 17,
-      attribution: 'Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap',
-    }).addTo(map);
+    addBaseLayers(L, map, { newZealand: isNewZealandTrail(trail) });
 
     L.control.scale({ metric: true, imperial: false }).addTo(map);
     addExpandControl(map);

@@ -29,7 +29,7 @@ const BLANK_PNG = Buffer.from(
   'base64'
 );
 
-const TILE_HOSTS = /(^|\.)(tile\.opentopomap\.org|tile\.openstreetmap\.org|openfreemap\.org)$/;
+const TILE_HOSTS = /(^|\.)(tile\.opentopomap\.org|tile\.openstreetmap\.org|openfreemap\.org|basemaps\.linz\.govt\.nz)$/;
 
 const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 const deployed = !!process.env.BASE_URL;

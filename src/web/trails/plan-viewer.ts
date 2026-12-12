@@ -102,6 +102,7 @@ import {
 import { baseWaypointType, waypointTypeLabel } from '@lib/waypoint-taxonomy';
 import { waypointFamilyClass, waypointIcon } from './waypoint-icons';
 import { accessPathLayer, hasAccessPath } from './access-path';
+import { addBaseLayers, isNewZealandTrail } from './basemaps';
 import { servicesStripHtml } from './stop-services';
 import { waypointOsmDetailsHtml } from './trail-pois-ui';
 import { stopWalk } from '@lib/day-calculator';
@@ -152,6 +153,8 @@ interface Trail {
     name: string;
     shortName?: string;
     region?: string;
+    /** ISO 3166-1 alpha-2; absent on an import. */
+    country?: string;
     /** Display labels for the two hiking directions (e.g. Westbound/Eastbound). */
     direction?: { default: string; reversed: string };
     /** Where the track's elevations came from; absent on trails built before imports. */
@@ -707,10 +710,7 @@ function initMap(): void {
 
   map = L.map('plan-map', { zoomControl: true, scrollWheelZoom: true });
 
-  L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-    maxZoom: 17,
-    attribution: 'Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap',
-  }).addTo(map);
+  addBaseLayers(L, map, { newZealand: isNewZealandTrail(trail) });
 
   L.control.scale({ metric: true, imperial: false }).addTo(map);
 
