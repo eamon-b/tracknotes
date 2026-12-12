@@ -306,6 +306,20 @@ describeWithSqlite3('validateMbtilesArtifact (needs the sqlite3 CLI)', () => {
     expect(() => validateMbtilesArtifact(file)).toThrow(/contains no tiles/);
   });
 
+  it('runs the same content checks with the quick structural check', () => {
+    const good = makeMbtiles('quick-good', { zooms: contourZooms });
+    expect(() => validateMbtilesArtifact(good, CONTOUR_ZOOM_EXPECTATION, { check: 'quick' })).not.toThrow();
+    const empty = makeMbtiles('quick-empty', { zooms: [], metaMinZoom: 9, metaMaxZoom: 15 });
+    expect(() => validateMbtilesArtifact(empty, undefined, { check: 'quick' })).toThrow(/contains no tiles/);
+  });
+
+  it('fails a truncated file under either check', () => {
+    const file = makeMbtiles('torn', { zooms: contourZooms });
+    fs.truncateSync(file, Math.floor(fs.statSync(file).size / 2));
+    expect(() => validateMbtilesArtifact(file, undefined, { check: 'quick' })).toThrow();
+    expect(() => validateMbtilesArtifact(file)).toThrow();
+  });
+
   it('rejects non-integer metadata zooms before comparing them', () => {
     const file = makeMbtiles('bad-meta', {
       zooms: contourZooms,

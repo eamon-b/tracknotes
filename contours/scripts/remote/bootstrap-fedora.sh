@@ -197,6 +197,6 @@ Next (contours/docs/world-contours-remote-build.md, "Home box"):
   contours/scripts/remote/rclone-from-token.sh       # R2 credentials
   mkdir -p logs
   FETCH_PARALLEL=8 nice -n 10 setsid nohup bash contours/scripts/remote/drive-world.sh > logs/drive.log 2>&1 < /dev/null &
-  UPLOAD_CHUNK_SIZE=128M UPLOAD_CONCURRENCY=8 \\
+  UPLOADER=resumable UPLOAD_BWLIMIT="08:00,1M 23:00,off" \\
     nice -n 10 setsid nohup bash contours/scripts/remote/finish-world.sh > logs/finish.log 2>&1 < /dev/null &
 EOF

@@ -406,6 +406,17 @@ the shard files and are deleted once `world.pmtiles` validates, or with
 written `world.mbtiles`; a convert that dies then resumes from that
 `world.mbtiles` (marked `world.mbtiles.done`) on the next `--join --lean-disk`.
 
+The same check slowed the batch joins of a split shard (asia-east's ~240 GB
+of batches, over an hour on one core on the biggest shard's critical path), so
+a batch join converts its batches to `.pmtiles` first too, four at a time
+(`BATCH_CONVERT_PARALLEL`), joins the copies and deletes them; the batches
+themselves are unchanged and still back `--join-batches`.
+A finished shard is checked with `PRAGMA quick_check` rather than
+`integrity_check`: both read every page and catch a torn file, quick_check
+skips matching each index entry to its row, and the shard is read tile by tile
+again by its conversion and the world join (the offline packs keep the full
+check).
+
 Validate before uploading 640 GB (`finish-world.sh` runs all of these):
 
 ```bash
@@ -433,6 +444,7 @@ Then upload:
 ```bash
 rclone config          # one-time: see the setup block in upload-world.sh
 ./contours/scripts/remote/upload-world.sh
+UPLOADER=resumable ./contours/scripts/remote/upload-world.sh   # on a slow link: resumes after an interruption
 ```
 
 `upload-world.sh` checks the PMTiles magic bytes, refuses a headerless
@@ -440,6 +452,24 @@ rclone config          # one-time: see the setup block in upload-world.sh
 --s3-upload-concurrency 32 --progress` (~230 MB/s, 613 GB in 44 min, from an i4i.8xlarge in
 us-east-1; the old 8 × 128 MB parts managed 35-45 MB/s, ~4 h for the world),
 then compares remote and local byte counts and prints the Worker URLs to check.
+
+rclone cannot resume a multipart upload, which does not matter for 44 minutes
+and does for the ~45 h of a home uplink. `UPLOADER=resumable` uses
+`contours/scripts/upload-resumable.ts` instead (128 MB parts, 8 in flight): it
+keeps the multipart upload id and each acknowledged part in
+`world.pmtiles.upload-state.json` beside the archive, and a re-run lists the
+parts the bucket holds and sends only the rest (a changed archive aborts the
+old upload and starts again; R2 drops an unfinished one after about a week).
+It signs its own requests with the `[r2]` remote's keys, read with
+`rclone config dump` and never printed, sends each part's SHA-256 so R2
+rejects a damaged part, and checks the size with a HEAD when it completes;
+`upload-world.sh` then runs the same remote verification.
+It takes `UPLOAD_BWLIMIT` in rclone's syntax.
+`npx tsx contours/scripts/upload-resumable.ts --file F --bucket aus-map-data --key K --abort`
+abandons a recorded upload.
+It is tested against a fake S3 server, not yet against R2: before the first
+world upload, send a small file to a scratch key with it (it writes to
+production R2, so it is the maintainer's call) and delete the key afterwards.
 
 **Credentials:** put one Cloudflare API token (R2 edit, plus cache purge for
 `upload-tiles.sh`) on the box as `~/token` and run
@@ -644,7 +674,7 @@ BUILD_DISK=/mnt/build ./contours/scripts/remote/bootstrap-fedora.sh   # dnf, tip
 npm ci && ./contours/scripts/remote/rclone-from-token.sh
 mkdir -p logs
 FETCH_PARALLEL=8 nice -n 10 setsid nohup bash contours/scripts/remote/drive-world.sh > logs/drive.log 2>&1 < /dev/null &
-UPLOAD_CHUNK_SIZE=128M UPLOAD_CONCURRENCY=8 \
+UPLOADER=resumable UPLOAD_BWLIMIT="08:00,1M 23:00,off" \
   nice -n 10 setsid nohup bash contours/scripts/remote/finish-world.sh > logs/finish.log 2>&1 < /dev/null &
 ```
 
@@ -652,8 +682,8 @@ After a reboot, mount the disk and run the same two commands: both resume
 from their markers (the driver refuses to start with the build disk
 missing). Unfinished batch jobs re-run and reuse whatever batch is on disk;
 a finished join is converted again without the shards; a validated archive
-goes straight to the upload. An interrupted upload starts the file again
-(rclone cannot resume a multipart upload).
+goes straight to the upload, which with `UPLOADER=resumable` carries on from
+the parts already in the bucket.
 
 How the driver uses the box: one RAM budget (`MEM_BUDGET_GB`, MemTotal less
 3 GiB: 24 GB here) covers the cell processes (~0.4 GB each, at most
@@ -671,9 +701,10 @@ streams; it roughly keeps pace with the cell lane, so fetching ahead of time
 saves only the first shard's wait (~1-3 h, not the ~17 h the whole fetch
 takes).
 
-Upload: `upload-world.sh` defaults to 32 × 256 MB parts, which suits a
-data-centre link. At home use 8 × 128 MB (about 1 GB buffered, each part a
-few minutes), and `UPLOAD_BWLIMIT="08:00,1M 23:00,off"` to keep the daytime
+Upload: `upload-world.sh` defaults to rclone with 32 × 256 MB parts, which
+suits a data-centre link. At home use `UPLOADER=resumable` (8 × 128 MB parts,
+about 1 GB buffered, each part a few minutes, and a re-run resumes; see
+section 6), and `UPLOAD_BWLIMIT="08:00,1M 23:00,off"` to keep the daytime
 uplink usable (about 170 GB a day at the measured rate, ~3.6 days for the
 world).
 
@@ -839,7 +870,7 @@ Everything is resumable; nothing needs to start over.
 | Batched merge died during tippecanoe | Re-run the same `--merge-only` (or `--batches-only`) command: a batch is reused only when its `.done` marker records the same cell list, the same tippecanoe release *and* the same settings hash (`contourSettingsHash`); the one that died re-tiles. A batch tiled with other settings or by another release — any batch from before the 2026-10 tier fix — is re-tiled, and `--join-batches` refuses it. This is crash recovery, not a way to re-tune: changing the settings re-tiles every batch from the tiers. |
 | Batched merge died during tile-join | `--join-batches` re-joins the kept batches; on a spinning disk consider section 6a instead. |
 | Join died | Re-run `--join`. Delete any partial `world.mbtiles` / `world.pmtiles` first — a killed run leaves a headerless file. |
-| Upload died | Re-run `upload-world.sh`; rclone restarts the multipart upload. Verify byte counts afterwards (`--verify-only`). |
+| Upload died | Re-run `upload-world.sh`: rclone restarts the multipart upload, `UPLOADER=resumable` sends only the parts the bucket lacks. Verify byte counts afterwards (`--verify-only`). |
 | DEM download died | Re-run; the fetcher skips tiles already on disk. |
 
 A cell that has partial tier files but **no** `.done` marker is deliberately
