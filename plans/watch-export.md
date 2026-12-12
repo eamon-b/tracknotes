@@ -212,10 +212,11 @@ Rough size: five PRs, about three weeks of work, plus the device tests.
 - `handoff.ts` from `poc/watch-export/mobile-handoff/` into `mobile/src/features/watch-export/`: `writeHandoffFile`, `shareFile`, `openWith`, `saveToDevice`, `handoffActions`, `FORMAT_TYPES`, `WATCH_APPS`, without the TCX rows.
 - Entry points: the Plan screen's Export section (`PlanExportCard`), the Day screen and the Today screen ("this day"); no new header icon.
 - Android offers **Open with…**, **Share**, **Save to device**, ordered by the chosen brand (Samsung, Huawei and Polar get Save first); iOS offers **Share** only.
-- The result line says what the layer knows ("Opened in another app", "No app on this phone opens GPX files"), never "Sent to your watch".
-- **Share and Save need no native change; Open with needs `expo-intent-launcher`** (`npx expo install`, `npx expo prebuild --clean`, a new dev build and the device check in `mobile/CLAUDE.md`).
+- The result line says what the layer knows ("Passed to Android to open in another app", "No other app on this phone opens GPX files this way"), never "Sent to your watch".
+- **Share and Save need no native change; Open with needs the app's own local Expo module, `mobile/modules/watch-handoff/`** (about seventy lines of Kotlin, Android only, autolinked from `modules/`; `npx expo prebuild --clean`, a new dev build and the device check in `mobile/CLAUDE.md`).
   Ship them in one store build, since there are no OTA updates either way.
-  If test B4 shows the default-handler or self-listing limit bites, replace it with a local Expo module of about sixty lines of Kotlin at the same rebuild cost.
+  It replaced `expo-intent-launcher` in review of PR 1d, before any device test: Tracknotes' own GPX `VIEW` filter makes a bare implicit intent resolve to the app itself, so the module confines the intent to a maker's package or shows Android's chooser with Tracknotes left out.
+  It reports "no other app" as its own error code and any other refusal as what Android said.
 - Settings in `plan-inputs-store`; the export file is deleted with the plan export file on account deletion.
 - Jest tests with the native modules mocked (22 exist in the POC), and the screens use the `navigation/` scroll containers and theme tokens.
 
@@ -275,7 +276,7 @@ Before any watch test of waypoints, regenerate the GPX samples with the phase 1a
 - [ ] A12. Import `te_araroa-full.gpx` in each: refused, truncated, simplified (to how many points), and how many waypoints survive.
 - [ ] A13. In the phone's browser, try Garmin Connect web Courses > Import and Polar Flow's Import route.
 
-### B. Phone only, needs a dev build (arm64, with `expo-intent-launcher` and `HandoffExampleScreen`)
+### B. Phone only, needs a dev build (arm64, with the local `watch-handoff` module and `HandoffExampleScreen`)
 
 - [ ] B1. GPX, app COROS, **Open with…**: COROS opens directly; the log says `launched` with a `target`.
 - [ ] B2. Return to Tracknotes: when the promise settled, and whether app state survived.
@@ -338,7 +339,7 @@ Before any watch test of waypoints, regenerate the GPX samples with the phase 1a
 5. **Decide which entity applies** (a person, or an organisation name for Tracknotes), since two of the three programmes exclude individuals.
 6. **Run test part A** on the attached phone (an hour), and say which watches can be bought or borrowed for parts D to G; a Garmin and a COROS decide most of section 3's [device] items.
 7. **Find an iPhone tester** for part C.
-8. **Approve adding `expo-intent-launcher`** (a native dependency, so a new dev build and store build) and `@garmin/fitsdk` as a dev dependency.
+8. **Approve adding the local `watch-handoff` native module** (native code in `mobile/modules/`, no new package, so a new dev build and store build) and `@garmin/fitsdk` as a dev dependency.
 
 ## 8. Open questions
 
