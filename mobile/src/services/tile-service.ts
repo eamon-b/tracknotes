@@ -504,7 +504,7 @@ export interface DownloadProgress {
   done: boolean;
   /** Error message if download failed */
   error?: string;
-  /** Bytes downloaded so far (across all files) */
+  /** Bytes downloaded so far (across all files, the one in flight included) */
   bytesDownloaded: number;
   /** Total bytes expected (from manifest, 0 if unknown) */
   bytesTotal: number;
@@ -514,10 +514,19 @@ export type ProgressCallback = (progress: DownloadProgress) => void;
 
 /** Options for downloadTrailTiles */
 export interface DownloadOptions {
-  /** Called after each file completes with byte-level totals */
+  /**
+   * Called as bytes arrive (about every 0.5 % of the pack, `done: false`) and
+   * after each file completes (`done: true`), with byte-level totals.
+   */
   onProgress?: ProgressCallback;
-  /** Set to true to cancel the download between files */
+  /** Set to true to cancel the download; it is checked between files. */
   signal?: { cancelled: boolean };
+  /**
+   * Aborted together with `signal.cancelled`, to stop the file in flight at
+   * once: a Topo50 section is one ~450 MB file, and a vector pack's base is
+   * most of a gigabyte, so "between files" can be many minutes away.
+   */
+  abortSignal?: AbortSignal;
 }
 
 /**
@@ -733,7 +742,7 @@ export async function downloadTrailTiles(
   baseUrl: string,
   options: DownloadOptions = {},
 ): Promise<void> {
-  const { onProgress, signal } = options;
+  const { onProgress, signal, abortSignal } = options;
 
   // Ensure directory hierarchy
   const root = tilesRoot();
@@ -889,8 +898,21 @@ export async function downloadTrailTiles(
       // Download to a temp name in the same directory (same filesystem, so the
       // later promotion is a cheap rename) rather than over the live file,
       // which MapLibre native may currently have open.
+      // Progress within the file, thinned to about every 0.5 % of the pack (or
+      // 1 MB when the size is unknown) so a fast link does not re-render the
+      // screen for every chunk.
+      const before = bytesDownloaded;
+      const step = bytesTotal > 0 ? bytesTotal / 200 : 1_000_000;
+      let reported = before;
       await File.downloadFileAsync(fileUrl, part, {
         idempotent: true,
+        signal: abortSignal,
+        onProgress: ({ bytesWritten }) => {
+          const now = before + bytesWritten;
+          if (now - reported < step) return;
+          reported = now;
+          onProgress?.({ fileName: name, done: false, bytesDownloaded: now, bytesTotal });
+        },
       });
 
       // Validate downloaded size against manifest
@@ -928,6 +950,8 @@ export async function downloadTrailTiles(
       bytesDownloaded += downloadedSize;
       onProgress?.({ fileName: name, done: true, bytesDownloaded, bytesTotal });
     } catch (err) {
+      // The hiker cancelled, and the file in flight was aborted: not a failure.
+      throwIfCancelled();
       const msg = err instanceof Error ? err.message : String(err);
       const detail = `Failed to download ${name} from ${fileUrl}: ${msg}`;
       console.error('[tile-service]', detail);
