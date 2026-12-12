@@ -233,11 +233,13 @@ describe('TileManager', () => {
       expect(style.layers.map((l) => l.id)).toEqual([
         'background',
         'contour-index',
-        'nz-topo50-pack-north',
+        ...[8, 9, 10, 11, 12, 13, 14, 15].map((z) => `nz-topo50-pack-north-z${z}`),
       ]);
-      expect(style.sources['nz-topo50-pack-north']).toMatchObject({
+      expect(style.sources['nz-topo50-pack-north-z15']).toMatchObject({
         type: 'raster',
-        url: 'mbtiles:///mock/document/tiles/te_araroa.topo50-north/topo50-1.mbtiles',
+        tiles: [
+          'mbtiles:///mock/document/tiles/te_araroa.topo50-north/topo50-1.mbtiles?file={x}/{y}/{z}.png',
+        ],
         tileSize: 256,
       });
       expect(result).toMatchObject({ topo50: 'pack', topo50Key: 'pack:north' });
@@ -257,7 +259,7 @@ describe('TileManager', () => {
         'background',
         'contour-index',
         'nz-topo50-south',
-        'nz-topo50-pack-north',
+        ...[8, 9, 10, 11, 12, 13, 14, 15].map((z) => `nz-topo50-pack-north-z${z}`),
       ]);
       const south = sections[1].bounds;
       expect(style.sources['nz-topo50-south'].bounds).toEqual([
@@ -267,6 +269,7 @@ describe('TileManager', () => {
         south.maxLat,
       ]);
       expect(style.layers[3].paint).toEqual({ 'raster-brightness-max': 0.8 });
+      expect(style.layers.at(-1)?.paint).toEqual({ 'raster-brightness-max': 0.8 });
       expect(result).toMatchObject({ topo50: 'pack', topo50Key: 'online:south+pack:north' });
     });
 
@@ -282,7 +285,11 @@ describe('TileManager', () => {
         topo50PackIds: sections.map((s) => s.packId),
       });
       const style = result?.style as Style;
-      expect(Object.values(style.sources).some((src) => 'tiles' in src)).toBe(false);
+      const urls = Object.values(style.sources).flatMap((src) =>
+        'tiles' in src ? (src.tiles as string[]) : [],
+      );
+      expect(urls.length).toBeGreaterThan(0);
+      expect(urls.every((u) => u.startsWith('mbtiles://'))).toBe(true);
       expect(result?.topo50Key).toBe('pack:north+pack:south');
     });
 
@@ -295,7 +302,10 @@ describe('TileManager', () => {
         topo50PackIds: ['te_araroa.topo50-south'],
       });
       const style = result?.style as Style & { glyphs: string };
-      expect(style.layers.map((l) => l.id)).toEqual(['background', 'nz-topo50-pack-south']);
+      expect(style.layers.map((l) => l.id)).toEqual([
+        'background',
+        ...[8, 9, 10, 11, 12, 13, 14, 15].map((z) => `nz-topo50-pack-south-z${z}`),
+      ]);
       expect(style.glyphs).toMatch(/^file:\/\//);
       expect(mockBuildStyle).not.toHaveBeenCalled();
       expect(result).toMatchObject({ topo50: 'pack-only', contoursDropped: false });
