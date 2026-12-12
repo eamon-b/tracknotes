@@ -179,6 +179,8 @@ export interface WatchFileStats {
   longSegments: LongSegment[];
   /** On-route waypoints in the stretch, before the type filter. */
   waypointsInRange: number;
+  /** The same waypoints counted by type (lower-cased): what an export screen's type checklist lists. */
+  waypointsInRangeByType: Record<string, number>;
   /** Course points written (waypoints kept, plus plan stops that are no waypoint). */
   waypointsWritten: number;
   /** Left out by the type checklist, and by the cap, per waypoint type. */
@@ -366,6 +368,7 @@ export function exportForWatch(input: WatchExportInput): WatchExportFile[] {
         longestSourceSegmentM: stretch.longestSourceSegmentM,
         longSegments: route.stats.longSegments.filter(segment => segment.stretch === s),
         waypointsInRange: sum(counts.inRangeByType),
+        waypointsInRangeByType: counts.inRangeByType,
         waypointsWritten: coursePoints.length,
         excludedByType: counts.excludedByType,
         cappedByType: counts.cappedByType,
