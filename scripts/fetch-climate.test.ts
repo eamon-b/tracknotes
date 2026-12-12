@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isUnchanged, staleClimateLocations, storedElevation, type ClimateLocation } from './fetch-climate';
+import {
+  isQuotaSpent,
+  isUnchanged,
+  staleClimateLocations,
+  storedElevation,
+  type ClimateLocation,
+} from './fetch-climate';
 
 describe('storedElevation', () => {
   it('keeps an explicitly configured elevation, whatever the waypoint says', () => {
@@ -49,5 +55,19 @@ describe('staleClimateLocations', () => {
   it('treats a changed configured elevation as stale, and an unconfigured one as the API height', () => {
     expect(staleClimateLocations([{ ...hut, elevation: 600 }], [data(hut)]).missing).toEqual(['Hut']);
     expect(staleClimateLocations([camp], [data(camp, 845)]).missing).toEqual([]);
+  });
+});
+
+describe('isQuotaSpent', () => {
+  it('stops on the daily and hourly limits but waits out the per-minute one', () => {
+    expect(isQuotaSpent('{"reason":"Daily API request limit exceeded. Please try again tomorrow.","error":true}')).toBe(
+      true
+    );
+    expect(isQuotaSpent('{"reason":"Hourly API request limit exceeded. Please try again in the next hour."}')).toBe(
+      true
+    );
+    expect(isQuotaSpent('{"reason":"Minutely API request limit exceeded. Please try again in one minute."}')).toBe(
+      false
+    );
   });
 });

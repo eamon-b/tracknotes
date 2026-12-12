@@ -22,6 +22,10 @@
  *
  * A trail is only written when every configured location was fetched (or
  * reused): a file with a location silently missing is worse than the old one.
+ *
+ * A 429 naming the daily or hourly limit stops the run at once with exit code 2
+ * (only the per-minute limit is worth waiting out), so a scheduled run on the
+ * free tier spends the day's quota and leaves the remaining trails for the next.
  */
 
 import * as fs from 'fs';
@@ -119,11 +123,22 @@ const DATA_START_YEAR = 1994;
 const DATA_END_YEAR = 2023;
 
 class RateLimitError extends Error {
+  /** The daily or hourly quota, not the per-minute one: waiting a minute will not help. */
+  readonly quotaSpent: boolean;
   constructor(message: string) {
     super(message);
     this.name = 'RateLimitError';
+    this.quotaSpent = isQuotaSpent(message);
   }
 }
+
+/** Open-Meteo names the limit a 429 hit: "Daily API request limit exceeded", "Hourly …", "Minutely …". */
+export function isQuotaSpent(body: string): boolean {
+  return /\b(daily|hourly)\b/i.test(body);
+}
+
+/** Set once a daily or hourly limit is hit: the run stops there and exits 2. */
+let quotaSpent = false;
 
 function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -172,7 +187,7 @@ async function fetchWithRetry(lat: number, lon: number, elevation?: number): Pro
       if (!(error instanceof RateLimitError)) {
         throw error; // Non-rate-limit errors should propagate immediately
       }
-      if (attempt === MAX_RETRIES) {
+      if (error.quotaSpent || attempt === MAX_RETRIES) {
         throw error; // Final attempt failed, propagate the rate limit error
       }
       console.log(` rate limited, waiting 60s (attempt ${attempt}/${MAX_RETRIES})...`);
@@ -356,6 +371,10 @@ async function processTrail(trailDir: string, mode: FetchMode): Promise<boolean>
       console.log(' done');
     } catch (error) {
       console.log(` FAILED: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      if (error instanceof RateLimitError && error.quotaSpent) {
+        quotaSpent = true;
+        break;
+      }
     }
 
     // Rate limiting between API calls
@@ -486,6 +505,12 @@ async function main() {
       // write that failed — which a build must not carry on past.
       console.error(`  Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
       process.exitCode = 1;
+    }
+
+    if (quotaSpent) {
+      console.log(`\nOpen-Meteo's daily or hourly limit is spent: stopping, with the rest left for the next run.`);
+      process.exitCode = 2;
+      break;
     }
 
     // Delay between trails to be nice to Open-Meteo
