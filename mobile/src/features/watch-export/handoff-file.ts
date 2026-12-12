@@ -4,7 +4,7 @@
  * file's URI goes to an action in `handoff.ts`.
  *
  * Kept apart from the actions so account deletion can clear the folder without
- * pulling in `expo-sharing`, `expo-intent-launcher` or the export writers: a
+ * pulling in `expo-sharing`, the `watch-handoff` native module or the export writers: a
  * plan day's file names the plan's stops, and synced plans go with the account
  * (`account-deletion.ts`), as the plan export file does (`plan-export-file.ts`).
  */
