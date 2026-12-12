@@ -30,8 +30,22 @@ Each `index.json` entry describes its file exactly:
   the build time. Re-running the build without changing anything therefore
   changes nothing, and no phone downloads anything.
 - `dataVersion` is the date part of `updatedAt`. It is for display only.
+- `trackMd5` and `trackBytes` (after `bytes`) are of the trail's full-resolution track file, described below.
+  They never move `updatedAt`.
 
 The hashing and merge rules live in `scripts/lib/trail-data-catalog.ts`.
+
+### The full-resolution track file
+
+The app's copy of a trail is thinned to about 5,000 main-route points, which is 1.1 points per km on the CDT: fine for the map and the profile, too coarse for a file a watch or GPS navigates by.
+So the same build also writes `data/track-files/<id>.track.json`, from the same `public/data/generated/<id>.json`: every main-route point, every alternate's and side trip's points, and the indices into them (route breaks, each waypoint's `trackIndex`, the variants' junctions and waypoints).
+The shape and the reader are `src/lib/track-file.ts`.
+
+- The files are gitignored and not bundled in the app: 12.5 MB for the 21 trails (4.1 MB gzipped), from 15 KB (Thorsborne) to 3.4 MB (the CDT).
+- `index.json` records each one's `trackMd5` and `trackBytes` beside the trail file's own `md5`, which is what pairs a track with the copy of the trail it was built with.
+- The build is deterministic, so CI's trail-data job, which rebuilds and compares `index.json`, also proves the committed digests are what the sources build.
+- A change that moves the track but not the app's trail file (a full-resolution point the thinning drops anyway) changes only `trackMd5`/`trackBytes`: no phone downloads the trail again, and a phone that had the old track fetches the new one the next time it needs it.
+- A change that moves the trail file but not the track (a waypoint's text) leaves the track file, its key and every phone's cached copy as they were.
 
 ### The R2 catalog
 
@@ -42,15 +56,23 @@ offline tile packs use the same bucket and domain.
 | Object | Content | Cache-Control |
 | --- | --- | --- |
 | `trails/v1/<id>.<md5[0..12]>.json` | the trail file, byte for byte as in `mobile/assets/trails/` | `public, max-age=31536000, immutable` |
-| `trails/v1/catalog.json` | `{ format: 1, generatedAt, trails: [...] }`, with each index entry plus its `key` | `public, max-age=60` |
+| `trails/v1/<id>.track.<trackMd5[0..12]>.json` | the trail's full-resolution track file, byte for byte as the build wrote it to `data/track-files/` | `public, max-age=31536000, immutable` |
+| `trails/v1/catalog.json` | `{ format: 1, generatedAt, trails: [...] }`, with each index entry plus its `key` and `trackKey` | `public, max-age=60` |
 
 ```json
 { "format": 1, "generatedAt": "2026-10-06T05:00:00.000Z",
   "trails": [ { "id": "shikoku", "name": "Shikoku Henro: Temples 1-23", "shortName": "Shikoku T1-23", "lengthKm": 154.1,
                 "dataVersion": "2026-10-06", "updatedAt": "2026-10-06T00:00:00.000Z",
                 "md5": "8e29ab6989e05a470a3d75bc34abc7bf", "bytes": 566944,
-                "key": "shikoku.8e29ab6989e0.json" } ] }
+                "key": "shikoku.8e29ab6989e0.json",
+                "trackMd5": "5f0d6c1b0a4e4a7f9d3c2b1a09f8e7d6", "trackBytes": 98304,
+                "trackKey": "shikoku.track.5f0d6c1b0a4e.json" } ] }
 ```
+
+`trackMd5`, `trackBytes` and `trackKey` come after the fields an app build from before the track file reads, and that build ignores them.
+A trail file and its track file are uploaded each by its own key, so a publish uploads only the one that changed.
+The track files are not in git: a publish that has one to upload needs `npm run sync:te-araroa && npm run build:trails && npm run build:mobile-trails` to have run in the checkout, and stops when a file is missing or is not the one `index.json` describes (a file left in `data/track-files/` by another commit).
+`--check`, and a publish with no track file to upload, need only the committed `index.json`.
 
 The catalog lists the trails in `index.json` order.
 
@@ -69,8 +91,8 @@ its content. A new version is written to a new key and never overwrites the
 bytes an already-published catalog points at. A phone that read the old
 catalog a moment before a publish still downloads intact old files. Old
 objects are left in the bucket until `npm run cleanup:tiles -- --trail-data`
-deletes the files the live catalog no longer lists, a week after that catalog
-was published. The *R2 cleanup* workflow lists them weekly and deletes them on
+deletes the trail and track files the live catalog no longer lists (by `key`
+and `trackKey`), a week after that catalog was published. The *R2 cleanup* workflow lists them weekly and deletes them on
 a manual run (`docs/deploys.md`).
 
 **The catalog goes last.** The publish uploads the new trail files first and
@@ -125,6 +147,12 @@ On the device the copies live in `{documentDir}/trail-data/` beside a small
 `mobile/src/services/trail-data-updates.ts` and the pure rules in
 `mobile/src/services/trail-catalog.ts`. A build with no
 `EXPO_PUBLIC_TILE_BASE_URL` runs on its bundled data alone.
+
+The full-resolution track is not part of that update pass.
+The phone fetches it when a GPX export first needs it (waiting up to 8 seconds, then exporting from the thinned track while the download carries on) and with the trail's Offline Maps download, and keeps it in `{documentDir}/trail-tracks/` under its catalog key (`mobile/src/services/track-file.ts`).
+The file it uses is the one recorded with the copy of the trail it reads now: the active download's `trackMd5`, else the bundled index's, else the last catalog's entry when that entry's `md5` is the copy in use.
+A cached file under any other key is for another copy of the trail: it is not read, and it is deleted when the right one lands.
+A copy with no such record (a build newer than the last publish, an import, a community route) has no full-resolution track, and the export then says what the thinned track is made of: its points and longest gap over the exported km.
 
 ## Publishing a waypoint fix
 

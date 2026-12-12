@@ -50,6 +50,7 @@ Runs of one workflow never overlap (`concurrency`, not cancelled in progress); a
 A replaced staging run is different: it means another branch deployed after it, so re-run it to put your branch back on staging.
 `publish:trail-data` also re-checks its own guards against the live catalog at publish time (a rollback, a checkout that does not contain the live publish's commit, a dropped trail), so a run that queued behind another cannot publish over a newer publish.
 Its `plan` job first rebuilds the trail data (`sync:te-araroa`, `build:trails`, `build:mobile-trails`) and fails if that changes anything, since those guards compare against the live catalog, not against the sources.
+Its `publish` job runs the same rebuild before it publishes: the full-resolution track files it uploads are built, not committed (`docs/trail-data-updates.md`, "The full-resolution track file").
 To hold a trail back from publishing (a new trail not ready for every installed app, #289), add its id to `HOLD_TRAILS` before merging the change that adds it; remove it, and *Run workflow*, to publish it.
 A held id the committed index does not list is refused, so take a trail out of `HOLD_TRAILS` when it leaves the index.
 

@@ -230,10 +230,15 @@ export interface TrailDataPlan {
 
 /** A trail file's key under the prefix: `<id>.<md5[0..12]>.json`. */
 const TRAIL_FILE = /^[A-Za-z0-9_-]{1,64}\.[0-9a-f]{12}\.json$/;
+/**
+ * Its full-resolution track file's key: `<id>.track.<md5[0..12]>.json` (an id
+ * has no dot, so neither reads as the other).
+ */
+const TRACK_FILE = /^[A-Za-z0-9_-]{1,64}\.track\.[0-9a-f]{12}\.json$/;
 
 /**
- * Which of `trails/v1/` to delete: the trail files the live catalog does not
- * list (its entries' `key`). As for packs, the grace runs from the publish that
+ * Which of `trails/v1/` to delete: the trail and track files the live catalog
+ * does not list (its entries' `key` and `trackKey`). As for packs, the grace runs from the publish that
  * dropped them, so nothing goes while the catalog is younger than the grace (a
  * phone that read the previous catalog may still be downloading), and nothing
  * younger than the grace goes either (a publish still uploading, whose catalog
@@ -241,8 +246,9 @@ const TRAIL_FILE = /^[A-Za-z0-9_-]{1,64}\.[0-9a-f]{12}\.json$/;
  * run: every file would look unlisted.
  */
 /**
- * The trail-file keys a catalog lists, or why it cannot be trusted (unreadable,
- * no trails, an entry without a valid key): then every file would look unlisted.
+ * The trail-file and track-file keys a catalog lists, or why it cannot be
+ * trusted (unreadable, no trails, an entry without a valid key, or with a
+ * `trackKey` that is not one): then every file would look unlisted.
  */
 export function listedTrailKeys(catalog: unknown): Set<string> | string {
   if (catalog instanceof Error) return `cannot read ${CATALOG_KEY}: ${catalog.message}`;
@@ -255,6 +261,12 @@ export function listedTrailKeys(catalog: unknown): Set<string> | string {
       return `${CATALOG_KEY} has an entry without a valid key: ${JSON.stringify(trail)}`;
     }
     listed.add(key);
+    const trackKey = (trail as { trackKey?: unknown })?.trackKey;
+    if (trackKey === undefined) continue;
+    if (typeof trackKey !== 'string' || !TRACK_FILE.test(trackKey)) {
+      return `${CATALOG_KEY} has an entry with an invalid trackKey: ${JSON.stringify(trail)}`;
+    }
+    listed.add(trackKey);
   }
   return listed;
 }
@@ -282,7 +294,7 @@ export function planTrailDataCleanup(
   for (const o of objects) {
     if (!o.path.startsWith(prefix)) continue;
     const name = o.path.slice(prefix.length);
-    if (!TRAIL_FILE.test(name) || listed.has(name)) continue;
+    if ((!TRAIL_FILE.test(name) && !TRACK_FILE.test(name)) || listed.has(name)) continue;
     const modified = Date.parse(o.modTime);
     if (!Number.isFinite(modified) || modified > cutoff) plan.keptRecent.push(o);
     else plan.delete.push(o);

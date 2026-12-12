@@ -13,14 +13,22 @@
  * move only for a trail whose bytes changed — they are what the app compares
  * against the R2 catalog `publish-trail-data.ts` uploads.
  *
+ * It also writes each trail's full-resolution track file (`@lib/track-file`)
+ * to data/track-files/<id>.track.json, from the same generated JSON. Those are
+ * gitignored and not bundled: `publish-trail-data.ts` uploads them, and
+ * index.json records each one's md5 and size (`trackMd5`, `trackBytes`), which
+ * is what ties a track to the copy of the trail it was built with.
+ *
  * Usage: tsx scripts/build-mobile-trails.ts
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
+import { gzipSync } from 'zlib';
 import { slimPoi } from '../src/lib/poi-display.js';
 import { simplifyToTarget, truncatePoints } from '../src/lib/track-simplify.js';
+import { buildTrackFile } from '../src/lib/track-file.js';
 import { routeBreakStarts, splitAtRouteBreaks } from '../src/lib/route-breaks.js';
 import { annotateCumulativeElevation, findNearestByDistance } from '../src/lib/track-geometry.js';
 import type { RouteBreak, TrackPoint, TrailPOI } from '../src/lib/trail-types.js';
@@ -38,6 +46,13 @@ const __dirname = path.dirname(__filename);
 
 const GENERATED_DIR = path.join(__dirname, '..', 'public', 'data', 'generated');
 const MOBILE_TRAILS_DIR = path.join(__dirname, '..', 'mobile', 'assets', 'trails');
+/** Gitignored: the track files are published, never committed or bundled. */
+export const TRACK_FILES_DIR = path.join(__dirname, '..', 'data', 'track-files');
+
+/** A trail's track file name in `TRACK_FILES_DIR`. */
+export function trackFileName(id: string): string {
+  return `${id}.track.json`;
+}
 
 // Target ~5000 points for main track (enough for elevation profile + ~200m resolution on 1000km trail)
 const TARGET_POINTS = 5000;
@@ -305,6 +320,15 @@ export function mobileTrailFile(trail: TrailJson): { optimized: TrailJson; json:
   return { optimized, json: JSON.stringify(optimized) };
 }
 
+/**
+ * The exact bytes of a trail's full-resolution track file, from the web
+ * build's JSON for it — the same input `mobileTrailFile` thins, so the two
+ * describe one build of the trail.
+ */
+export function trackFileJson(id: string, trail: TrailJson): string {
+  return JSON.stringify(buildTrackFile(id, trail));
+}
+
 function fail(message: string): never {
   console.error(`build:mobile-trails: ${message}`);
   process.exit(1);
@@ -356,6 +380,7 @@ export function main() {
   if (!fs.existsSync(MOBILE_TRAILS_DIR)) {
     fs.mkdirSync(MOBILE_TRAILS_DIR, { recursive: true });
   }
+  fs.mkdirSync(TRACK_FILES_DIR, { recursive: true });
 
   // The previous index carries each trail's md5 and `updatedAt`. A trail whose
   // bytes come out the same keeps both, so a rebuild does not tell every phone
@@ -378,6 +403,9 @@ export function main() {
 
   let totalOriginal = 0;
   let totalOptimized = 0;
+  const trackLines: string[] = [];
+  let totalTrack = 0;
+  let totalTrackGzip = 0;
 
   for (const entry of index) {
     const inputPath = path.join(GENERATED_DIR, `${entry.id}.json`);
@@ -406,6 +434,27 @@ export function main() {
         `, POIs: ${poiCount} (${poiKb.toFixed(1)} KB))`
     );
 
+    // The full-resolution track, from the same generated JSON.
+    let trackJson: string;
+    try {
+      trackJson = trackFileJson(entry.id, trail);
+    } catch (error) {
+      fail(`cannot build the track file: ${(error as Error).message}`);
+    }
+    fs.writeFileSync(path.join(TRACK_FILES_DIR, trackFileName(entry.id)), trackJson);
+    const trackDigest = digestTrailFile(trackJson);
+    const trackGzip = gzipSync(trackJson).byteLength;
+    totalTrack += trackDigest.bytes;
+    totalTrackGzip += trackGzip;
+    const variantPoints = [...(trail.alternates ?? []), ...(trail.sideTrips ?? [])].reduce(
+      (sum, variant) => sum + (variant.points?.length ?? 0),
+      0
+    );
+    trackLines.push(
+      `  ${entry.id}: ${originalPointCount} + ${variantPoints} variant pts, ` +
+        `${(trackDigest.bytes / 1024).toFixed(0)} KB (${(trackGzip / 1024).toFixed(0)} KB gzip)`
+    );
+
     // Build mobile index entry, hashed over the exact bytes just written
     const previous = previousById.get(entry.id);
     const indexEntry = mergeIndexEntry(
@@ -419,7 +468,8 @@ export function main() {
       },
       digestTrailFile(optimizedJson),
       previous,
-      now
+      now,
+      trackDigest
     );
     if (indexEntry.updatedAt !== previous?.updatedAt) changedCount++;
     mobileIndex.push(indexEntry);
@@ -431,6 +481,13 @@ export function main() {
   console.log('');
   console.log(`Total: ${(totalOriginal / 1024 / 1024).toFixed(2)}MB -> ${(totalOptimized / 1024 / 1024).toFixed(2)}MB`);
   console.log(`Wrote ${mobileIndex.length} trails + index.json to ${MOBILE_TRAILS_DIR}`);
+  console.log('');
+  console.log('Full-resolution track files (published, not bundled):');
+  for (const line of trackLines) console.log(line);
+  console.log(
+    `Total: ${(totalTrack / 1024 / 1024).toFixed(2)}MB (${(totalTrackGzip / 1024 / 1024).toFixed(2)}MB gzip), ` +
+      `written to ${TRACK_FILES_DIR}`
+  );
   console.log(
     `${changedCount} trail(s) changed content this run` +
       (changedCount > 0 ? ' — publish them with `npm run publish:trail-data`' : '')

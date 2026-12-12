@@ -255,6 +255,15 @@ export function trailDataUpdatedAt(id: string): string | null {
 }
 
 /**
+ * The last catalog's entry for a trail, or null (no catalog yet, or the trail
+ * is not in it). `track-file.ts` reads the track file's key from it for a copy
+ * recorded before the app knew those fields.
+ */
+export function catalogEntry(id: string): CatalogEntry | null {
+  return getState().catalog?.trails.find((entry) => entry.id === id) ?? null;
+}
+
+/**
  * Read the active downloaded copy. Null when there is none or it is unreadable.
  *
  * An unreadable copy is forgotten as well: the catalog's md5 would otherwise

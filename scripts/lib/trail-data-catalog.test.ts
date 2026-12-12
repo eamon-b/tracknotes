@@ -17,6 +17,7 @@ import {
   serializeIndex,
   sourceCommitVerdict,
   trailFileProblems,
+  trackCatalogKey,
   trailIdProblem,
   unapprovedRemovals,
   type MobileIndexEntry,
@@ -302,5 +303,89 @@ describe('parseAllowedTrails', () => {
     const source = 'export const ALLOWED_TRAILS: readonly string[] = [\n  \'aawt\',\n  "cdt",\n];';
     expect(parseAllowedTrails(source)).toEqual(['aawt', 'cdt']);
     expect(() => parseAllowedTrails('nothing here')).toThrow();
+  });
+});
+
+describe('track file fields', () => {
+  const track = { md5: 'c'.repeat(32), bytes: 4321 };
+  const tracked = entry({ trackMd5: track.md5, trackBytes: track.bytes });
+
+  it('records the track digest after the trail file digest, without moving the stamps', () => {
+    const digest = { md5: 'a'.repeat(32), bytes: 100 };
+    const merged = mergeIndexEntry(BASE, digest, entry(), NOW, track);
+    expect(merged).toEqual({ ...entry(), trackMd5: track.md5, trackBytes: track.bytes });
+    expect(Object.keys(merged).slice(-4)).toEqual(['md5', 'bytes', 'trackMd5', 'trackBytes']);
+    // A new track for an unchanged trail file: the app orders copies of the trail file.
+    const next = mergeIndexEntry(BASE, digest, merged, NOW, { md5: 'd'.repeat(32), bytes: 5 });
+    expect(next.updatedAt).toBe(entry().updatedAt);
+    expect(next.trackMd5).toBe('d'.repeat(32));
+  });
+
+  it('writes no track fields without a track digest', () => {
+    const merged = mergeIndexEntry(BASE, { md5: 'a'.repeat(32), bytes: 100 }, tracked, NOW);
+    expect('trackMd5' in merged).toBe(false);
+    expect('trackBytes' in merged).toBe(false);
+  });
+
+  it('keys the track file by its own md5, apart from the trail file', () => {
+    expect(trackCatalogKey('shikoku', '0123456789abcdef0123456789abcdef')).toBe('shikoku.track.0123456789ab.json');
+    const catalog = buildCatalog([tracked, entry({ id: 'plain' })], NOW);
+    expect(catalog.trails[0]).toEqual({
+      ...tracked,
+      key: 'shikoku.aaaaaaaaaaaa.json',
+      trackKey: 'shikoku.track.cccccccccccc.json',
+    });
+    // The fields an older app reads come first, unchanged.
+    expect(Object.keys(catalog.trails[0]).slice(-3)).toEqual(['trackMd5', 'trackBytes', 'trackKey']);
+    expect('trackKey' in catalog.trails[1]).toBe(false);
+  });
+
+  it('counts a track change as a catalog change', () => {
+    const live = buildCatalog([entry()], NOW);
+    const local = buildCatalog([tracked], NOW);
+    expect(diffCatalogs(local, live).changed).toEqual(['shikoku']);
+    expect(diffCatalogs(live, local).changed).toEqual(['shikoku']);
+    expect(catalogsDiffer(diffCatalogs(local, buildCatalog([tracked], NOW)))).toBe(false);
+  });
+
+  it('uploads a track file only when its key is not live', () => {
+    const live = buildCatalog([tracked], new Date('2026-09-01T00:00:00Z'));
+    expect(planUpload(buildCatalog([tracked], NOW), null).trackFiles.map(t => t.trackKey)).toEqual([
+      'shikoku.track.cccccccccccc.json',
+    ]);
+    const same = planUpload(buildCatalog([tracked], NOW), live);
+    expect(same.trackFiles).toEqual([]);
+    expect(same.uploadCatalog).toBe(false);
+
+    // The trail file changed (a waypoint's text), its track did not.
+    const edited = { ...tracked, md5: 'e'.repeat(32), updatedAt: NOW.toISOString() };
+    const textOnly = planUpload(buildCatalog([edited], NOW), live);
+    expect(textOnly.files.map(t => t.key)).toEqual(['shikoku.eeeeeeeeeeee.json']);
+    expect(textOnly.trackFiles).toEqual([]);
+
+    // The track changed, the trail file did not.
+    const retracked = { ...tracked, trackMd5: 'f'.repeat(32) };
+    const trackOnly = planUpload(buildCatalog([retracked], NOW), live);
+    expect(trackOnly.files).toEqual([]);
+    expect(trackOnly.trackFiles.map(t => t.trackKey)).toEqual(['shikoku.track.ffffffffffff.json']);
+    expect(trackOnly.uploadCatalog).toBe(true);
+  });
+
+  it('uploads every track file with --all, and none for a trail without one', () => {
+    const index = [tracked, entry({ id: 'plain' })];
+    const plan = planUpload(buildCatalog(index, NOW), buildCatalog(index, NOW), { all: true });
+    expect(plan.files).toHaveLength(2);
+    expect(plan.trackFiles.map(t => t.id)).toEqual(['shikoku']);
+  });
+
+  it('checks the pair in the index', () => {
+    expect(indexProblems([tracked])).toEqual([]);
+    expect(indexProblems([entry({ trackMd5: 'nope', trackBytes: 10 })])).toEqual([
+      'shikoku: trackMd5 must be 32 lowercase hex characters',
+    ]);
+    expect(indexProblems([entry({ trackMd5: track.md5 })])).toEqual(['shikoku: trackBytes must be a positive integer']);
+    expect(indexProblems([entry({ trackBytes: 10 })])).toEqual([
+      'shikoku: trackMd5 must be 32 lowercase hex characters',
+    ]);
   });
 });

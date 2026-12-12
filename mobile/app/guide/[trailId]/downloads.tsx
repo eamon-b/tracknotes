@@ -31,6 +31,13 @@
  * when the chosen width and the route still match it, and any other choice says
  * plainly what it will throw away.
  *
+ * A bundled or catalog trail's download also fetches its full-resolution track
+ * file (`services/track-file`), which a GPX or watch export is written from, so
+ * a hiker who prepared for no signal has it; Delete removes it with the maps.
+ * It is small beside a tile pack, has no progress of its own, and a failure
+ * leaves the maps download as it was: the line under the size says whether the
+ * track is on the phone.
+ *
  * A guide with NZ Topo50 section packs (Te Araroa: one per island) lists them
  * below, each optional and with its own actions (`features/guide/Topo50Packs`).
  */
@@ -62,6 +69,12 @@ import {
   resolveOfflinePack,
 } from '../../../src/services/offline-pack-resolver';
 import { tileManager } from '../../../src/services/tile-manager';
+import {
+  deleteTrackFile,
+  downloadTrackFile,
+  trackFileStatus,
+} from '../../../src/services/track-file';
+import { useTrackFileStore } from '../../../src/state/track-file-store';
 import { useDownloadsStore, type TrailDownload } from '../../../src/state/downloads-store';
 
 const TILE_BASE_URL = process.env.EXPO_PUBLIC_TILE_BASE_URL ?? '';
@@ -164,8 +177,37 @@ export default function DownloadsScreen() {
     packTrailId != null &&
     (!plan.corridor || (corridor != null && !corridor.tooLarge));
 
+  // The guide's own full-resolution track (never a borrowed pack's trail).
+  const trackRevision = useTrackFileStore((s) => s.revision);
+  const trackDownloading = useTrackFileStore((s) => !!s.downloading[trailId]);
+  const track = useMemo(
+    () => trackFileStatus(trailId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the revision moves the disk
+    [trailId, trackRevision],
+  );
+  const [trackError, setTrackError] = useState(false);
+  const fetchTrack = () => {
+    if (trackFileStatus(trailId).state !== 'available') return;
+    setTrackError(false);
+    downloadTrackFile(trailId).catch((err) => {
+      console.warn(`[downloads] track file of ${trailId} failed`, err);
+      setTrackError(true);
+    });
+  };
+  const trackText =
+    track.state === 'unavailable'
+      ? null
+      : track.state === 'cached'
+        ? `Full-resolution track for GPX export: on device (${formatBytes(track.bytes)})`
+        : trackDownloading
+          ? 'Full-resolution track for GPX export: downloading…'
+          : trackError
+            ? "Full-resolution track for GPX export: couldn't download. The next download tries again."
+            : `Full-resolution track for GPX export: not on device (${formatBytes(track.bytes)}), downloads with the maps`;
+
   const onDownload = () => {
     if (!packTrailId) return;
+    fetchTrack();
     if (plan.corridor) {
       void startCorridorDownload(packTrailId, baseTrail, {
         bufferKm,
@@ -276,6 +318,9 @@ export default function DownloadsScreen() {
             {record ? ` · ${record.bufferKm} km either side` : ''}
           </Text>
         )}
+        {trackText && (
+          <Text style={[styles.meta, { color: colors.textSecondary }]}>{trackText}</Text>
+        )}
         {record && !record.contours && (
           <Text style={[styles.meta, { color: colors.textSecondary }]}>
             No contour lines were available along this route, so this map has none.
@@ -360,7 +405,10 @@ export default function DownloadsScreen() {
             <ActionButton
               label="Delete"
               variant="danger"
-              onPress={() => deleteTiles(packTrailId)}
+              onPress={() => {
+                deleteTiles(packTrailId);
+                deleteTrackFile(trailId);
+              }}
             />
           )}
       </View>
