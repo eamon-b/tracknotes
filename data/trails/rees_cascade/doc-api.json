@@ -1,0 +1,65 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100038503": {
+      "assetId": 100038503,
+      "name": "Shelter Rock Campsite",
+      "category": "Backcountry",
+      "bookable": true,
+      "count": 10,
+      "url": "https://www.doc.govt.nz/link/7739d541ff19438a8f56e2e56e750129.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100042529": {
+      "assetId": 100042529,
+      "name": "Dart Campsite",
+      "category": "Backcountry",
+      "bookable": true,
+      "count": 18,
+      "url": "https://www.doc.govt.nz/link/76c6ae7a63c94bbdaf6ee54a9886c808.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100042530": {
+      "assetId": 100042530,
+      "name": "Aspiring Campsite",
+      "category": "Backcountry",
+      "bookable": true,
+      "count": null,
+      "url": "https://www.doc.govt.nz/link/3503c5f28be04e28a224e5d9f16610f8.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100059128": {
+      "assetId": 100059128,
+      "name": "Shelter Rock Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 30,
+      "url": "https://www.doc.govt.nz/link/a0e292d34190456f84bda1210fbe1ee6.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100074848": {
+      "assetId": 100074848,
+      "name": "Aspiring Hut",
+      "category": "Serviced Alpine",
+      "bookable": true,
+      "count": 32,
+      "url": "https://www.doc.govt.nz/link/90e478fe482a4e429ea9bcd2969ee733.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100074858": {
+      "assetId": 100074858,
+      "name": "Dart Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 32,
+      "url": "https://www.doc.govt.nz/link/47120c138c47446a923dc5a76dd8b806.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

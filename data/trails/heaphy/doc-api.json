@@ -1,0 +1,165 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100030548": {
+      "assetId": 100030548,
+      "name": "Perry Saddle campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 5,
+      "url": "https://www.doc.govt.nz/link/b2ba8d8b504b471fa43bd91386d3068b.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100035410": {
+      "assetId": 100035410,
+      "name": "Kōhaihai Campsite",
+      "category": "Standard",
+      "bookable": true,
+      "count": 50,
+      "url": "https://www.doc.govt.nz/link/feea42603a9c4ffe9572414d2e3f4d99.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100038655": {
+      "assetId": 100038655,
+      "name": "Saxon campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 5,
+      "url": "https://www.doc.govt.nz/link/42a92c10a64944658691f386a2bd2186.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100039958": {
+      "assetId": 100039958,
+      "name": "Katipo Creek Shelter Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 5,
+      "url": "https://www.doc.govt.nz/link/e4a2b0c612a34611afd12cb32a2f9a4a.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100042230": {
+      "assetId": 100042230,
+      "name": "Aorere Shelter campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 4,
+      "url": "https://www.doc.govt.nz/link/94d6bd8d8a534778be98b7109d2c5805.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100042231": {
+      "assetId": 100042231,
+      "name": "Gouland Downs campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 5,
+      "url": "https://www.doc.govt.nz/link/f021b77cdb094215ab3bc44ecc54d85e.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100042743": {
+      "assetId": 100042743,
+      "name": "James Mackay Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 4,
+      "url": "https://www.doc.govt.nz/link/b245e62f63674f5b90b89c263ca9d003.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100042744": {
+      "assetId": 100042744,
+      "name": "Heaphy Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/b566462170cb471a93e7d805a70c3376.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100044560": {
+      "assetId": 100044560,
+      "name": "Scotts Beach Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 9,
+      "url": "https://www.doc.govt.nz/link/ce354d8ac59b4be79a0683287c2c6e12.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100065884": {
+      "assetId": 100065884,
+      "name": "Brown campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 10,
+      "url": "https://www.doc.govt.nz/link/8185027d6e9d454593ecefca0dab9360.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100060081": {
+      "assetId": 100060081,
+      "name": "Saxon Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 16,
+      "url": "https://www.doc.govt.nz/link/e0f74224da17469da64a8cd3ac4cc208.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100064369": {
+      "assetId": 100064369,
+      "name": "Gouland Downs Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 8,
+      "url": "https://www.doc.govt.nz/link/f18c2f49e0cb4b7299b034bec1279968.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100075848": {
+      "assetId": 100075848,
+      "name": "Brown Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 16,
+      "url": "https://www.doc.govt.nz/link/8871ac52271e45fd8f57ae53f1a50bce.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100092426": {
+      "assetId": 100092426,
+      "name": "Perry Saddle Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 28,
+      "url": "https://www.doc.govt.nz/link/376452da1c0c4759b12d07165cf8e2fd.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100094975": {
+      "assetId": 100094975,
+      "name": "Heaphy Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 32,
+      "url": "https://www.doc.govt.nz/link/c7ebf8dfa6374779a35da1dbc3d0308f.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100098722": {
+      "assetId": 100098722,
+      "name": "James Mackay Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 28,
+      "url": "https://www.doc.govt.nz/link/1e6478388d4e4b758743f09b76f98de6.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

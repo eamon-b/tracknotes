@@ -27,7 +27,7 @@
   },
   "description": "A crossing of the Main Divide between two SH73 road ends: from Greyneys Shelter, 5 km south of Arthur's Pass village, across the Bealey River and up the Mingha past Mingha Bivvy to Goat Pass Hut and Goat Pass (1,070 m), then down the Deception past Upper Deception Hut to Morrisons footbridge over the Ōtira. DOC rates it an expert route: the Deception is mostly riverbed travel with up to 30 compulsory river crossings, so times vary widely, and DOC advises against the trip when rivers are high. It is part of Te Araroa and of the Coast to Coast race course.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/canterbury/places/arthurs-pass-national-park/things-to-do/tracks/mingha-deception-route/",
     "linkText": "DOC: Mingha - Deception Route"
   },

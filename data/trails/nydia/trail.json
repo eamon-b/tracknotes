@@ -27,7 +27,7 @@
   },
   "description": "A track through the bush of the Pelorus Sound/Te Hoiere hills between Duncan Bay in Tennyson Inlet and Kaiuma Bay near Havelock, over Nydia Saddle (347 m) to the campsite and lodge at Nydia Bay and on over Kaiuma Saddle (387 m). DOC describes it as a two-day tramp from Duncan Bay, with the night at Nydia Bay. Nydia Lodge is booked in advance, and launches and the mail boat from Havelock serve Nydia Bay, Duncan Bay and Shag Point, so the walk can be done without a car at both road ends. Storms have damaged roads in the Marlborough Sounds, including those to both road ends.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/marlborough/places/pelorus-and-kenepuru-sounds-area/things-to-do/tracks/nydia-track/",
     "linkText": "DOC: Nydia Track"
   },

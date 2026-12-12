@@ -27,7 +27,7 @@
   },
   "description": "A walkway between two points on SH7 30 km apart: from near the top of Lewis Pass through Cannibal Gorge and over Ada Pass, down the Ada valley past Christopher Hut to Anne Hut, then over Anne Saddle and down the Boyle to Boyle Village. Serviced huts at Cannibal Gorge, Ada Pass, Christopher, Anne and Boyle Flat suit the usual five-day trip, with basic huts between, and camping is allowed along the walkway. Avalanche paths cross the track from May to November, and between Magdalen Hut and Boyle it crosses private land.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/canterbury/places/st-james-conservation-area/things-to-do/tracks/st-james-walkway/",
     "linkText": "DOC: St James Walkway"
   },

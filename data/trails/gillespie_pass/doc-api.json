@@ -1,0 +1,45 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100064829": {
+      "assetId": 100064829,
+      "name": "Young Forks Campsite",
+      "category": "Backcountry",
+      "bookable": false,
+      "count": null,
+      "url": "https://www.doc.govt.nz/link/3fb3db2a9c0a4e9a86c1877cb9751810.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100039578": {
+      "assetId": 100039578,
+      "name": "Young Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/64bfd6f160fa45aa90da8728460eedf4.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100059144": {
+      "assetId": 100059144,
+      "name": "Kerin Forks Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 10,
+      "url": "https://www.doc.govt.nz/link/8aa473f49fb4401d8b19a3b57abfc336.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100091403": {
+      "assetId": 100091403,
+      "name": "Siberia Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/3e2405a1da5b419391e9a1d636297ed2.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

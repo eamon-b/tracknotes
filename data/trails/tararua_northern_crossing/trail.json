@@ -27,7 +27,7 @@
   },
   "description": "One of the four classic Tararua tramps, linking the Ōhau and Waingawa catchments: from the Poads Road end over Gable End Ridge to Te Matawai Hut, along the main range tops past Pukematawai, Arete, the Waiohine Pinnacles, Girdlestone and Mitre (1,571 m, the range's highest peak), then down to Mitre Flats Hut and out by Atiwhakatu Hut to the Holdsworth road end, or by the Barra Track to The Pines car park. The tops between Pukematawai and Mitre are unmarked, with Arete Hut and Tarn Ridge Hut the shelters on them; DOC describes the crossing as taking three to five days and needing navigation and river-crossing experience. DOC's usual approach follows the Ōhau River, which is not mapped in its track data; the line here takes the Gable End Ridge track DOC gives for when the river is high.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/wellington-kapiti/places/tararua-forest-park/things-to-do/tracks/tararua-northern-crossing/",
     "linkText": "DOC: Tararua Northern Crossing"
   },

@@ -1,0 +1,25 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "hut:100061482": {
+      "assetId": 100061482,
+      "name": "Pinnacles Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 19,
+      "url": "https://www.doc.govt.nz/link/ff9c0a7062c14fdf8a8d4f4c3ad25533.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100062554": {
+      "assetId": 100062554,
+      "name": "Woolshed Creek Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 26,
+      "url": "https://www.doc.govt.nz/link/ed0dfb9dc7a54f17905d1128d378c95b.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

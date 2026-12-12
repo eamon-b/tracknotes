@@ -1,0 +1,35 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "hut:100058625": {
+      "assetId": 100058625,
+      "name": "George Sound Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 8,
+      "url": "https://www.doc.govt.nz/link/b18fefc812694a83a45b58bb059c4854.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100058632": {
+      "assetId": 100058632,
+      "name": "Lake Thomson Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 8,
+      "url": "https://www.doc.govt.nz/link/3c4734c39a7442789af76aa495511bac.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100058644": {
+      "assetId": 100058644,
+      "name": "Lake Hankinson Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 11,
+      "url": "https://www.doc.govt.nz/link/087a1745215542ee8613b5996d349e41.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

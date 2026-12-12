@@ -1,0 +1,55 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100042533": {
+      "assetId": 100042533,
+      "name": "Māori Beach Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 4,
+      "url": "https://www.doc.govt.nz/link/61f41ead117b4a21b52a4af19e7e4135.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100042716": {
+      "assetId": 100042716,
+      "name": "North Arm Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 4,
+      "url": "https://www.doc.govt.nz/link/4c17d6ce34ad4baa902db5201b8016fe.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100065045": {
+      "assetId": 100065045,
+      "name": "Port William Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 4,
+      "url": "https://www.doc.govt.nz/link/69943f712b48470da50951fb8983676d.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100055526": {
+      "assetId": 100055526,
+      "name": "Port William Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 24,
+      "url": "https://www.doc.govt.nz/link/ccadff28ba044ee6a4066c6b8b8dacd9.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100058703": {
+      "assetId": 100058703,
+      "name": "North Arm Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 24,
+      "url": "https://www.doc.govt.nz/link/a0c477f605ca4b9ba53d4851b86f8cc3.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

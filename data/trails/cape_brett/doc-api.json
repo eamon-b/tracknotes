@@ -1,0 +1,15 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "hut:100073818": {
+      "assetId": 100073818,
+      "name": "Cape Brett Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 23,
+      "url": "https://www.doc.govt.nz/link/8f047c469bd64185a73cbdeef023a2c2.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

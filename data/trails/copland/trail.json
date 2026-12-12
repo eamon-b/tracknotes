@@ -27,7 +27,7 @@
   },
   "description": "A track up the Copland valley from SH6 at the Karangarua River bridge, past Architect Creek Hut to Welcome Flat Hut and its natural hot pools, walked out and back the same way. Rough Creek at the start and most side streams are unbridged, the track closes at short notice in heavy rain, and it crosses two active landslides. Welcome Flat Hut and its campsite are booked all year, and hut tickets and passes are not accepted. Beyond Welcome Flat a rougher track for experienced trampers continues 7 km to Douglas Rock Hut.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/west-coast/places/westland-tai-poutini-national-park/things-to-do/tracks/copland-track-to-welcome-flat-hut/",
     "linkText": "DOC: Copland Track to Welcome Flat Hut"
   },

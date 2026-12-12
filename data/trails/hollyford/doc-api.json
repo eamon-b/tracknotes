@@ -1,0 +1,75 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "hut:100000822": {
+      "assetId": 100000822,
+      "name": "Lake Alabaster Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 26,
+      "url": "https://www.doc.govt.nz/link/e95fae86b9b24abb94ea559183bacc7a.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100038504": {
+      "assetId": 100038504,
+      "name": "Hokuri Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/d1641367726442a18d4aa9337637920b.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100043653": {
+      "assetId": 100043653,
+      "name": "Martins Bay Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 24,
+      "url": "https://www.doc.govt.nz/link/ad6e3a6a055c4f5593b6a0eb5d6c9743.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100043681": {
+      "assetId": 100043681,
+      "name": "Hidden Falls Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/bb53388643294e6092adceda45cf3cf3.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100054490": {
+      "assetId": 100054490,
+      "name": "Big Bay Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 9,
+      "url": "https://www.doc.govt.nz/link/2ab4c09b0bb54fe9b784e96abad2c36f.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100058074": {
+      "assetId": 100058074,
+      "name": "Olivine Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 6,
+      "url": "https://www.doc.govt.nz/link/58d63ee83828448aacf7fa916222412a.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100058225": {
+      "assetId": 100058225,
+      "name": "Demon Trail Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/8a9cca1bd9cd4ab1bab2613e2aec039e.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

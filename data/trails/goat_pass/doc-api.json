@@ -1,0 +1,35 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "hut:100061497": {
+      "assetId": 100061497,
+      "name": "Mingha Bivvy",
+      "category": "Basic/bivvies",
+      "bookable": false,
+      "count": 2,
+      "url": "https://www.doc.govt.nz/link/d9bca4c384cd4dde80dd34c0a44f7246.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100063470": {
+      "assetId": 100063470,
+      "name": "Goat Pass Hut",
+      "category": "Standard",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/c4c0cef1b00541e29d54b1868c31a10c.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100075783": {
+      "assetId": 100075783,
+      "name": "Upper Deception Hut",
+      "category": "Basic/bivvies",
+      "bookable": false,
+      "count": 6,
+      "url": "https://www.doc.govt.nz/link/54f96dad3b8f4e758a282bce909bb920.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "hut:100034579": {
+      "assetId": 100034579,
+      "name": "Kiwi Hut – West Coast",
+      "category": "Standard",
+      "bookable": true,
+      "count": 10,
+      "url": "https://www.doc.govt.nz/link/9f385509c69a4f2888cc4e44126e4614.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100062596": {
+      "assetId": 100062596,
+      "name": "Hurunui No. 3 Hut",
+      "category": "Standard",
+      "bookable": true,
+      "count": 16,
+      "url": "https://www.doc.govt.nz/link/4154121ceee1404193f6875ed1abfb63.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100062597": {
+      "assetId": 100062597,
+      "name": "Hurunui Hut",
+      "category": "Standard",
+      "bookable": true,
+      "count": 15,
+      "url": "https://www.doc.govt.nz/link/d3a1c61a8d574f1793a11c0c50d3c877.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100062598": {
+      "assetId": 100062598,
+      "name": "Hope Kiwi Lodge",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/b390bd24951444bc8de66e23e2ce547a.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100062861": {
+      "assetId": 100062861,
+      "name": "Hope Halfway Hut",
+      "category": "Basic/bivvies",
+      "bookable": false,
+      "count": 6,
+      "url": "https://www.doc.govt.nz/link/2fb0c49defa5497694ecb21a8729bf29.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100063294": {
+      "assetId": 100063294,
+      "name": "Camerons Hut",
+      "category": "Basic/bivvies",
+      "bookable": false,
+      "count": 4,
+      "url": "https://www.doc.govt.nz/link/614720484d7d47639e31a00f0f8248be.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100063295": {
+      "assetId": 100063295,
+      "name": "Harper Pass Bivvy",
+      "category": "Basic/bivvies",
+      "bookable": false,
+      "count": 2,
+      "url": "https://www.doc.govt.nz/link/c2608ab3810e4048b84afe062a118688.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100075784": {
+      "assetId": 100075784,
+      "name": "Locke Stream Hut",
+      "category": "Standard",
+      "bookable": true,
+      "count": 18,
+      "url": "https://www.doc.govt.nz/link/e91a86acf13b4d3f9c500dfdcff98293.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

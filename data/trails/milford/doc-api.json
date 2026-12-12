@@ -1,0 +1,25 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "hut:100058912": {
+      "assetId": 100058912,
+      "name": "Dumpling Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 40,
+      "url": "https://www.doc.govt.nz/link/03a16bb5113c44e9bf5e947013e85fc1.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100065076": {
+      "assetId": 100065076,
+      "name": "Clinton Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 40,
+      "url": "https://www.doc.govt.nz/link/95b97909f4e748df8ec60e9d3ebf0d02.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

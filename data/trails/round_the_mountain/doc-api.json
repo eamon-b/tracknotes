@@ -1,0 +1,85 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100064828": {
+      "assetId": 100064828,
+      "name": "Waihohonu Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": null,
+      "url": "https://www.doc.govt.nz/link/6c7eee2391204afbb9a8716c2a930957.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100065591": {
+      "assetId": 100065591,
+      "name": "Whakapapa Holiday Park",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 59,
+      "url": "https://www.doc.govt.nz/link/5e51aedd41764389a86994e2bb8ae116.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100056212": {
+      "assetId": 100056212,
+      "name": "Mangaehuehu Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 18,
+      "url": "https://www.doc.govt.nz/link/cd5521b4fd8745d4b72c98459a28e09d.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100056292": {
+      "assetId": 100056292,
+      "name": "Whakapapaiti Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 15,
+      "url": "https://www.doc.govt.nz/link/547fba0f237d4b04b58d64c05a1cc4ca.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100072706": {
+      "assetId": 100072706,
+      "name": "Rangipo Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/eee3692307b0468c91d966cdb1efe516.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100072710": {
+      "assetId": 100072710,
+      "name": "Blyth Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 18,
+      "url": "https://www.doc.govt.nz/link/0ca39d7f38e045778d4cbd32856e5e8e.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100072934": {
+      "assetId": 100072934,
+      "name": "Mangaturuturu Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 10,
+      "url": "https://www.doc.govt.nz/link/7d07c815afab4174a4293e22866cdda4.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100081242": {
+      "assetId": 100081242,
+      "name": "Waihohonu Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 28,
+      "url": "https://www.doc.govt.nz/link/8d2c9df7e97c4a178fcb02057bd891de.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

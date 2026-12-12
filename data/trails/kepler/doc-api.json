@@ -1,0 +1,55 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100064957": {
+      "assetId": 100064957,
+      "name": "Iris Burn Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 15,
+      "url": "https://www.doc.govt.nz/link/d89e85a5fa37484783f259117f24fc91.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100065044": {
+      "assetId": 100065044,
+      "name": "Brod Bay Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 15,
+      "url": "https://www.doc.govt.nz/link/ef2281c8f2234381893f0bda7da30ef4.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100033374": {
+      "assetId": 100033374,
+      "name": "Luxmore Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 54,
+      "url": "https://www.doc.govt.nz/link/dc756fa57891438b8f3fa03813fb7260.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100055189": {
+      "assetId": 100055189,
+      "name": "Iris Burn Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 50,
+      "url": "https://www.doc.govt.nz/link/59306afc10ef4acb9e3592232f4111a1.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100055524": {
+      "assetId": 100055524,
+      "name": "Moturau Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 40,
+      "url": "https://www.doc.govt.nz/link/62e02f6c0f384e6982a51bb1f54170c3.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100043947": {
+      "assetId": 100043947,
+      "name": "Siberia Flat Campsite",
+      "category": "Standard",
+      "bookable": true,
+      "count": 40,
+      "url": "https://www.doc.govt.nz/link/f3e6a7b2cb3d4b7ab1828a2713d0d381.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100030281": {
+      "assetId": 100030281,
+      "name": "Stag Flat Shelter",
+      "category": "Basic/bivvies",
+      "bookable": false,
+      "count": 2,
+      "url": "https://www.doc.govt.nz/link/6b1a615e19e24eedb3b2b1e6034d63b7.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100034874": {
+      "assetId": 100034874,
+      "name": "Taipo Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 16,
+      "url": "https://www.doc.govt.nz/link/941d30f258e1486a89cdf5d0c91a872d.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100034876": {
+      "assetId": 100034876,
+      "name": "Helicopter Flat Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 10,
+      "url": "https://www.doc.govt.nz/link/63c0ed3ac37a49a49a8db998fa830ae6.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100034879": {
+      "assetId": 100034879,
+      "name": "Thor Hut",
+      "category": "Basic/bivvies",
+      "bookable": false,
+      "count": 6,
+      "url": "https://www.doc.govt.nz/link/6d087f3af275431580e1c072c940b787.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100034881": {
+      "assetId": 100034881,
+      "name": "Cecil Kings Hut",
+      "category": "Basic/bivvies",
+      "bookable": false,
+      "count": 4,
+      "url": "https://www.doc.govt.nz/link/b1cd86cffc6d4dd79db79eb2c3ac23a4.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100034882": {
+      "assetId": 100034882,
+      "name": "Kings Creek Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/d1009d67429f4792baee046c5fe6152c.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100040089": {
+      "assetId": 100040089,
+      "name": "Karamea Bend Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 22,
+      "url": "https://www.doc.govt.nz/link/df481809de494cf1a49c930d2e929e04.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100060120": {
+      "assetId": 100060120,
+      "name": "Splugeons Rock Shelter",
+      "category": "Basic/bivvies",
+      "bookable": false,
+      "count": 5,
+      "url": "https://www.doc.govt.nz/link/a479281a21ee4278853a25aeb153c60a.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100060127": {
+      "assetId": 100060127,
+      "name": "Flora Hut",
+      "category": "Basic/bivvies",
+      "bookable": false,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/e4291b5c8bb6414d88af8b5dfbdc8647.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100061174": {
+      "assetId": 100061174,
+      "name": "Trevor Carter Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/5badb658bd88406eb5bf4005715164cd.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100064078": {
+      "assetId": 100064078,
+      "name": "Stone Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 10,
+      "url": "https://www.doc.govt.nz/link/4f1c944492004248b8456ecb3f4e7469.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100064281": {
+      "assetId": 100064281,
+      "name": "Salisbury Lodge",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 22,
+      "url": "https://www.doc.govt.nz/link/ce78aa7495414d47948ff9f47756e353.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100075825": {
+      "assetId": 100075825,
+      "name": "Upper Gridiron Hut",
+      "category": "Standard",
+      "bookable": true,
+      "count": 3,
+      "url": "https://www.doc.govt.nz/link/671389d85c2e4837a9379dbe72c38f04.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100081884": {
+      "assetId": 100081884,
+      "name": "Crow Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/77043b1591754a579bb78cf849703331.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100082399": {
+      "assetId": 100082399,
+      "name": "Venus Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/f47f2abd98f74b30bc0f33371c285883.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100137531": {
+      "assetId": 100137531,
+      "name": "Belltown Manunui Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 10,
+      "url": "https://www.doc.govt.nz/link/a9d0774f7df549a8bbb438529f678d9b.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

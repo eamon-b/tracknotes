@@ -27,7 +27,7 @@
   },
   "description": "A traverse from the Raspberry Creek road end in the West Matukituki, past Aspiring Hut and over Cascade Saddle (1,524 m, with the Pylon at 1,835 m above it) down the Dart Glacier moraines to Dart Hut, then over Rees Saddle (1,471 m) past Shelter Rock Hut and down the Rees to the Muddy Creek road end near Glenorchy. The Dart Track below Dart Hut is closed indefinitely after a large slip between Daleys Flat Hut and Chinamans Bluff, so the Rees–Dart circuit cannot be completed on foot and is not drawn here. DOC records multiple fatalities on the Cascade Saddle route and recommends crossing it from the Matukituki side; camping on it is allowed only near Cascade Creek, and the upper Snowy Creek bridge near Dart Hut is removed each winter. The road ends are 54 km from Wānaka and 68 km from Queenstown.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/otago/places/mount-aspiring-national-park/things-to-do/tracks/cascade-saddle-route/",
     "linkText": "DOC: Cascade Saddle Route"
   },

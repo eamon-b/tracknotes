@@ -1,0 +1,15 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "hut:100058615": {
+      "assetId": 100058615,
+      "name": "Port Craig School Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/97aaabe5c8164be0bf696c0640dc67a4.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

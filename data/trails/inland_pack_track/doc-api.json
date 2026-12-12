@@ -1,0 +1,15 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100031364": {
+      "assetId": 100031364,
+      "name": "Ballroom Overhang Campsite",
+      "category": "Backcountry",
+      "bookable": false,
+      "count": 10,
+      "url": "https://www.doc.govt.nz/link/cbaccc2fb5db475294c45dca67687652.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "hut:100061023": {
+      "assetId": 100061023,
+      "name": "Waingongoro Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 16,
+      "url": "https://www.doc.govt.nz/link/670e92f97926452fafcd6730e497a2bd.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100063534": {
+      "assetId": 100063534,
+      "name": "Maketawa Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 16,
+      "url": "https://www.doc.govt.nz/link/af6353d23b154dd2ba0a0974efd8c959.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100063698": {
+      "assetId": 100063698,
+      "name": "Waiaua Gorge Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 16,
+      "url": "https://www.doc.govt.nz/link/493ccefebd954a00af71045d69880754.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100064257": {
+      "assetId": 100064257,
+      "name": "Kahui Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 6,
+      "url": "https://www.doc.govt.nz/link/2021fc96a37445de9d43d8849a4c81e2.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100075837": {
+      "assetId": 100075837,
+      "name": "Holly Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 32,
+      "url": "https://www.doc.govt.nz/link/3ad19baad1444c95a1b3d4ccdd6e1b49.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

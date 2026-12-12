@@ -1,0 +1,35 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100044417": {
+      "assetId": 100044417,
+      "name": "The Green Campsite",
+      "category": "Standard",
+      "bookable": true,
+      "count": 15,
+      "url": "https://www.doc.govt.nz/link/43a7ad2e4af7493d8db660b59bf75af3.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100073976": {
+      "assetId": 100073976,
+      "name": "Kaiaraara Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 28,
+      "url": "https://www.doc.govt.nz/link/9fe87fadf3cc4794a8b0a5cac6285e1e.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100086125": {
+      "assetId": 100086125,
+      "name": "Mt Heale Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/5dfeee0cf1e8411eace45337fe7920a9.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

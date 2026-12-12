@@ -1,0 +1,165 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100042533": {
+      "assetId": 100042533,
+      "name": "Māori Beach Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 4,
+      "url": "https://www.doc.govt.nz/link/61f41ead117b4a21b52a4af19e7e4135.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100042716": {
+      "assetId": 100042716,
+      "name": "North Arm Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 4,
+      "url": "https://www.doc.govt.nz/link/4c17d6ce34ad4baa902db5201b8016fe.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100065045": {
+      "assetId": 100065045,
+      "name": "Port William Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 4,
+      "url": "https://www.doc.govt.nz/link/69943f712b48470da50951fb8983676d.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100043828": {
+      "assetId": 100043828,
+      "name": "Freds Camp Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 10,
+      "url": "https://www.doc.govt.nz/link/5f52c08599ec44f3aeb98470e34cd743.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100053970": {
+      "assetId": 100053970,
+      "name": "East Ruggedy Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/45f90e681e0f41aa89380bfc63a0d725.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100054075": {
+      "assetId": 100054075,
+      "name": "Mason Bay Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/4d811eb48e3a4a6d97b87852e05b1b7b.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100054890": {
+      "assetId": 100054890,
+      "name": "Big Hellfire Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/9e996df67e82429380f9a0852d99b55f.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100055526": {
+      "assetId": 100055526,
+      "name": "Port William Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 24,
+      "url": "https://www.doc.govt.nz/link/ccadff28ba044ee6a4066c6b8b8dacd9.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100055692": {
+      "assetId": 100055692,
+      "name": "Freshwater Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 16,
+      "url": "https://www.doc.govt.nz/link/edebfc2899794de09111b2d5844007bd.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100055694": {
+      "assetId": 100055694,
+      "name": "Rakeahua Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 6,
+      "url": "https://www.doc.govt.nz/link/fad1a59c35864bd2908b99a5339209f4.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100058703": {
+      "assetId": 100058703,
+      "name": "North Arm Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 24,
+      "url": "https://www.doc.govt.nz/link/a0c477f605ca4b9ba53d4851b86f8cc3.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100071867": {
+      "assetId": 100071867,
+      "name": "Doughboy Bay Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 8,
+      "url": "https://www.doc.govt.nz/link/9083acc7b01f4a6e96f62a451442643a.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100072011": {
+      "assetId": 100072011,
+      "name": "Christmas Village Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/8bb72652b24741a6a653cac7e40d7450.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100072451": {
+      "assetId": 100072451,
+      "name": "Yankee River Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 16,
+      "url": "https://www.doc.govt.nz/link/ab1f69f3a7414cbeb7013ef92014e195.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100072672": {
+      "assetId": 100072672,
+      "name": "Bungaree Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 16,
+      "url": "https://www.doc.govt.nz/link/b5d19a0c79db428aaa986c82fc841ef1.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100073465": {
+      "assetId": 100073465,
+      "name": "Long Harry Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/44994f9232584d58a4fbf60edfc4170b.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

@@ -27,7 +27,7 @@
   },
   "description": "A Great Walk from Glade Wharf at the head of Lake Te Anau, up the Clinton valley, over Mackinnon Pass and down the Arthur valley past Sutherland Falls to Sandfly Point on Milford Sound/Piopiotahi. It is walked in one direction only over four days, staying at Clinton, Mintaro and Dumpling huts; camping is not permitted. The huts are booked in the Great Walks season, 1 November to 30 April. Both ends are reached only by boat, from Te Anau Downs and to Milford Sound.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/fiordland/places/fiordland-national-park/things-to-do/tracks/milford-track/",
     "linkText": "DOC: Milford Track"
   },

@@ -1,0 +1,45 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100042835": {
+      "assetId": 100042835,
+      "name": "Welcome Flat Campsite",
+      "category": "Backcountry",
+      "bookable": true,
+      "count": 8,
+      "url": "https://www.doc.govt.nz/link/cd000c58d50b4dba944f2fb7a72c887b.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100059655": {
+      "assetId": 100059655,
+      "name": "Welcome Flat Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 31,
+      "url": "https://www.doc.govt.nz/link/bbe7f413c0a4462693220dca0d311bd7.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100061979": {
+      "assetId": 100061979,
+      "name": "Architect Creek Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 2,
+      "url": "https://www.doc.govt.nz/link/af61db02aa2443468f5424b45ed86611.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100062383": {
+      "assetId": 100062383,
+      "name": "Douglas Rock Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 8,
+      "url": "https://www.doc.govt.nz/link/e54eb2196ea9468382401bc92f882c8d.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

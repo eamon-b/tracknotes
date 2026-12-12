@@ -1,0 +1,85 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100065051": {
+      "assetId": 100065051,
+      "name": "Verns Camp",
+      "category": "Basic",
+      "bookable": false,
+      "count": null,
+      "url": "https://www.doc.govt.nz/link/6577193925b84a4aae29c09184bb3c55.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100056127": {
+      "assetId": 100056127,
+      "name": "Mangakahika Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 9,
+      "url": "https://www.doc.govt.nz/link/a56612f0fdfc4dc2a9baf6a71b6b9c00.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100056619": {
+      "assetId": 100056619,
+      "name": "Upper Te Hoe Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 9,
+      "url": "https://www.doc.govt.nz/link/cb0520aef3a74ddbbed9e270ff9c0567.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100056871": {
+      "assetId": 100056871,
+      "name": "Rogers Hut (Te Wairoa)",
+      "category": "Standard",
+      "bookable": false,
+      "count": 6,
+      "url": "https://www.doc.govt.nz/link/150bee4153914c61b9d48f9d3f15f60a.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100056872": {
+      "assetId": 100056872,
+      "name": "Moerangi Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 9,
+      "url": "https://www.doc.govt.nz/link/a4c2375a85dd48969df1ad8e9c329255.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100057250": {
+      "assetId": 100057250,
+      "name": "Central Whirinaki Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 25,
+      "url": "https://www.doc.govt.nz/link/24e19c140fda4236a75774d2703caa8d.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100073399": {
+      "assetId": 100073399,
+      "name": "Central Te Hoe Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 15,
+      "url": "https://www.doc.govt.nz/link/b9710c92a1b34df8a4035273ec1238e9.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100073680": {
+      "assetId": 100073680,
+      "name": "Upper Whirinaki Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 9,
+      "url": "https://www.doc.govt.nz/link/e929638cf645460292a5b55bd26e9427.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

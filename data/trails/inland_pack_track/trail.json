@@ -27,7 +27,7 @@
   },
   "description": "An 1867 gold-rush pack track through the limestone country inland of Punakaiki, from the Waikori Road car park to the Fox River mouth: over to the Pororari River, past Bullock Creek farm, then down Fossil and Dilemma creeks, which have no formed track, to the Fox River. There are no huts; the Ballroom Overhang, a short side track up the Fox River, is the only sheltered camping. Bullock Creek, Fossil and Dilemma creeks and the Fox River are crossed unbridged many times and rise quickly in rain.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/west-coast/places/paparoa-national-park/things-to-do/tracks/inland-pack-track/",
     "linkText": "DOC: Inland Pack Track"
   },
