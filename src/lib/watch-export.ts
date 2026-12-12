@@ -62,8 +62,18 @@ export interface WatchFormatInfo {
   /** What the format's choice reads as on the export screen. */
   label: string;
   extension: WatchFormat;
-  /** The registered type, for a download; the phone's share and open-with types are its hand-off layer's. */
+  /**
+   * The type a file travels under: a web download's, and a phone share's. FIT
+   * is `application/octet-stream`, not its registered `application/vnd.ant.fit`,
+   * which no app on an Android test phone answered under either intent action;
+   * octet-stream is what file managers send for a `.fit` and what COROS's
+   * filter lists. A browser saves either by the file name.
+   */
   mimeType: string;
+  /** The types an Android "Open with" tries, in order. */
+  viewMimeTypes: readonly string[];
+  /** The iOS uniform type identifier, or null to let iOS go by the file's extension. */
+  uti: string | null;
   /** The initial value of the "plain ASCII names" option: off for GPX, on for FIT, until a watch shows macrons draw. */
   asciiNames: boolean;
   /** FIT carries a timestamp on every record, so it needs the hiker's pace. */
@@ -76,11 +86,21 @@ export interface WatchFormatInfo {
  * which).
  */
 export const WATCH_FORMATS: Record<WatchFormat, WatchFormatInfo> = {
-  gpx: { label: 'GPX', extension: 'gpx', mimeType: 'application/gpx+xml', asciiNames: false, needsPace: false },
+  gpx: {
+    label: 'GPX',
+    extension: 'gpx',
+    mimeType: 'application/gpx+xml',
+    viewMimeTypes: ['application/gpx+xml', 'application/octet-stream'],
+    uti: 'com.topografix.gpx',
+    asciiNames: false,
+    needsPace: false,
+  },
   fit: {
     label: 'Garmin by USB cable (FIT)',
     extension: 'fit',
-    mimeType: 'application/vnd.ant.fit',
+    mimeType: 'application/octet-stream',
+    viewMimeTypes: ['application/octet-stream'],
+    uti: null,
     asciiNames: true,
     needsPace: true,
   },
@@ -123,6 +143,31 @@ export interface WatchBudget {
 export interface WatchPace {
   baseKmh: number;
   model: 'flat' | 'climb';
+}
+
+/**
+ * How a FIT course of `range` is timed. A range of the hiker's own plan days
+ * (`range.day` is set) is timed over the climb, so the course ends at the
+ * hours its day cards give; any other range (two waypoints, a resupply leg,
+ * the whole trail) has no day card behind it and is timed flat.
+ */
+export function watchPaceModelFor(range: Pick<WatchExportRange, 'day'>): WatchPace['model'] {
+  return range.day ? 'climb' : 'flat';
+}
+
+/** The smallest figure each budget field takes; `exportForWatch` throws a `RangeError` for less. */
+export const WATCH_BUDGET_MIN: Readonly<Record<keyof WatchBudget, number>> = {
+  maxTrackPoints: 2,
+  maxCoursePoints: 0,
+  courseNameChars: 1,
+  pointNameChars: 1,
+};
+
+export const WATCH_BUDGET_KEYS = Object.keys(WATCH_BUDGET_MIN) as (keyof WatchBudget)[];
+
+/** Whether `value` is a figure the budget field `key` can hold: a whole number of at least its minimum. */
+export function usableWatchBudget(key: keyof WatchBudget, value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= WATCH_BUDGET_MIN[key];
 }
 
 export interface WatchExportInput {
@@ -262,10 +307,18 @@ function timingFor(
 export function exportForWatch(input: WatchExportInput): WatchExportFile[] {
   const { trail, range, format } = input;
   const info = WATCH_FORMATS[format];
-  const maxTrackPoints = wholeNumber(input.budget.maxTrackPoints, 'track points', 2);
-  const maxCoursePoints = wholeNumber(input.budget.maxCoursePoints, 'waypoints', 0);
-  const courseNameChars = wholeNumber(input.budget.courseNameChars, 'course name length', 1);
-  const pointNameChars = wholeNumber(input.budget.pointNameChars, 'waypoint name length', 1);
+  const maxTrackPoints = wholeNumber(input.budget.maxTrackPoints, 'track points', WATCH_BUDGET_MIN.maxTrackPoints);
+  const maxCoursePoints = wholeNumber(input.budget.maxCoursePoints, 'waypoints', WATCH_BUDGET_MIN.maxCoursePoints);
+  const courseNameChars = wholeNumber(
+    input.budget.courseNameChars,
+    'course name length',
+    WATCH_BUDGET_MIN.courseNameChars
+  );
+  const pointNameChars = wholeNumber(
+    input.budget.pointNameChars,
+    'waypoint name length',
+    WATCH_BUDGET_MIN.pointNameChars
+  );
 
   const pace = input.pace;
   if (info.needsPace) {
