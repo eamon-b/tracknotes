@@ -15,10 +15,10 @@ import { BUNDLED_PLAN_FILLS, inlinePlanShell } from '../../../scripts/lib/plan-s
 import { parseGpx } from '@lib/gpx-parser';
 import type { PlanDocument } from '@lib/plan-types';
 import { UNSUPPORTED_WATCHES, WATCH_BRANDS, WATCH_BRAND_ORDER, WATCH_NOT_TESTED_NOTE } from '@lib/watch-brands';
-import { WATCH_OFF_ROUTE_NOTE, WATCH_PACE_NOTE, WATCH_WAYPOINTS_NOTE } from '@lib/watch-export';
+import { WATCH_FORMATS, WATCH_OFF_ROUTE_NOTE, WATCH_PACE_NOTE, WATCH_WAYPOINTS_NOTE } from '@lib/watch-export';
 import { DEFAULT_EXCLUDED_WAYPOINT_TYPES, WATCH_PRESETS } from '@lib/watch-route';
-import { loadWatchPrefs, usableWatchPrefs, type WatchExportPrefs } from './watch-export-prefs';
-import { WATCH_WHOLE_TRAIL_NOTE, bundledTrailLink, initWatchExport, watchTrailFrom } from './watch-export-ui';
+import { loadWatchPrefs, usableWatchPrefs, webWatchPrefsForBrand, type WebWatchPrefs } from './watch-export-prefs';
+import { WATCH_LEG_NOTE, WATCH_WHOLE_TRAIL_NOTE, bundledTrailLink, initWatchExport } from './watch-export-ui';
 
 const ROOT = path.resolve(__dirname, '../../..');
 const TRAIL_ID = 'watch-fixture';
@@ -174,7 +174,7 @@ function tick(box: HTMLInputElement, checked: boolean): void {
 const typeBox = (t: string): HTMLInputElement => dialog().querySelector(`[data-watch-type="${t}"]`) as HTMLInputElement;
 const fileButtons = (): HTMLButtonElement[] => [...dialog().querySelectorAll<HTMLButtonElement>('[data-watch-file]')];
 const resultText = (): string => el('watch-result').textContent ?? '';
-const storedWatch = (): WatchExportPrefs | undefined => loadWatchPrefs();
+const storedWatch = (): WebWatchPrefs | undefined => loadWatchPrefs();
 
 describe('For your watch, on the plan page', () => {
   it('opens from the Export menu and waits for the hiker to pick a watch', async () => {
@@ -216,7 +216,7 @@ describe('For your watch, on the plan page', () => {
 
     // The older-model switch and the reset are buttons that fill the same field.
     (dialog().querySelector('[data-watch-budget="older"]') as HTMLButtonElement).click();
-    expect(el<HTMLInputElement>('watch-track-points').value).toBe(String(preset.olderModels.maxTrackPoints));
+    expect(el<HTMLInputElement>('watch-track-points').value).toBe(String(preset.olderModels?.maxTrackPoints));
     (dialog().querySelector('[data-watch-budget="preset"]') as HTMLButtonElement).click();
     expect(el<HTMLInputElement>('watch-track-points').value).toBe(String(preset.maxTrackPoints));
 
@@ -283,11 +283,12 @@ describe('For your watch, on the plan page', () => {
     // Day 2 is km 20 to 40, cut by the break at km 31.
     expect(resultText()).toContain('2 files');
     const names = [...dialog().querySelectorAll('.watch-file-name')].map(n => n.textContent);
-    expect(names).toEqual(['WF D2a Town', 'WF D2b Town']);
+    // Each part is named by its own ends: no place sits at this break, so the first says where it starts.
+    expect(names).toEqual(['WF D2a Camp <2→', 'WF D2b Town']);
     const buttons = fileButtons();
     expect(buttons.map(b => b.dataset.watchFile)).toEqual(['0', '1', 'all']);
     buttons[2].click();
-    expect(downloads.map(d => d.name)).toEqual(['wf-d2a-camp-20-town-watch.gpx', 'wf-d2b-camp-20-town-watch.gpx']);
+    expect(downloads.map(d => d.name)).toEqual(['wf-d2a-camp-20-watch.gpx', 'wf-d2b-town-watch.gpx']);
     for (const i of [0, 1]) {
       const parsed = parseGpx(await textOf(i));
       expect(parsed.tracks).toHaveLength(1);
@@ -302,6 +303,7 @@ describe('For your watch, on the plan page', () => {
     expect([...el<HTMLSelectElement>('watch-range').options].map(o => o.value)).toEqual([
       'day',
       'days',
+      'leg',
       'waypoints',
       'whole',
     ]);
@@ -312,7 +314,7 @@ describe('For your watch, on the plan page', () => {
     choose('watch-day-from', '0');
     choose('watch-day-to', '1');
     expect([...dialog().querySelectorAll('.watch-file-name')].map(n => n.textContent)).toEqual([
-      'WF D1-2a Town',
+      'WF D1-2a TH→',
       'WF D1-2b Town',
     ]);
 
@@ -326,6 +328,11 @@ describe('For your watch, on the plan page', () => {
 
     choose('watch-range', 'whole');
     expect(el('watch-range-note').textContent).toBe(WATCH_WHOLE_TRAIL_NOTE);
+    // Named from the places at the trail's two ends, each part by its own.
+    expect([...dialog().querySelectorAll('.watch-file-name')].map(n => n.textContent)).toEqual([
+      'WF a Trailhead→',
+      'WF b →Trail End',
+    ]);
     type('watch-track-points', '20');
     // One line per stretch either side of the break, each held to the budget.
     const first = /(\d+) of 310 points, within (\d+) m of the Tracknotes track/.exec(resultText());
@@ -334,6 +341,24 @@ describe('For your watch, on the plan page', () => {
       expect(Number(kept?.[1])).toBeLessThanOrEqual(20);
       expect(Number(kept?.[2])).toBeGreaterThan(0);
     }
+  });
+
+  it('offers a resupply leg of the plan, from one ticked stop to the next', async () => {
+    await bootPlanPage();
+    el('export-watch').click();
+    choose('watch-brand', 'coros');
+    choose('watch-range', 'leg');
+    expect(el('watch-range-leg').hidden).toBe(false);
+    const legs = [...el<HTMLSelectElement>('watch-leg').options].map(o => o.textContent);
+    expect(legs).toHaveLength(2);
+    expect(legs[0]).toContain('→ Town (40.0 km)');
+    expect(legs[1]).toMatch(/^Town → .+\(20\.0 km\)$/);
+
+    // The second leg, km 40 to 60, is one stretch past the break.
+    choose('watch-leg', '1');
+    expect(fileButtons()).toHaveLength(1);
+    expect(dialog().querySelector('.watch-file-facts')?.textContent).toContain('20.0 km');
+    expect(el('watch-range-note').textContent).toBe(WATCH_LEG_NOTE);
   });
 
   it('offers FIT under Garmin only, timed from the pace in the plan page header', async () => {
@@ -357,6 +382,11 @@ describe('For your watch, on the plan page', () => {
     expect(el<HTMLInputElement>('watch-pace').value).toBe('4');
     expect(el<HTMLInputElement>('watch-ascii').checked).toBe(true);
     expect(dialog().textContent).toContain(WATCH_PACE_NOTE);
+    // A plan day is timed over the climb; a stretch with no day card behind it is timed flat.
+    expect(el('watch-pace-model').textContent).toContain('slower uphill');
+    choose('watch-range', 'waypoints');
+    expect(el('watch-pace-model').textContent).toContain('every kilometre');
+    choose('watch-range', 'day');
     expect(el('watch-steps').textContent).toContain(WATCH_BRANDS.garmin.fitSteps?.[1]);
     // The same clock as the day card: its hours are the course's.
     const cardHours = document.querySelector('#days-list .day-card[data-day-index="0"]')?.textContent ?? '';
@@ -369,7 +399,7 @@ describe('For your watch, on the plan page', () => {
     type('watch-pace', '5');
     fileButtons()[0].click();
     expect(downloads[0].name).toBe('wf-d1-trailhead-camp-20-watch.fit');
-    expect(downloads[0].type).toBe('application/vnd.ant.fit');
+    expect(downloads[0].type).toBe(WATCH_FORMATS.fit.mimeType);
     const bytes = await downloads[0].bytes;
     expect(String.fromCharCode(...bytes.slice(8, 12))).toBe('.FIT');
     // The plan page has a pace of its own, so the dialog's is not kept in its place.
@@ -444,7 +474,7 @@ describe('For your watch, on the plan page', () => {
 });
 
 describe('For your watch, on a page with no plan (the trail page)', () => {
-  function bootHost(stored?: WatchExportPrefs) {
+  function bootHost(stored?: WebWatchPrefs) {
     let saved = stored;
     const controller = initWatchExport({
       trail: () => makeTrail(),
@@ -486,16 +516,25 @@ describe('For your watch, on a page with no plan (the trail page)', () => {
     expect(el<HTMLInputElement>('watch-pace').value).toBe('3.5');
   });
 
-  it('leaves out a waypoint it cannot place, and counts one with no type as unclassified', () => {
-    const trail = watchTrailFrom({
-      config: { name: 'Loose' },
-      track: { points: [], totalDistance: 0 },
-      waypoints: [
-        { id: 'a', lat: 1, lon: 2, totalDistance: 3 },
-        { id: 'b', name: 'No position' },
-      ],
+  it('takes a trail whose waypoints are loosely filled, as an import’s can be', async () => {
+    const trail = makeTrail();
+    // No name and no type; and one with nowhere to put it.
+    trail.waypoints.splice(1, 0, { id: 'w_loose', lat: latAt(2), lon: lonAt(2), totalDistance: 2 } as never);
+    trail.waypoints.push({ id: 'w_nowhere', name: 'Nowhere' } as never);
+    const controller = initWatchExport({
+      trail: () => trail,
+      prefs: () => ({ ...webWatchPrefsForBrand('garmin'), format: 'fit', excludeTypes: [], paceKmh: 4 }),
+      savePrefs: () => {},
     });
-    expect(trail.waypoints).toEqual([{ id: 'a', lat: 1, lon: 2, totalDistance: 3, name: '', type: 'waypoint' }]);
+    controller.open();
+    choose('watch-range', 'waypoints');
+    const ends = [...el<HTMLSelectElement>('watch-wp-from').options].map(o => o.value);
+    expect(ends).toContain('w_loose');
+    expect(ends).not.toContain('w_nowhere');
+    // Unclassified, so it has a row in the checklist, and the FIT is written with it.
+    expect(typeBox('waypoint')).not.toBeNull();
+    expect(fileButtons().length).toBeGreaterThan(0);
+    expect(resultText()).not.toContain('could not be made');
   });
 });
 
