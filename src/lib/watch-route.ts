@@ -892,6 +892,8 @@ export interface CoursePointCandidate {
   offTrailKm?: number;
   /** Where in the slice it sits. */
   anchor: { stretch: number; index: number };
+  /** Metres it was moved along the route off the file's first point ({@link liftOffFirstPoint}). */
+  startOffsetM?: number;
   symbols: CoursePointSymbols;
   priority: number;
 }
@@ -1045,6 +1047,7 @@ export function chooseCoursePoints(
       // Its own point is on the far side of a route break the slice stops at: not on this stretch at all.
       if (home !== undefined && breakBetween(home, sourceIndexAt(slice, anchor), breakStarts)) continue;
       if (!wantsStretch(anchor)) continue;
+      anchor.index = endIndexWithin(slice.stretches[anchor.stretch], anchor.index, km);
       const type = wp.type;
       bump(inRangeByType, type);
       if (wp.id) seenIds.add(wp.id);
@@ -1072,6 +1075,7 @@ export function chooseCoursePoints(
     for (const stop of loosePlanStops) {
       const anchor = anchorIn(slice, stop.km, undefined);
       if (!wantsStretch(anchor)) continue;
+      anchor.index = endIndexWithin(slice.stretches[anchor.stretch], anchor.index, stop.km);
       const same = candidates.find(
         c => c.type === stop.role && c.name === stop.name && Math.abs(c.km - stop.km) <= KM_EPSILON
       );
@@ -1120,6 +1124,97 @@ export function chooseCoursePoints(
 }
 
 /** The slice indices course points sit on, per stretch: `simplifyToBudget`'s `mustKeep`. */
+/**
+ * A place whose km is an end of its stretch sits on that end's track point.
+ *
+ * Its own track point can be a few points short of the end at the same km: a
+ * trail's `dist` is rounded (to 0.1 km in the phone's copies), so the slice of
+ * a day that ends "at 7.9" runs to the last point reading 7.9 while the stop
+ * the day ends at is the first. Left there, the stop of Six Foot Track's day 1
+ * was 59 m before the end of its own course and a watch drew a last leg from
+ * it to "End". Within `KM_EPSILON` the data cannot tell the two apart, so the
+ * place that ends (or starts) the stretch is put on its last (or first) point.
+ */
+function endIndexWithin(stretch: readonly SlicePoint[], index: number, km: number): number {
+  const last = stretch.length - 1;
+  if (Math.abs(km - stretch[last].dist) <= KM_EPSILON) return last;
+  if (Math.abs(km - stretch[0].dist) <= KM_EPSILON) return 0;
+  return index;
+}
+
+/**
+ * How far along the route a course point on a file's first track point is
+ * moved, m: to the first point of the track between the first two figures
+ * from the start, else to a point added at the third.
+ *
+ * COROS's app (4.12.8, device test of 13 December 2026) imports a GPX
+ * `<wpt>` that sits on the route's first track point and then shows no
+ * checkpoint for it: two waypoints at 0 m were dropped while one 58 m in was
+ * kept. Where its cut-off lies between is not known, and Garmin's and
+ * Suunto's importers are untested, so a start-point waypoint is moved a
+ * short way in for every brand: far enough to be past the first point by
+ * more than position noise, near enough that it still marks the start (well
+ * inside the 35 m Garmin Connect allows between a waypoint and the track).
+ * These are geometry for importers, not a hiker's figures.
+ */
+export const START_COURSE_POINT_MIN_M = 10;
+export const START_COURSE_POINT_MAX_M = 50;
+const START_COURSE_POINT_ADDED_AT_M = 25;
+
+/**
+ * Moves every chosen course point anchored on the first point of one of
+ * `stretches` a short way along it (see {@link START_COURSE_POINT_MIN_M}),
+ * onto an existing track point where one lies in reach, else onto a point
+ * interpolated into the slice (the thinned tracks have steps of 200 m). The
+ * anchors of the other chosen points on that stretch follow the insertion.
+ * A stretch too short to hold such a point is left as it is. Mutates `slice`
+ * and `chosen`.
+ */
+export function liftOffFirstPoint(
+  slice: RouteSlice,
+  chosen: readonly CoursePointCandidate[],
+  stretches?: ReadonlySet<number>
+): void {
+  slice.stretches.forEach((stretch, s) => {
+    if (stretches && !stretches.has(s)) return;
+    const atStart = chosen.filter(c => c.anchor.stretch === s && c.anchor.index === 0);
+    if (atStart.length === 0) return;
+    // Along the track from its first point, by position: `dist` is too coarse for tens of metres.
+    let along = 0;
+    let target = -1;
+    for (let j = 1; j < stretch.length; j++) {
+      const before = along;
+      along += haversineDistance(stretch[j - 1].lat, stretch[j - 1].lon, stretch[j].lat, stretch[j].lon);
+      if (along < START_COURSE_POINT_MIN_M) continue;
+      // The stretch's own last point is its end, and a place put there would leave the start for the finish.
+      if (along <= START_COURSE_POINT_MAX_M && j < stretch.length - 1) {
+        target = j;
+      } else if (along > START_COURSE_POINT_ADDED_AT_M && before < START_COURSE_POINT_ADDED_AT_M) {
+        const a = stretch[j - 1];
+        const b = stretch[j];
+        const t = (START_COURSE_POINT_ADDED_AT_M - before) / (along - before);
+        const added: SlicePoint = {
+          lat: a.lat + (b.lat - a.lat) * t,
+          lon: a.lon + (b.lon - a.lon) * t,
+          dist: a.dist + (b.dist - a.dist) * t,
+          src: -1,
+        };
+        if (finite(a.ele) && finite(b.ele)) added.ele = a.ele + (b.ele - a.ele) * t;
+        stretch.splice(j, 0, added);
+        for (const c of chosen) if (c.anchor.stretch === s && c.anchor.index >= j) c.anchor.index++;
+        target = j;
+        along = START_COURSE_POINT_ADDED_AT_M;
+      }
+      break;
+    }
+    if (target < 0) return;
+    for (const c of atStart) {
+      c.anchor.index = target;
+      c.startOffsetM = along;
+    }
+  });
+}
+
 export function mustKeepFor(slice: RouteSlice, chosen: readonly CoursePointCandidate[]): Set<number>[] {
   const sets = slice.stretches.map(() => new Set<number>());
   for (const c of chosen) sets[c.anchor.stretch]?.add(c.anchor.index);
@@ -1183,7 +1278,12 @@ export function snapCoursePoints(
       else hi = mid;
     }
     let k = lo;
-    if (lo > 0 && Math.abs(source[kept[lo - 1]].dist - want.dist) <= Math.abs(source[kept[lo]].dist - want.dist))
+    // Its own point, when kept, is where it goes: km alone cannot say so where several points read the same.
+    if (
+      kept[lo] !== c.anchor.index &&
+      lo > 0 &&
+      Math.abs(source[kept[lo - 1]].dist - want.dist) <= Math.abs(source[kept[lo]].dist - want.dist)
+    )
       k = lo - 1;
     const at = source[kept[k]];
     out.push({
@@ -1205,7 +1305,7 @@ export function snapCoursePoints(
       place: c.place,
       offRouteM: c.place ? haversineDistance(c.place.lat, c.place.lon, at.lat, at.lon) : 0,
       ...(c.offTrailKm !== undefined ? { offTrailKm: c.offTrailKm } : {}),
-      snapM: Math.abs(at.dist - want.dist) * 1000,
+      snapM: Math.abs(at.dist - want.dist) * 1000 + (c.startOffsetM ?? 0),
     });
   }
   return out;
@@ -1730,6 +1830,8 @@ export interface WatchRoute {
     cappedByType: Record<string, number>;
     /** Course points that could not sit on their own track point (budget too small). */
     coursePointsMoved: number;
+    /** Course points still on a file's first track point, which COROS's app does not show (see `liftOffFirstPoint`). */
+    coursePointsOnFirstPoint: number;
   };
 }
 
@@ -1810,6 +1912,9 @@ export function buildWatchRoute(trail: WatchTrail, options: WatchRouteOptions): 
   const long = findLongSegments(slice.stretches, options.flagSegmentsOverM ?? Infinity);
   const perStretch = (options.budgetPer ?? 'stretch') === 'stretch';
   const endNames = stretchEndNames(trail, slice);
+  // Counted now: a point added to carry a start-point waypoint is not one of the trail's.
+  const sourceCounts = slice.stretches.map(stretch => stretch.length);
+  const sourcePointCount = slice.pointCount;
 
   const groups: number[][] = perStretch ? slice.stretches.map((_, s) => [s]) : [slice.stretches.map((_, s) => s)];
   const stretches: WatchRouteStretch[] = [];
@@ -1829,6 +1934,7 @@ export function buildWatchRoute(trail: WatchTrail, options: WatchRouteOptions): 
     add(excluded, choice.excludedByType);
     add(capped, choice.cappedByType);
     chosenAll.push(...choice.chosen);
+    liftOffFirstPoint(slice, choice.chosen, new Set(group));
     const pins = mustKeepFor(slice, choice.chosen);
     const result = simplifyToBudget(
       group.map(s => slice.stretches[s]),
@@ -1841,7 +1947,7 @@ export function buildWatchRoute(trail: WatchTrail, options: WatchRouteOptions): 
         points,
         fromKm: points[0].dist,
         toKm: points[points.length - 1].dist,
-        inputPoints: slice.stretches[s].length,
+        inputPoints: sourceCounts[s],
         toleranceM: result.toleranceM,
         maxErrorM:
           result.keptIndices[g].length < slice.stretches[s].length
@@ -1883,7 +1989,7 @@ export function buildWatchRoute(trail: WatchTrail, options: WatchRouteOptions): 
     stretches,
     coursePoints,
     stats: {
-      inputPoints: slice.pointCount,
+      inputPoints: sourcePointCount,
       outputPoints: stretches.reduce((sum, s) => sum + s.points.length, 0),
       maxErrorM: stretches.reduce((max, s) => Math.max(max, s.maxErrorM), 0),
       toleranceM: stretches.reduce((max, s) => Math.max(max, s.toleranceM), 0),
@@ -1893,6 +1999,7 @@ export function buildWatchRoute(trail: WatchTrail, options: WatchRouteOptions): 
       excludedByType: excluded,
       cappedByType: capped,
       coursePointsMoved: coursePoints.filter(cp => cp.snapM > 0).length,
+      coursePointsOnFirstPoint: coursePoints.filter(cp => cp.index === 0).length,
     },
   };
 }

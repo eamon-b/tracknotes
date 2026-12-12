@@ -931,6 +931,73 @@ describe('the bounds of the fields', () => {
   });
 });
 
+describe('the file of the COROS device test: Six Foot Track day 1 to Old Ford Reserve', () => {
+  const trail = (): WatchExportTrail => load('six_foot_track') as WatchExportTrail;
+  const input = (format: 'gpx' | 'fit' = 'gpx') => {
+    const stop = placedWaypoints(trail()).find(wp => wp.name === 'Old Ford Reserve')!;
+    return {
+      trail: trail(),
+      range: { fromKm: 0, toKm: stop.totalDistance, day: { number: 1, of: 3 }, toName: stop.name },
+      ...fields(format === 'fit' ? 'garmin' : 'coros', format),
+      excludeTypes: [],
+      planStops: [{ km: stop.totalDistance, name: stop.name, role: 'night-stop' as const, waypointId: stop.id }],
+    };
+  };
+
+  it('GPX: no <wpt> on the first <trkpt>, the night stop on the last, and the count is what a watch shows', () => {
+    const [file] = exportForWatch(input());
+    const { trkpts, wpts } = expectWatchGpx(file);
+    const coords = wpts.map(w => `${w.getAttribute('lat')},${w.getAttribute('lon')}`);
+    expect(wpts.map(w => w.querySelector('name')?.textContent)).toEqual([
+      'Pulpit Hill',
+      'Katoomba',
+      'Six Foot Tk Info',
+      'Norths Lookout',
+      'Therabulat Looko',
+      'Old Ford Reserve',
+    ]);
+    // COROS showed four checkpoints of this file's six: the two on the first track point were dropped.
+    expect(coords).not.toContain(trkpts[0]);
+    expect(coords[0]).toBe(trkpts[1]);
+    expect(coords[1]).toBe(trkpts[1]);
+    // And it drew a 0.06 km leg from the night stop to "End": the stop is the end.
+    expect(coords[5]).toBe(trkpts[trkpts.length - 1]);
+    expect(file.stats.waypointsWritten).toBe(6);
+    expect(file.stats.waypointsOnFirstPoint).toBe(0);
+    expect(file.stats.waypointsMoved).toBe(2);
+    expect(file.stats.sourcePoints).toBe(264);
+    expect(file.stats.trackPoints).toBe(264);
+    const text = watchStatsText(file.stats);
+    expect(text.waypoints).toBe('6 of 6 waypoints');
+    expect(text.moved).toBe('2 waypoints were moved a short way along the route, to a point the file keeps');
+    expect(text.atStart).toBeUndefined();
+  });
+
+  it('FIT: the first course point is on the second record, the last on the final one', () => {
+    const [file] = exportForWatch({ ...input('fit'), pace: { baseKmh: 4, model: 'flat' }, startTime: START });
+    const messages = decodeFit(file);
+    const records = messages.recordMesgs;
+    const points = messages.coursePointMesgs;
+    expect(points).toHaveLength(6);
+    // By position: the phone's copy rounds km to 0.1, so the first few records all read 0 m.
+    const where = (m: Mesg): string => `${String(m.positionLat)},${String(m.positionLong)}`;
+    expect(where(points[0])).toBe(where(records[1]));
+    expect(where(points[0])).not.toBe(where(records[0]));
+    expect(where(points[5])).toBe(where(records[records.length - 1]));
+    expect(points[5].distance).toBe(records[records.length - 1].distance);
+    expect(points[5].timestamp).toEqual(records[records.length - 1].timestamp);
+  });
+
+  it('a budget too small to move a start waypoint in says so instead of counting it as shown', () => {
+    const [file] = exportForWatch({ ...input(), budget: { ...input().budget, maxTrackPoints: 2 } });
+    expect(file.stats.trackPoints).toBe(2);
+    expect(file.stats.waypointsOnFirstPoint).toBeGreaterThan(0);
+    expect(watchStatsText(file.stats).atStart).toMatch(
+      /^\d+ waypoints? (is|are) on the first point of the route, where some watch apps do not show one$/
+    );
+  });
+});
+
 describe('watchGpx', () => {
   const points = [
     { lat: -41, lon: 175, ele: 10.04 },
