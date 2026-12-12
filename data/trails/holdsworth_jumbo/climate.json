@@ -1,0 +1,285 @@
+{
+  "generatedAt": "2026-12-12T20:28:43.158Z",
+  "dataYears": {
+    "start": 1994,
+    "end": 2023
+  },
+  "locations": [
+    {
+      "name": "Holdsworth road end",
+      "lat": -40.90667,
+      "lon": 175.4795,
+      "elevation": 318,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 11.6,
+          "avgTempMax": 19.7,
+          "avgPrecipitation": 83.8,
+          "avgRainyDays": 10.8
+        },
+        {
+          "month": 2,
+          "avgTempMin": 11.9,
+          "avgTempMax": 19.9,
+          "avgPrecipitation": 92.9,
+          "avgRainyDays": 9.1
+        },
+        {
+          "month": 3,
+          "avgTempMin": 10.4,
+          "avgTempMax": 18.1,
+          "avgPrecipitation": 86.8,
+          "avgRainyDays": 10.3
+        },
+        {
+          "month": 4,
+          "avgTempMin": 8.4,
+          "avgTempMax": 15.6,
+          "avgPrecipitation": 88.8,
+          "avgRainyDays": 10.6
+        },
+        {
+          "month": 5,
+          "avgTempMin": 6.7,
+          "avgTempMax": 13.3,
+          "avgPrecipitation": 79,
+          "avgRainyDays": 12
+        },
+        {
+          "month": 6,
+          "avgTempMin": 4.6,
+          "avgTempMax": 10.8,
+          "avgPrecipitation": 102.6,
+          "avgRainyDays": 12.9
+        },
+        {
+          "month": 7,
+          "avgTempMin": 3.7,
+          "avgTempMax": 10.1,
+          "avgPrecipitation": 109.9,
+          "avgRainyDays": 14.1
+        },
+        {
+          "month": 8,
+          "avgTempMin": 3.8,
+          "avgTempMax": 10.8,
+          "avgPrecipitation": 100.3,
+          "avgRainyDays": 13.8
+        },
+        {
+          "month": 9,
+          "avgTempMin": 5.2,
+          "avgTempMax": 12.3,
+          "avgPrecipitation": 107,
+          "avgRainyDays": 13.8
+        },
+        {
+          "month": 10,
+          "avgTempMin": 6.6,
+          "avgTempMax": 14,
+          "avgPrecipitation": 118.5,
+          "avgRainyDays": 14.3
+        },
+        {
+          "month": 11,
+          "avgTempMin": 8.1,
+          "avgTempMax": 15.6,
+          "avgPrecipitation": 108,
+          "avgRainyDays": 13.2
+        },
+        {
+          "month": 12,
+          "avgTempMin": 10.5,
+          "avgTempMax": 18,
+          "avgPrecipitation": 108.5,
+          "avgRainyDays": 13
+        }
+      ]
+    },
+    {
+      "name": "Powell Hut",
+      "lat": -40.88484,
+      "lon": 175.42421,
+      "elevation": 1210,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 6.7,
+          "avgTempMax": 14,
+          "avgPrecipitation": 97,
+          "avgRainyDays": 12
+        },
+        {
+          "month": 2,
+          "avgTempMin": 7,
+          "avgTempMax": 14.3,
+          "avgPrecipitation": 104.4,
+          "avgRainyDays": 9.9
+        },
+        {
+          "month": 3,
+          "avgTempMin": 5.6,
+          "avgTempMax": 12.5,
+          "avgPrecipitation": 94.7,
+          "avgRainyDays": 11
+        },
+        {
+          "month": 4,
+          "avgTempMin": 3.7,
+          "avgTempMax": 10,
+          "avgPrecipitation": 103.3,
+          "avgRainyDays": 11.2
+        },
+        {
+          "month": 5,
+          "avgTempMin": 2,
+          "avgTempMax": 7.7,
+          "avgPrecipitation": 99.1,
+          "avgRainyDays": 12.8
+        },
+        {
+          "month": 6,
+          "avgTempMin": -0.2,
+          "avgTempMax": 5.3,
+          "avgPrecipitation": 116.5,
+          "avgRainyDays": 13.7
+        },
+        {
+          "month": 7,
+          "avgTempMin": -1.1,
+          "avgTempMax": 4.4,
+          "avgPrecipitation": 129.2,
+          "avgRainyDays": 14.7
+        },
+        {
+          "month": 8,
+          "avgTempMin": -1.1,
+          "avgTempMax": 5,
+          "avgPrecipitation": 118.9,
+          "avgRainyDays": 14.6
+        },
+        {
+          "month": 9,
+          "avgTempMin": 0.2,
+          "avgTempMax": 6.6,
+          "avgPrecipitation": 133,
+          "avgRainyDays": 14.8
+        },
+        {
+          "month": 10,
+          "avgTempMin": 1.6,
+          "avgTempMax": 8.2,
+          "avgPrecipitation": 133.7,
+          "avgRainyDays": 15.3
+        },
+        {
+          "month": 11,
+          "avgTempMin": 3.1,
+          "avgTempMax": 10,
+          "avgPrecipitation": 123.2,
+          "avgRainyDays": 14.1
+        },
+        {
+          "month": 12,
+          "avgTempMin": 5.4,
+          "avgTempMax": 12.3,
+          "avgPrecipitation": 130.7,
+          "avgRainyDays": 13.7
+        }
+      ]
+    },
+    {
+      "name": "Mt Holdsworth",
+      "lat": -40.87351,
+      "lon": 175.41682,
+      "elevation": 1470,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 5,
+          "avgTempMax": 12.3,
+          "avgPrecipitation": 108.4,
+          "avgRainyDays": 13.2
+        },
+        {
+          "month": 2,
+          "avgTempMin": 5.3,
+          "avgTempMax": 12.6,
+          "avgPrecipitation": 118.5,
+          "avgRainyDays": 11.2
+        },
+        {
+          "month": 3,
+          "avgTempMin": 3.9,
+          "avgTempMax": 10.8,
+          "avgPrecipitation": 107.3,
+          "avgRainyDays": 12.1
+        },
+        {
+          "month": 4,
+          "avgTempMin": 2,
+          "avgTempMax": 8.3,
+          "avgPrecipitation": 120.9,
+          "avgRainyDays": 12.1
+        },
+        {
+          "month": 5,
+          "avgTempMin": 0.3,
+          "avgTempMax": 6,
+          "avgPrecipitation": 121.2,
+          "avgRainyDays": 13.7
+        },
+        {
+          "month": 6,
+          "avgTempMin": -1.9,
+          "avgTempMax": 3.6,
+          "avgPrecipitation": 133.4,
+          "avgRainyDays": 14.2
+        },
+        {
+          "month": 7,
+          "avgTempMin": -2.8,
+          "avgTempMax": 2.7,
+          "avgPrecipitation": 142.1,
+          "avgRainyDays": 15.2
+        },
+        {
+          "month": 8,
+          "avgTempMin": -2.7,
+          "avgTempMax": 3.3,
+          "avgPrecipitation": 134.8,
+          "avgRainyDays": 15.8
+        },
+        {
+          "month": 9,
+          "avgTempMin": -1.5,
+          "avgTempMax": 4.9,
+          "avgPrecipitation": 158.3,
+          "avgRainyDays": 16.7
+        },
+        {
+          "month": 10,
+          "avgTempMin": -0.1,
+          "avgTempMax": 6.6,
+          "avgPrecipitation": 163.1,
+          "avgRainyDays": 17.4
+        },
+        {
+          "month": 11,
+          "avgTempMin": 1.4,
+          "avgTempMax": 8.3,
+          "avgPrecipitation": 147.7,
+          "avgRainyDays": 16
+        },
+        {
+          "month": 12,
+          "avgTempMin": 3.8,
+          "avgTempMax": 10.7,
+          "avgPrecipitation": 155.5,
+          "avgRainyDays": 15.8
+        }
+      ]
+    }
+  ]
+}
