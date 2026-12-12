@@ -82,6 +82,7 @@ recorded, and its original GPX file, if you include it, can hold the times you
 walked it; and a synced plan names the places you plan to stop at and how far
 along the trail they are. Check-in sharing composes a message with your
 position that is sent only through apps *you* choose in the system share sheet.
+If you tap to show a position's what3words address, that one position is sent to what3words (what3words Ltd) to look the address up; nothing is sent to them unless you tap.
 
 **Background location and breadcrumb tracks (phone app, optional).** A
 breadcrumb is a track of where you have walked, recorded on your phone so you

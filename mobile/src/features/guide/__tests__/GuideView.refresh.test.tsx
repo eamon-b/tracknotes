@@ -30,6 +30,7 @@ jest.mock('../../map/MapPane', () => ({ MapPane: () => null }));
 jest.mock('../../elevation/ElevationPane', () => ({ ElevationPane: () => null }));
 jest.mock('../WaypointListPane', () => ({ WaypointListPane: () => null }));
 jest.mock('../DistanceStrip', () => ({ DistanceStrip: () => null }));
+jest.mock('../../navigation/off-route-buzz', () => ({ OffRouteBuzz: () => null }));
 jest.mock('../DirectionToggle', () => ({ DirectionToggle: () => null }));
 jest.mock('../SegmentedControl', () => ({ SegmentedControl: () => null }));
 

@@ -7,7 +7,7 @@
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import * as Location from 'expo-location';
-import { headingDelta, useDeviceHeading } from '../useDeviceHeading';
+import { headingDelta, useCompass, useDeviceHeading, type CompassState } from '../useDeviceHeading';
 import { facingFromReading, type CompassReading } from '../../services/location-service';
 
 const watchHeading = Location.watchHeadingAsync as jest.Mock;
@@ -93,5 +93,26 @@ describe('useDeviceHeading', () => {
     act(() => tree.update(<Probe enabled={false} />));
     expect(remove).toHaveBeenCalledTimes(1);
     expect(result).toBeNull();
+  });
+
+  it('says when the compass reports itself uncalibrated, and only then', async () => {
+    let state!: CompassState;
+    function CompassProbe({ enabled }: { enabled: boolean }) {
+      state = useCompass(enabled);
+      return null;
+    }
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(<CompassProbe enabled />);
+    });
+    await flush();
+    // No reading yet (or no compass at all): no hint.
+    expect(state).toEqual({ heading: null, uncalibrated: false });
+    act(() => emit(reading(45, 0)));
+    expect(state).toEqual({ heading: null, uncalibrated: true });
+    act(() => emit(reading(45, 2)));
+    expect(state).toEqual({ heading: 45, uncalibrated: false });
+    act(() => tree.update(<CompassProbe enabled={false} />));
+    expect(state).toEqual({ heading: null, uncalibrated: false });
   });
 });
