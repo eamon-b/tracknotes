@@ -6,7 +6,7 @@
 
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
-import { GuideMap, type GuideMapProps } from '../GuideMap';
+import { CENTER_ON_ME_ZOOM, GuideMap, type GuideMapHandle, type GuideMapProps } from '../GuideMap';
 import { getOnlineMapStyle } from '../../../services/online-style-service';
 import { buildNavOverlay } from '../../navigation/nav-overlay';
 
@@ -140,5 +140,32 @@ describe('GuideMap navigation', () => {
     expect(onUserPan).not.toHaveBeenCalled();
     act(() => willChange({ nativeEvent: { userInteraction: true } }));
     expect(onUserPan).toHaveBeenCalledTimes(1);
+  });
+
+  it('centres on the fix once, zoomed in, without touching follow', async () => {
+    const ref = React.createRef<GuideMapHandle>();
+    const onUserPan = jest.fn();
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <GuideMap
+          ref={ref}
+          trailId="heysen"
+          styleSource="online"
+          displayPoints={points}
+          currentPosition={{ lat: -35, lon: 138 }}
+          onUserPan={onUserPan}
+        />,
+      );
+    });
+    await flush();
+    expect(CENTER_ON_ME_ZOOM).toBe(16);
+    act(() => ref.current?.centerOnMe());
+    expect(mockEaseTo).toHaveBeenCalledTimes(1);
+    expect(mockEaseTo).toHaveBeenCalledWith(
+      expect.objectContaining({ center: [138, -35], zoom: 16 }),
+    );
+    expect(onUserPan).not.toHaveBeenCalled();
+    expect(tree).toBeTruthy();
   });
 });

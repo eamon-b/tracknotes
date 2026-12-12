@@ -31,7 +31,9 @@ describe('nav prefs', () => {
   it('starts from visible defaults', () => {
     const s = useNavPrefsStore.getState();
     expect(s.staleFixMinutes).toBe(DEFAULT_NAV_PREFS.staleFixMinutes);
-    expect(s.offRouteBuzzOn).toBe(true);
+    // The buzz is off until the hiker turns it on, at 100 m to start with.
+    expect(s.offRouteBuzzOn).toBe(false);
+    expect(s.offRouteBuzzMeters).toBe(100);
   });
 
   it('clamps a figure into its range, on its step', () => {
@@ -44,8 +46,8 @@ describe('nav prefs', () => {
   it('reads a stored blob back, defaulting anything missing or out of range', () => {
     expect(normaliseNavPrefs(null)).toEqual(DEFAULT_NAV_PREFS);
     expect(
-      normaliseNavPrefs({ staleFixMinutes: 10, vagueFixMeters: -5, offRouteBuzzOn: false }),
-    ).toEqual({ ...DEFAULT_NAV_PREFS, staleFixMinutes: 10, offRouteBuzzOn: false });
+      normaliseNavPrefs({ staleFixMinutes: 10, vagueFixMeters: -5, offRouteBuzzOn: true }),
+    ).toEqual({ ...DEFAULT_NAV_PREFS, staleFixMinutes: 10, offRouteBuzzOn: true });
   });
 
   it('stores the hiker’s changes clamped', () => {
