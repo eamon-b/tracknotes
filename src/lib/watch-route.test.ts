@@ -569,6 +569,109 @@ describe('waypoint placement', () => {
   });
 });
 
+describe('a range boundary at a route break', () => {
+  // Full-resolution shape: points 20 m apart, the landings 1.2 km apart across water at km 4.0035
+  // (the track's own km, not a round one), where a waypoint's and a stop's km are rounded to 10 m.
+  const landingKm = 4.0035;
+  const before = Array.from({ length: 201 }, (_, i) => ({
+    lat: -36 - i * 0.00018,
+    lon: 174.8,
+    dist: landingKm - (200 - i) * 0.02,
+  }));
+  const after = Array.from({ length: 201 }, (_, i) => ({
+    lat: -36.05 - i * 0.00018,
+    lon: 174.8,
+    dist: landingKm + i * 0.02,
+  }));
+  const trail: WatchTrail = {
+    config: { name: 'Harbour Track' },
+    track: { points: [...before, ...after], totalDistance: after[200].dist, breaks: [{ index: 201 }] },
+    waypoints: [
+      {
+        id: 'w_e',
+        name: 'Trail ends - Harbour',
+        type: 'gap',
+        lat: before[200].lat,
+        lon: 174.8,
+        totalDistance: 4.0,
+        trackIndex: 200,
+      },
+      {
+        id: 'w_r',
+        name: 'Trail resumes - Harbour',
+        type: 'gap',
+        lat: after[0].lat,
+        lon: 174.8,
+        totalDistance: 4.0,
+        trackIndex: 201,
+      },
+    ],
+  };
+  const build = (fromKm: number, toKm: number): WatchRoute =>
+    buildWatchRoute(trail, { fromKm, toKm, maxTrackPoints: 1000, maxCoursePoints: 50, excludeTypes: [] });
+
+  it('a day ending within metres of the landing is one stretch, ending on the landing', () => {
+    // 4.0 is 3.5 m short of the landing, 4.01 is 6.5 m past it (the stub the review found), 4.0035 is exact.
+    for (const toKm of [4.0, 4.01, 4.0035, 4.0125]) {
+      const route = build(1, toKm);
+      expect(route.stretches, String(toKm)).toHaveLength(1);
+      const points = route.stretches[0].points;
+      expect(points[points.length - 1].src).toBe(200);
+      expect(route.toKm).toBe(landingKm);
+      expect(route.coursePoints.map(cp => cp.name)).toEqual(['Trail ends - Harbour']);
+    }
+  });
+
+  it('a day starting within metres of the landing is one stretch, starting where the route resumes', () => {
+    for (const fromKm of [4.0, 4.01, 4.0035, 3.9945]) {
+      const route = build(fromKm, 7);
+      expect(route.stretches, String(fromKm)).toHaveLength(1);
+      expect(route.stretches[0].points[0].src).toBe(201);
+      expect(route.fromKm).toBe(landingKm);
+      expect(route.coursePoints.map(cp => cp.name)).toEqual(['Trail resumes - Harbour']);
+    }
+  });
+
+  it('still cuts a range that really crosses the break into its two sides', () => {
+    const route = build(3.9, 4.1);
+    expect(route.stretches.map(st => st.toKm - st.fromKm)).toEqual([
+      expect.closeTo(0.1035, 6),
+      expect.closeTo(0.0965, 6),
+    ]);
+    // Beyond the tolerance a short piece is the hiker's range, not rounding: 30 m past is kept.
+    expect(build(1, 4.0335).stretches).toHaveLength(2);
+  });
+
+  it('on the phone’s trails, a day to or from each gap waypoint’s own km is one file', () => {
+    // `dist` is rounded to 0.1 km there, so several points can share a break's km.
+    for (const id of ['te_araroa', 'great_north_walk']) {
+      for (const stored of [load(id), createReversedTrail(load(id))] as WatchTrail[]) {
+        const total = stored.track.totalDistance;
+        const points = stored.track.points;
+        expect(stored.track.breaks!.length).toBeGreaterThan(0);
+        for (const brk of stored.track.breaks!) {
+          const km = points[brk.index].dist;
+          for (const [fromKm, toKm] of [
+            [Math.max(0, km - 20), km],
+            [km, Math.min(total, km + 20)],
+            [Math.max(0, km - 20), km + 0.004],
+            [km - 0.004, Math.min(total, km + 20)],
+          ]) {
+            const slice = sliceRoute(stored, fromKm, toKm);
+            const breaksInside = stored.track.breaks!.filter(
+              other => points[other.index].dist > fromKm + 0.02 && points[other.index].dist < toKm - 0.02
+            ).length;
+            expect(slice.stretches.length, `${id} ${fromKm}-${toKm}`).toBe(breaksInside + 1);
+            for (const stretch of slice.stretches) {
+              expect(stretch[stretch.length - 1].dist - stretch[0].dist).toBeGreaterThan(0.01);
+            }
+          }
+        }
+      }
+    }
+  });
+});
+
 describe('simplifyToBudget', () => {
   // A zig-zag: every point matters equally, the worst case for a budget.
   const zigzag = Array.from({ length: 1001 }, (_, i) => ({ lat: -35 + i * 0.0002, lon: 149 + (i % 2) * 0.0005 }));
@@ -698,6 +801,45 @@ describe('names', () => {
     // A name with no Latin letters is never folded to nothing.
     expect(shortenName('霊山寺', { maxLength: 10, ascii: true })).toBe('霊山寺');
     expect(shortenName('霊山寺 (Ryōzenji)', { maxLength: 20, ascii: true })).toBe('(Ryozenji)');
+  });
+
+  it('holds a name to a byte cap as well, before names are made distinct', () => {
+    const fit = { maxLength: 16, maxBytes: 31 };
+    // 16 kanji are 48 bytes: cut to the 10 that fit 31, not to 16 and again by a writer.
+    const temples = [
+      '霊山寺第一番札所徳島県鳴門市大麻町',
+      '霊山寺第一番札所徳島県板野郡板野町',
+      '霊山寺第一番札所徳島県阿波市土成町',
+    ];
+    const cut = temples.map(name => shortenName(name, fit));
+    expect(cut).toEqual(['霊山寺第一番札所徳島', '霊山寺第一番札所徳島', '霊山寺第一番札所徳島']);
+    const distinct = distinctNames(cut, fit);
+    expect(new Set(distinct).size).toBe(3);
+    for (const name of distinct) {
+      expect(utf8Length(name)).toBeLessThanOrEqual(31);
+      expect([...name].length).toBeLessThanOrEqual(16);
+    }
+    expect(distinct[1]).toBe('霊山寺第一番札所徳島2');
+    // A length the hiker raised past what the field carries.
+    const long = { maxLength: 40, maxBytes: 31 };
+    const tanks = [
+      'Water tank at the northern end of the airstrip',
+      'Water tank at the northern end of the paddock',
+    ].map(n => shortenName(n, long));
+    expect(distinctNames(tanks, long)).toEqual(['Water tank at the northern end', 'Water tank at the northern end2']);
+    // ASCII and macron names at the preset lengths are untouched by the cap.
+    expect(shortenName('Ōtaki Forks', fit)).toBe('Ōtaki Forks');
+    expect(
+      courseName(
+        {
+          trailName: '四国遍路',
+          day: { number: 3, of: 45 },
+          from: '霊山寺第一番札所',
+          to: '極楽寺第二番札所徳島県鳴門市',
+        },
+        { maxLength: 40, maxBytes: 47 }
+      )
+    ).toBe('D03 極楽寺第二番札所徳島県鳴門市');
   });
 
   it('numbers names that come out equal after cutting', () => {

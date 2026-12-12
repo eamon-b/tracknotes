@@ -104,6 +104,19 @@ export interface RouteSlice {
 /** Closer than this to an existing point, a km boundary uses that point instead of a new one (1 m). */
 const ENDPOINT_EPSILON_KM = 0.001;
 
+/**
+ * A range boundary within this far of a route break (10 m) is at the break.
+ *
+ * This is the rounding of the data, not a judgement about the walk: a waypoint's
+ * km and a plan stop's km are stored to 10 m (`KM_EPSILON`, what "the same km"
+ * means everywhere a plan is read), while the track's own km at the landing is
+ * not, so "the day ends at the ferry landing" arrives here as a km a few metres
+ * to one side of it. Taken literally, that leaves a second stretch a few metres
+ * long on the far shore, which would become a file of its own. The phone's
+ * thinned tracks round `dist` to 0.1 km, where the same thing happens at 0 m.
+ */
+const BREAK_EDGE_TOLERANCE_KM = KM_EPSILON;
+
 function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
@@ -130,7 +143,9 @@ function interpolate(a: WatchTrackPoint, b: WatchTrackPoint, km: number): SliceP
  * km), so a day starts and ends exactly where the plan says and consecutive
  * days share an endpoint. A boundary that falls in the unwalked step across a
  * break is moved to the break's near edge instead: nothing is interpolated
- * across water.
+ * across water. A boundary within 10 m of a break is at the landing on the
+ * range's own side, and a stub that short at either end of a range cut by a
+ * break is dropped, so a day that ends at a ferry is one stretch, not two.
  */
 export function sliceRoute(trail: WatchTrail, fromKm: number, toKm: number): RouteSlice {
   const points = trail.track.points;
@@ -146,15 +161,32 @@ export function sliceRoute(trail: WatchTrail, fromKm: number, toKm: number): Rou
   const breakStarts = trackBreakStarts(trail);
 
   // lo: first point at or after `a` (within epsilon). hi: last point at or before `b`.
-  const lo = lowerBound(points, a - ENDPOINT_EPSILON_KM);
-  const hi = lowerBound(points, b + ENDPOINT_EPSILON_KM) - 1;
+  let lo = lowerBound(points, a - ENDPOINT_EPSILON_KM);
+  let hi = lowerBound(points, b + ENDPOINT_EPSILON_KM) - 1;
+
+  // A boundary at a route break is at the landing on its own side: the range starts on the
+  // point where the route resumes and ends on the point where it stops, with nothing kept or
+  // interpolated on the far shore.
+  let startAtBreak = false;
+  let endAtBreak = false;
+  for (const start of breakStarts) {
+    if (start >= points.length) continue;
+    if (Math.abs(a - points[start].dist) <= BREAK_EDGE_TOLERANCE_KM) {
+      lo = start;
+      startAtBreak = true;
+    }
+    if (Math.abs(b - points[start - 1].dist) <= BREAK_EDGE_TOLERANCE_KM) {
+      hi = start - 1;
+      endAtBreak = true;
+    }
+  }
 
   let startPoint: SlicePoint | null = null;
-  if (lo > 0 && points[lo].dist - a > ENDPOINT_EPSILON_KM && !breakStarts.has(lo)) {
+  if (!startAtBreak && lo > 0 && points[lo].dist - a > ENDPOINT_EPSILON_KM && !breakStarts.has(lo)) {
     startPoint = interpolate(points[lo - 1], points[lo], a);
   }
   let endPoint: SlicePoint | null = null;
-  if (hi < points.length - 1 && b - points[hi].dist > ENDPOINT_EPSILON_KM && !breakStarts.has(hi + 1)) {
+  if (!endAtBreak && hi < points.length - 1 && b - points[hi].dist > ENDPOINT_EPSILON_KM && !breakStarts.has(hi + 1)) {
     endPoint = interpolate(points[hi], points[hi + 1], b);
   }
 
@@ -178,6 +210,11 @@ export function sliceRoute(trail: WatchTrail, fromKm: number, toKm: number): Rou
   }
 
   stretches = stretches.filter(stretch => stretch.length >= 2);
+  // What is left of a stub at either end of a range cut by a break (several points sharing the
+  // break's km on a thinned track, say) is not a stretch anyone walks: it is dropped, never a file.
+  const span = (stretch: SlicePoint[]): number => stretch[stretch.length - 1].dist - stretch[0].dist;
+  while (stretches.length > 1 && span(stretches[0]) <= BREAK_EDGE_TOLERANCE_KM) stretches.shift();
+  while (stretches.length > 1 && span(stretches[stretches.length - 1]) <= BREAK_EDGE_TOLERANCE_KM) stretches.pop();
   if (stretches.length === 0) return empty();
   const firstStretch = stretches[0];
   const lastStretch = stretches[stretches.length - 1];
@@ -1133,6 +1170,12 @@ export interface NameLimit {
   maxLength: number;
   /** What `maxLength` counts: characters (code points; default) or UTF-8 bytes (a FIT string field). */
   unit?: 'chars' | 'bytes';
+  /**
+   * Also at most this many UTF-8 bytes, whatever `maxLength` counts: what a
+   * FIT string field carries. Applied here, before names are made distinct, so
+   * a writer never has to cut a name again.
+   */
+  maxBytes?: number;
   /** Fold to ASCII first, for devices whose fonts lack macrons and the like. Default false. */
   ascii?: boolean;
   /** Try common abbreviations (Junction → Jct) before cutting. Default true. */
@@ -1207,6 +1250,31 @@ function cutTo(text: string, maxLength: number, unit: 'chars' | 'bytes'): string
  * `ascii`, a name with no Latin letters is kept as it is and only cut.
  */
 export function shortenName(text: string, limit: NameLimit): string {
+  return withinBytes(limit, stepped => shortenNameTo(text, stepped));
+}
+
+/** Whether a name is inside both of a limit's bounds. */
+function withinLimit(text: string, limit: NameLimit): boolean {
+  if (lengthOf(text, limit.unit ?? 'chars') > Math.max(0, Math.floor(limit.maxLength))) return false;
+  return limit.maxBytes === undefined || utf8Length(text) <= Math.max(0, Math.floor(limit.maxBytes));
+}
+
+/**
+ * Run a shortener under `limit.maxBytes` too: when its result is over the
+ * byte cap (multi-byte names only), the length is stepped down until it fits,
+ * so the name keeps as much as both bounds allow.
+ */
+function withinBytes(limit: NameLimit, shorten: (limit: NameLimit) => string): string {
+  let result = shorten(limit);
+  if (withinLimit(result, limit)) return result;
+  for (let n = Math.floor(limit.maxLength) - 1; n >= 1; n--) {
+    result = shorten({ ...limit, maxLength: n });
+    if (withinLimit(result, limit)) return result;
+  }
+  return cutTo(result, Math.max(0, Math.floor(limit.maxBytes ?? 0)), 'bytes');
+}
+
+function shortenNameTo(text: string, limit: NameLimit): string {
   const unit = limit.unit ?? 'chars';
   const max = Math.max(0, Math.floor(limit.maxLength));
   let name = cleanName(text, limit.ascii);
@@ -1249,9 +1317,11 @@ export function distinctNames(names: readonly string[], limit: NameLimit): strin
     let n = next.get(name) ?? 2;
     for (; n < 1000; n++) {
       const suffix = String(n);
-      const head = cutTo(name, Math.max(0, max - lengthOf(suffix, unit)), unit);
-      const candidate = lengthOf(name + suffix, unit) <= max ? name + suffix : head + suffix;
-      if (!used.has(candidate) && lengthOf(candidate, unit) <= max) {
+      let candidate = name + suffix;
+      for (let room = max - lengthOf(suffix, unit); !withinLimit(candidate, limit) && room >= 0; room--) {
+        candidate = cutTo(name, room, unit) + suffix;
+      }
+      if (!used.has(candidate) && withinLimit(candidate, limit)) {
         used.add(candidate);
         next.set(name, n + 1);
         return candidate;
@@ -1297,6 +1367,10 @@ export interface CourseNameParts {
  * can, cutting each to half the room. The arrow is `>` with `ascii`.
  */
 export function courseName(parts: CourseNameParts, limit: NameLimit): string {
+  return withinBytes(limit, stepped => courseNameTo(parts, stepped));
+}
+
+function courseNameTo(parts: CourseNameParts, limit: NameLimit): string {
   const unit = limit.unit ?? 'chars';
   const max = Math.max(0, Math.floor(limit.maxLength));
   const clean = (text: string | undefined): string => cleanName(text, limit.ascii);

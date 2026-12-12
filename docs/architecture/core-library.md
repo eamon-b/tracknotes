@@ -263,6 +263,7 @@ Shared processing modules (used by both web and mobile):
   The caller passes the trail as walked — alternates spliced in by `plannedRouteTrail` and reversed for SOBO, exactly what `planToGpx` takes — and every km is that trail's active route km;
   nothing here reverses, splices or reads a stored km.
   `sliceRoute` cuts the range into one stretch per side of each route break (`sliceAcrossRouteBreaks`), with the two ends interpolated at the exact km so consecutive days share an endpoint, and never interpolates across a break.
+  A boundary within 10 m of a break (`KM_EPSILON`, the rounding of stop and waypoint km, not a hiker's figure) is at the landing on the range's own side, and a stub that short at either end of a range cut by a break is dropped, so a day that ends or starts at a ferry landing is one stretch and never a second file a few metres long on the far shore.
   `simplifyToBudget` holds stretches to a hard point count (bisection over `douglasPeuckerIndices`, pinned points kept while the budget allows) and reports the measured error;
   `findLongSegments` reports the longest step of the source track and never adds a point.
   `chooseCoursePoints` takes the on-route waypoints in range (`trail.waypoints` only: `offTrailWaypoints` and POIs are not part of the input shape) that pass the caller's type checklist, plus the plan's night and resupply stops (`planStopsForExport`, always kept, whatever their type), and cuts them to the cap by priority tier, thinning the tier that overflows evenly along the route;
@@ -275,12 +276,14 @@ Shared processing modules (used by both web and mobile):
   The `fitLegacy` column is `fit-course`'s `legacyCoursePointType` of the `fit` column, held equal by a test.
   `shortenName` (bracketed asides, then what follows a spaced dash, then abbreviations, then a cut that never splits a character), `courseName` ("TA D012 Ōtaki→Waikanae", stepping down to "TA D012 Waikanae" and "TA D012", lettered a/b per stretch of a range cut by a break) and `distinctNames` (a numeric suffix on names that come out equal) fit names to a watch;
   with `ascii` a name with no Latin letters is kept rather than folded to nothing.
+  `NameLimit.maxBytes` also holds a name to a UTF-8 byte count (a FIT string field), applied before names are made distinct.
   `WATCH_PRESETS` (Garmin 10,000 points / 50 waypoints, COROS, Suunto, Polar with its older-models figure, Other) and `DEFAULT_EXCLUDED_WAYPOINT_TYPES` (`waypoint`, `milestone`) are the initial values of visible, editable fields and are never read here on the hiker's behalf: the budgets and `excludeTypes` are required parameters.
   `buildWatchRoute` runs the steps in order, with the budget and cap applied per stretch
 - `fit-course.ts` - `encodeFitCourse`: a dependency-free FIT course (file type 6) encoder following Garmin's course recipe — `file_id`, `course`, `lap`, timer start, records with each `course_point` where the route reaches it, timer stop.
   `Uint8Array` and `DataView` only: UTF-8 is encoded by hand (`utf8Truncated`), and there is no `TextEncoder`, `Buffer`, `crypto` or `Date`, so the same input always encodes to the same bytes.
   `COURSE_POINT_TYPE` is the profile's whole `course_point` enum (held to `@garmin/fitsdk`'s by a test; the SDK is a dev dependency, used only to read files back).
   Times come from `timing` (`speedKmh` or one `elapsedSeconds` per point) and `startTime`, both the caller's: the encoder has no default pace.
+  A lap time past what its field holds (49.7 days: a whole long trail) is written as unknown, never clamped.
   It cuts names only to what the fields carry (47 and 31 bytes);
   fitting a name to a watch is `watch-route`'s.
   `gaps: 'timer-events'` and an untimed course stay for device experiments and are not reachable from `watch-export`
@@ -291,6 +294,7 @@ Shared processing modules (used by both web and mobile):
 - `watch-export.ts` - `exportForWatch(input)`: the one entry point both platforms call, from a trail, a km range (with the day number and end names the course name is built from), the screen's budget fields, the type checklist, the ASCII-names option and a format to one `{ fileName, mimeType, contents, courseName, stats }` per continuous stretch.
   A route break is always a file boundary, so a range cut by one gives lettered files, each with the whole budget.
   `contents` is GPX text or FIT bytes (`WATCH_FORMATS`: GPX for every brand, FIT for Garmin by USB cable).
+  For FIT the names are also held to the fields' byte limits in `watch-route`, so the encoder never cuts one again and `courseName` is the name in the file.
   FIT requires `pace` (`baseKmh` with `model: 'flat'`, or `'climb'` for the day calculator's `hoursBetweenIndexed` over the trail's own climb, so a plan day's course ends at the day card's hours) and `startTime`, and throws without them;
   GPX carries no times.
   `stats` are facts for the screen with no threshold applied: source and written points, the measured maximum error, the longest gap between source points, waypoints in range and written, what the checklist and the cap left out by type, and distance and climb from the trail's own figures (`calculateElevationBetween`) rather than the thinned line.
