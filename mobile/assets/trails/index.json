@@ -13,9 +13,7 @@
     "dataVersion": "2026-11-30",
     "updatedAt": "2026-11-30T10:20:00.958Z",
     "md5": "1a2b4590019bbc50a11967fb6a279716",
-    "bytes": 1166573,
-    "trackMd5": "a16865ca78217bc284ec2da9ed3c66a5",
-    "trackBytes": 734451
+    "bytes": 1166573
   },
   {
     "id": "hume-and-hovell",
@@ -29,9 +27,35 @@
     "dataVersion": "2026-11-30",
     "updatedAt": "2026-11-30T10:20:00.958Z",
     "md5": "0bb372e656716ffb26e940be50514285",
-    "bytes": 721103,
-    "trackMd5": "d1edf3751ffe0b42ce23bde9a38ec67d",
-    "trackBytes": 203934
+    "bytes": 721103
+  },
+  {
+    "id": "abel_tasman",
+    "name": "Abel Tasman Coast Track",
+    "shortName": "Abel Tasman",
+    "lengthKm": 56.2,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:44:46.117Z",
+    "md5": "0fcae0439616575e43e607323897d1da",
+    "bytes": 490683
+  },
+  {
+    "id": "aotea",
+    "name": "Aotea Track",
+    "shortName": "Aotea",
+    "lengthKm": 26.6,
+    "country": "NZ",
+    "states": [
+      "NI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "3375149b88d5f7636635172d77b9189e",
+    "bytes": 236516
   },
   {
     "id": "bibbulmun",
@@ -45,9 +69,21 @@
     "dataVersion": "2026-11-30",
     "updatedAt": "2026-11-30T10:20:00.958Z",
     "md5": "3a801ad14166f0fe48dd5441e02cab25",
-    "bytes": 1088681,
-    "trackMd5": "6ee9b52438591e60baa6fb64d2402229",
-    "trackBytes": 1947363
+    "bytes": 1088681
+  },
+  {
+    "id": "cape_brett",
+    "name": "Cape Brett Track",
+    "shortName": "Cape Brett",
+    "lengthKm": 14.6,
+    "country": "NZ",
+    "states": [
+      "NI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "5f37229e652622850629ff52c7401b8b",
+    "bytes": 129860
   },
   {
     "id": "cape_to_cape",
@@ -61,9 +97,7 @@
     "dataVersion": "2026-11-18",
     "updatedAt": "2026-11-18T10:11:59.344Z",
     "md5": "aba53e9311d08efa72462079d6ab80d4",
-    "bytes": 572348,
-    "trackMd5": "1cde9d7fe73c1acaad90413fe2168ccd",
-    "trackBytes": 152279
+    "bytes": 572348
   },
   {
     "id": "cdt",
@@ -75,9 +109,77 @@
     "dataVersion": "2026-11-05",
     "updatedAt": "2026-11-05T21:19:31.590Z",
     "md5": "377ea043c456aec18a7bc0fe2f436981",
-    "bytes": 3106521,
-    "trackMd5": "c8f074091cbdf99e62c39b67b11f4cb5",
-    "trackBytes": 3491677
+    "bytes": 3106521
+  },
+  {
+    "id": "copland",
+    "name": "Copland Track",
+    "shortName": "Copland",
+    "lengthKm": 15.5,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:44:46.117Z",
+    "md5": "b440849b8352c20b237d14c6b1e10e54",
+    "bytes": 140577
+  },
+  {
+    "id": "dusky",
+    "name": "Dusky Track",
+    "shortName": "Dusky",
+    "lengthKm": 54.5,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:44:46.117Z",
+    "md5": "959e5beaacd7fd3e8ab1f9aaac3613dd",
+    "bytes": 418629
+  },
+  {
+    "id": "george_sound",
+    "name": "George Sound Route",
+    "shortName": "George Sound",
+    "lengthKm": 17.5,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "32d4fb0247c9e152aad195a4b3071b1e",
+    "bytes": 134029
+  },
+  {
+    "id": "gillespie_pass",
+    "name": "Gillespie Pass Circuit",
+    "shortName": "Gillespie Pass",
+    "lengthKm": 48.9,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:44:46.117Z",
+    "md5": "ffc7e688289bbd3400d8a3f424d4520e",
+    "bytes": 382145
+  },
+  {
+    "id": "goat_pass",
+    "name": "Mingha–Deception Route (Goat Pass)",
+    "shortName": "Goat Pass",
+    "lengthKm": 24.4,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:44:46.117Z",
+    "md5": "ace7c52dbfb8185d3c2e7dcb71989c47",
+    "bytes": 169644
   },
   {
     "id": "grampians_peaks",
@@ -91,9 +193,7 @@
     "dataVersion": "2026-11-05",
     "updatedAt": "2026-11-05T21:14:21.656Z",
     "md5": "4524ac8da1707859fb754f159b487ffc",
-    "bytes": 693399,
-    "trackMd5": "53080b82b748ab58484399c813cf3f1b",
-    "trackBytes": 297334
+    "bytes": 693399
   },
   {
     "id": "great_north_walk",
@@ -107,9 +207,7 @@
     "dataVersion": "2026-11-24",
     "updatedAt": "2026-11-24T10:55:32.328Z",
     "md5": "c21d22ae66912be92b79220a3eae2142",
-    "bytes": 781399,
-    "trackMd5": "3d2fbd48c9dcb5761b410d38ec7f04b4",
-    "trackBytes": 310936
+    "bytes": 781399
   },
   {
     "id": "great_ocean_walk",
@@ -123,9 +221,7 @@
     "dataVersion": "2026-11-05",
     "updatedAt": "2026-11-05T21:14:21.656Z",
     "md5": "1980d9848b484a494a492c1bf4468671",
-    "bytes": 588577,
-    "trackMd5": "ba9221d0b1cb1b3ce1b0a785416dbded",
-    "trackBytes": 263764
+    "bytes": 588577
   },
   {
     "id": "great_south_west_walk",
@@ -139,9 +235,49 @@
     "dataVersion": "2026-11-05",
     "updatedAt": "2026-11-05T21:14:21.656Z",
     "md5": "80d0248df027c3cd75365a741ca6fd62",
-    "bytes": 594460,
-    "trackMd5": "390823b0b675ba9cec4c762a626f61cc",
-    "trackBytes": 519067
+    "bytes": 594460
+  },
+  {
+    "id": "greenstone_caples",
+    "name": "Greenstone and Caples Tracks",
+    "shortName": "Greenstone Caples",
+    "lengthKm": 59.7,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:44:46.117Z",
+    "md5": "673f1d5897e109d4838dac10065add9a",
+    "bytes": 459627
+  },
+  {
+    "id": "harper_pass",
+    "name": "Harper Pass",
+    "shortName": "Harper Pass",
+    "lengthKm": 76.7,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "d37fd04a424fb567e955f63a953804e9",
+    "bytes": 533023
+  },
+  {
+    "id": "heaphy",
+    "name": "Heaphy Track",
+    "shortName": "Heaphy",
+    "lengthKm": 72.3,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "0b514165e62bdbfe2957648ee8fcbd60",
+    "bytes": 547472
   },
   {
     "id": "heysen",
@@ -155,9 +291,63 @@
     "dataVersion": "2026-11-30",
     "updatedAt": "2026-11-30T10:09:42.550Z",
     "md5": "3006046333bc445247ee215922f02156",
-    "bytes": 1229802,
-    "trackMd5": "701d1640fc0ce5ba3055b56a55cb582b",
-    "trackBytes": 2097033
+    "bytes": 1229802
+  },
+  {
+    "id": "holdsworth_jumbo",
+    "name": "Mt Holdsworth–Jumbo Circuit",
+    "shortName": "Holdsworth–Jumbo",
+    "lengthKm": 21.9,
+    "country": "NZ",
+    "states": [
+      "NI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "9bde9cf33370fd04b0340fe9ab61109b",
+    "bytes": 168121
+  },
+  {
+    "id": "hollyford",
+    "name": "Hollyford Track",
+    "shortName": "Hollyford",
+    "lengthKm": 52.7,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "9a554c446d3baaab0780d7e642ec2ec7",
+    "bytes": 407328
+  },
+  {
+    "id": "hump_ridge",
+    "name": "Tuatapere Hump Ridge Track",
+    "shortName": "Hump Ridge",
+    "lengthKm": 54.8,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "1bd799b1089bd99d51b21de7af3b32bd",
+    "bytes": 380580
+  },
+  {
+    "id": "inland_pack_track",
+    "name": "Inland Pack Track",
+    "shortName": "Inland Pack Track",
+    "lengthKm": 24.1,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "eb82dbeaf4eddebfc65e1c528f896d9f",
+    "bytes": 181912
   },
   {
     "id": "kep_track",
@@ -171,9 +361,21 @@
     "dataVersion": "2026-11-24",
     "updatedAt": "2026-11-24T10:55:32.328Z",
     "md5": "7025d34b330c92e5474852dee74703e7",
-    "bytes": 314114,
-    "trackMd5": "2948eea38e1465267beceef9e6c40c67",
-    "trackBytes": 54825
+    "bytes": 314114
+  },
+  {
+    "id": "kepler",
+    "name": "Kepler Track",
+    "shortName": "Kepler",
+    "lengthKm": 57.3,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T07:11:23.102Z",
+    "md5": "c11a8e998bb1396ab3f1664a9605976c",
+    "bytes": 437962
   },
   {
     "id": "larapinta",
@@ -184,12 +386,66 @@
     "states": [
       "NT"
     ],
-    "dataVersion": "2026-12-13",
-    "updatedAt": "2026-12-13T06:46:56.345Z",
-    "md5": "863170e4f2b837ee92ef55df49ab6b73",
-    "bytes": 777279,
-    "trackMd5": "ac875c24a71a9220153f1ede76630f6d",
-    "trackBytes": 436641
+    "dataVersion": "2026-11-18",
+    "updatedAt": "2026-11-18T10:11:59.344Z",
+    "md5": "c19b530bfd8961ef3324c3f84fd1b760",
+    "bytes": 777010
+  },
+  {
+    "id": "milford",
+    "name": "Milford Track",
+    "shortName": "Milford",
+    "lengthKm": 51.5,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "3ad55be20d316dd8a54ee2fb3e596633",
+    "bytes": 377843
+  },
+  {
+    "id": "mt_somers",
+    "name": "Mt Somers Track",
+    "shortName": "Mt Somers",
+    "lengthKm": 24.7,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "39aa43d3ce8473104846ead6c16f3892",
+    "bytes": 205689
+  },
+  {
+    "id": "nydia",
+    "name": "Nydia Track",
+    "shortName": "Nydia",
+    "lengthKm": 24.6,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "3bce0e266bcd64a0379f2682e357592b",
+    "bytes": 192403
+  },
+  {
+    "id": "old_ghost_road",
+    "name": "Old Ghost Road",
+    "shortName": "Old Ghost Road",
+    "lengthKm": 76.8,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "eecd89bb6380ce7f0c89da6e9fe0bb2b",
+    "bytes": 382052
   },
   {
     "id": "overland",
@@ -203,9 +459,119 @@
     "dataVersion": "2026-11-24",
     "updatedAt": "2026-11-24T10:45:48.487Z",
     "md5": "ce7e6d6ad72f0dc29f36b81ec9c2d366",
-    "bytes": 659767,
-    "trackMd5": "98d972eb67f9e8b614bcf60e5a428849",
-    "trackBytes": 508549
+    "bytes": 659767
+  },
+  {
+    "id": "paparoa",
+    "name": "Paparoa Track",
+    "shortName": "Paparoa",
+    "lengthKm": 51.3,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "d704a657664f39085632dfe775e0c73a",
+    "bytes": 413987
+  },
+  {
+    "id": "pouakai",
+    "name": "Pouākai Circuit",
+    "shortName": "Pouākai",
+    "lengthKm": 23.1,
+    "country": "NZ",
+    "states": [
+      "NI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "f0f4327d27da0f3533e3cd7013b684c7",
+    "bytes": 197873
+  },
+  {
+    "id": "queen_charlotte",
+    "name": "Queen Charlotte Track",
+    "shortName": "Queen Charlotte",
+    "lengthKm": 67,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "e673c0054a5755c2f8109a4d4f7933cf",
+    "bytes": 519125
+  },
+  {
+    "id": "rakiura_nw_circuit",
+    "name": "Rakiura North West Circuit",
+    "shortName": "North West Circuit",
+    "lengthKm": 125.2,
+    "country": "NZ",
+    "states": [
+      "STI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "6ab28db5429b8ceb335a00f10920899e",
+    "bytes": 631883
+  },
+  {
+    "id": "rakiura_track",
+    "name": "Rakiura Track",
+    "shortName": "Rakiura",
+    "lengthKm": 36.4,
+    "country": "NZ",
+    "states": [
+      "STI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "91602daf047a05a101d40367a6630726",
+    "bytes": 277913
+  },
+  {
+    "id": "rees_cascade",
+    "name": "Rees–Cascade Saddle Traverse",
+    "shortName": "Rees–Cascade",
+    "lengthKm": 51.6,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "f43ef1db36fd07a341db6f4dbcd7c8ee",
+    "bytes": 393799
+  },
+  {
+    "id": "round_the_mountain",
+    "name": "Round the Mountain Track",
+    "shortName": "Round the Mountain",
+    "lengthKm": 71.2,
+    "country": "NZ",
+    "states": [
+      "NI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "ad813bee666e104faae5f86b50f88c44",
+    "bytes": 604985
+  },
+  {
+    "id": "routeburn",
+    "name": "Routeburn Track",
+    "shortName": "Routeburn",
+    "lengthKm": 30.6,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "0f2abc48dba5a692202625bd04d0f629",
+    "bytes": 251435
   },
   {
     "id": "royal_coast_track",
@@ -219,9 +585,7 @@
     "dataVersion": "2026-10-25",
     "updatedAt": "2026-10-25T01:13:57.095Z",
     "md5": "f5577d9123b7a8a78e2b553cde3ec467",
-    "bytes": 275887,
-    "trackMd5": "f3dfc1849771d5b0d4258f51b0136cf1",
-    "trackBytes": 49505
+    "bytes": 275887
   },
   {
     "id": "shikoku",
@@ -233,9 +597,7 @@
     "dataVersion": "2026-11-13",
     "updatedAt": "2026-11-13T00:57:04.422Z",
     "md5": "ae1eeadbd084163bb7adc7354ff85093",
-    "bytes": 676021,
-    "trackMd5": "9c19f9088ad7f5335d91607ddbb2dcfa",
-    "trackBytes": 100451
+    "bytes": 676021
   },
   {
     "id": "six_foot_track",
@@ -249,9 +611,7 @@
     "dataVersion": "2026-11-11",
     "updatedAt": "2026-11-11T21:12:34.899Z",
     "md5": "dd2c58c8700d460cfffaae4f8063c3af",
-    "bytes": 349409,
-    "trackMd5": "6866b2bfff4d2726cf3e05fcd000f360",
-    "trackBytes": 63857
+    "bytes": 349409
   },
   {
     "id": "south_coast_track",
@@ -265,9 +625,63 @@
     "dataVersion": "2026-11-05",
     "updatedAt": "2026-11-05T21:14:21.656Z",
     "md5": "ab35b5a99743a52b7093e76e180543ca",
-    "bytes": 345845,
-    "trackMd5": "33d84349455e743f3fed1aa70ba080cd",
-    "trackBytes": 176530
+    "bytes": 345845
+  },
+  {
+    "id": "st_james",
+    "name": "St James Walkway",
+    "shortName": "St James",
+    "lengthKm": 62.6,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "36e6fcc72cb42b4846520775db5af0f8",
+    "bytes": 442337
+  },
+  {
+    "id": "taranaki_around_the_mountain",
+    "name": "Around the Mountain Circuit",
+    "shortName": "Around the Mountain (Taranaki)",
+    "lengthKm": 53.2,
+    "country": "NZ",
+    "states": [
+      "NI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "e77c43a12d98986f26673649dd0402bc",
+    "bytes": 493711
+  },
+  {
+    "id": "tararua_northern_crossing",
+    "name": "Tararua Northern Crossing",
+    "shortName": "Northern Crossing",
+    "lengthKm": 43,
+    "country": "NZ",
+    "states": [
+      "NI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "8b2956b4488db33ff23cc40912817eb8",
+    "bytes": 345284
+  },
+  {
+    "id": "tararua_southern_crossing",
+    "name": "Tararua Southern Crossing",
+    "shortName": "Southern Crossing",
+    "lengthKm": 34.8,
+    "country": "NZ",
+    "states": [
+      "NI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "8302169ed0f06f9ada8af09de0467b2e",
+    "bytes": 262901
   },
   {
     "id": "te_araroa",
@@ -282,9 +696,21 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T06:20:36.331Z",
     "md5": "cfd08aefb9dd439116ae19314c5d6fd8",
-    "bytes": 1925370,
-    "trackMd5": "a820e9797b27e02bc30861349f8c34db",
-    "trackBytes": 1390076
+    "bytes": 1925370
+  },
+  {
+    "id": "te_paki",
+    "name": "Te Paki Coastal Track",
+    "shortName": "Te Paki",
+    "lengthKm": 44.9,
+    "country": "NZ",
+    "states": [
+      "NI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "7d2d8808b0a26e7cc91c240ed9761bdc",
+    "bytes": 323183
   },
   {
     "id": "thorsborne",
@@ -295,12 +721,10 @@
     "states": [
       "QLD"
     ],
-    "dataVersion": "2026-12-13",
-    "updatedAt": "2026-12-13T06:46:56.345Z",
-    "md5": "299cee18ed9192b94d00419ef307ba26",
-    "bytes": 91845,
-    "trackMd5": "90d5bae59ac89e720b9f67d7e95f563a",
-    "trackBytes": 15298
+    "dataVersion": "2026-11-23",
+    "updatedAt": "2026-11-23T07:24:26.356Z",
+    "md5": "6c6a77136ec8eb2705ae2c9f999d43ec",
+    "bytes": 91305
   },
   {
     "id": "three_capes",
@@ -314,9 +738,7 @@
     "dataVersion": "2026-11-11",
     "updatedAt": "2026-11-11T21:16:56.142Z",
     "md5": "b11ca8a40bc8d33f32eb2461bd97175e",
-    "bytes": 471352,
-    "trackMd5": "9f91745227db66f273b023a871206f53",
-    "trackBytes": 123202
+    "bytes": 471352
   },
   {
     "id": "three_passes",
@@ -325,11 +747,79 @@
     "lengthKm": 215.4,
     "country": "NP",
     "states": [],
-    "dataVersion": "2026-12-13",
-    "updatedAt": "2026-12-13T06:46:56.345Z",
-    "md5": "d49bb415115f242f1984cabe17225830",
-    "bytes": 972280,
-    "trackMd5": "5cd0cbdc851d78af8ecc7cf062b92c53",
-    "trackBytes": 227186
+    "dataVersion": "2026-11-23",
+    "updatedAt": "2026-11-23T07:23:02.091Z",
+    "md5": "38fe97b15712266624cdb642a6e66f7e",
+    "bytes": 971170
+  },
+  {
+    "id": "tongariro_northern_circuit",
+    "name": "Tongariro Northern Circuit",
+    "shortName": "Tongariro Northern Circuit",
+    "lengthKm": 43,
+    "country": "NZ",
+    "states": [
+      "NI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "65cc0f73e37efd48eec87b62d26fd2c8",
+    "bytes": 376232
+  },
+  {
+    "id": "travers_sabine",
+    "name": "Travers-Sabine Circuit",
+    "shortName": "Travers-Sabine",
+    "lengthKm": 74.8,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "897a281e1a2bf377849090679d38bad6",
+    "bytes": 427336
+  },
+  {
+    "id": "waikaremoana",
+    "name": "Lake Waikaremoana Great Walk",
+    "shortName": "Waikaremoana",
+    "lengthKm": 44.9,
+    "country": "NZ",
+    "states": [
+      "NI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "054fe552a7a77154b4759985e9cfdafc",
+    "bytes": 350313
+  },
+  {
+    "id": "wangapeka",
+    "name": "Wangapeka Track",
+    "shortName": "Wangapeka",
+    "lengthKm": 57.9,
+    "country": "NZ",
+    "states": [
+      "SI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "fb175b33937489153e3651d8cba04f84",
+    "bytes": 481353
+  },
+  {
+    "id": "whirinaki",
+    "name": "Te Pua-a-Tāne Circuit",
+    "shortName": "Te Pua-a-Tāne",
+    "lengthKm": 73.3,
+    "country": "NZ",
+    "states": [
+      "NI"
+    ],
+    "dataVersion": "2026-12-12",
+    "updatedAt": "2026-12-12T09:25:48.584Z",
+    "md5": "42ce9dbbeb778a6be31e56a89f7a1fed",
+    "bytes": 560264
   }
 ]

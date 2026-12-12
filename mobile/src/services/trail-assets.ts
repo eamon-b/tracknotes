@@ -74,7 +74,7 @@ export interface TrailJson {
  * The bundled trails, as thunks. Metro still bundles every file (a `require()`
  * of a literal path), but a JSON module is only evaluated when first required,
  * so a trail's ~1 MB object is built the first time something reads that trail
- * rather than all 21 (17 MB) on the first import of this module. The trail list
+ * rather than all 59 (30 MB) on the first import of this module. The trail list
  * needs none of them: it reads `index.json` (`trail-loader.listTrails`).
  */
 const TRAIL_LOADERS: Record<string, () => TrailJson> = {
@@ -99,6 +99,45 @@ const TRAIL_LOADERS: Record<string, () => TrailJson> = {
   great_south_west_walk: () => require('../../assets/trails/great_south_west_walk.json'),
   kep_track: () => require('../../assets/trails/kep_track.json'),
   thorsborne: () => require('../../assets/trails/thorsborne.json'),
+  kepler: () => require('../../assets/trails/kepler.json'),
+  abel_tasman: () => require('../../assets/trails/abel_tasman.json'),
+  aotea: () => require('../../assets/trails/aotea.json'),
+  cape_brett: () => require('../../assets/trails/cape_brett.json'),
+  copland: () => require('../../assets/trails/copland.json'),
+  dusky: () => require('../../assets/trails/dusky.json'),
+  george_sound: () => require('../../assets/trails/george_sound.json'),
+  gillespie_pass: () => require('../../assets/trails/gillespie_pass.json'),
+  goat_pass: () => require('../../assets/trails/goat_pass.json'),
+  greenstone_caples: () => require('../../assets/trails/greenstone_caples.json'),
+  harper_pass: () => require('../../assets/trails/harper_pass.json'),
+  heaphy: () => require('../../assets/trails/heaphy.json'),
+  holdsworth_jumbo: () => require('../../assets/trails/holdsworth_jumbo.json'),
+  hollyford: () => require('../../assets/trails/hollyford.json'),
+  hump_ridge: () => require('../../assets/trails/hump_ridge.json'),
+  inland_pack_track: () => require('../../assets/trails/inland_pack_track.json'),
+  milford: () => require('../../assets/trails/milford.json'),
+  mt_somers: () => require('../../assets/trails/mt_somers.json'),
+  nydia: () => require('../../assets/trails/nydia.json'),
+  old_ghost_road: () => require('../../assets/trails/old_ghost_road.json'),
+  paparoa: () => require('../../assets/trails/paparoa.json'),
+  pouakai: () => require('../../assets/trails/pouakai.json'),
+  queen_charlotte: () => require('../../assets/trails/queen_charlotte.json'),
+  rakiura_nw_circuit: () => require('../../assets/trails/rakiura_nw_circuit.json'),
+  rakiura_track: () => require('../../assets/trails/rakiura_track.json'),
+  rees_cascade: () => require('../../assets/trails/rees_cascade.json'),
+  round_the_mountain: () => require('../../assets/trails/round_the_mountain.json'),
+  routeburn: () => require('../../assets/trails/routeburn.json'),
+  st_james: () => require('../../assets/trails/st_james.json'),
+  taranaki_around_the_mountain: () =>
+    require('../../assets/trails/taranaki_around_the_mountain.json'),
+  tararua_northern_crossing: () => require('../../assets/trails/tararua_northern_crossing.json'),
+  tararua_southern_crossing: () => require('../../assets/trails/tararua_southern_crossing.json'),
+  te_paki: () => require('../../assets/trails/te_paki.json'),
+  tongariro_northern_circuit: () => require('../../assets/trails/tongariro_northern_circuit.json'),
+  travers_sabine: () => require('../../assets/trails/travers_sabine.json'),
+  waikaremoana: () => require('../../assets/trails/waikaremoana.json'),
+  wangapeka: () => require('../../assets/trails/wangapeka.json'),
+  whirinaki: () => require('../../assets/trails/whirinaki.json'),
 };
 
 const loaded = new Map<string, TrailJson>();
