@@ -17,7 +17,7 @@ Where Cloudflare actually holds the data, and how that is checked, is in
 `docs/data-residency.md`.
 -->
 
-**Last updated: 2026-11-24**
+**Last updated: 2026-12-12**
 
 Tracknotes is a hiking guide app for long-distance trails, mostly in
 Australia, with built-in guides for New Zealand, the United States, Japan and
@@ -210,6 +210,7 @@ beyond Cloudflare's own request handling.
 **Online maps.** When you are online, the background map comes from third
 parties: the app loads it from OpenFreeMap (tiles.openfreemap.org) and the
 website from OpenTopoMap (tile.opentopomap.org).
+On a New Zealand trail the website can instead load NZ Topo50 from Toitū Te Whenua LINZ (basemaps.linz.govt.nz), if you choose it.
 The app also draws contour lines over it from our own contour tile server
 (tiles.contour-map-tiles.net, run on Cloudflare), so that server sees the same
 kind of request: the tiles' map coordinates, the network address and the app's
