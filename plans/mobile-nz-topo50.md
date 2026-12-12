@@ -202,7 +202,7 @@ As built (2026-12-13), where it differs from the above:
 - `getOfflineStyle(packId | null, theme, { basemap, online, topo50Sections, topo50PackIds })`; the "Topo50 alone" ground is `tile-service` `buildTopo50PackBase`, and the layers are `nz-topo50-style` `addTopo50PackLayer`.
 - A downloaded section is used whether or not the phone is online (same map, no data); online, LINZ is asked only for the sections not downloaded, each bounded to its island; offline, never (see #417's fix: cached Topo50 overzooms into a blur over the pack).
 - The vector pack's contours are kept under the Topo50 layers rather than dropped: they are covered wherever the pack has tiles and only show off its corridor, where Topo50 has none.
-- The "not downloaded" message is a banner over the map when Topo50 is picked, the phone has no signal, and no downloaded section covers the island the GPS fix is on (`nzIsland`), with an "Offline maps" button.
+- The "not downloaded" message is a banner over the map when Topo50 is picked, the phone has no signal, and no downloaded section covers the island the map is showing (`nzIsland` of the centre of the settled view, else of the GPS fix), with an "Offline maps" button.
 
 ### Later (not in this plan)
 
