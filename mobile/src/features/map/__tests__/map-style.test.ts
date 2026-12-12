@@ -1,4 +1,5 @@
 import {
+  effectiveBasemap,
   degradationMessage,
   fallbackMapStyle,
   isBasemapGeometryNoise,
@@ -350,5 +351,26 @@ describe('mapInk', () => {
   it('inverts label ink so names read against either basemap', () => {
     expect(luminance(mapInk('light').labelText)).toBeLessThan(0.1);
     expect(luminance(mapInk('dark').labelText)).toBeGreaterThan(0.8);
+  });
+});
+
+describe('effectiveBasemap', () => {
+  it('keeps Topo50 online, and wherever there is no pack to fall back to', () => {
+    expect(effectiveBasemap('nz-topo50', 'offline', true)).toBe('nz-topo50');
+    expect(effectiveBasemap('nz-topo50', 'online', false)).toBe('nz-topo50');
+    expect(effectiveBasemap('nz-topo50', 'online', true)).toBe('nz-topo50');
+  });
+
+  it('counts an unknown network as online', () => {
+    expect(effectiveBasemap('nz-topo50', 'offline', null)).toBe('nz-topo50');
+  });
+
+  it('shows the pack instead of a blur of cached Topo50 tiles with no network', () => {
+    expect(effectiveBasemap('nz-topo50', 'offline', false)).toBe('default');
+  });
+
+  it('never changes the default map', () => {
+    expect(effectiveBasemap('default', 'offline', false)).toBe('default');
+    expect(effectiveBasemap('default', 'online', true)).toBe('default');
   });
 });

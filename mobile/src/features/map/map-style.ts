@@ -41,6 +41,27 @@ export type MapTheme = 'light' | 'dark';
  */
 export type MapBasemap = 'default' | 'nz-topo50';
 
+/**
+ * The background map to draw, from the hiker's pick, the style source and
+ * whether the device has a network.
+ *
+ * Online NZ Topo50 drawn over a downloaded pack cannot fall back to the pack
+ * tile by tile: without a signal MapLibre overzooms whatever lower-zoom Topo50
+ * tiles sit in its cache, and that blur covers the pack completely.
+ * So with a pack on the phone and no network the map is the pack's own style,
+ * and it switches back to Topo50 when the network returns.
+ * An unknown network state (`null`, before the first reading) counts as online.
+ * Without a pack there is nothing better to show, so the pick stands.
+ */
+export function effectiveBasemap(
+  picked: MapBasemap,
+  source: MapStyleSource,
+  online: boolean | null,
+): MapBasemap {
+  if (picked === 'nz-topo50' && source === 'offline' && online === false) return 'default';
+  return picked;
+}
+
 /** Extra context beyond on-disk state that forces the map online. */
 export interface StyleSourceOptions {
   /**

@@ -25,7 +25,7 @@
  * On a New Zealand guide a "Background map" choice comes first: the standard
  * map (OpenFreeMap online, the downloaded pack offline; the default) or NZ Topo50 from the LINZ Data Service (`settings-store`
  * `nzBasemap`, passed in by the pane as `background`). Topo50 is online only:
- * the note says the downloaded map shows wherever it cannot load.
+ * the note says the downloaded map shows instead without a signal.
  *
  * The footer is not decoration: POIs are uncurated third-party data drawn
  * beside the trail's own checked waypoints, and the walker is told so wherever
@@ -203,8 +203,8 @@ export function PoiLayersSheet({
                   );
                 })}
                 <Text style={[styles.note, styles.legsNote, { color: colors.textSecondary }]}>
-                  NZ Topo50 loads over the internet. Without a signal, your downloaded offline map
-                  shows where it cannot load.
+                  NZ Topo50 loads over the internet. Without a signal, the map shows your downloaded
+                  offline map instead.
                 </Text>
               </View>
             ) : null}

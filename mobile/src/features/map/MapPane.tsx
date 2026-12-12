@@ -84,6 +84,7 @@ import { usePlanGlance } from '../plan/use-plan-glance';
 import { ScaleBar, type ScaleBarHandle } from './ScaleBar';
 import {
   degradationMessage,
+  effectiveBasemap,
   isRedownloadFixable,
   mapDegradation,
   resolveStyleSource,
@@ -102,6 +103,10 @@ import {
 } from './map-geojson';
 import { variantInfo, type VariantInfo } from './variant-info';
 import { VariantInfoCard } from './VariantInfoCard';
+import { useIsOnline } from '../../hooks/useIsOnline';
+
+/** How long a network change must hold before the background map follows it. */
+const NETWORK_SETTLE_MS = 5000;
 
 /** Same env var the Offline Maps screen uses; empty disables re-download. */
 const TILE_BASE_URL = process.env.EXPO_PUBLIC_TILE_BASE_URL ?? '';
@@ -271,7 +276,12 @@ export function MapPane() {
   const newZealand = useMemo(() => isNewZealandTrail(trail), [trail]);
   const nzBasemap = useSettingsStore((s) => s.nzBasemap);
   const setNzBasemap = useSettingsStore((s) => s.setNzBasemap);
-  const basemap: MapBasemap = newZealand ? nzBasemap : 'default';
+  // Drawn: the pick, except that with a downloaded pack and no network the
+  // pack's own map shows (`effectiveBasemap`); the sheet keeps showing the pick.
+  // Each switch remounts the map (it keeps its camera), so a signal coming and
+  // going is settled first.
+  const online = useIsOnline(NETWORK_SETTLE_MS);
+  const basemap: MapBasemap = effectiveBasemap(newZealand ? nzBasemap : 'default', source, online);
   const showLayers = showPoiLayers || resupplyLegs.available || newZealand;
   const displayPoints = trail.track.displayPoints;
   const routeBreaks = trail.track.breaks;
