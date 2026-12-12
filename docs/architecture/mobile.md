@@ -23,7 +23,10 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
   The choice is the settings store's `nzBasemap`, one per-device value for every NZ guide and never part of a synced plan;
   `MapPane` passes `'default'` on any other guide whatever it says.
   `services/nz-topo50-style.ts` builds it: online, `getOnlineMapStyle(theme, 'nz-topo50')` is Liberty cut to its `background` layer (kept for its glyphs and sprite, so the overlay labels stay on Noto Sans) plus the raster, with no contours (Topo50 prints its own 20 m contours) and no contour health check;
-  with a complete offline pack, `tileManager.getOfflineStyle(packId, theme, 'nz-topo50')` adds the online raster above the pack's whole style, so the pack, contours included, shows wherever a Topo50 tile cannot load, and those tile failures are silenced in `GuideMap`'s log filter (`isTopo50TileLoadFailure`).
+  with a complete offline pack, `tileManager.getOfflineStyle(packId, theme, 'nz-topo50')` adds the online raster above the pack's whole style, so the pack, contours included, shows wherever a Topo50 tile fails, and those tile failures are silenced in `GuideMap`'s log filter (`isTopo50TileLoadFailure`).
+  That holds only while the device is online: with no network MapLibre overzooms cached Topo50 tiles into a blur over the whole pack, so `MapPane` passes `effectiveBasemap(pick, source, online)`, which is `'default'` (the pack alone) for an offline source with no network.
+  `useIsOnline(5000)` (`hooks/useIsOnline`, expo-network) settles a change for 5 s before it counts, since each switch remounts the map.
+  A remount keeps the camera: `GuideMap` mounts the new map at the last settled view over the same route, not back at the route's bounds.
   There is no offline Topo50 pack yet.
   The raster is added after the night repaint, which would dim it to a third: at night it is drawn at `raster-brightness-max` 0.8 instead.
   The basemap is part of `mapRemountKey` and of the style-resolution effect, so a switch remounts the map once, and the credits (`credits.NZ_TOPO50_LINE`) name LINZ in place of OpenFreeMap and the contours online, or ahead of the pack's credits offline.

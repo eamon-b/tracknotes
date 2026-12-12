@@ -11,9 +11,12 @@
  *    (kept for its glyph server and sprite, which the overlay labels use), with
  *    no contour layers — Topo50 prints its own 20 m contours, and a second set
  *    from another DEM would disagree with them;
- *  - offline, over the downloaded vector pack's style (tile-manager), so the
- *    pack still draws wherever a Topo50 tile cannot load (no signal), and
- *    Topo50 covers it, contours included, wherever one can.
+ *  - over the downloaded vector pack's style (tile-manager), while the
+ *    device is online: Topo50 covers the pack, contours included, and the
+ *    pack shows wherever a Topo50 tile fails.
+ *    With no network the map pane asks for the pack alone (`effectiveBasemap`
+ *    in features/map/map-style), because MapLibre overzooms cached Topo50
+ *    tiles into a blur over the whole pack rather than letting it show.
  *
  * The layer is added after the night repaint, never through it: the repaint
  * dims a raster to a third of its brightness, which suits shaded relief, not a

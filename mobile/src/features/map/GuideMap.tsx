@@ -632,16 +632,33 @@ export const GuideMap = memo(
     // holds the old theme's style — mounting that under the new remount key
     // would flash the old basemap (and cost an extra native map init) before
     // the re-resolved style arrives. That render shows the spinner instead.
+    // `view` is where the new map mounts: the last settled camera, so a remount
+    // keeps the hiker's place (see `lastViewRef` below).
     const [resolved, setResolved] = useState<{
       style: object;
       source: MapStyleSource;
       theme: MapTheme;
       basemap: MapBasemap;
+      view: InitialViewState | null;
     } | null>(null);
     // The offline tiles may belong to a *different* trail than this guide (an
     // import borrowing a bundled pack), so style resolution keys on the pack,
     // never on the route's trailId.
     const packId = tilePackId ?? trailId;
+
+    // The last settled camera and the route it was over. Every switch of style
+    // (theme, background map, pack, or the network coming and going under
+    // NZ Topo50) remounts the native map, and a remount at the route's bounds
+    // would throw away where the hiker had zoomed to: the new map mounts here
+    // instead. A view over another route (the guide changed) is not reused.
+    const lastViewRef = useRef<{ points: unknown; view: InitialViewState } | null>(null);
+    const pointsRef = useRef<unknown>(displayPoints);
+    pointsRef.current = displayPoints;
+    const settledView = (): InitialViewState | null => {
+      const last = lastViewRef.current;
+      return last && last.points === pointsRef.current ? last.view : null;
+    };
+
     useEffect(() => {
       let cancelled = false;
       setResolved(null);
@@ -687,7 +704,13 @@ export const GuideMap = memo(
       resolve()
         .then(({ style, resolution }) => {
           if (cancelled) return;
-          setResolved({ style, source: resolution.resolved, theme: mapTheme, basemap });
+          setResolved({
+            style,
+            source: resolution.resolved,
+            theme: mapTheme,
+            basemap,
+            view: settledView(),
+          });
           onStyleResolvedRef.current?.(resolution);
         })
         .catch((error) => {
@@ -700,6 +723,7 @@ export const GuideMap = memo(
             source: 'online',
             theme: mapTheme,
             basemap,
+            view: settledView(),
           });
           onStyleResolvedRef.current?.({
             requested: styleSource,
@@ -874,6 +898,18 @@ export const GuideMap = memo(
     const handleRegionDidChange = useCallback(
       (event: NativeSyntheticEvent<ViewStateChangeEvent>) => {
         reportCamera(event);
+        const v = event?.nativeEvent;
+        if (v && Array.isArray(v.center) && typeof v.zoom === 'number') {
+          lastViewRef.current = {
+            points: pointsRef.current,
+            view: {
+              center: v.center,
+              zoom: v.zoom,
+              bearing: typeof v.bearing === 'number' ? v.bearing : 0,
+              pitch: typeof v.pitch === 'number' ? v.pitch : 0,
+            },
+          };
+        }
         // v11: the idle event carries the viewport directly as
         // bounds = [west, south, east, north] (was a GeoJSON feature in v10).
         const b = event?.nativeEvent?.bounds;
@@ -1264,11 +1300,9 @@ export const GuideMap = memo(
         onPress={builderMode || onBackgroundPress ? handleMapPress : undefined}
         onLongPress={onMapLongPress ? handleMapLongPress : undefined}
         onRegionIsChanging={onCameraChange ? reportCamera : undefined}
-        onRegionDidChange={
-          onVisibleBoundsChange || onCameraChange ? handleRegionDidChange : undefined
-        }
+        onRegionDidChange={handleRegionDidChange}
       >
-        <Camera ref={cameraRef} initialViewState={cameraInitialViewState} />
+        <Camera ref={cameraRef} initialViewState={resolved.view ?? cameraInitialViewState} />
 
         {/* Marker glyphs. Registered inside the map, so a style flip (which
             remounts the map) re-registers them with the new style. */}
