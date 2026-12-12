@@ -20,6 +20,10 @@
 
 import { haversineDistance } from '@lib/distance';
 import { OFF_TRAIL_THRESHOLD_M } from '@lib/position-on-trail';
+import {
+  readOffTrackSections as readSharedOffTrackSections,
+  type OffTrackSection,
+} from '@lib/off-track';
 
 /** One GPS fix as the recorder keeps it. */
 export interface BreadcrumbFix {
@@ -52,42 +56,15 @@ export type AutoStop =
   | { kind: 'back-on-trail'; minutes: number };
 
 /**
- * A stretch the trail data marks as off-track (a pathless traverse, a river
- * route). Optional `offTrackSections` on the trail JSON; absent on every trail
- * so far, which leaves that trigger inert.
+ * The trail's marked off-track sections (`@lib/off-track`, NOBO main-route km,
+ * the same scale as the recorder's snapped km). Read through the shared reader,
+ * which drops malformed entries rather than trusting them.
  */
-export interface OffTrackSection {
-  startKm: number;
-  endKm: number;
-  kind: string;
-  note?: string;
-}
+export type { OffTrackSection };
 
-/**
- * The trail's marked off-track sections, read defensively from the loose trail
- * object: anything malformed is skipped rather than trusted. Each comes back
- * with `startKm <= endKm`.
- */
 export function readOffTrackSections(trail: unknown): OffTrackSection[] {
   if (!trail || typeof trail !== 'object') return [];
-  const raw = (trail as { offTrackSections?: unknown }).offTrackSections;
-  if (!Array.isArray(raw)) return [];
-  const out: OffTrackSection[] = [];
-  for (const item of raw) {
-    if (!item || typeof item !== 'object') continue;
-    const s = item as Record<string, unknown>;
-    const a = s.startKm;
-    const b = s.endKm;
-    if (typeof a !== 'number' || typeof b !== 'number') continue;
-    if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
-    out.push({
-      startKm: Math.min(a, b),
-      endKm: Math.max(a, b),
-      kind: typeof s.kind === 'string' ? s.kind : 'off-track',
-      ...(typeof s.note === 'string' ? { note: s.note } : {}),
-    });
-  }
-  return out;
+  return readSharedOffTrackSections((trail as { offTrackSections?: unknown }).offTrackSections);
 }
 
 /** The marked section `km` falls in, or null. */

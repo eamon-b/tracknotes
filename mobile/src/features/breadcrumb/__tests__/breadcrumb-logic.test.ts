@@ -55,21 +55,23 @@ describe('readOffTrackSections', () => {
     expect(readOffTrackSections({ offTrackSections: 'nope' })).toEqual([]);
   });
 
-  it('keeps well-formed sections, orders their ends and skips the rest', () => {
+  it('reads through the shared @lib/off-track reader: well-formed sections only, in km order', () => {
     const sections = readOffTrackSections({
       offTrackSections: [
-        { startKm: 12, endKm: 10, kind: 'pathless', note: 'scree' },
-        { startKm: 'x', endKm: 3 },
+        { startKm: 30, endKm: 31, kind: 'river' },
+        { startKm: 10, endKm: 12, kind: 'scree', note: 'loose' },
+        { startKm: 12, endKm: 10, kind: 'scree' }, // runs backwards
+        { startKm: 'x', endKm: 3, kind: 'beach' },
         { startKm: 20, endKm: Infinity, kind: 'river' },
+        { startKm: 40, endKm: 41 }, // no kind
         null,
-        { startKm: 30, endKm: 31 },
       ],
     });
     expect(sections).toEqual([
-      { startKm: 10, endKm: 12, kind: 'pathless', note: 'scree' },
-      { startKm: 30, endKm: 31, kind: 'off-track' },
+      { startKm: 10, endKm: 12, kind: 'scree', note: 'loose' },
+      { startKm: 30, endKm: 31, kind: 'river' },
     ]);
-    expect(sectionAt(11, sections)?.kind).toBe('pathless');
+    expect(sectionAt(11, sections)?.kind).toBe('scree');
     expect(sectionAt(13, sections)).toBeNull();
     expect(sectionAt(null, sections)).toBeNull();
   });
