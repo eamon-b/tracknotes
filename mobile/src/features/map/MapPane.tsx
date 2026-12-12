@@ -28,11 +28,11 @@
  * arriving fits the camera to whatever range the previous pane was showing.
  */
 
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { isNewZealandTrail } from '@lib/nz-topo50';
+import { isNewZealandTrail, nzTopo50Packs } from '@lib/nz-topo50';
 import { routeBreakStarts } from '@lib/route-breaks';
 import { useTheme } from '../../theme';
 import { glyphSizes, radii, spacing, touchTarget, typography } from '../../tokens';
@@ -42,7 +42,7 @@ import {
   CORRIDOR_TILES_CONFIGURED,
   resolveOfflinePack,
 } from '../../services/offline-pack-resolver';
-import { useDownloadsStore } from '../../state/downloads-store';
+import { useDownloadsStore, type TrailDownload } from '../../state/downloads-store';
 import { useFavoritesStore } from '../../state/favorites-store';
 import { usePlannedResupplyIds } from '../plan/use-planned-resupply';
 import { usePlanRoute } from '../plan/use-plan-route';
@@ -87,10 +87,12 @@ import {
   effectiveBasemap,
   isRedownloadFixable,
   mapDegradation,
-  resolveStyleSource,
+  planBaseMap,
+  topo50NotDownloadedHere,
   type MapBasemap,
   type MapDegradation,
   type MapStyleResolution,
+  type Topo50Drawn,
 } from './map-style';
 import { TrackLegend } from './TrackLegend';
 import {
@@ -129,15 +131,71 @@ export function MapPane() {
         : null;
 
   const download = useDownloadsStore((s) => (packTrailId ? s.byTrail[packTrailId] : undefined));
-  // `downloading` forces the map online for the duration: an update replaces
-  // the mbtiles while on-disk state is still 'complete', and MapLibre must not
-  // be holding those files open while that happens.
-  const source = resolveStyleSource(download?.state, { downloading: download?.downloading });
-  const offline = source === 'offline';
-  // Whether there is a network, for the background map below. Each switch it
-  // causes remounts the map (which keeps its camera), so a signal coming and
-  // going is settled first.
+
+  // The background map: on a New Zealand guide the hiker can pick NZ Topo50
+  // in the layers sheet (one per-device choice for every NZ guide); anywhere
+  // else it is always the default map, whatever the setting says.
+  const newZealand = useMemo(() => isNewZealandTrail(trail), [trail]);
+  const nzBasemap = useSettingsStore((s) => s.nzBasemap);
+  const setNzBasemap = useSettingsStore((s) => s.setNzBasemap);
+  const picked: MapBasemap = newZealand ? nzBasemap : 'default';
+  // Each switch of what is drawn remounts the map (it keeps its camera), so a
+  // signal coming and going is settled first. Null until the first reading.
   const online = useIsOnline(NETWORK_SETTLE_MS);
+
+  // The guide's optional NZ Topo50 section packs (Te Araroa: one per island),
+  // downloaded on the Offline maps screen. Keyed on the guide's own id: an
+  // import borrowing a bundled vector pack does not borrow its Topo50 packs.
+  const topo50Sections = useMemo(() => nzTopo50Packs(trailId), [trailId]);
+  const hydrate = useDownloadsStore((s) => s.hydrate);
+  useEffect(() => {
+    if (topo50Sections.length > 0) hydrate(topo50Sections.map((s) => s.packId));
+  }, [hydrate, topo50Sections]);
+  // Only what decides the map (state, and whether a download is running) as
+  // one string, so a download's progress ticks do not re-render the pane.
+  const topo50DownloadsKey = useDownloadsStore((s) =>
+    topo50Sections
+      .map((section) => {
+        const d: TrailDownload | undefined = s.byTrail[section.packId];
+        return `${d?.state ?? 'absent'}:${d?.downloading ? 1 : 0}`;
+      })
+      .join(','),
+  );
+  const topo50Downloads = useMemo(() => {
+    const entries = topo50DownloadsKey ? topo50DownloadsKey.split(',') : [];
+    return topo50Sections.map((section, i) => {
+      const [state, downloading] = (entries[i] ?? 'absent:0').split(':');
+      return {
+        packId: section.packId,
+        state: state as TrailDownload['state'],
+        downloading: downloading === '1',
+      };
+    });
+  }, [topo50Sections, topo50DownloadsKey]);
+
+  // What the map mounts. `downloading` forces a pack off the map for the
+  // duration: an update replaces the mbtiles while on-disk state is still
+  // 'complete', and MapLibre must not be holding those files open while that
+  // happens. A downloaded Topo50 section is enough to mount offline.
+  const basePlan = useMemo(
+    () => planBaseMap(download, picked, topo50Downloads),
+    [download, picked, topo50Downloads],
+  );
+  // GuideMap keys its style on the pack ids, not on this object's identity.
+  const topo50 = useMemo(
+    () => ({ sections: topo50Sections, packIds: basePlan.topo50PackIds }),
+    [topo50Sections, basePlan.topo50PackIds],
+  );
+  const source = basePlan.source;
+  // Drawn: the pick, except that with the vector pack, no downloaded Topo50
+  // section and no network the pack's own map shows (`effectiveBasemap`);
+  // the sheet keeps showing the pick.
+  const topo50PackInUse = basePlan.topo50PackIds.length > 0;
+  const basemap = useMemo<MapBasemap>(
+    () => effectiveBasemap(picked, source, online, topo50PackInUse),
+    [picked, source, online, topo50PackInUse],
+  );
+  const offline = source === 'offline';
   const downloading = download?.downloading ?? false;
 
   const startDownload = useDownloadsStore((s) => s.startDownload);
@@ -214,6 +272,26 @@ export function MapPane() {
   const mapRef = useRef<GuideMapHandle>(null);
   const router = useRouter();
 
+  // NZ Topo50 picked, no signal, and no section of it downloaded for the
+  // island the hiker is on: say so, or the standard map under it reads as
+  // Topo50 failing. Dismissed per guide, like the degraded-map banner.
+  const [topo50NoticeDismissed, setTopo50NoticeDismissed] = useState(false);
+  const showTopo50Notice =
+    !topo50NoticeDismissed &&
+    topo50NotDownloadedHere({
+      // The pick: with nothing downloaded `basemap` has already gone default.
+      basemap: picked,
+      // Unknown (before the first reading) is not "no signal".
+      online: online !== false,
+      sections: topo50Sections,
+      readyPackIds: basePlan.topo50PackIds,
+      position,
+    });
+  const openOfflineMaps = useCallback(
+    () => router.push({ pathname: '/guide/[trailId]/downloads', params: { trailId } }),
+    [router, trailId],
+  );
+
   // Alternates/side trips live on the trail JSON but sit behind the loose
   // index signature on TrailJson, so widen to the map's structural shapes.
   const alternates = trail.alternates as MapVariant[] | undefined;
@@ -274,18 +352,6 @@ export function MapPane() {
   const showResupplyLegs = useSettingsStore((s) => s.showResupplyLegs);
   const setShowResupplyLegs = useSettingsStore((s) => s.setShowResupplyLegs);
   const resupplyLegs = useResupplyLegLines(showResupplyLegs);
-  // The background map: on a New Zealand guide the hiker can pick NZ Topo50
-  // in the layers sheet (one per-device choice for every NZ guide); anywhere
-  // else it is always the default map, whatever the setting says.
-  const newZealand = useMemo(() => isNewZealandTrail(trail), [trail]);
-  const nzBasemap = useSettingsStore((s) => s.nzBasemap);
-  const setNzBasemap = useSettingsStore((s) => s.setNzBasemap);
-  // Drawn: the pick, except that with a downloaded pack and no network the
-  // pack's own map shows (`effectiveBasemap`); the sheet keeps showing the pick.
-  const basemap = useMemo<MapBasemap>(
-    () => effectiveBasemap(newZealand ? nzBasemap : 'default', source, online),
-    [newZealand, nzBasemap, source, online],
-  );
   const showLayers = showPoiLayers || resupplyLegs.available || newZealand;
   const displayPoints = trail.track.displayPoints;
   const routeBreaks = trail.track.breaks;
@@ -355,12 +421,24 @@ export function MapPane() {
         ? null
         : resolution.resolved
       : source;
-  // The basemap is read live, not from the resolution: a switch remounts the
-  // map, and the credit names the map being drawn.
-  const topo50 = basemap === 'nz-topo50';
+  // Which Topo50 is drawn: the last mount's word for it while that mount
+  // answers the background map picked now (a switch remounts the map), else
+  // what is being mounted (online over the base map, packs, or none).
+  const topo50Drawn: Topo50Drawn =
+    basemap !== 'nz-topo50' || creditBasemap === null
+      ? null
+      : resolution &&
+          resolution.requested === source &&
+          (resolution.basemap ?? 'default') === basemap
+        ? (resolution.topo50 ?? null)
+        : basePlan.topo50PackIds.length > 0
+          ? basePlan.vectorPack
+            ? 'pack'
+            : 'pack-only'
+          : 'online';
   const credits = useMemo(
-    () => mapCredits(creditBasemap, trail.config.dataSource, topo50),
-    [creditBasemap, trail.config.dataSource, topo50],
+    () => mapCredits(creditBasemap, trail.config.dataSource, topo50Drawn),
+    [creditBasemap, trail.config.dataSource, topo50Drawn],
   );
 
   const planGlance = usePlanGlance();
@@ -580,6 +658,9 @@ export function MapPane() {
           tilePackId={packTrailId ?? undefined}
           styleSource={source}
           basemap={basemap}
+          vectorPack={basePlan.vectorPack}
+          topo50={basemap === 'nz-topo50' ? topo50 : undefined}
+          online={online !== false}
           displayPoints={displayPoints}
           breaks={routeBreaks}
           alternates={alternates}
@@ -617,10 +698,24 @@ export function MapPane() {
         {showBanner && (
           <DegradedMapBanner
             message={degradationMessage(degradation)}
-            onRedownload={
-              isRedownloadFixable(degradation) && canRedownload ? onRedownload : undefined
+            action={
+              isRedownloadFixable(degradation) && canRedownload
+                ? {
+                    label: 'Re-download',
+                    accessibilityLabel: 'Re-download offline maps',
+                    onPress: onRedownload,
+                  }
+                : undefined
             }
             onDismiss={() => setDismissed(degradation)}
+          />
+        )}
+
+        {showTopo50Notice && !showBanner && !building && (
+          <DegradedMapBanner
+            message={TOPO50_NOT_DOWNLOADED_MESSAGE}
+            action={{ label: 'Offline maps', onPress: openOfflineMaps }}
+            onDismiss={() => setTopo50NoticeDismissed(true)}
           />
         )}
 
@@ -829,7 +924,7 @@ export function MapPane() {
           color={colors.textSecondary}
         />
         <Text style={[styles.creditsText, { color: colors.textSecondary }]} numberOfLines={1}>
-          {mapCreditLabel(creditBasemap, topo50)}
+          {mapCreditLabel(creditBasemap, topo50Drawn)}
         </Text>
       </Pressable>
 
@@ -854,19 +949,24 @@ export function MapPane() {
   );
 }
 
+/** What the map says when NZ Topo50 is picked, there is no signal, and no section is on the phone here. */
+export const TOPO50_NOT_DOWNLOADED_MESSAGE =
+  'NZ Topo50 isn’t downloaded for offline use here, so with no signal the map shows the standard map.';
+
 /**
- * Dismissible notice that the mounted basemap is worse than the one the user
- * downloaded. Lives here rather than in a shared component because it is the
- * only banner in the app so far; promote it if a second caller appears.
+ * Dismissible notice over the map: the mounted basemap is worse than the one
+ * the user downloaded, or NZ Topo50 is not on the phone where it was picked.
+ * Lives here rather than in a shared component because the map is its only
+ * caller; promote it if another screen needs one.
  */
 function DegradedMapBanner({
   message,
-  onRedownload,
+  action,
   onDismiss,
 }: {
   message: string;
-  /** Omitted when re-downloading can't fix the problem, or tiles are disabled. */
-  onRedownload?: () => void;
+  /** The one thing to do about it; omitted when nothing here can fix it. */
+  action?: { label: string; accessibilityLabel?: string; onPress: () => void };
   onDismiss: () => void;
 }) {
   const { colors } = useTheme();
@@ -880,14 +980,14 @@ function DegradedMapBanner({
     >
       <Text style={[styles.bannerText, { color: colors.textPrimary }]}>{message}</Text>
       <View style={styles.bannerActions}>
-        {onRedownload && (
+        {action && (
           <Pressable
-            onPress={onRedownload}
+            onPress={action.onPress}
             accessibilityRole="button"
-            accessibilityLabel="Re-download offline maps"
+            accessibilityLabel={action.accessibilityLabel ?? action.label}
             style={({ pressed }) => [styles.bannerButton, pressed && styles.pressed]}
           >
-            <Text style={[styles.bannerAction, { color: colors.accent }]}>Re-download</Text>
+            <Text style={[styles.bannerAction, { color: colors.accent }]}>{action.label}</Text>
           </Pressable>
         )}
         <Pressable

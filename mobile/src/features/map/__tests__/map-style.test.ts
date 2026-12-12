@@ -1,3 +1,4 @@
+import { nzTopo50Packs } from '@lib/nz-topo50';
 import {
   effectiveBasemap,
   degradationMessage,
@@ -10,7 +11,9 @@ import {
   mapDegradation,
   mapInk,
   mapRemountKey,
+  planBaseMap,
   resolveStyleSource,
+  topo50NotDownloadedHere,
   TRACK_DASH,
   TRACK_WIDTHS,
   trackColors,
@@ -369,8 +372,96 @@ describe('effectiveBasemap', () => {
     expect(effectiveBasemap('nz-topo50', 'offline', false)).toBe('default');
   });
 
+  it('keeps Topo50 with no network when a section pack is downloaded', () => {
+    expect(effectiveBasemap('nz-topo50', 'offline', false, true)).toBe('nz-topo50');
+  });
+
   it('never changes the default map', () => {
     expect(effectiveBasemap('default', 'offline', false)).toBe('default');
     expect(effectiveBasemap('default', 'online', true)).toBe('default');
+  });
+});
+
+describe('planBaseMap (NZ Topo50 section packs)', () => {
+  const north = { packId: 'te_araroa.topo50-north' };
+  const south = { packId: 'te_araroa.topo50-south' };
+  const complete = { state: 'complete' as const };
+
+  it('is the vector pack decision alone on the default map', () => {
+    expect(planBaseMap(complete, 'default', [{ ...north, ...complete }])).toEqual({
+      source: 'offline',
+      vectorPack: true,
+      topo50PackIds: [],
+    });
+    expect(planBaseMap(undefined, 'default', [{ ...north, ...complete }]).source).toBe('online');
+  });
+
+  it('with Topo50 picked, uses every complete section, online or not', () => {
+    expect(
+      planBaseMap(complete, 'nz-topo50', [
+        { ...north, ...complete },
+        { ...south, state: 'partial' },
+      ]),
+    ).toEqual({ source: 'offline', vectorPack: true, topo50PackIds: [north.packId] });
+  });
+
+  it('mounts offline on a section pack alone', () => {
+    expect(planBaseMap({ state: 'absent' }, 'nz-topo50', [{ ...south, ...complete }])).toEqual({
+      source: 'offline',
+      vectorPack: false,
+      topo50PackIds: [south.packId],
+    });
+  });
+
+  it('leaves a section out while it is being downloaded, as it does the vector pack', () => {
+    const plan = planBaseMap({ state: 'complete', downloading: true }, 'nz-topo50', [
+      { ...north, state: 'complete', downloading: true },
+    ]);
+    expect(plan).toEqual({ source: 'online', vectorPack: false, topo50PackIds: [] });
+  });
+});
+
+describe('topo50NotDownloadedHere', () => {
+  const sections = nzTopo50Packs('te_araroa');
+  const base = {
+    basemap: 'nz-topo50' as const,
+    online: false,
+    sections,
+    readyPackIds: ['te_araroa.topo50-north'],
+  };
+  const wellington = { lat: -41.29, lon: 174.78 };
+  const shipCove = { lat: -41.1, lon: 174.24 };
+
+  it('is quiet on the island whose section is downloaded', () => {
+    expect(topo50NotDownloadedHere({ ...base, position: wellington })).toBe(false);
+  });
+
+  it('speaks up on an island whose section is not', () => {
+    expect(topo50NotDownloadedHere({ ...base, position: shipCove })).toBe(true);
+  });
+
+  it('without a fix, speaks up only when no section is downloaded', () => {
+    expect(topo50NotDownloadedHere({ ...base, position: null })).toBe(false);
+    expect(topo50NotDownloadedHere({ ...base, readyPackIds: [], position: null })).toBe(true);
+  });
+
+  it('is quiet online, on the default map, on a trail without sections, and outside NZ', () => {
+    expect(topo50NotDownloadedHere({ ...base, online: true, position: shipCove })).toBe(false);
+    expect(topo50NotDownloadedHere({ ...base, basemap: 'default', position: shipCove })).toBe(
+      false,
+    );
+    expect(topo50NotDownloadedHere({ ...base, sections: [], position: shipCove })).toBe(false);
+    expect(topo50NotDownloadedHere({ ...base, position: { lat: -33.9, lon: 151.2 } })).toBe(false);
+  });
+});
+
+describe('mapRemountKey with Topo50 layers', () => {
+  it('differs by the Topo50 layers in the style, and is unchanged without any', () => {
+    expect(mapRemountKey('offline', 'light', 'nz-topo50')).toBe(
+      'guide-map-offline-light-nz-topo50',
+    );
+    expect(mapRemountKey('offline', 'light', 'nz-topo50', 'pack:north')).not.toBe(
+      mapRemountKey('offline', 'light', 'nz-topo50', 'pack:north+pack:south'),
+    );
   });
 });

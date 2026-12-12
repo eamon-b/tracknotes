@@ -1,6 +1,6 @@
 # NZ Topo50 in the Tracknotes app, online and offline (#414)
 
-Status: PR 1 (online) in progress; PRs 2â€“3 planned (2026-12-12).
+Status: PR 1 (online, #417) in review; PR 2 (pack build) in progress; PR 3 (packs in the app) in review, stacked on #417 (2026-12-13).
 Web counterpart: #415, merged (`src/web/trails/basemaps.ts`).
 
 On a New Zealand guide the hiker can pick NZ Topo50 as the background map instead of the OpenFreeMap / Protomaps vector basemap, online and with an offline pack.
@@ -189,6 +189,16 @@ Before building anything, put a 5 MB hand-made Topo50 mbtiles (one section, z12â
 - Tests: status/validation for a raster pack (one file), style with and without the vector pack, update check by manifest version, the screen's view-model.
 - Docs: `docs/architecture/mobile.md` (Offline maps screen, tile-service/manager, Map bullet).
 - Device check: download a section on the emulator in airplane mode, map draws Topo50, delete it.
+
+As built (2026-12-13), where it differs from the above:
+
+- The kind comes from the pack id (`tile-paths` `packKindOf`: `<trailId>.topo50-<section>` is raster), because the status of a pack not yet downloaded has to be answered before any manifest exists; `tile-service` `parseTileManifest` refuses a served manifest whose `kind` disagrees, and a raster pack without a manifest.
+  The manifest assumed is PR 2's plan: `{ trailId, version, kind: 'raster', files: [{ name: 'topo50.mbtiles', size, sha256, md5, key }], totalSize, bounds, zoomRange: [8, 15] }`.
+- The sections table is `@lib/nz-topo50` `nzTopo50Packs` (pack id, island name, island bounds, an estimated size), so the build script can share it.
+- `getOfflineStyle(packId | null, theme, { basemap, online, topo50Sections, topo50PackIds })`; the "Topo50 alone" ground is `tile-service` `buildTopo50PackBase`, and the layers are `nz-topo50-style` `addTopo50PackLayer`.
+- A downloaded section is used whether or not the phone is online (same map, no data); online, LINZ is asked only for the sections not downloaded, each bounded to its island; offline, never (see #417's fix: cached Topo50 overzooms into a blur over the pack).
+- The vector pack's contours are kept under the Topo50 layers rather than dropped: they are covered wherever the pack has tiles and only show off its corridor, where Topo50 has none.
+- The "not downloaded" message is a banner over the map when Topo50 is picked, the phone has no signal, and no downloaded section covers the island the GPS fix is on (`nzIsland`), with an "Offline maps" button.
 
 ### Later (not in this plan)
 

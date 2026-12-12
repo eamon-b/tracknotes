@@ -74,3 +74,95 @@ export function isNewZealandTrail(trail: {
       p.lat >= NZ_BOUNDS.minLat && p.lat <= NZ_BOUNDS.maxLat && p.lon >= NZ_BOUNDS.minLon && p.lon <= NZ_BOUNDS.maxLon
   );
 }
+
+// ---------------------------------------------------------------------------
+// Offline section packs
+// ---------------------------------------------------------------------------
+
+/** An NZ Topo50 offline pack's section of a trail. */
+export type NzTopo50Section = 'north' | 'south';
+
+/** A lat/lon box, as `NZ_BOUNDS` is. */
+export interface LatLonBounds {
+  minLat: number;
+  maxLat: number;
+  minLon: number;
+  maxLon: number;
+}
+
+/** One optional Topo50 offline pack of a trail, as the app offers it. */
+export interface NzTopo50SectionPack {
+  section: NzTopo50Section;
+  /** Pack id: its directory on the tile host and on the phone (`nzTopo50PackId`). */
+  packId: string;
+  /** What the hiker reads ("North Island"). */
+  name: string;
+  /**
+   * The island the section covers, with a margin: a box for a raster source's
+   * `bounds`, so the app never asks the LINZ service for a section it already
+   * has on the phone. The North and South Island boxes overlap around Cook
+   * Strait; `nzIsland` says which island a point is on.
+   */
+  bounds: LatLonBounds;
+  /** Size to quote before the pack's manifest has been read (bytes). */
+  approxBytes: number;
+}
+
+/** The one file of a Topo50 pack (a raster mbtiles, PNG8 256 px tiles, z8–z15). */
+export const NZ_TOPO_50_PACK_FILE = 'topo50.mbtiles';
+
+/** The pack id of a trail's Topo50 section: `te_araroa.topo50-north`. */
+export function nzTopo50PackId(trailId: string, section: NzTopo50Section): string {
+  return `${trailId}.topo50-${section}`;
+}
+
+/** Whether a pack id names a Topo50 section pack (a raster pack). */
+export function isNzTopo50PackId(packId: string): boolean {
+  return /\.topo50-[a-z]+$/.test(packId);
+}
+
+const NORTH_ISLAND: Omit<NzTopo50SectionPack, 'packId'> = {
+  section: 'north',
+  name: 'North Island',
+  bounds: { minLat: -41.7, maxLat: -34.3, minLon: 172.5, maxLon: 178.7 },
+  approxBytes: 450_000_000,
+};
+
+const SOUTH_ISLAND: Omit<NzTopo50SectionPack, 'packId'> = {
+  section: 'south',
+  name: 'South Island',
+  bounds: { minLat: -47.4, maxLat: -40.4, minLon: 166.3, maxLon: 174.5 },
+  approxBytes: 450_000_000,
+};
+
+/**
+ * Which trails have Topo50 section packs, and which. A constant until a second
+ * NZ trail has them; the build script (`build:topo50 -- --section`) makes the
+ * same sections.
+ */
+const SECTIONS_BY_TRAIL: Readonly<Record<string, readonly Omit<NzTopo50SectionPack, 'packId'>[]>> = {
+  te_araroa: [NORTH_ISLAND, SOUTH_ISLAND],
+};
+
+/** A trail's Topo50 section packs, in walking order; empty for any other trail. */
+export function nzTopo50Packs(trailId: string): NzTopo50SectionPack[] {
+  const sections = Object.prototype.hasOwnProperty.call(SECTIONS_BY_TRAIL, trailId) ? SECTIONS_BY_TRAIL[trailId] : [];
+  return sections.map(s => ({ ...s, packId: nzTopo50PackId(trailId, s.section) }));
+}
+
+/**
+ * The island a point is on, or null outside New Zealand. North of 40.3° S is
+ * the North Island and south of 42° S the South Island; between them a line
+ * through Cook Strait from (174.3° E, 40.5° S) to (174.75° E, 41.7° S)
+ * separates Wellington and Cape Palliser (east of it) from the Marlborough
+ * Sounds, Ship Cove and Cape Campbell (west of it).
+ */
+export function nzIsland(lat: number, lon: number): NzTopo50Section | null {
+  if (lat < NZ_BOUNDS.minLat || lat > NZ_BOUNDS.maxLat || lon < NZ_BOUNDS.minLon || lon > NZ_BOUNDS.maxLon) {
+    return null;
+  }
+  if (lat > -40.3) return 'north';
+  if (lat < -42) return 'south';
+  const lineLon = 174.3 - 0.375 * (lat + 40.5);
+  return lon > lineLon ? 'north' : 'south';
+}
