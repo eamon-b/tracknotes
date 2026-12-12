@@ -112,7 +112,7 @@ import { offTrackBetween, offTrackSummaryText, readOffTrackSections, type OffTra
 import { PlanEditQueue, type PlanEdit } from './plan-edit-queue';
 import { initPlanExport, type PlanExportController } from './plan-export-ui';
 import type { PlanExportInput } from '@lib/plan-export';
-import { bundledTrailLink, initWatchExport, watchTrailFrom, type WatchExportController } from './watch-export-ui';
+import { bundledTrailLink, initWatchExport, type WatchExportController } from './watch-export-ui';
 import { loadWatchPrefs, saveWatchPrefs } from './watch-export-prefs';
 import { planStopsForExport } from '@lib/watch-route';
 import {
@@ -3246,10 +3246,11 @@ export async function initPlanViewer(
         planStops: days =>
           planStopsForExport({
             plan: input.plan,
-            trail: watchTrailFrom(activeTrail()),
+            trail: input.trail,
             days,
             resupplyStops: input.resupplyStops,
           }),
+        resupplyLegs: input.resupplyLegs,
       };
     },
     paceKmh: baseKmh,
