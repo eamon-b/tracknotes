@@ -1052,12 +1052,76 @@ function mergeToMbtiles(
   console.log(`  ✓ Shard mbtiles: ${outputPath} (${formatBytes(fileSizeBytes(outputPath))})`);
 }
 
+/**
+ * `pmtiles convert` arguments for a shard or a batch. Both archives are
+ * intermediates that tile-join re-reads tile by tile, so deduplication buys
+ * nothing, and its hash map is the convert's largest RAM cost.
+ */
+export const SHARD_CONVERT_ARGS = ['convert', '--no-deduplication'] as const;
+
+/** Where a batch's join-time .pmtiles copy goes (never matches BATCH_FILE_PATTERN). */
+export function batchJoinPmtilesPath(batchPath: string): string {
+  return batchPath.replace(/\.mbtiles$/, '.join.pmtiles');
+}
+
+/** Batch conversions run at once before a batch join (one core and a few GB of RAM each). */
+export function batchConvertParallel(env: NodeJS.ProcessEnv = process.env): number {
+  const n = Number(env.BATCH_CONVERT_PARALLEL ?? 4);
+  return Number.isInteger(n) && n >= 1 ? n : 4;
+}
+
+/**
+ * `xargs` arguments that run `pmtiles convert` over NUL-separated
+ * (input, output) pairs on stdin, `parallel` at a time; xargs exits non-zero
+ * if any one fails.
+ */
+export function batchConvertXargsArgs(tmpDir: string, parallel: number): string[] {
+  return ['-0', '-n', '2', '-P', String(parallel), 'pmtiles', ...SHARD_CONVERT_ARGS, '--tmpdir', tmpDir];
+}
+
+/**
+ * Join a shard's batches into its mbtiles, folding the tier layers into the
+ * served `contour` layer.
+ *
+ * tile-join runs `PRAGMA integrity_check` on every mbtiles input, one after
+ * another on one core, before it reads a tile (tippecanoe 2.79.0,
+ * tile-join.cpp): for asia-east's ~240 GB of batches that is over an hour on
+ * the critical path of the biggest shard. A .pmtiles input is memory-mapped
+ * without a check, so the batches are first converted all at once (one core
+ * each, no deduplication: they are intermediates) and the copies joined, as
+ * the world join does with the shards. The copies (~0.9x the batches) are
+ * deleted whatever happens; the batches themselves are the caller's.
+ */
 function joinBatchFiles(batchPaths: string[], outputPath: string, verbose: boolean): void {
   if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
-  console.log(`    joining ${batchPaths.length} batches → ${path.basename(outputPath)}`);
-  // The batches carry one layer per tier; this join is also where they fold
-  // into the served `contour` layer.
-  renameContourTiers(batchPaths, outputPath, { verbose });
+  const copies = batchPaths.map(batchJoinPmtilesPath);
+  const removeCopies = (): void => {
+    for (const copy of copies) if (fs.existsSync(copy)) fs.unlinkSync(copy);
+  };
+  removeCopies();
+  const tmpDir = path.join(path.dirname(batchPaths[0]), 'tmp');
+  ensureDir(tmpDir);
+  try {
+    const parallel = batchConvertParallel();
+    console.log(`    converting ${batchPaths.length} batches to .pmtiles for the join (${parallel} at a time)`);
+    try {
+      execFileSync('xargs', batchConvertXargsArgs(tmpDir, parallel), {
+        cwd: PROJECT_ROOT,
+        input: batchPaths.flatMap((b, i) => [b, copies[i]]).join('\0'),
+        stdio: ['pipe', 'ignore', 'pipe'],
+        maxBuffer: 64 * 1024 * 1024,
+      });
+    } catch (error) {
+      const stderr = String((error as { stderr?: Buffer }).stderr ?? '').trim();
+      throw new Error(`pmtiles convert of the batches failed: ${stderr.split('\n').slice(-3).join(' | ')}`, {
+        cause: error,
+      });
+    }
+    console.log(`    joining ${batchPaths.length} batches → ${path.basename(outputPath)}`);
+    renameContourTiers(copies, outputPath, { verbose });
+  } finally {
+    removeCopies();
+  }
 }
 
 function removeBatchFiles(batchPaths: string[]): void {
@@ -1188,13 +1252,6 @@ export function shardPmtilesPath(mbtilesPath: string, dir: string): string {
 export function canReuseConversion(conversionMtimeMs: number | null, shardMtimeMs: number): boolean {
   return conversionMtimeMs !== null && conversionMtimeMs > shardMtimeMs;
 }
-
-/**
- * `pmtiles convert` arguments for a shard. The shard archives are
- * intermediates that tile-join re-reads tile by tile, so deduplication buys
- * nothing, and its hash map is the convert's largest RAM cost.
- */
-export const SHARD_CONVERT_ARGS = ['convert', '--no-deduplication'] as const;
 
 /**
  * The shards a join covers: every `world_<shard>.mbtiles` in the output dir
@@ -1594,7 +1651,7 @@ async function main(): Promise<void> {
       console.log(`    npx tsx contours/scripts/build-contours-world.ts --shard ${selectionName(args)} --join-batches`);
       return;
     }
-    validateMbtilesArtifact(outputPath, CONTOUR_ZOOM_EXPECTATION);
+    validateMbtilesArtifact(outputPath, CONTOUR_ZOOM_EXPECTATION, { check: 'quick' });
 
     // Tier files are the expensive artifact (hours of GDAL work) and enable
     // cheap tippecanoe-only re-merges via --merge-only; keep them by default.
