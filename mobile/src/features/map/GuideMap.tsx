@@ -290,7 +290,11 @@ export type ViewportBounds = { ne: [number, number]; sw: [number, number] };
 export interface GuideMapHandle {
   /** Re-fit the camera to the full trail bounds. */
   recenter: () => void;
-  /** Center + zoom the camera on the current GPS position (no-op without one). */
+  /**
+   * Centre on the current GPS position, zoomed in to at least
+   * `CENTER_ON_ME_ZOOM` (no-op without one). One-shot: the follow mode is the
+   * pane's and is left alone.
+   */
   centerOnMe: () => void;
   /** Fit the camera to an arbitrary box — how a focus window reaches the map. */
   fitBounds: (bounds: ViewportBounds) => void;
@@ -299,6 +303,12 @@ export interface GuideMapHandle {
   /** Turn the map back to north up, where it is. */
   northUp: () => void;
 }
+
+/**
+ * The least zoom "Centre on my location" lands at: about 2.4 m a point at
+ * mid-latitudes, close enough to see the path and the ground around the arrow.
+ */
+export const CENTER_ON_ME_ZOOM = 16;
 
 /** The least zoom "Show on map" lands at — the web viewer's figure. */
 const SHOW_POINT_MIN_ZOOM = 14;
@@ -1015,8 +1025,8 @@ export const GuideMap = memo(
           if (!currentPosition) return;
           cameraRef.current?.easeTo({
             center: [currentPosition.lon, currentPosition.lat],
-            // In, never out: a hiker already closer than 14 stays there.
-            zoom: Math.max(zoomRef.current ?? 0, 14),
+            // In, never out: a hiker already closer than this stays there.
+            zoom: Math.max(zoomRef.current ?? 0, CENTER_ON_ME_ZOOM),
             duration: 500,
           });
         },
