@@ -21,6 +21,8 @@ import { createReversedTrail } from './trail-reverse';
 import { WAYPOINT_TYPES } from './waypoint-taxonomy';
 import {
   DEFAULT_EXCLUDED_WAYPOINT_TYPES,
+  placedWaypoints,
+  rangeOfResupplyLegs,
   SUUNTO_WAYPOINT_TYPES,
   WATCH_PRESETS,
   WAYPOINT_SYMBOLS,
@@ -199,7 +201,7 @@ describe('real trails', () => {
   it('an Overland Track day (dense) to 1000 and 500 points, with the night stop', () => {
     // The Overland asset's waypoints still carry the full track's `trackIndex`: placed by km instead.
     const trail = load('overland') as WatchTrail;
-    const huts = (trail.waypoints ?? []).filter(wp => wp.type === 'hut');
+    const huts = placedWaypoints(trail).filter(wp => wp.type === 'hut');
     const stopA = huts.find(h => h.totalDistance > 15)!;
     const stopB = huts.find(h => h.totalDistance > stopA.totalDistance + 20)!;
     const plan = planOf('overland', 'NOBO', [
@@ -373,7 +375,7 @@ describe('real trails', () => {
 
   it('a section between two waypoints, and a cap that bites', () => {
     const trail = load('cdt') as WatchTrail;
-    const towns = (trail.waypoints ?? []).filter(wp => wp.type === 'resupply-access' || wp.type === 'town-access');
+    const towns = placedWaypoints(trail).filter(wp => wp.type === 'resupply-access' || wp.type === 'town-access');
     const a = towns[2];
     const b = towns.find(t => t.totalDistance > a.totalDistance + 300)!;
     const range = rangeBetweenWaypoints(trail, b.id!, a.id!)!; // either order
@@ -672,19 +674,52 @@ describe('a range boundary at a route break', () => {
   });
 });
 
+describe('rangeOfResupplyLegs', () => {
+  const legs = [
+    { fromName: 'Start', toName: 'Twizel', fromKm: 0, toKm: 61.2, distanceKm: 61.2 },
+    { fromName: 'Twizel', toName: 'Lake Ōhau Lodge', fromKm: 61.2, toKm: 93, distanceKm: 31.8 },
+    { fromName: 'Lake Ōhau Lodge', toName: 'End', fromKm: 93, toKm: 140.5, distanceKm: 47.5 },
+  ];
+
+  it('one leg is its own km and names', () => {
+    expect(rangeOfResupplyLegs([legs[1]])).toEqual({
+      fromKm: 61.2,
+      toKm: 93,
+      fromName: 'Twizel',
+      toName: 'Lake Ōhau Lodge',
+    });
+  });
+
+  it('several consecutive legs run from the first one’s start to the last one’s end', () => {
+    expect(rangeOfResupplyLegs(legs.slice(0, 2))).toEqual({
+      fromKm: 0,
+      toKm: 93,
+      fromName: 'Start',
+      toName: 'Lake Ōhau Lodge',
+    });
+  });
+
+  it('no legs is no range, and bare km need no names', () => {
+    expect(rangeOfResupplyLegs([])).toBeNull();
+    expect(rangeOfResupplyLegs([{ fromKm: 3, toKm: 9 }])).toEqual({ fromKm: 3, toKm: 9 });
+  });
+});
+
 describe('simplifyToBudget', () => {
   // A zig-zag: every point matters equally, the worst case for a budget.
   const zigzag = Array.from({ length: 1001 }, (_, i) => ({ lat: -35 + i * 0.0002, lon: 149 + (i % 2) * 0.0005 }));
 
-  it('never exceeds the budget, for any budget', () => {
+  // Each run bisects Douglas-Peucker over a line built to be its worst case: seconds on a busy machine.
+  it('never exceeds the budget, for any budget', { timeout: 30_000 }, () => {
     for (const maxPoints of [2, 3, 7, 50, 333, 999, 1000]) {
       const result = simplifyToBudget([zigzag], { maxPoints });
       expect(result.outputPoints).toBeLessThanOrEqual(maxPoints);
       expect(result.keptIndices[0][0]).toBe(0);
       expect(result.keptIndices[0][result.keptIndices[0].length - 1]).toBe(1000);
     }
-    expect(simplifyToBudget([zigzag], { maxPoints: 1001 }).outputPoints).toBe(1001);
-    expect(simplifyToBudget([zigzag], { maxPoints: 1001 }).maxErrorM).toBe(0);
+    const whole = simplifyToBudget([zigzag], { maxPoints: 1001 });
+    expect(whole.outputPoints).toBe(1001);
+    expect(whole.maxErrorM).toBe(0);
   });
 
   it('keeps must-keep points, and gives up only as many as it has to', () => {

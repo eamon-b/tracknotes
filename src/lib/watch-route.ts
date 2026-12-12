@@ -26,6 +26,7 @@
  * RN-safe: no DOM, no Node, no `crypto`, no `TextEncoder`.
  */
 
+import { END_NAME_KM } from './day-calculator';
 import { haversineDistance } from './distance';
 import type { CoursePointType } from './fit-course';
 import { douglasPeuckerIndices, perpendicularDistance } from './gpx-optimizer';
@@ -33,6 +34,7 @@ import { KM_EPSILON, stopsToActive, type PlanDirection } from './plan-direction'
 import { routeBreakStarts, sliceAcrossRouteBreaks } from './route-breaks';
 import {
   baseWaypointType,
+  waypointTypeLabel,
   isAccessWaypoint,
   isResupplyWaypoint,
   isWaterWaypoint,
@@ -55,15 +57,23 @@ export interface WatchTrackPoint {
   cumDescent?: number;
 }
 
+/**
+ * A waypoint as the platforms hold one: every field of a built trail's
+ * waypoint is optional in their types, so it is here too, and this module does
+ * the tidying ({@link placedWaypoints}) so the web and the phone do not each
+ * write their own.
+ */
 export interface WatchWaypoint {
   id?: string;
-  name: string;
-  type: string;
-  /** The place itself, which may be off the line. */
-  lat: number;
-  lon: number;
-  /** Route km where the route passes it. */
-  totalDistance: number;
+  /** Absent or empty: the course point is named by its type's label ("Water tank"). */
+  name?: string | null;
+  /** Absent or empty: `waypoint`, the unclassified type. */
+  type?: string | null;
+  /** The place itself, which may be off the line. Without a position the waypoint is left out. */
+  lat?: number | null;
+  lon?: number | null;
+  /** Route km where the route passes it. Without one the waypoint is left out. */
+  totalDistance?: number | null;
   /** Index into `track.points` of that place on the route. */
   trackIndex?: number;
   /** The walk from the route to the place, km, when the trail data gives one. Only ever reported. */
@@ -226,6 +236,32 @@ export function sliceRoute(trail: WatchTrail, fromKm: number, toKm: number): Rou
   };
 }
 
+/** A waypoint with everything a course point needs: a position, a km, a lower-cased type and a name. */
+export interface PlacedWaypoint extends WatchWaypoint {
+  name: string;
+  type: string;
+  lat: number;
+  lon: number;
+  totalDistance: number;
+}
+
+/**
+ * The trail's waypoints that can be course points, tidied: one with no usable
+ * position or km is left out (there is nowhere to put it), a missing type is
+ * `waypoint` (so the checklist's "unclassified" row covers it), the type is
+ * trimmed and lower-cased, and a missing name is the type's label.
+ */
+export function placedWaypoints(trail: WatchTrail): PlacedWaypoint[] {
+  const out: PlacedWaypoint[] = [];
+  for (const wp of trail.waypoints ?? []) {
+    if (!wp || !finite(wp.lat) || !finite(wp.lon) || !finite(wp.totalDistance)) continue;
+    const type = (typeof wp.type === 'string' ? wp.type.trim().toLowerCase() : '') || 'waypoint';
+    const name = (typeof wp.name === 'string' ? wp.name.replace(/\s+/g, ' ').trim() : '') || waypointTypeLabel(type);
+    out.push({ ...wp, name, type, lat: wp.lat, lon: wp.lon, totalDistance: wp.totalDistance });
+  }
+  return out;
+}
+
 /** The indices into `track.points` of the first point after each route break. */
 export function trackBreakStarts(trail: WatchTrail): ReadonlySet<number> {
   return routeBreakStarts(
@@ -258,10 +294,31 @@ export function rangeOfDays(days: readonly { startKm: number; endKm: number }[])
   return { fromKm: days[0].startKm, toKm: days[days.length - 1].endKm };
 }
 
+/**
+ * The range one resupply leg covers, or several consecutive ones
+ * (`computeResupplyLegs` output: active route km, turn-off to turn-off), with
+ * the names of the stops at its two ends. The walk off the route to a stop is
+ * not part of it: the course runs between the turn-offs.
+ */
+export function rangeOfResupplyLegs(
+  legs: readonly { fromKm: number; toKm: number; fromName?: string; toName?: string }[]
+): (KmRange & { fromName?: string; toName?: string }) | null {
+  if (legs.length === 0) return null;
+  const first = legs[0];
+  const last = legs[legs.length - 1];
+  return {
+    fromKm: first.fromKm,
+    toKm: last.toKm,
+    ...(first.fromName ? { fromName: first.fromName } : {}),
+    ...(last.toName ? { toName: last.toName } : {}),
+  };
+}
+
 /** The range between two waypoints of the trail, by id, in walking order. Null when either is missing. */
 export function rangeBetweenWaypoints(trail: WatchTrail, idA: string, idB: string): KmRange | null {
-  const a = (trail.waypoints ?? []).find(wp => wp.id === idA);
-  const b = (trail.waypoints ?? []).find(wp => wp.id === idB);
+  const waypoints = placedWaypoints(trail);
+  const a = waypoints.find(wp => wp.id === idA);
+  const b = waypoints.find(wp => wp.id === idB);
   if (!a || !b) return null;
   const kmA = waypointKm(trail, a);
   const kmB = waypointKm(trail, b);
@@ -276,18 +333,17 @@ export function rangeBetweenWaypoints(trail: WatchTrail, idA: string, idB: strin
  * indices, which point somewhere else entirely on the thinned array; such an
  * index is ignored and the waypoint is placed by its km.
  */
-function trustedTrackIndex(trail: WatchTrail, wp: WatchWaypoint): number | undefined {
+function trustedTrackIndex(trail: WatchTrail, wp: PlacedWaypoint): number | undefined {
   const points = trail.track.points;
   const i = wp.trackIndex;
   if (typeof i !== 'number' || !Number.isInteger(i) || i < 0 || i >= points.length) return undefined;
-  if (!finite(wp.totalDistance)) return i;
   const lo = points[Math.max(0, i - 1)].dist - KM_EPSILON;
   const hi = points[Math.min(points.length - 1, i + 1)].dist + KM_EPSILON;
   return wp.totalDistance >= lo && wp.totalDistance <= hi ? i : undefined;
 }
 
 /** Where the route passes a waypoint: its track point's km when it has one, else its stated km. */
-function waypointKm(trail: WatchTrail, wp: WatchWaypoint): number {
+function waypointKm(trail: WatchTrail, wp: PlacedWaypoint): number {
   const i = trustedTrackIndex(trail, wp);
   return i === undefined ? wp.totalDistance : trail.track.points[i].dist;
 }
@@ -722,6 +778,8 @@ export const DEFAULT_TYPE_PRIORITY: Readonly<Record<string, number>> = {
   waypoint: 8,
 };
 const UNLISTED_PRIORITY = 7;
+/** What a plan stop with no name of its own is called. */
+const PLAN_ROLE_NAMES: Record<PlanStopRole, string> = { 'night-stop': 'Night stop', resupply: 'Resupply' };
 /** A place the plan names is kept before anything else. */
 const PLAN_PRIORITY = 0;
 
@@ -824,7 +882,7 @@ function bump(counts: Record<string, number>, key: string): void {
  * both landings share — the landing nearer the place itself, so "Trail ends"
  * and "Trail resumes" each stay on their own side.
  */
-function homeIndex(trail: WatchTrail, wp: WatchWaypoint, breakStarts: ReadonlySet<number>): number | undefined {
+function homeIndex(trail: WatchTrail, wp: PlacedWaypoint, breakStarts: ReadonlySet<number>): number | undefined {
   const trusted = trustedTrackIndex(trail, wp);
   if (trusted !== undefined) return trusted;
   const points = trail.track.points;
@@ -909,7 +967,8 @@ export function chooseCoursePoints(
 
   const planById = new Map<string, PlanStopInput[]>();
   const loosePlanStops: PlanStopInput[] = [];
-  const waypointIds = new Set((trail.waypoints ?? []).map(wp => wp.id).filter(Boolean));
+  const waypoints = placedWaypoints(trail);
+  const waypointIds = new Set(waypoints.map(wp => wp.id).filter(Boolean));
   for (const stop of options.planStops ?? []) {
     if (!inRange(stop.km)) continue;
     if (stop.waypointId && waypointIds.has(stop.waypointId)) {
@@ -925,7 +984,7 @@ export function chooseCoursePoints(
   const seenIds = new Set<string>();
   const breakStarts = trackBreakStarts(trail);
   if (slice.stretches.length > 0) {
-    for (const wp of trail.waypoints ?? []) {
+    for (const wp of waypoints) {
       // A trail lists a place once per pass; a plan role attaches to the first pass.
       const planRoles = wp.id && !seenIds.has(wp.id) ? (planById.get(wp.id) ?? []) : [];
       // A place the plan names is in range by the plan's km: its own track point can sit a few
@@ -937,9 +996,7 @@ export function chooseCoursePoints(
       // Its own point is on the far side of a route break the slice stops at: not on this stretch at all.
       if (home !== undefined && breakBetween(home, sourceIndexAt(slice, anchor), breakStarts)) continue;
       if (!wantsStretch(anchor)) continue;
-      const type = String(wp.type ?? '')
-        .trim()
-        .toLowerCase();
+      const type = wp.type;
       bump(inRangeByType, type);
       if (wp.id) seenIds.add(wp.id);
       if (planRoles.length === 0 && (exclude.has(type) || (include !== null && !include.has(type)))) {
@@ -970,7 +1027,7 @@ export function chooseCoursePoints(
       );
       if (same) continue;
       candidates.push({
-        name: stop.name,
+        name: String(stop.name ?? '').trim() || PLAN_ROLE_NAMES[stop.role],
         type: stop.role,
         baseType: stop.role,
         isTurnOff: false,
@@ -1413,6 +1470,10 @@ function courseNameTo(parts: CourseNameParts, limit: NameLimit): string {
       const tail = shortenName(to, { ...limit, maxLength: room - len(arrow) - len(head) });
       if (head && tail) candidates.push(`${tag} ${head}${arrow}${tail}`);
     }
+  } else if (letter && (from || to) && room - len(arrow) >= 3) {
+    // One end of a lettered part is known: the arrow says which, so "a →Harbour" and "b Harbour→" read apart.
+    const end = shortenName(from || to, { ...limit, maxLength: room - len(arrow) });
+    candidates.push(from ? `${tag} ${end}${arrow}` : `${tag} ${arrow}${end}`);
   } else if ((from || to) && room >= 3) {
     candidates.push(`${tag} ${shortenName(from || to, { ...limit, maxLength: room })}`);
   }
@@ -1551,6 +1612,15 @@ export interface WatchRouteStretch {
   /** Longest step of this stretch's *source* points, m. */
   longestSourceSegmentM: number;
   /**
+   * The place at each end of this stretch, when a waypoint sits there: the
+   * landing of a route break ("Trail ends - Devonport" → "Devonport"), else
+   * the nearest waypoint within `END_NAME_KM`. What a part of a range cut by
+   * a break is named from, since the range's own end names fit only its
+   * first and last part.
+   */
+  startName?: string;
+  endName?: string;
+  /**
    * This stretch's waypoint counts by type (in range, left out by the type
    * filter, lost to the cap). Present with `budgetPer: 'stretch'`, where the
    * cap is applied per stretch; with one shared budget see `WatchRoute.stats`.
@@ -1583,11 +1653,48 @@ export interface WatchRoute {
   };
 }
 
+/** "Trail ends - Devonport" → "Devonport": a break landing's place, without the words that mark it as one. */
+function landingName(name: string): string {
+  const match = /^Trail (?:ends|resumes)\s*[-–—:]\s*(.+)$/i.exec(name);
+  return (match ? match[1] : name).trim();
+}
+
+/** The name of the place at each end of each stretch (see {@link WatchRouteStretch.startName}). */
+function stretchEndNames(trail: WatchTrail, slice: RouteSlice): { startName?: string; endName?: string }[] {
+  const breakStarts = trackBreakStarts(trail);
+  type Best = { name: string; off: number; gap: boolean } | null;
+  const better = (best: Best, name: string, off: number, gap: boolean): Best =>
+    off <= END_NAME_KM && (best === null || (gap && !best.gap) || (gap === best.gap && off < best.off))
+      ? { name, off, gap }
+      : best;
+  const starts: Best[] = slice.stretches.map(() => null);
+  const ends: Best[] = slice.stretches.map(() => null);
+  if (slice.stretches.length === 0) return [];
+  for (const wp of placedWaypoints(trail)) {
+    const km = waypointKm(trail, wp);
+    if (km < slice.fromKm - END_NAME_KM || km > slice.toKm + END_NAME_KM) continue;
+    const home = homeIndex(trail, wp, breakStarts);
+    const anchor = anchorIn(slice, km, home);
+    if (home !== undefined && breakBetween(home, sourceIndexAt(slice, anchor), breakStarts)) continue;
+    const stretch = slice.stretches[anchor.stretch];
+    const name = landingName(wp.name);
+    if (!name) continue;
+    const gap = wp.type === 'gap';
+    starts[anchor.stretch] = better(starts[anchor.stretch], name, Math.abs(km - stretch[0].dist), gap);
+    ends[anchor.stretch] = better(ends[anchor.stretch], name, Math.abs(km - stretch[stretch.length - 1].dist), gap);
+  }
+  return slice.stretches.map((_, s) => ({
+    ...(starts[s] ? { startName: starts[s].name } : {}),
+    ...(ends[s] ? { endName: ends[s].name } : {}),
+  }));
+}
+
 /** Slice, choose course points, simplify to the budget around them, snap, name. */
 export function buildWatchRoute(trail: WatchTrail, options: WatchRouteOptions): WatchRoute {
   const slice = sliceRoute(trail, options.fromKm, options.toKm);
   const long = findLongSegments(slice.stretches, options.flagSegmentsOverM ?? Infinity);
   const perStretch = (options.budgetPer ?? 'stretch') === 'stretch';
+  const endNames = stretchEndNames(trail, slice);
 
   const groups: number[][] = perStretch ? slice.stretches.map((_, s) => [s]) : [slice.stretches.map((_, s) => s)];
   const stretches: WatchRouteStretch[] = [];
@@ -1626,6 +1733,7 @@ export function buildWatchRoute(trail: WatchTrail, options: WatchRouteOptions): 
             ? errorOf(slice.stretches[s], result.keptIndices[g])
             : 0,
         longestSourceSegmentM: findLongSegments([slice.stretches[s]], Infinity).longestM,
+        ...endNames[s],
         ...(perStretch
           ? {
               waypoints: {
