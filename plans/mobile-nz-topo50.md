@@ -138,7 +138,7 @@ Recommended: 5 km at z8–14 and 2 km at z15, WebP q80 (≈ 0.6–0.7 GB whole t
 
 - **Build ahead of time, host on R2; never fetch LDS tiles on the phone.**
 - Source: the LDS GeoTIFF export of layer 50767, cropped to each pack's corridor polygon (or the whole series once, ~445 sheets, and cropped locally), downloaded by the maintainer with their own LDS account (exports need a logged-in key with export permission; the public tile key is not one to tie to exports).
-- `scripts/build-topo50.ts` (`npm run build:topo50 -- --trail te_araroa [--section north|south]`): corridor polygon from the GPX (reuse `generateCorridor`'s ogr2ogr/SpatiaLite buffer at W, in NZTM 2193 as `TrailTileConfig.epsg` already says), `gdalwarp -t_srs EPSG:3857 -cutline corridor -r lanczos` to a VRT/GeoTIFF, `gdal_translate -of MBTILES -co TILE_FORMAT=WEBP -co QUALITY=80` at z15 then `gdaladdo -r average` down to z8, a z15 cut at the 2 km width and the overviews at 5 km (two cutlines, merged), validate (zoom range, tile count, metadata `format`), manifest with `kind: 'raster'`.
+- `scripts/build-topo50.ts` (`npm run build:topo50 -- --trail te_araroa [--section north|south]`): corridor polygon from the GPX (reuse `generateCorridor`'s ogr2ogr/SpatiaLite buffer at W, in NZTM 2193 as `TrailTileConfig.epsg` already says), `gdalwarp -t_srs EPSG:3857 -cutline corridor -r lanczos` to a VRT/GeoTIFF, `gdal_translate -of MBTILES -co TILE_FORMAT=PNG8` at z15 then `gdaladdo -r average` down to z8, a z15 cut at the 2 km width and the overviews at 5 km (two cutlines, merged), validate (zoom range, tile count, metadata `format`), manifest with `kind: 'raster'`.
   GDAL is the only new tool (`dnf install gdal`); the build is CPU-bound, minutes not hours, on the local machine.
 - Hosted at `data.tracknotes.info/<trailId>.topo50-<section>/manifest.json` with one file, `topo50.mbtiles`, so `e2e-tile-check.mjs`'s base+contours checks never see it, and `upload-tiles.sh` publishes it unchanged (prefix = pack id).
   R2 egress is free; storage for ~0.7 GB is negligible.
@@ -152,8 +152,8 @@ Recommended: 5 km at z8–14 and 2 km at z15, WebP q80 (≈ 0.6–0.7 GB whole t
 
 ### Spike first (start of phase 2)
 
-maplibre-native's `mbtiles://` source must load a raster mbtiles and decode WebP tiles on both platforms (Android decodes WebP natively; iOS ImageIO from iOS 14).
-Before building anything, put a 5 MB hand-made Topo50 mbtiles (one section, z12–15, from a single sheet's GeoTIFF) on the emulator and on an iPhone, raster source with `url: mbtiles://…`, and check it draws; fall back to PNG8 (`TILE_FORMAT=PNG8`) or JPEG if WebP fails on either.
+maplibre-native's `mbtiles://` source must load a raster mbtiles of PNG8 tiles on both platforms.
+Before building anything, put a 5 MB hand-made Topo50 mbtiles (one section, z12–15, from a single sheet's GeoTIFF, `TILE_FORMAT=PNG8`) on an Android device and on an iPhone, raster source with `url: mbtiles://…`, and check it draws.
 
 ## 5. Phases (each one PR)
 
@@ -205,8 +205,12 @@ Before building anything, put a 5 MB hand-made Topo50 mbtiles (one section, z12�
 
 PR 1 also settled one thing the plan left open: with a complete vector pack on the phone and Topo50 picked, the map is the pack's style with the online Topo50 raster above it, so Topo50 shows wherever it loads and the pack wherever it cannot (no signal).
 
+5. Topo50 is an option on NZ trails, never forced.
+   Online, the default map stays OpenFreeMap and the hiker can pick Topo50 (as PR 1 does).
+   Offline, the vector corridor pack stays the trail's pack; the Topo50 section packs are extra, optional downloads offered beside it on NZ guides, and the map uses one only when the hiker has picked Topo50.
+6. Encoding: PNG8 (lossless, palette PNG, as LDS serves it), about 1.3× the size of WebP q75: roughly 0.8–0.9 GB for the whole trail, so about 0.4–0.45 GB per island.
+7. No letter to LINZ: CC BY 4.0 attribution is the only condition, and the credits already carry it.
+
 ## Open questions
 
-1. Encoding of the raster packs: WebP q80 (smallest, needs the phase-2 spike to pass on iOS and Android) or PNG8 (lossless, about 1.3× bigger).
-2. Whether to write to LINZ (Topography@linz.govt.nz) to say the app shows Topo50 online with the shared key and redistributes derived offline packs.
-   CC BY 4.0 does not require it, but it would also answer whether the app should have a key of its own.
+None.
