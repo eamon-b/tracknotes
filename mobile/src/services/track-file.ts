@@ -16,12 +16,18 @@
  * **Which file.** A track file belongs to one copy of the trail: the build that
  * wrote the trail file wrote it too, and recorded its md5 and size next to the
  * trail's own (`trackMd5`, `trackBytes` in the bundled index and in the
- * catalog). So the file to use is the one named by the record of the copy the
- * app reads now ({@link trackFileRef}), and a cached file under any other name
- * is for another copy and is not read. A copy with no such record — an import,
- * a community route, a build newer than the last publish — has no
- * full-resolution track; the caller exports from the thinned one and shows what
- * that is made of (`trackFidelity`).
+ * catalog). So the file to use is the one recorded for the copy of the trail
+ * being exported ({@link trackFileRef}), and a cached file under any other
+ * name is for another copy and is not read. The live catalog's record wins
+ * over the phone's own: the track can be republished for an unchanged trail
+ * file, and the old key is then deleted from the bucket. A copy with no
+ * published track — an import, a community route, a build newer than the last
+ * publish — has no full-resolution track; the caller exports from the thinned
+ * one and shows what that is made of (`trackFidelity`).
+ *
+ * {@link syncTrackFiles} keeps what is cached in step with the copies in use:
+ * after a trail update it fetches the new copy's track for a trail that had
+ * one cached, and deletes the files no copy in use names.
  *
  * The file on disk is whole or absent: it is downloaded to a `.part`, checked
  * (size, MD5, shape) and only then renamed into place.
@@ -32,11 +38,12 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { parseTrackFile, withFullTrack, type TrailTrackFile } from '@lib/track-file';
 import { useTrackFileStore } from '../state/track-file-store';
 import type { TrailJson } from './trail-assets';
-import { isCatalogTrailId, trackCatalogKey, type TrailVersionInfo } from './trail-catalog';
+import { isCatalogTrailId, isNewer, trackCatalogKey, type TrailVersionInfo } from './trail-catalog';
 import {
   activeDownload,
   bundledVersions,
   catalogEntry,
+  hasCatalog,
   trailDataBaseUrl,
   trailDataVersion,
 } from './trail-data-updates';
@@ -71,40 +78,53 @@ export function trackFilesRoot(): Directory {
   return new Directory(Paths.document, 'trail-tracks');
 }
 
+function refOf(trailId: string, record: TrailVersionInfo): TrackFileRef | null {
+  if (!record.trackMd5 || !record.trackBytes) return null;
+  return {
+    key: trackCatalogKey(trailId, record.trackMd5),
+    md5: record.trackMd5,
+    bytes: record.trackBytes,
+  };
+}
+
 /**
- * The track file built with the copy of the trail in use, or null when that
- * copy has none on record. The record is the active download's, else the
- * bundled index's, else the last catalog's — each only when it describes
- * exactly the copy in use (the same trail-file md5).
+ * The published track file for one copy of a trail, or null when that copy has
+ * none. `trailMd5` names the copy (the trail file's md5); absent, it is the
+ * copy the app reads now. An open guide passes the copy it is showing, which
+ * stays the older one until the hiker reloads after an update.
+ *
+ * - The last catalog describes this copy: its record is the answer, track or
+ *   no track. It is what is in the bucket now, where the phone's own record
+ *   (the bundled index, or a download's) may name a track since republished.
+ * - The catalog has an older copy, or a catalog has been fetched and does not
+ *   list the trail: this copy was never published, so it has no track.
+ * - The catalog has moved on to a newer copy, or none has been fetched yet:
+ *   the phone's own record of this copy, which was published once.
  */
-export function trackFileRef(trailId: string): TrackFileRef | null {
+export function trackFileRef(trailId: string, trailMd5?: string | null): TrackFileRef | null {
   if (!isCatalogTrailId(trailId)) return null;
-  const version = trailDataVersion(trailId);
+  const version = trailMd5 ?? trailDataVersion(trailId);
   if (!version) return null;
-  const records: (TrailVersionInfo | null | undefined)[] = [
-    activeDownload(trailId),
-    bundledVersions().get(trailId),
-    catalogEntry(trailId),
-  ];
-  for (const record of records) {
-    if (!record || record.md5 !== version) continue;
-    if (!record.trackMd5 || !record.trackBytes) continue;
-    return {
-      key: trackCatalogKey(trailId, record.trackMd5),
-      md5: record.trackMd5,
-      bytes: record.trackBytes,
-    };
-  }
-  return null;
+  const own = [activeDownload(trailId), bundledVersions().get(trailId)].find(
+    (record) => record?.md5 === version,
+  );
+  const published = catalogEntry(trailId);
+  if (published?.md5 === version) return refOf(trailId, published);
+  if (!own) return null;
+  if (published ? isNewer(own, published) : hasCatalog()) return null;
+  return refOf(trailId, own);
 }
 
 function cachedFile(ref: TrackFileRef): File {
   return new File(trackFilesRoot(), ref.key);
 }
 
-/** Whether the phone has, can fetch, or cannot have this trail's full-resolution track. */
-export function trackFileStatus(trailId: string): TrackFileStatus {
-  const ref = trackFileRef(trailId);
+/**
+ * Whether the phone has, can fetch, or cannot have the full-resolution track
+ * of a trail (`trailMd5`: of that copy of it, as for {@link trackFileRef}).
+ */
+export function trackFileStatus(trailId: string, trailMd5?: string | null): TrackFileStatus {
+  const ref = trackFileRef(trailId, trailMd5);
   if (!ref) return { state: 'unavailable' };
   if (cachedFile(ref).exists) return { state: 'cached', bytes: ref.bytes };
   // No base URL in this build: there is nowhere to fetch it from.
@@ -136,23 +156,30 @@ export function deleteTrackFile(trailId: string): void {
   } catch (err) {
     console.warn(`[track-file] could not delete the track of ${trailId}`, err);
   }
-  if (memo?.trailId === trailId) memo = null;
+  forget(trailId);
   if (removed) useTrackFileStore.getState().bump();
+}
+
+/** Drop what is held in memory of a trail's track. */
+function forget(trailId: string): void {
+  if (memo?.trailId === trailId) memo = null;
+  if (parsed?.trailId === trailId) parsed = null;
 }
 
 const inFlight = new Map<string, Promise<void>>();
 
 /**
- * Download the full-resolution track for the copy of the trail in use.
+ * Download the full-resolution track for the copy of the trail in use
+ * (`trailMd5`: for that copy of it, as for {@link trackFileRef}).
  * Single-flight per trail; resolves once the file is on disk (at once when it
  * already is). Throws when this copy has no published track, the build has no
  * data URL, or the download or any of its checks fails — nothing is left
  * behind in that case, and an earlier version on disk is untouched.
  */
-export function downloadTrackFile(trailId: string): Promise<void> {
+export function downloadTrackFile(trailId: string, trailMd5?: string | null): Promise<void> {
   const running = inFlight.get(trailId);
   if (running) return running;
-  const ref = trackFileRef(trailId);
+  const ref = trackFileRef(trailId, trailMd5);
   if (!ref) {
     return Promise.reject(new Error('No full-resolution track is published for this trail.'));
   }
@@ -203,32 +230,110 @@ async function doDownload(trailId: string, ref: TrackFileRef): Promise<void> {
     throw err;
   }
 
-  // The new file is in place; versions for earlier copies of the trail can go.
-  try {
-    for (const file of filesOf(trailId)) if (file.name !== ref.key) file.delete();
-  } catch {
-    // Left for the next download or delete.
-  }
+  // The new file is in place; the ones no copy in use names can go.
+  sweep(trailId, new Set([ref.key]));
   useTrackFileStore.getState().bump();
 }
 
 /**
- * The cached track file for the copy of the trail in use, parsed and checked;
- * null when it is not on the phone. A file that no longer reads as a track is
- * deleted, so the next download replaces it.
+ * Delete a trail's cached files other than `keep` and the installed copy's.
+ * True when something went. Best effort: what will not delete is left for the
+ * next pass.
  */
-export async function readTrackFile(trailId: string): Promise<TrailTrackFile | null> {
-  const ref = trackFileRef(trailId);
+function sweep(trailId: string, keep: Set<string>): boolean {
+  const installed = trackFileRef(trailId);
+  if (installed) keep.add(installed.key);
+  let removed = false;
+  try {
+    for (const file of filesOf(trailId)) {
+      if (keep.has(file.name)) continue;
+      file.delete();
+      removed = true;
+    }
+  } catch {
+    // Left for the next pass.
+  }
+  if (removed && parsed?.trailId === trailId && !keep.has(parsed.key)) forget(trailId);
+  return removed;
+}
+
+/**
+ * Bring the cached track files in step with the copies of the trails in use:
+ * for every trail with a file on the phone, fetch the installed copy's track
+ * when that is not the one cached (an over-the-air update replaced the trail
+ * and its track with it — the hiker who downloaded it for no signal still has
+ * one), and delete the files that copy does not name. Called after each trail
+ * data check. Never throws; a failed download leaves the old file for the next
+ * pass to retry, and resolves with the trail ids whose track it fetched.
+ */
+export async function syncTrackFiles(): Promise<string[]> {
+  const ids = new Set<string>();
+  try {
+    const root = trackFilesRoot();
+    if (!root.exists) return [];
+    for (const item of root.list()) {
+      const at = item.name.indexOf('.track.');
+      if (item instanceof File && at > 0) ids.add(item.name.slice(0, at));
+    }
+  } catch {
+    return [];
+  }
+  const fetched: string[] = [];
+  let removed = false;
+  for (const trailId of ids) {
+    const ref = trackFileRef(trailId);
+    if (ref && !cachedFile(ref).exists && trailDataBaseUrl()) {
+      try {
+        // Lands, then sweeps the superseded file itself.
+        await downloadTrackFile(trailId);
+        fetched.push(trailId);
+      } catch (err) {
+        console.warn(`[track-file] could not refresh the track of ${trailId}`, err);
+      }
+      continue;
+    }
+    // Nothing to fetch: what is cached is current, or this copy has no track.
+    // A download in flight owns its `.part` file and sweeps when it lands.
+    if (!inFlight.has(trailId) && sweep(trailId, new Set())) removed = true;
+  }
+  if (removed) useTrackFileStore.getState().bump();
+  return fetched;
+}
+
+/** The last file read and checked, so an export pressed again does not parse megabytes again. */
+let parsed: { trailId: string; key: string; file: TrailTrackFile } | null = null;
+
+/**
+ * The cached track file for a copy of the trail (`trailMd5`, as for
+ * {@link trackFileRef}), parsed and checked; null when it is not on the phone.
+ * A file that no longer reads as a track is deleted, so the next download
+ * replaces it.
+ */
+export async function readTrackFile(
+  trailId: string,
+  trailMd5?: string | null,
+): Promise<TrailTrackFile | null> {
+  const ref = trackFileRef(trailId, trailMd5);
   if (!ref) return null;
   const file = cachedFile(ref);
   if (!file.exists) return null;
+  if (parsed && parsed.trailId === trailId && parsed.key === ref.key) return parsed.file;
   try {
-    const parsed = parseTrackFile(JSON.parse(await file.text()), trailId);
-    if (parsed) return parsed;
+    const read = parseTrackFile(JSON.parse(await file.text()), trailId);
+    if (read) {
+      parsed = { trailId, key: ref.key, file: read };
+      return read;
+    }
   } catch {
     // Fall through: unreadable is treated as damaged.
   }
-  deleteTrackFile(trailId);
+  try {
+    if (file.exists) file.delete();
+  } catch {
+    // Left for the next download.
+  }
+  forget(trailId);
+  useTrackFileStore.getState().bump();
   return null;
 }
 
@@ -242,14 +347,21 @@ export interface FullResolutionOptions {
    * the next export and this one gets null. Absent: only a cached file is used.
    */
   downloadWithinMs?: number;
+  /**
+   * The md5 of the copy of the trail `baseTrail` is (an open guide's
+   * `dataVersion`). Absent: the copy the app reads now. Passing it is what
+   * keeps a newer copy's track off a guide still showing the older one.
+   */
+  trailMd5?: string | null;
 }
 
 /**
- * `baseTrail` (the trail as stored: NOBO, no alternate spliced in) with its
- * full-resolution track laid over it (`withFullTrack`), or null when there is
- * none to lay: not published for this copy, not on the phone (and not fetched
- * in time), or not matching the trail. Null is not an error — the caller
- * exports from `baseTrail` as it is and says what that track is made of.
+ * `baseTrail` (the trail as stored: NOBO, no alternate spliced in, the hiker's
+ * own waypoints placed or not) with its full-resolution track laid over it
+ * (`withFullTrack`), or null when there is none to lay: not published for this
+ * copy, not on the phone (and not fetched in time), or not matching the trail.
+ * Null is not an error — the caller exports from `baseTrail` as it is and says
+ * what that track is made of.
  *
  * The result is the same object for the same `baseTrail` and file, so caches
  * keyed on the trail object (`planRouteOf`) hold.
@@ -259,17 +371,21 @@ export async function fullResolutionTrail(
   baseTrail: TrailJson,
   options: FullResolutionOptions = {},
 ): Promise<TrailJson | null> {
-  const ref = trackFileRef(trailId);
+  const ref = trackFileRef(trailId, options.trailMd5);
   if (!ref) return null;
   if (memo && memo.trailId === trailId && memo.key === ref.key && memo.base === baseTrail) {
     return memo.full;
   }
   if (!cachedFile(ref).exists) {
     if (options.downloadWithinMs === undefined || !trailDataBaseUrl()) return null;
-    const arrived = await withinMs(downloadTrackFile(trailId), options.downloadWithinMs);
-    if (!arrived) return null;
+    const arrived = await withinMs(
+      downloadTrackFile(trailId, options.trailMd5),
+      options.downloadWithinMs,
+    );
+    // Single-flight: a download already running may be for another copy.
+    if (!arrived || !cachedFile(ref).exists) return null;
   }
-  const file = await readTrackFile(trailId);
+  const file = await readTrackFile(trailId, options.trailMd5);
   if (!file) return null;
   const full = withFullTrack(baseTrail, file);
   if (!full) return null;
@@ -298,4 +414,5 @@ function withinMs(work: Promise<void>, ms: number): Promise<boolean> {
 export function resetTrackFilesForTests(): void {
   inFlight.clear();
   memo = null;
+  parsed = null;
 }

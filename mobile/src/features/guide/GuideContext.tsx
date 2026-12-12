@@ -77,6 +77,13 @@ export interface GuideContextValue {
    * for an import or community route. A plan is saved against it.
    */
   dataUpdatedAt: string | null;
+  /**
+   * The md5 of the copy the guide shows (`trailDataVersion` when it was read);
+   * null for an import or community route. It stays the older copy's after an
+   * update lands, until Reload — so anything paired with a copy by md5 (the
+   * full-resolution track, `services/track-file`) is asked for by this.
+   */
+  dataVersion: string | null;
   /** A newer copy of this trail is on the phone than the one the guide shows. */
   dataUpdate: GuideDataUpdate;
   /**
@@ -286,6 +293,7 @@ export function GuideProvider({
       baseTrail: placed,
       direction,
       dataUpdatedAt,
+      dataVersion: shownVersion,
       dataUpdate: { available, version: latestVersion, reloading, reload },
       reloadTrail: reload,
     };
@@ -296,6 +304,7 @@ export function GuideProvider({
     trailId,
     direction,
     dataUpdatedAt,
+    shownVersion,
     available,
     latestVersion,
     reloading,

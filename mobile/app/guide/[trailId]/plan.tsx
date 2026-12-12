@@ -145,7 +145,7 @@ import { planExportTrail, thinTrackNote } from '../../../src/features/plan/plan-
 export default function PlanScreen() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { trailId, direction, dataUpdatedAt } = useGuide();
+  const { trailId, direction, dataUpdatedAt, dataVersion } = useGuide();
   const showOnMap = useShowOnMap(trailId);
   const units = useSettingsStore((s) => s.units);
   const planDirection = planDirectionOf(direction);
@@ -436,7 +436,7 @@ export default function PlanScreen() {
   const exportPlan = async (kind: PlanExportKind): Promise<string | null> => {
     const exportTrail =
       kind === 'gpx'
-        ? await planExportTrail(trailId, baseTrail, trail, direction, plan)
+        ? await planExportTrail(trailId, baseTrail, trail, direction, plan, dataVersion)
         : { trail, fullResolution: true };
     const chosen = displayPlan.resupplyStops ?? prefs.resupplyStops;
     const resupply = chosen
@@ -473,6 +473,7 @@ export default function PlanScreen() {
       range.length > 0 ? range[0].startKm : 0,
       range.length > 0 ? range[range.length - 1].endKm : trail.track.totalDistance,
       (km) => formatDistance(km, units),
+      dataVersion,
     );
   };
 

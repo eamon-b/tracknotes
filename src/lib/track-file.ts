@@ -20,6 +20,8 @@
  * RN-safe: no DOM, no Node, no crypto.
  */
 
+import { findNearestByDistance } from './track-geometry';
+
 /** The shape version of the file. A reader refuses any other. */
 export const TRACK_FILE_FORMAT = 1;
 
@@ -59,6 +61,12 @@ export interface TrailTrackFile {
   breaks?: number[];
   /** `trackIndex` of each main-route waypoint, in `waypoints` order. */
   waypointIndices: number[];
+  /**
+   * The id of each of those waypoints, in the same order: what a reader matches
+   * its own waypoints against, since the phone's list also holds waypoints the
+   * build never saw (the hiker's own, placed among the curated ones).
+   */
+  waypointIds: string[];
   alternates: TrackFileVariant[];
   sideTrips: TrackFileVariant[];
 }
@@ -81,7 +89,7 @@ export interface TrackFileSource {
     points: ReadonlyArray<{ lat: number; lon: number; ele: number; dist: number }>;
     breaks?: ReadonlyArray<{ index: number }>;
   };
-  waypoints: ReadonlyArray<{ trackIndex?: unknown }>;
+  waypoints: ReadonlyArray<{ id?: unknown; trackIndex?: unknown }>;
   alternates?: ReadonlyArray<SourceVariant>;
   sideTrips?: ReadonlyArray<SourceVariant>;
 }
@@ -118,9 +126,9 @@ function buildVariant(variant: SourceVariant, mainLength: number, what: string):
 /**
  * The track file for a built trail (the web build's `public/data/generated/<id>.json`).
  *
- * Throws when an index the trail carries does not point into its own points:
- * a file built from that would put a waypoint on the wrong vertex without a
- * word, so the build stops instead.
+ * Throws when an index the trail carries does not point into its own points,
+ * or a waypoint has no id: a file built from that would put a waypoint on the
+ * wrong vertex without a word, so the build stops instead.
  */
 export function buildTrackFile(id: string, trail: TrackFileSource): TrailTrackFile {
   const main = trail.track.points;
@@ -135,6 +143,10 @@ export function buildTrackFile(id: string, trail: TrackFileSource): TrailTrackFi
     waypointIndices: trail.waypoints.map((wp, i) =>
       indexOrThrow(wp.trackIndex, main.length, `${id}: waypoint ${i} trackIndex`)
     ),
+    waypointIds: trail.waypoints.map((wp, i) => {
+      if (typeof wp.id !== 'string' || wp.id === '') throw new Error(`${id}: waypoint ${i} has no id`);
+      return wp.id;
+    }),
     alternates: (trail.alternates ?? []).map((v, i) => buildVariant(v, main.length, `${id}: alternate ${i}`)),
     sideTrips: (trail.sideTrips ?? []).map((v, i) => buildVariant(v, main.length, `${id}: side trip ${i}`)),
   };
@@ -181,6 +193,8 @@ export function parseTrackFile(raw: unknown, id: string): TrailTrackFile | null 
   const length = f.points.length / MAIN_STRIDE;
   if (f.breaks !== undefined && !isIndexArray(f.breaks, length)) return null;
   if (!isIndexArray(f.waypointIndices, length)) return null;
+  if (!Array.isArray(f.waypointIds) || f.waypointIds.length !== f.waypointIndices.length) return null;
+  if (!f.waypointIds.every(wpId => typeof wpId === 'string')) return null;
   if (!Array.isArray(f.alternates) || !f.alternates.every(v => isVariant(v, length))) return null;
   if (!Array.isArray(f.sideTrips) || !f.sideTrips.every(v => isVariant(v, length))) return null;
   return raw as TrailTrackFile;
@@ -256,10 +270,17 @@ function fullVariants(thin: unknown[] | undefined, full: TrackFileVariant[]): un
  * for on a thinned track. Their km never passes `track.totalDistance` (the
  * phone's is rounded to 0.1 km), so a reversed copy has no negative km.
  *
- * Null when the file is not for this copy of the trail: another id, another
- * number of waypoints, breaks or variants, a variant under another name, or a
- * different length. The caller then exports from the thinned track and says so
- * (`trackFidelity`). `file` must have been through `parseTrackFile`.
+ * `trail.waypoints` may hold more than the build's: the phone places the
+ * hiker's own waypoints (and other hikers' shared ones) among the curated ones
+ * before any screen sees the trail. The file's waypoints are found among them
+ * by id, in order, and any other waypoint keeps everything it has and takes
+ * the full-resolution vertex nearest its km.
+ *
+ * Null when the file is not for this copy of the trail: another id, a curated
+ * waypoint of the file's missing or out of order, another number of breaks or
+ * variants, a variant under another name, or a different length. The caller
+ * then exports from the thinned track and says so (`trackFidelity`). `file`
+ * must have been through `parseTrackFile`.
  */
 export function withFullTrack<T extends ThinTrail>(trail: T, file: TrailTrackFile): T | null {
   if (trail.config?.id !== undefined && trail.config.id !== file.id) return null;
@@ -267,8 +288,6 @@ export function withFullTrack<T extends ThinTrail>(trail: T, file: TrailTrackFil
   const total = trail.track.totalDistance;
   if (Math.abs(file.points[file.points.length - 1] - total) > TOTAL_DISTANCE_TOLERANCE_KM) return null;
 
-  const waypoints = trail.waypoints ?? [];
-  if (waypoints.length !== file.waypointIndices.length) return null;
   const thinBreaks = trail.track.breaks ?? [];
   const fileBreaks = file.breaks ?? [];
   if (thinBreaks.length !== fileBreaks.length) return null;
@@ -286,6 +305,17 @@ export function withFullTrack<T extends ThinTrail>(trail: T, file: TrailTrackFil
     };
   }
 
+  // The file's waypoints, in its order, among the trail's own.
+  let next = 0;
+  const waypoints = ((trail.waypoints ?? []) as Array<{ id?: unknown; totalDistance?: unknown }>).map(wp => {
+    if (next < file.waypointIds.length && wp?.id === file.waypointIds[next]) {
+      return { ...wp, trackIndex: file.waypointIndices[next++] };
+    }
+    const km = typeof wp?.totalDistance === 'number' ? wp.totalDistance : 0;
+    return { ...wp, trackIndex: findNearestByDistance(points, km) };
+  });
+  if (next !== file.waypointIds.length) return null;
+
   return {
     ...trail,
     track: {
@@ -293,9 +323,7 @@ export function withFullTrack<T extends ThinTrail>(trail: T, file: TrailTrackFil
       points,
       ...(trail.track.breaks ? { breaks: thinBreaks.map((b, i) => ({ ...b, index: fileBreaks[i] })) } : {}),
     },
-    ...(trail.waypoints
-      ? { waypoints: waypoints.map((wp, i) => ({ ...(wp as object), trackIndex: file.waypointIndices[i] })) }
-      : {}),
+    ...(trail.waypoints ? { waypoints } : {}),
     ...(trail.alternates ? { alternates } : {}),
     ...(trail.sideTrips ? { sideTrips } : {}),
   };
