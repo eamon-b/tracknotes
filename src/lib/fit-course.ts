@@ -589,7 +589,10 @@ export function encodeFitCourse(input: FitCourseInput): Uint8Array {
   w.i32(toSemicircles(last.lon));
   w.u32(clampUint(totalMetres * 100, UINT32_INVALID - 1));
   if (timed) {
-    const ms = clampUint(totalSeconds * 1000, UINT32_INVALID - 1);
+    // A uint32 of milliseconds holds 49.7 days. A longer course (a whole long trail) says
+    // "unknown" here, not a clamped figure that reads as valid; the records carry the real times.
+    const exact = Math.round(totalSeconds * 1000);
+    const ms = exact >= 0 && exact < UINT32_INVALID ? exact : UINT32_INVALID;
     w.u32(ms);
     w.u32(ms);
   }

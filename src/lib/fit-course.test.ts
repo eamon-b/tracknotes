@@ -306,6 +306,23 @@ describe('encodeFitCourse', () => {
     expect(messages.lapMesgs[0].totalTimerTime).toBe(1000);
   });
 
+  it('says the lap time is unknown when it is past what the field holds (49.7 days)', () => {
+    const points = route(4);
+    const days = (n: number): number => n * 86400;
+    const fits = decode(
+      encodeFitCourse(baseInput({ points, coursePoints: [], timing: { elapsedSeconds: [0, 10, 20, days(49)] } }))
+    ).messages;
+    expect(fits.lapMesgs[0].totalElapsedTime).toBe(days(49));
+    const over = decode(
+      encodeFitCourse(baseInput({ points, coursePoints: [], timing: { elapsedSeconds: [0, 10, 20, days(72)] } }))
+    ).messages;
+    // Not 4,294,967 s written as if it were the answer.
+    expect(over.lapMesgs[0].totalElapsedTime).toBeUndefined();
+    expect(over.lapMesgs[0].totalTimerTime).toBeUndefined();
+    // The records still carry the real times.
+    expect(over.recordMesgs[3].timestamp - over.recordMesgs[0].timestamp).toBe(days(72));
+  });
+
   it('without a pace, writes no record timestamps, speed or lap times', () => {
     const { messages } = decode(encodeFitCourse(baseInput({ timing: undefined })));
     expect(messages.recordMesgs).toHaveLength(200);
