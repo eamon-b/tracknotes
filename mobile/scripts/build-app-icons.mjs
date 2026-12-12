@@ -24,6 +24,10 @@
  *                                                    visible centre of the layer
  *   mobile/assets/images/android-icon-monochrome.png 1024, white, contours at 50% alpha
  *                                                    (Android 13 themed icons)
+ *   mobile/assets/images/notification-icon.png       96, white on transparent, the small
+ *                                                    density: Android's status-bar and
+ *                                                    notification icon (expo-notifications'
+ *                                                    `icon`, which the recording notice uses)
  *   mobile/assets/images/splash-icon.png             1024, a disc on transparent: Android 12+
  *                                                    draws the splash icon in a circle
  *   public/favicon.svg, public/favicon-32.png, public/apple-touch-icon.png   the website
@@ -166,6 +170,9 @@ const MONO = {
   ringOpacity: 0.5,
 };
 
+/** The small density in white: a status-bar icon is 24 dp and alpha only. */
+const NOTIFY = { ...SMALL, ink: '#FFFFFF', ringOpacity: 0.6 };
+
 let maskCount = 0;
 function mark({ every, ringWidth, minArea, trailWidth, dash, dot, gap, ink, ringOpacity = 1 }) {
   const id = `trail-gap-${maskCount++}`;
@@ -226,6 +233,7 @@ const OUTPUTS = [
   [join(IMAGES, 'android-icon-background.png'), svg(BACKGROUND), 1024],
   [join(IMAGES, 'android-icon-foreground.png'), svg(scaled(mark(FULL), 0.9)), 1024],
   [join(IMAGES, 'android-icon-monochrome.png'), svg(scaled(mark(MONO), 0.9)), 1024],
+  [join(IMAGES, 'notification-icon.png'), svg(mark(NOTIFY)), 96],
   [join(IMAGES, 'splash-icon.png'), svg(clipped(FULL_ART, DISC, 'disc')), 1024],
   [join(PUBLIC, 'favicon-32.png'), svg(SMALL_TILE), 32],
   [join(PUBLIC, 'apple-touch-icon.png'), svg(FULL_ART), 180],
