@@ -1,0 +1,68 @@
+{
+  "name": "George Sound Route",
+  "gpxFile": "George_Sound_Route.gpx",
+  "routes": [
+    {
+      "name": "Main route: Middle Fiord to Lake Hankinson",
+      "start": [
+        -45.09377,
+        167.57524
+      ],
+      "segments": [
+        "LTEANAUB-TK05"
+      ]
+    },
+    {
+      "name": "Main route: Lake Hankinson to George Sound",
+      "start": [
+        -45.04893,
+        167.56648
+      ],
+      "segments": [
+        "LTEANAUB-TK04",
+        "LTEANAUB-TK03",
+        "LTEANAUB-TK02"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400
+  },
+  "waypoints": [
+    {
+      "name": "Middle Fiord",
+      "lat": -45.09377,
+      "lon": 167.57524,
+      "type": "trailhead",
+      "desc": "Track end on the Middle Fiord of Lake Te Anau, reached by a boat operator from Te Anau; a 15-minute walk leads to Lake Hankinson."
+    },
+    {
+      "name": "Lake Hankinson (south end)",
+      "lat": -45.09037,
+      "lon": 167.57183,
+      "type": "poi",
+      "desc": "South end of Lake Hankinson, where the route crosses the 4.5 km lake by boat (about 20 minutes): a boat from a local operator, or kayaks carried in along the track."
+    },
+    {
+      "name": "Head of Lake Hankinson",
+      "lat": -45.04893,
+      "lon": 167.56648,
+      "type": "poi",
+      "desc": "Landing at the head of Lake Hankinson, 5 minutes from Lake Hankinson Hut, where the route continues on foot up the Wapiti River."
+    },
+    {
+      "name": "Henry Pass",
+      "lat": -45.00775,
+      "lon": 167.49721,
+      "type": "mountain",
+      "desc": "Pass at 830 m, about 4.5 hours from Lake Thomson Hut; the route drops steeply west of the pass to the valley floor, and the tent sites are on the east side."
+    },
+    {
+      "name": "Te Anau",
+      "lat": -45.4144,
+      "lon": 167.718,
+      "type": "town",
+      "desc": "Town on Lake Te Anau with supermarket, outdoor shops, accommodation and the DOC Fiordland National Park Visitor Centre; boats to the Middle Fiord leave from the lake."
+    }
+  ]
+}

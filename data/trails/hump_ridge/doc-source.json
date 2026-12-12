@@ -1,0 +1,120 @@
+{
+  "name": "Tuatapere Hump Ridge Track",
+  "gpxFile": "Hump_Ridge_Track.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -46.14859,
+        167.47444
+      ],
+      "segments": [
+        {
+          "flocId": "LHAUROBC-TK06",
+          "from": [
+            -46.14859,
+            167.47444
+          ],
+          "to": [
+            -46.17727,
+            167.39194
+          ]
+        },
+        "HUMPRIDG-TK01",
+        {
+          "flocId": "HUMPRIDG-TK02",
+          "parts": [
+            0
+          ],
+          "from": [
+            -46.16264,
+            167.31443
+          ],
+          "to": [
+            -46.15986,
+            167.30861
+          ]
+        },
+        {
+          "flocId": "HUMPRIDG-TK02",
+          "parts": [
+            0
+          ],
+          "from": [
+            -46.15986,
+            167.30861
+          ],
+          "to": [
+            -46.16264,
+            167.31443
+          ]
+        },
+        "HUMPRIDG-TK03",
+        "LHAUROBC-TK09",
+        "LHAUROBC-TK08",
+        "LHAUROBC-TK06"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400
+  },
+  "waypoints": [
+    {
+      "name": "Rarakau car park",
+      "lat": -46.14859,
+      "lon": 167.47444,
+      "type": "trailhead",
+      "desc": "Start and finish of the loop at the end of Rarakau Road, west of Tūātapere."
+    },
+    {
+      "name": "Ōkākā Lodge",
+      "lat": -46.15907,
+      "lon": 167.31035,
+      "type": "hut",
+      "desc": "Lodge above the bushline on the Hump Ridge, the first night's stop, run by the Tuatapere Hump Ridge Track Charitable Trust and booked through the Trust, not DOC; DOC hut passes are not accepted."
+    },
+    {
+      "name": "Tītahi / Luncheon Rock",
+      "lat": -46.19609,
+      "lon": 167.30891,
+      "type": "poi",
+      "desc": "Rock outcrop on the ridge crossing between Ōkākā Lodge and the South Coast Track."
+    },
+    {
+      "name": "Edwin Burn Viaduct",
+      "lat": -46.23428,
+      "lon": 167.28723,
+      "type": "poi",
+      "desc": "Historic timber tramway viaduct, closed by DOC in February 2026 for structural deterioration; walkers cross the Edwin Burn by an existing alternative track and a 58 m swing bridge."
+    },
+    {
+      "name": "Percy Burn Viaduct",
+      "lat": -46.24113,
+      "lon": 167.30413,
+      "type": "poi",
+      "desc": "Historic timber tramway viaduct, closed by DOC in February 2026 for structural deterioration; walkers bypass it by an existing alternative track and bridge."
+    },
+    {
+      "name": "Sand Hill Viaduct",
+      "lat": -46.24478,
+      "lon": 167.31224,
+      "type": "poi",
+      "desc": "Historic tramway viaduct on the old Port Craig tramline, open as of April 2026."
+    },
+    {
+      "name": "Port Craig Lodge",
+      "lat": -46.22189,
+      "lon": 167.36169,
+      "type": "hut",
+      "desc": "Lodge at Port Craig on the South Coast Track, the second night's stop, run by the Tuatapere Hump Ridge Track Charitable Trust and booked through the Trust, not DOC; DOC hut passes are not accepted."
+    },
+    {
+      "name": "Tūātapere",
+      "lat": -46.13164,
+      "lon": 167.68985,
+      "type": "town",
+      "desc": "Small town on State Highway 99, the nearest town to the Rarakau car park."
+    }
+  ]
+}

@@ -1,0 +1,384 @@
+{
+  "name": "Gillespie Pass Circuit",
+  "gpxFile": "Gillespie_Pass_Circuit.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -44.21044,
+        169.24534
+      ],
+      "segments": [
+        "MTASPIRN-TK06",
+        {
+          "flocId": "MTASPIRN-TK05",
+          "allowGap": 650
+        },
+        "MTASPIRN-TK08",
+        {
+          "flocId": "MTASPIRN-TK09",
+          "parts": [
+            1
+          ]
+        },
+        {
+          "points": [
+            [
+              -44.261012,
+              169.164199
+            ],
+            [
+              -44.261008,
+              169.164463
+            ],
+            [
+              -44.260953,
+              169.164785
+            ],
+            [
+              -44.26086,
+              169.165955
+            ],
+            [
+              -44.260916,
+              169.166587
+            ],
+            [
+              -44.260901,
+              169.166794
+            ],
+            [
+              -44.260906,
+              169.16708
+            ],
+            [
+              -44.260948,
+              169.167519
+            ],
+            [
+              -44.260951,
+              169.16779
+            ],
+            [
+              -44.260837,
+              169.168756
+            ],
+            [
+              -44.260525,
+              169.170075
+            ],
+            [
+              -44.260327,
+              169.170928
+            ],
+            [
+              -44.260304,
+              169.17104
+            ],
+            [
+              -44.260346,
+              169.171564
+            ],
+            [
+              -44.260424,
+              169.17206
+            ],
+            [
+              -44.260481,
+              169.172714
+            ],
+            [
+              -44.260564,
+              169.17316
+            ],
+            [
+              -44.260522,
+              169.173279
+            ],
+            [
+              -44.260619,
+              169.173619
+            ],
+            [
+              -44.260757,
+              169.174063
+            ],
+            [
+              -44.260866,
+              169.174295
+            ],
+            [
+              -44.261079,
+              169.174931
+            ],
+            [
+              -44.261327,
+              169.17556
+            ],
+            [
+              -44.26145,
+              169.175699
+            ],
+            [
+              -44.261519,
+              169.176026
+            ],
+            [
+              -44.261573,
+              169.176161
+            ],
+            [
+              -44.261695,
+              169.176395
+            ]
+          ],
+          "note": "OpenStreetMap path from the end of DOC's Wilkin Valley Track towards the Makarora River",
+          "allowGap": 200
+        },
+        {
+          "points": [
+            [
+              -44.263952,
+              169.190929
+            ],
+            [
+              -44.263898,
+              169.191238
+            ],
+            [
+              -44.263875,
+              169.191515
+            ],
+            [
+              -44.263789,
+              169.191959
+            ],
+            [
+              -44.263618,
+              169.192566
+            ],
+            [
+              -44.263566,
+              169.192813
+            ],
+            [
+              -44.263539,
+              169.193094
+            ],
+            [
+              -44.26347,
+              169.193904
+            ],
+            [
+              -44.263413,
+              169.194549
+            ],
+            [
+              -44.263407,
+              169.194732
+            ],
+            [
+              -44.263422,
+              169.194886
+            ],
+            [
+              -44.263429,
+              169.195081
+            ],
+            [
+              -44.263428,
+              169.195255
+            ],
+            [
+              -44.263341,
+              169.195493
+            ],
+            [
+              -44.263217,
+              169.195649
+            ],
+            [
+              -44.263042,
+              169.195773
+            ],
+            [
+              -44.262853,
+              169.19593
+            ],
+            [
+              -44.262647,
+              169.196139
+            ],
+            [
+              -44.262437,
+              169.196385
+            ],
+            [
+              -44.262247,
+              169.196661
+            ],
+            [
+              -44.262196,
+              169.196776
+            ],
+            [
+              -44.262151,
+              169.196934
+            ],
+            [
+              -44.262109,
+              169.197285
+            ],
+            [
+              -44.262058,
+              169.197512
+            ],
+            [
+              -44.261978,
+              169.197711
+            ],
+            [
+              -44.261682,
+              169.198297
+            ],
+            [
+              -44.2615,
+              169.198742
+            ],
+            [
+              -44.261427,
+              169.199061
+            ],
+            [
+              -44.261435,
+              169.19921
+            ],
+            [
+              -44.261452,
+              169.199337
+            ],
+            [
+              -44.261496,
+              169.199501
+            ],
+            [
+              -44.261567,
+              169.199637
+            ],
+            [
+              -44.262299,
+              169.20063
+            ],
+            [
+              -44.262775,
+              169.201316
+            ],
+            [
+              -44.262902,
+              169.201451
+            ],
+            [
+              -44.263028,
+              169.201516
+            ],
+            [
+              -44.263192,
+              169.201693
+            ],
+            [
+              -44.263391,
+              169.202001
+            ],
+            [
+              -44.264473,
+              169.203494
+            ],
+            [
+              -44.264522,
+              169.203593
+            ],
+            [
+              -44.264565,
+              169.203717
+            ],
+            [
+              -44.264588,
+              169.203779
+            ]
+          ],
+          "note": "Ford of the Makarora River, then OpenStreetMap farm track and Wilkin Road to SH6",
+          "allowGap": 1250
+        }
+      ]
+    },
+    {
+      "name": "Side trip: Lake Crucible",
+      "segments": [
+        "MTASPIRN-TK07"
+      ]
+    },
+    {
+      "name": "Terminus: Young River Link Track",
+      "segments": [
+        "MTASPIRN-TK14"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400,
+    "include": [
+      "Kerin Forks Hut"
+    ]
+  },
+  "waypoints": [
+    {
+      "name": "Young car park",
+      "lat": -44.21044,
+      "lon": 169.24534,
+      "type": "trailhead",
+      "desc": "Signposted car park on SH6 2.5 km north of Makarora, at the start of the track to the Young River mouth."
+    },
+    {
+      "name": "Young River Link Track (SH6)",
+      "lat": -44.16229,
+      "lon": 169.26979,
+      "type": "endpoint",
+      "desc": "SH6 end of the Young River Link Track (7 km, 1.5 to 2 hr by DOC's figures) to the Young River mouth, which avoids fording the Makarora at the Young confluence; the Makarora still has to be crossed at the Wilkin confluence, or by jet boat, to finish the circuit."
+    },
+    {
+      "name": "Makarora River crossing (Young confluence)",
+      "lat": -44.20238,
+      "lon": 169.2401,
+      "type": "poi",
+      "desc": "Unbridged ford of the Makarora River at the Young River mouth; DOC advises against crossing after heavy rain or when the river is high. The Young River Link Track and commercial jet boats are the alternatives."
+    },
+    {
+      "name": "Gillespie Pass",
+      "lat": -44.163619,
+      "lon": 169.077398,
+      "type": "gap",
+      "desc": "Crossing of the ridge between the Young and Siberia valleys at about 1,600 m, the circuit's high point. Snow-covered in winter and spring, with avalanche terrain usually from May to November. DOC notes the Young valley is usually the last water before the pass."
+    },
+    {
+      "name": "Lake Crucible",
+      "lat": -44.17437,
+      "lon": 169.00703,
+      "type": "poi",
+      "desc": "Alpine lake under Mt Alba at the head of Crucible Stream, a day trip from Siberia Hut. No camping in Crucible Basin."
+    },
+    {
+      "name": "Wilkin Road (SH6)",
+      "lat": -44.264588,
+      "lon": 169.203779,
+      "type": "trailhead",
+      "desc": "Junction of Wilkin Road and SH6, 4 km south of Makarora, reached after fording the Makarora River below the Wilkin confluence; jet boats run between Makarora and Kerin Forks."
+    },
+    {
+      "name": "Makarora",
+      "lat": -44.2325164,
+      "lon": 169.2314572,
+      "type": "town",
+      "desc": "Small settlement on SH6 between Wānaka and Haast, the base for the circuit and for jet boats to the Young and Wilkin valleys; it has no DOC visitor centre."
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "name": "Wangapeka Track",
+  "gpxFile": "Wangapeka_Track.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -41.44385,
+        172.58164
+      ],
+      "segments": [
+        "WANGAPKV-TK08",
+        "WANGAPKV-TK07",
+        "WANGAPKV-TK06",
+        "WANGAPKL-TK21",
+        "WANGAPKL-TK20",
+        "WANGAPKW-TK02",
+        "WANGAPKW-TK01",
+        "WANGAPKW-TK03"
+      ]
+    },
+    {
+      "name": "Terminus: Leslie-Karamea Track to Flora car park",
+      "start": [
+        -41.38971,
+        172.36045
+      ],
+      "segments": [
+        "WANGAPKL-TK05",
+        "WANGAPKL-TK01",
+        "WANGAPKL-TK07",
+        "WANGAPKL-TK02",
+        "WANGAPKL-TK03",
+        "WANGAPKL-TK04",
+        {
+          "flocId": "MTARTHUR-TK05",
+          "parts": [
+            0
+          ]
+        },
+        {
+          "flocId": "MTARTHUR-TK05",
+          "parts": [
+            1
+          ]
+        },
+        {
+          "flocId": "MTARTHUR-TK05",
+          "parts": [
+            3
+          ]
+        },
+        "MTARTHUR-TK02",
+        "MTARTHUR-TK01"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400,
+    "include": [
+      "Trevor Carter Hut"
+    ]
+  },
+  "waypoints": [
+    {
+      "name": "Rolling River car park",
+      "lat": -41.44385,
+      "lon": 172.58164,
+      "type": "trailhead",
+      "desc": "Eastern end of the track on the Wangapeka River Road, reached by way of Tapawera; the Dart Ford on the road can be impassable after heavy rain, and DOC recommends a 4WD."
+    },
+    {
+      "name": "Wangapeka Road car park",
+      "lat": -41.35286,
+      "lon": 172.14147,
+      "type": "trailhead",
+      "desc": "Western end of the track at the end of Wangapeka Road, reached from Little Wanganui on the West Coast road."
+    },
+    {
+      "name": "Tapawera",
+      "lat": -41.3855,
+      "lon": 172.82523,
+      "type": "town",
+      "desc": "Village in the Motueka valley on the road to the Rolling River end of the track."
+    },
+    {
+      "name": "Karamea",
+      "lat": -41.24875,
+      "lon": 172.11802,
+      "type": "town",
+      "desc": "West Coast village north of Little Wanganui, the nearest town to the western end of the track."
+    },
+    {
+      "name": "Wangapeka Saddle",
+      "lat": -41.42492,
+      "lon": 172.42133,
+      "type": "gap",
+      "desc": "Saddle (1,009 m) between the Wangapeka and Karamea catchments, above Stone Hut; the junction with the Biggs Tops route."
+    },
+    {
+      "name": "Little Wanganui Saddle",
+      "lat": -41.39349,
+      "lon": 172.29207,
+      "type": "gap",
+      "desc": "Saddle (1,087 m), the highest point of the track, between Stag Flat and the Little Wanganui valley; winter snow is possible. West of here the track is a marked route with windfall and slips from storms."
+    },
+    {
+      "name": "Taipo swing bridge",
+      "lat": -41.38971,
+      "lon": 172.36045,
+      "type": "junction",
+      "desc": "Bridge over the Taipo River between Helicopter Flat and Taipo huts, where the track to Trevor Carter Hut and the Leslie-Karamea Track turns off."
+    },
+    {
+      "name": "Flora car park",
+      "lat": -41.19008,
+      "lon": 172.74687,
+      "type": "trailhead",
+      "desc": "Road end at the top of Graham Valley Road, 36 km from Motueka, with a toilet and shelter; the start of the Leslie-Karamea Track over Flora Saddle and the Tableland. The road reopened in July 2026 after storm repairs."
+    },
+    {
+      "name": "Little Wanganui Shelter",
+      "lat": -41.37982,
+      "lon": 172.27695,
+      "type": "poi",
+      "desc": "Emergency shelter in the upper Little Wanganui valley, near the track below Little Wanganui Saddle."
+    }
+  ]
+}

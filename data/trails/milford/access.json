@@ -1,0 +1,53 @@
+{
+  "source": "OpenStreetMap ways via Overpass; heights from Copernicus GLO-30",
+  "attribution": "© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR e.V. 2010-2014 and © Airbus 2014-2018",
+  "fetchedAt": "2026-12-12T07:25:04.460Z",
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "minDistanceM": 150,
+  "places": {
+    "w_1e855233": {
+      "name": "Clinton Hut",
+      "method": "osm",
+      "junction": [-44.905453, 167.91063],
+      "junctionKm": 4.53,
+      "offTrailKm": 0.2,
+      "ascentM": 3,
+      "descentM": 8,
+      "crossCountryM": 4,
+      "straightLineM": 161,
+      "nearestKm": 4.67,
+      "path": [
+        [-44.905453, 167.91063],
+        [-44.905363, 167.909711],
+        [-44.905641, 167.909062],
+        [-44.905686, 167.90856],
+        [-44.905771, 167.908383],
+        [-44.905724, 167.908283]
+      ]
+    },
+    "w_2f19bd47": {
+      "name": "Mintaro Hut",
+      "method": "osm",
+      "junction": [-44.809025, 167.773494],
+      "junctionKm": 21.9,
+      "offTrailKm": 0.4,
+      "ascentM": 26,
+      "descentM": 9,
+      "crossCountryM": 15,
+      "straightLineM": 257,
+      "nearestKm": 22.71,
+      "path": [
+        [-44.809025, 167.773494],
+        [-44.809287, 167.773322],
+        [-44.80947, 167.772968],
+        [-44.809334, 167.771955],
+        [-44.809187, 167.771765],
+        [-44.808705, 167.7715],
+        [-44.808441, 167.770938],
+        [-44.808494, 167.770827],
+        [-44.808819, 167.770725],
+        [-44.809258, 167.770189]
+      ]
+    }
+  }
+}

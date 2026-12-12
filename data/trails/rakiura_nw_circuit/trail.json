@@ -1,0 +1,58 @@
+{
+  "id": "rakiura_nw_circuit",
+  "name": "Rakiura North West Circuit",
+  "shortName": "North West Circuit",
+  "region": "Rakiura National Park (Stewart Island/Rakiura)",
+  "country": "NZ",
+  "states": [
+    "STI"
+  ],
+  "lengthKm": 125.2,
+  "gpxFile": "Rakiura_North_West_Circuit.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A remote circuit of northern Rakiura from Oban: along the north coast by Port William, Bungaree, Christmas Village, Yankee River, Long Harry and East Ruggedy huts, down the west coast by Big Hellfire to Mason Bay, then inland by the Freshwater River and over to North Arm and back to Oban. Huts other than the Great Walk huts at Port William and North Arm take backcountry hut tickets or passes. Beach sections at West Ruggedy and Mason Bay depend on tides and sea, and the Freshwater valley and unbridged rivers flood after heavy rain; mud is deep in many places. The Southern Circuit is drawn as an alternate from Mason Bay by Doughboy Bay, Rakeahua and Freds Camp huts to Freshwater, and water taxis reach Freshwater Landing, Freds Camp and Rakeahua Hut.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/southland/places/stewart-island-rakiura/rakiura-national-park/things-to-do/north-west-circuit-stewart-island-rakiura/",
+    "linkText": "DOC: North West Circuit"
+  },
+  "direction": {
+    "default": "Anticlockwise",
+    "reversed": "Clockwise"
+  },
+  "climateLocations": [
+    {
+      "name": "Oban",
+      "lat": -46.89799,
+      "lon": 168.12878
+    },
+    {
+      "name": "East Ruggedy Hut",
+      "lat": -46.72348,
+      "lon": 167.74617,
+      "elevation": 41
+    },
+    {
+      "name": "Mason Bay Hut",
+      "lat": -46.92652,
+      "lon": 167.78033,
+      "elevation": 18
+    }
+  ],
+  "climateFile": "climate.json"
+}

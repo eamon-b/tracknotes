@@ -1,0 +1,66 @@
+{
+  "name": "Harper Pass",
+  "gpxFile": "Harper_Pass.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -42.76687,
+        171.62362
+      ],
+      "segments": [
+        "ARTHRPCB-TK03",
+        "LEWISPBC-TK10",
+        "LEWISPBC-TK26",
+        "LEWISPBC-TK02"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400
+  },
+  "waypoints": [
+    {
+      "name": "Aickens",
+      "lat": -42.76687,
+      "lon": 171.62362,
+      "type": "trailhead",
+      "desc": "West end of the route beside SH73 at Aickens, near the confluence of the Ōtira and Taramakau rivers. The Ōtira, Otehake and Taramakau are unbridged and need fine weather to ford; below Kiwi Hut the Taramakau has changed course and most of the old track has washed away."
+    },
+    {
+      "name": "Noti Taramakau / Harper Pass",
+      "lat": -42.72802,
+      "lon": 171.88279,
+      "type": "gap",
+      "desc": "Pass at 962 m on the Main Divide between the Taramakau and the Hurunui, a historic pounamu trail; Harper Pass Bivvy is about 45 minutes below it on the Hurunui side."
+    },
+    {
+      "name": "Hurunui hot spring",
+      "lat": -42.694432,
+      "lon": 172.0465546,
+      "type": "poi",
+      "desc": "Natural hot spring beside the track about 2 hours above Hurunui Hut."
+    },
+    {
+      "name": "Kiwi Saddle",
+      "lat": -42.674102,
+      "lon": 172.2329883,
+      "type": "gap",
+      "desc": "Low saddle between the Hurunui and the Hope valleys, crossed between Hurunui Hut and Hope Kiwi Lodge."
+    },
+    {
+      "name": "Windy Point",
+      "lat": -42.5842603,
+      "lon": 172.382559,
+      "type": "trailhead",
+      "desc": "Shelter and car park off SH7 (Lewis Pass Highway) at the east end of the route, reached from Hope Kiwi Lodge past Hope Halfway Hut and over the Hope River swing bridge."
+    },
+    {
+      "name": "Arthur's Pass",
+      "lat": -42.9409528,
+      "lon": 171.5628387,
+      "type": "town",
+      "desc": "Village on SH73 and the Midland Line with the DOC Arthur's Pass National Park visitor centre."
+    }
+  ]
+}

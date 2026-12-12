@@ -1,0 +1,88 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:40:06.574Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 6257406942,
+      "type": "node",
+      "category": "camping",
+      "lat": -45.0461383,
+      "lon": 167.5652159,
+      "name": "Lake Hankinson Hut",
+      "tags": {
+        "drinking_water": "untreated",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Lake Hankinson Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100058644",
+        "ref:linz:topo50_id": "5382381",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/087a1745215542ee8613b5996d349e41"
+      },
+      "distanceAlongTrail": 0.9736284495594146,
+      "distanceFromTrail": 0.019035968309623882
+    },
+    {
+      "id": 6240909326,
+      "type": "node",
+      "category": "camping",
+      "lat": -45.0252726,
+      "lon": 167.5373651,
+      "name": "Lake Thomson Hut",
+      "tags": {
+        "drinking_water": "untreated",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Lake Thomson Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100058632",
+        "ref:linz:topo50_id": "5382378",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/3c4734c39a7442789af76aa495511bac"
+      },
+      "distanceAlongTrail": 5.3366835875005965,
+      "distanceFromTrail": 0.09714467636674405
+    },
+    {
+      "id": 6257406943,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.9839751,
+      "lon": 167.4399299,
+      "name": "George Sound Hut",
+      "tags": {
+        "drinking_water": "untreated",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "George Sound Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100058625",
+        "ref:linz:topo50_id": "5378476",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/b18fefc812694a83a45b58bb059c4854"
+      },
+      "distanceAlongTrail": 17.46503574094623,
+      "distanceFromTrail": 0.10404133303839923
+    }
+  ]
+}

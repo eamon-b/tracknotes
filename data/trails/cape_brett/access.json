@@ -1,0 +1,34 @@
+{
+  "source": "OpenStreetMap ways via Overpass; heights from Copernicus GLO-30",
+  "attribution": "© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR e.V. 2010-2014 and © Airbus 2014-2018",
+  "fetchedAt": "2026-12-12T07:54:26.594Z",
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "minDistanceM": 150,
+  "places": {
+    "w_238351f3": {
+      "name": "Rāwhiti",
+      "method": "osm",
+      "junction": [-35.228202, 174.263129],
+      "junctionKm": 0,
+      "offTrailKm": 0.62,
+      "ascentM": 40,
+      "descentM": 24,
+      "crossCountryM": 54,
+      "straightLineM": 400,
+      "nearestKm": 0.82,
+      "path": [
+        [-35.228202, 174.263129],
+        [-35.228509, 174.262536],
+        [-35.229397, 174.261781],
+        [-35.230475, 174.261407],
+        [-35.230814, 174.261193],
+        [-35.23113, 174.260861],
+        [-35.231348, 174.260765],
+        [-35.231654, 174.260718],
+        [-35.23244, 174.260866],
+        [-35.232638, 174.260825],
+        [-35.23306, 174.26112]
+      ]
+    }
+  }
+}

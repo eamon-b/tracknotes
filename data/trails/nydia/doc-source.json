@@ -1,0 +1,81 @@
+{
+  "name": "Nydia Track",
+  "gpxFile": "Nydia_Track.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -41.11471,
+        173.76558
+      ],
+      "segments": [
+        "NYDIAWLK-TK01",
+        "NYDIAWLK-TK02",
+        "NYDIAWLK-TK03"
+      ]
+    },
+    {
+      "name": "Side trip: Nydia Lodge",
+      "start": [
+        -41.17645,
+        173.78501
+      ],
+      "segments": [
+        {
+          "flocId": "NYDIALDG-TK02",
+          "parts": [
+            0,
+            1
+          ]
+        }
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400
+  },
+  "waypoints": [
+    {
+      "name": "Duncan Bay road end",
+      "lat": -41.11471,
+      "lon": 173.76558,
+      "type": "trailhead",
+      "desc": "Car park at the end of Duncan Bay Road in Tennyson Inlet, the northern end of the track."
+    },
+    {
+      "name": "Kaiuma Bay road end",
+      "lat": -41.23526,
+      "lon": 173.7858,
+      "type": "trailhead",
+      "desc": "Car park at the end of Kaiuma Bay Road, the southern end of the track, on the Havelock side."
+    },
+    {
+      "name": "Havelock",
+      "lat": -41.2786,
+      "lon": 173.76768,
+      "type": "town",
+      "desc": "Village at the head of Pelorus Sound, the nearest town to the Kaiuma Bay end; launches and the mail boat run from here to Nydia Bay, Duncan Bay and Shag Point."
+    },
+    {
+      "name": "Nydia Saddle",
+      "lat": -41.12961,
+      "lon": 173.78882,
+      "type": "gap",
+      "desc": "Saddle (347 m) between Ngawhakawhiti Bay and Nydia Bay, with views over Tennyson Inlet."
+    },
+    {
+      "name": "Kaiuma Saddle",
+      "lat": -41.20219,
+      "lon": 173.78718,
+      "type": "gap",
+      "desc": "Saddle (387 m) between Nydia Bay and Kaiuma Bay."
+    },
+    {
+      "name": "Nydia Lodge",
+      "lat": -41.16738,
+      "lon": 173.79363,
+      "type": "accommodation",
+      "desc": "DOC lodge on the south shore of Nydia Bay sleeping up to 50 in nine bunkrooms, about 30 min from the track; locked, and booked in advance, with a warden from 1 October to 30 April."
+    }
+  ]
+}

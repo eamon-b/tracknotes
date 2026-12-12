@@ -1,0 +1,31 @@
+{
+  "source": "OpenStreetMap ways via Overpass; heights from Copernicus GLO-30",
+  "attribution": "© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR e.V. 2010-2014 and © Airbus 2014-2018",
+  "fetchedAt": "2026-12-12T07:36:59.981Z",
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "minDistanceM": 150,
+  "places": {
+    "w_64779a21": {
+      "name": "Punakaiki",
+      "method": "osm",
+      "junction": [-42.107009, 171.339581],
+      "junctionKm": 51.28,
+      "offTrailKm": 0.42,
+      "ascentM": 3,
+      "descentM": 4,
+      "crossCountryM": 67,
+      "straightLineM": 412,
+      "nearestKm": 51.28,
+      "path": [
+        [-42.107009, 171.339581],
+        [-42.107166, 171.338874],
+        [-42.107044, 171.338588],
+        [-42.107574, 171.337442],
+        [-42.108422, 171.336282],
+        [-42.108374, 171.336176],
+        [-42.108452, 171.336111],
+        [-42.10855, 171.33531]
+      ]
+    }
+  }
+}

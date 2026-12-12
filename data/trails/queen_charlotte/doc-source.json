@@ -1,0 +1,127 @@
+{
+  "name": "Queen Charlotte Track",
+  "gpxFile": "Queen_Charlotte_Track.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -41.09463,
+        174.2345
+      ],
+      "segments": [
+        "QCHARLTK-TK14",
+        {
+          "flocId": "QCHARLTK-TK09",
+          "parts": [
+            0
+          ]
+        },
+        "QCHARLTK-TK10",
+        "QCHARLTK-TK07",
+        "QCHARLTK-TK04",
+        "QCHARLTK-TK02",
+        "QCHARLTK-TK01",
+        "QCHARLTK-TK03"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400,
+    "exclude": [
+      "Camp Bay Campsite XX"
+    ]
+  },
+  "waypoints": [
+    {
+      "name": "Camp Bay Campsite",
+      "lat": -41.12767,
+      "lon": 174.14735,
+      "type": "campsite",
+      "desc": "DOC standard campsite, 20 sites. Facilities: tent sites, cooking shelter, flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Meretoto / Ship Cove",
+      "lat": -41.09463,
+      "lon": 174.2345,
+      "type": "trailhead",
+      "desc": "Northern start of the track at Meretoto/Ship Cove, reached only by boat from Picton; camping is not allowed at the cove."
+    },
+    {
+      "name": "Anakiwa",
+      "lat": -41.26428,
+      "lon": 173.92274,
+      "type": "trailhead",
+      "desc": "Southern end of the track at the end of Anakiwa Road, with an information shelter and a jetty for water taxis."
+    },
+    {
+      "name": "Picton",
+      "lat": -41.29092,
+      "lon": 174.00691,
+      "type": "town",
+      "desc": "Ferry town on Queen Charlotte Sound, where the boats to Ship Cove and the bays along the track leave from."
+    },
+    {
+      "name": "Kenepuru Saddle",
+      "lat": -41.12963,
+      "lon": 174.14269,
+      "type": "road-crossing",
+      "desc": "The track crosses Kenepuru Road at the saddle above Punga Cove; a Queen Charlotte Track Land Cooperative pass is needed from here to Davies Bay."
+    },
+    {
+      "name": "Torea Saddle",
+      "lat": -41.20535,
+      "lon": 174.033,
+      "type": "road-crossing",
+      "desc": "The track crosses Torea Road at the saddle between Portage on Kenepuru Sound and Torea Bay on Queen Charlotte Sound."
+    },
+    {
+      "name": "Te Mahia Saddle",
+      "lat": -41.21946,
+      "lon": 173.97114,
+      "type": "road-crossing",
+      "desc": "The track crosses the road at Te Mahia Saddle, above Mistletoe Bay and Te Mahia Bay."
+    },
+    {
+      "name": "Resolution Bay Cabins",
+      "lat": -41.11444,
+      "lon": 174.21738,
+      "type": "accommodation",
+      "desc": "Private cabins at Resolution Bay."
+    },
+    {
+      "name": "Furneaux Lodge",
+      "lat": -41.09275,
+      "lon": 174.18719,
+      "type": "accommodation",
+      "desc": "Private lodge with a restaurant at the head of Endeavour Inlet."
+    },
+    {
+      "name": "Punga Cove Resort",
+      "lat": -41.12931,
+      "lon": 174.1505,
+      "type": "accommodation",
+      "desc": "Private resort at Punga Cove below Kenepuru Saddle, near Camp Bay Campsite."
+    },
+    {
+      "name": "The Portage Resort",
+      "lat": -41.19957,
+      "lon": 174.03518,
+      "type": "accommodation",
+      "desc": "Private resort at Portage on Kenepuru Sound, below Torea Saddle."
+    },
+    {
+      "name": "Te Mahia Resort",
+      "lat": -41.21735,
+      "lon": 173.97078,
+      "type": "accommodation",
+      "desc": "Private resort at Te Mahia Bay on Kenepuru Sound, below Te Mahia Saddle."
+    },
+    {
+      "name": "YHA Anakiwa Lodge",
+      "lat": -41.26285,
+      "lon": 173.91622,
+      "type": "accommodation",
+      "desc": "Hostel at Anakiwa near the southern end of the track."
+    }
+  ]
+}

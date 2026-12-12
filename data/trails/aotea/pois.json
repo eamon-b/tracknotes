@@ -1,0 +1,173 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:20:12.535Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 3929853590,
+      "type": "node",
+      "category": "water",
+      "lat": -36.2215712,
+      "lon": 175.4264667,
+      "name": "Hot Springs",
+      "tags": {
+        "name": "Hot Springs",
+        "natural": "spring"
+      },
+      "distanceAlongTrail": 2.4485965270021475,
+      "distanceFromTrail": 0.022566106772561056
+    },
+    {
+      "id": 974992208,
+      "type": "way",
+      "category": "camping",
+      "lat": -36.1933176,
+      "lon": 175.4129536,
+      "name": "Mt Heale Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "20",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "no",
+        "kitchen": "yes",
+        "mattress": "yes",
+        "name": "Mt Heale Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100086125",
+        "ref:linz:topo50_id": "5431375",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/5dfeee0cf1e8411eace45337fe7920a9"
+      },
+      "distanceAlongTrail": 8.152701386267386,
+      "distanceFromTrail": 0.026543523340451923
+    },
+    {
+      "id": 144615796,
+      "type": "way",
+      "category": "camping",
+      "lat": -36.1716607,
+      "lon": 175.3634369,
+      "name": "Akapoua Bay Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "30",
+        "description": "A popular family camping area near the sheltered waters of Port FitzRoy, with easy access to many of the island's walking tracks.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Akapoua Bay Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100065669",
+        "reservation": "required",
+        "shelter": "yes",
+        "shower": "cold",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/17d7e700a78a4428949f79df1b5a6b3e"
+      },
+      "distanceAlongTrail": 13.403308488947811,
+      "distanceFromTrail": 1.7421102232658086
+    },
+    {
+      "id": 973494235,
+      "type": "way",
+      "category": "camping",
+      "lat": -36.183321,
+      "lon": 175.3777235,
+      "name": "Kaiaraara Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "28",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "kitchen": "yes",
+        "mattress": "yes",
+        "name": "Kaiaraara Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100073976",
+        "ref:linz:topo50_id": "5431562",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/9fe87fadf3cc4794a8b0a5cac6285e1e"
+      },
+      "distanceAlongTrail": 13.527893956469953,
+      "distanceFromTrail": 0.005904792502065038
+    },
+    {
+      "id": 10593231297,
+      "type": "node",
+      "category": "transport",
+      "lat": -36.2446454,
+      "lon": 175.39722,
+      "name": "Whangaparapara Ferry Terminal",
+      "tags": {
+        "amenity": "ferry_terminal",
+        "description": "no regular ferry service",
+        "ferry": "yes",
+        "name": "Whangaparapara Ferry Terminal",
+        "operator": "SeaLink",
+        "operator:wikidata": "Q7439812",
+        "public_transport": "station"
+      },
+      "distanceAlongTrail": 25.456639369558772,
+      "distanceFromTrail": 0.7932035922770558
+    },
+    {
+      "id": 5138916531,
+      "type": "node",
+      "category": "resupply",
+      "lat": -36.2447521,
+      "lon": 175.3975406,
+      "name": null,
+      "tags": {
+        "amenity": "fuel"
+      },
+      "distanceAlongTrail": 25.456639369558772,
+      "distanceFromTrail": 0.8034797762331023
+    },
+    {
+      "id": 144876241,
+      "type": "way",
+      "category": "camping",
+      "lat": -36.2395233,
+      "lon": 175.3965578,
+      "name": "The Green Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "15",
+        "description": "A small campsite on the sheltered and scenic waters of Whangaparapara Harbour. This is a walk-in or boat-in campsite.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "The Green Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100044417",
+        "reservation": "required",
+        "shelter": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/43a7ad2e4af7493d8db660b59bf75af3"
+      },
+      "distanceAlongTrail": 25.456639369558772,
+      "distanceFromTrail": 0.25068386040832585
+    }
+  ]
+}

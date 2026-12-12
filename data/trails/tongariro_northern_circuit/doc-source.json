@@ -1,0 +1,253 @@
+{
+  "name": "Tongariro Northern Circuit",
+  "gpxFile": "Tongariro_Northern_Circuit.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -39.1999,
+        175.54173
+      ],
+      "segments": [
+        {
+          "flocId": "WHAKAPVW-TK10",
+          "from": [
+            -39.1999,
+            175.54173
+          ],
+          "to": [
+            -39.1922,
+            175.54992
+          ]
+        },
+        "TONGARNC-TK02",
+        {
+          "flocId": "TONGARAC-TK01",
+          "from": [
+            -39.14679,
+            175.59419
+          ],
+          "to": [
+            -39.140087,
+            175.624939
+          ]
+        },
+        {
+          "flocId": "TONGARAC-TK03",
+          "parts": [
+            0
+          ]
+        },
+        {
+          "flocId": "TONGARAC-TK05",
+          "to": [
+            -39.13343,
+            175.65541
+          ]
+        },
+        {
+          "flocId": "TONGARNC-TK07",
+          "allowGap": 200
+        },
+        "TONGARNC-TK06",
+        "TONGARNC-TK05",
+        "WHAKAPVW-TK11",
+        {
+          "flocId": "WHAKAPVW-TK10",
+          "from": [
+            -39.19782,
+            175.5657
+          ],
+          "to": [
+            -39.19958,
+            175.54298
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Side trip: Soda Springs",
+      "segments": [
+        {
+          "flocId": "TONGARAC-TK03",
+          "parts": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Side trip: Tama Lakes",
+      "segments": [
+        "WHAKAPVW-TK12"
+      ]
+    },
+    {
+      "name": "Side trip: Historic Waihohonu Hut",
+      "segments": [
+        "TONGARNC-TK01"
+      ]
+    },
+    {
+      "name": "Side trip: Ohinepango Springs",
+      "segments": [
+        {
+          "flocId": "TONGARNP-TK16",
+          "from": [
+            -39.20982,
+            175.67892
+          ],
+          "to": [
+            -39.21626,
+            175.6764
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Terminus: Mangatepopo Road end",
+      "segments": [
+        {
+          "flocId": "TONGARAC-TK01",
+          "from": [
+            -39.14679,
+            175.59419
+          ],
+          "to": [
+            -39.1445,
+            175.581
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Terminus: Ketetahi Road end",
+      "segments": [
+        {
+          "flocId": "TONGARAC-TK05",
+          "from": [
+            -39.13343,
+            175.65541
+          ],
+          "to": [
+            -39.108031,
+            175.653072
+          ]
+        },
+        "TONGARAC-TK06"
+      ]
+    },
+    {
+      "name": "Terminus: Desert Road",
+      "segments": [
+        {
+          "flocId": "TONGARNC-TK04",
+          "from": [
+            -39.20921,
+            175.67961
+          ],
+          "to": [
+            -39.226866,
+            175.734812
+          ]
+        }
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400
+  },
+  "waypoints": [
+    {
+      "name": "Whakapapa Village",
+      "lat": -39.19978,
+      "lon": 175.54177,
+      "type": "trailhead",
+      "desc": "Track start on Ngauruhoe Place below the Tongariro National Park Visitor Centre; start and finish of the circuit."
+    },
+    {
+      "name": "Whakapapa Village (Visitor Centre)",
+      "lat": -39.20138,
+      "lon": 175.54027,
+      "type": "town",
+      "desc": "Village on Bruce Road with the Tongariro National Park Visitor Centre, a hotel and a holiday park; overnight parking permits for Whakapapa Village and the Mangatepopo Road end are free from the visitor centre."
+    },
+    {
+      "name": "National Park Village",
+      "lat": -39.17561,
+      "lon": 175.39457,
+      "type": "town",
+      "desc": "Village (Waimarino) on State Highway 4 with bus and train stops, 15 km by road from Whakapapa Village."
+    },
+    {
+      "name": "Mangatepopo Road end",
+      "lat": -39.1445,
+      "lon": 175.581,
+      "type": "trailhead",
+      "desc": "Car park at the start of the Tongariro Alpine Crossing, 1.7 km from Mangatepopo Hut; parking is limited to 4 hours in the Great Walk season."
+    },
+    {
+      "name": "Soda Springs",
+      "lat": -39.13856,
+      "lon": 175.62733,
+      "type": "poi",
+      "desc": "Springs a short side trip off the Mangatepopo Valley section of the Tongariro Alpine Crossing."
+    },
+    {
+      "name": "Red Crater",
+      "lat": -39.13547,
+      "lon": 175.65034,
+      "type": "mountain",
+      "desc": "High point of the circuit, about 1,868 m, on the rim of Red Crater."
+    },
+    {
+      "name": "Emerald Lakes",
+      "lat": -39.13421,
+      "lon": 175.65586,
+      "type": "poi",
+      "desc": "Explosion-crater lakes below Red Crater, where the circuit leaves the Tongariro Alpine Crossing for Oturere Hut."
+    },
+    {
+      "name": "Oturere Hut",
+      "lat": -39.15868,
+      "lon": 175.6892,
+      "type": "hut",
+      "desc": "Great Walk hut being replaced; DOC's 4 September 2026 release said the new hut and its campsite would open for bookings from 18 December 2026."
+    },
+    {
+      "name": "Ohinepango Springs",
+      "lat": -39.21616,
+      "lon": 175.67633,
+      "type": "poi",
+      "desc": "Clear, cold springs about 1 hr return from Waihohonu Hut, signposted on the Round the Mountain Track."
+    },
+    {
+      "name": "Desert Road car park",
+      "lat": -39.22687,
+      "lon": 175.73481,
+      "type": "trailhead",
+      "desc": "Car park on State Highway 1 (Desert Road) at the end of the Waihohonu Track."
+    },
+    {
+      "name": "Tama Saddle",
+      "lat": -39.19738,
+      "lon": 175.59396,
+      "type": "gap",
+      "desc": "Junction for the Tama Lakes on the exposed saddle between Ruapehu and Ngāuruhoe."
+    },
+    {
+      "name": "Taranaki Falls",
+      "lat": -39.1975,
+      "lon": 175.56436,
+      "type": "poi",
+      "desc": "Waterfall on the Wairere Stream where the Tama Lakes Track meets the Taranaki Falls tracks."
+    },
+    {
+      "name": "Ketetahi Road end",
+      "lat": -39.07382,
+      "lon": 175.66381,
+      "type": "trailhead",
+      "desc": "Northern end of the Tongariro Alpine Crossing, reached from the Emerald Lakes past Blue Lake and Ketetahi."
+    }
+  ]
+}

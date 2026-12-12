@@ -1,0 +1,180 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:33:48.082Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 12679485119,
+      "type": "node",
+      "category": "camping",
+      "lat": -42.1262449,
+      "lon": 171.3447102,
+      "name": null,
+      "tags": {
+        "amenity": "shelter"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.0449489588896037
+    },
+    {
+      "id": 4737286628,
+      "type": "node",
+      "category": "camping",
+      "lat": -42.1295276,
+      "lon": 171.3283892,
+      "name": "McMillan Rd Self-Contained Campsite",
+      "tags": {
+        "addr:street": "Coast Road",
+        "cabins": "no",
+        "drinking_water": "no",
+        "fee": "no",
+        "internet_access": "no",
+        "name": "McMillan Rd Self-Contained Campsite",
+        "power_supply": "no",
+        "sanitary_dump_station": "no",
+        "shower": "no",
+        "tents": "no",
+        "toilets": "no",
+        "tourism": "caravan_site",
+        "wheelchair": "no"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 1.4351596683358443
+    },
+    {
+      "id": 12588546003,
+      "type": "node",
+      "category": "restaurant",
+      "lat": -42.1156975,
+      "lon": 171.3300835,
+      "name": "Paparoa Cafe",
+      "tags": {
+        "amenity": "cafe",
+        "name": "Paparoa Cafe"
+      },
+      "distanceAlongTrail": 0.021945967699386188,
+      "distanceFromTrail": 1.7170697776032409
+    },
+    {
+      "id": 12805582014,
+      "type": "node",
+      "category": "water",
+      "lat": -42.1155005,
+      "lon": 171.3298849,
+      "name": null,
+      "tags": {
+        "amenity": "drinking_water",
+        "fountain": "bubbler"
+      },
+      "distanceAlongTrail": 0.021945967699386188,
+      "distanceFromTrail": 1.7439685159707436
+    },
+    {
+      "id": 9623865991,
+      "type": "node",
+      "category": "transport",
+      "lat": -42.1151217,
+      "lon": 171.329705,
+      "name": "Punakaiki/Pancake Rocks",
+      "tags": {
+        "bench": "no",
+        "bin": "no",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "lit": "no",
+        "name": "Punakaiki/Pancake Rocks",
+        "public_transport": "platform",
+        "shelter": "no",
+        "tactile_paving": "no"
+      },
+      "distanceAlongTrail": 0.021945967699386188,
+      "distanceFromTrail": 1.7836022720738947
+    },
+    {
+      "id": 9623865992,
+      "type": "node",
+      "category": "transport",
+      "lat": -42.1149678,
+      "lon": 171.3298918,
+      "name": "Punakaiki/Pancake Rocks",
+      "tags": {
+        "bench": "no",
+        "bin": "no",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "lit": "no",
+        "name": "Punakaiki/Pancake Rocks",
+        "public_transport": "platform",
+        "shelter": "no",
+        "tactile_paving": "no"
+      },
+      "distanceAlongTrail": 0.021945967699386188,
+      "distanceFromTrail": 1.7843440018491126
+    },
+    {
+      "id": 238950639,
+      "type": "way",
+      "category": "restaurant",
+      "lat": -42.1150449,
+      "lon": 171.3301248,
+      "name": "Pancake Rocks Cafe",
+      "tags": {
+        "amenity": "cafe",
+        "building": "yes",
+        "indoor_seating": "yes",
+        "name": "Pancake Rocks Cafe",
+        "outdoor_seating": "yes"
+      },
+      "distanceAlongTrail": 0.021945967699386188,
+      "distanceFromTrail": 1.7646038516972211
+    },
+    {
+      "id": 1123052986,
+      "type": "node",
+      "category": "water",
+      "lat": -42.0427358,
+      "lon": 171.4223886,
+      "name": null,
+      "tags": {
+        "natural": "spring",
+        "source": "LINZ",
+        "temperature": "cold"
+      },
+      "distanceAlongTrail": 20.359235323054993,
+      "distanceFromTrail": 0.125287253982827
+    },
+    {
+      "id": 4939138659,
+      "type": "node",
+      "category": "restaurant",
+      "lat": -42.030998,
+      "lon": 171.3859409,
+      "name": null,
+      "tags": {
+        "amenity": "food_court",
+        "opening_hours": "Su 09:00-15:00",
+        "outdoor_seating": "yes",
+        "wheelchair": "limited"
+      },
+      "distanceAlongTrail": 24.029148037891606,
+      "distanceFromTrail": 0.06059474468678622
+    },
+    {
+      "id": 5452269322,
+      "type": "node",
+      "category": "camping",
+      "lat": -42.0314381,
+      "lon": 171.38523,
+      "name": "Fox River Freedom Camping",
+      "tags": {
+        "name": "Fox River Freedom Camping",
+        "tourism": "caravan_site"
+      },
+      "distanceAlongTrail": 24.05406890514182,
+      "distanceFromTrail": 0.011631868969002803
+    }
+  ]
+}

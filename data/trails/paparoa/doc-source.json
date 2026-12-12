@@ -1,0 +1,83 @@
+{
+  "name": "Paparoa Track",
+  "gpxFile": "Paparoa_Track.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -42.33715,
+        171.39781
+      ],
+      "segments": [
+        "PAPROAGW-TK01",
+        "PAPROAGW-TK02",
+        "PAPROAGW-TK03",
+        {
+          "flocId": "PAPROAGW-TK04",
+          "allowGap": 100
+        },
+        "PORORARI-TK01"
+      ]
+    },
+    {
+      "name": "Terminus: Pike29 Memorial Track",
+      "segments": [
+        "PAPROAGW-TK05"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400
+  },
+  "waypoints": [
+    {
+      "name": "Smoke-ho car park",
+      "lat": -42.33715,
+      "lon": 171.39781,
+      "type": "trailhead",
+      "desc": "Southern end of the Paparoa Track at the end of Blackball Road, 8 km north of Blackball. A small day-use car park; no camping. DOC reports thefts from cars here."
+    },
+    {
+      "name": "Blackball",
+      "lat": -42.36403,
+      "lon": 171.41195,
+      "type": "town",
+      "desc": "Small former mining town in the Grey Valley, the nearest settlement to the Smoke-ho car park, 8 km to the north."
+    },
+    {
+      "name": "Escarpment emergency shelter",
+      "lat": -42.19824,
+      "lon": 171.45014,
+      "type": "poi",
+      "desc": "Emergency shelter at the northern end of the escarpment, between Moonlight Tops and Pororari huts; not for overnight stays."
+    },
+    {
+      "name": "Pike29 Memorial Track junction",
+      "lat": -42.22612,
+      "lon": 171.44367,
+      "type": "junction",
+      "desc": "Where the Pike29 Memorial Track, built in memory of the 29 men who died in the Pike River Mine in 2010, joins the Paparoa Track on the main range."
+    },
+    {
+      "name": "Pike29 Memorial Track car park",
+      "lat": -42.21133,
+      "lon": 171.49315,
+      "type": "endpoint",
+      "desc": "Eastern end of the Pike29 Memorial Track, near the former Pike River Mine site."
+    },
+    {
+      "name": "Pororari River car park",
+      "lat": -42.107,
+      "lon": 171.33985,
+      "type": "trailhead",
+      "desc": "Walkers' northern end of the Paparoa Track on State Highway 6, 1.2 km north of the Pancake Rocks at Punakaiki and 16 km from Pororari Hut. Mountain bikers finish at the Waikori Road car park instead."
+    },
+    {
+      "name": "Punakaiki",
+      "lat": -42.10855,
+      "lon": 171.33531,
+      "type": "town",
+      "desc": "Small settlement by the Pancake Rocks with the Paparoa National Park visitor centre, accommodation, a café and a campground; limited shopping."
+    }
+  ]
+}

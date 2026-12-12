@@ -1,0 +1,77 @@
+{
+  "source": "OpenStreetMap ways via Overpass; heights from Copernicus GLO-30",
+  "attribution": "© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR e.V. 2010-2014 and © Airbus 2014-2018",
+  "fetchedAt": "2026-12-12T07:37:34.589Z",
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "minDistanceM": 150,
+  "places": {
+    "w_9dd8b478": {
+      "name": "Greenstone Campsite",
+      "method": "osm",
+      "junction": [-44.978778, 168.258384],
+      "junctionKm": 48.21,
+      "offTrailKm": 0.44,
+      "ascentM": 42,
+      "descentM": 27,
+      "crossCountryM": 29,
+      "straightLineM": 266,
+      "nearestKm": 48.51,
+      "path": [
+        [-44.978778, 168.258384],
+        [-44.979295, 168.258345],
+        [-44.979403, 168.258696],
+        [-44.979204, 168.259053],
+        [-44.979184, 168.259603],
+        [-44.979264, 168.260137],
+        [-44.978903, 168.261139],
+        [-44.978855, 168.261639],
+        [-44.978855, 168.261939],
+        [-44.97932, 168.26273]
+      ]
+    },
+    "w_e066a958": {
+      "name": "Slip Flat Hut",
+      "method": "osm",
+      "junction": [-44.957785, 168.275349],
+      "junctionKm": 51.53,
+      "offTrailKm": 0.24,
+      "ascentM": 42,
+      "descentM": 0,
+      "crossCountryM": 10,
+      "straightLineM": 170,
+      "nearestKm": 51.35,
+      "path": [
+        [-44.957785, 168.275349],
+        [-44.95688, 168.275731],
+        [-44.95671, 168.275628],
+        [-44.956525, 168.275406],
+        [-44.956458, 168.275182],
+        [-44.956323, 168.2743]
+      ]
+    },
+    "w_ea137560": {
+      "name": "Greenstone Hut",
+      "method": "osm",
+      "junction": [-44.978778, 168.258384],
+      "junctionKm": 48.21,
+      "offTrailKm": 0.61,
+      "ascentM": 87,
+      "descentM": 27,
+      "crossCountryM": 192,
+      "straightLineM": 384,
+      "nearestKm": 48.37,
+      "path": [
+        [-44.978778, 168.258384],
+        [-44.979295, 168.258345],
+        [-44.979403, 168.258696],
+        [-44.979204, 168.259053],
+        [-44.979184, 168.259603],
+        [-44.979264, 168.260137],
+        [-44.978903, 168.261139],
+        [-44.978855, 168.261939],
+        [-44.979175, 168.262428],
+        [-44.980896, 168.262539]
+      ]
+    }
+  }
+}

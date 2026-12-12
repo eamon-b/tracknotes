@@ -1,0 +1,552 @@
+{
+  "name": "Abel Tasman Coast Track",
+  "gpxFile": "Abel_Tasman_Coast_Track.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -40.99595,
+        173.0053
+      ],
+      "segments": [
+        "ABTASCOT-TK11",
+        "ABTASCOT-TK10",
+        {
+          "flocId": "ABTASCOT-TK16",
+          "parts": [
+            1,
+            2
+          ]
+        },
+        {
+          "flocId": "ABTASCOT-TK16",
+          "parts": [
+            3
+          ]
+        },
+        {
+          "flocId": "ABTASCOT-TK09",
+          "from": [
+            -40.95776,
+            173.04934
+          ],
+          "to": [
+            -40.944392,
+            173.049722
+          ]
+        },
+        "ABTASCOT-TK08",
+        "ABTASCOT-TK07",
+        {
+          "flocId": "ABTASCOT-TK02",
+          "parts": [
+            1
+          ]
+        },
+        {
+          "flocId": "ABTASCOT-TK02",
+          "parts": [
+            0
+          ]
+        },
+        {
+          "flocId": "ABTASCOT-TK03",
+          "parts": [
+            0,
+            2,
+            4
+          ]
+        },
+        {
+          "points": [
+            [
+              -40.825882,
+              173.005029
+            ],
+            [
+              -40.825768,
+              173.004975
+            ],
+            [
+              -40.825643,
+              173.004943
+            ],
+            [
+              -40.825398,
+              173.004879
+            ],
+            [
+              -40.825285,
+              173.00485
+            ],
+            [
+              -40.825065,
+              173.004793
+            ],
+            [
+              -40.825005,
+              173.004777
+            ],
+            [
+              -40.824954,
+              173.004764
+            ],
+            [
+              -40.82468,
+              173.004693
+            ],
+            [
+              -40.824588,
+              173.004669
+            ],
+            [
+              -40.824534,
+              173.00466
+            ],
+            [
+              -40.82426,
+              173.004614
+            ],
+            [
+              -40.824177,
+              173.0046
+            ],
+            [
+              -40.823856,
+              173.004545
+            ],
+            [
+              -40.823786,
+              173.004534
+            ],
+            [
+              -40.823722,
+              173.004523
+            ],
+            [
+              -40.823266,
+              173.004411
+            ],
+            [
+              -40.823106,
+              173.004391
+            ],
+            [
+              -40.823014,
+              173.004292
+            ],
+            [
+              -40.822919,
+              173.00416
+            ],
+            [
+              -40.822845,
+              173.004028
+            ],
+            [
+              -40.822694,
+              173.003951
+            ],
+            [
+              -40.822594,
+              173.003918
+            ],
+            [
+              -40.822422,
+              173.003823
+            ],
+            [
+              -40.82232,
+              173.001455
+            ],
+            [
+              -40.822255,
+              173.001018
+            ],
+            [
+              -40.822214,
+              173.000107
+            ],
+            [
+              -40.822201,
+              172.999901
+            ],
+            [
+              -40.822173,
+              172.999815
+            ],
+            [
+              -40.822113,
+              172.999713
+            ],
+            [
+              -40.822067,
+              172.999639
+            ],
+            [
+              -40.821975,
+              172.999607
+            ],
+            [
+              -40.821877,
+              172.9996
+            ],
+            [
+              -40.82164,
+              172.999619
+            ],
+            [
+              -40.821552,
+              172.999645
+            ],
+            [
+              -40.821486,
+              172.999658
+            ],
+            [
+              -40.821236,
+              172.999665
+            ],
+            [
+              -40.821092,
+              172.999586
+            ],
+            [
+              -40.820867,
+              172.999397
+            ],
+            [
+              -40.820733,
+              172.999306
+            ],
+            [
+              -40.820599,
+              172.999221
+            ],
+            [
+              -40.820523,
+              172.999184
+            ],
+            [
+              -40.820479,
+              172.999172
+            ],
+            [
+              -40.820442,
+              172.99917
+            ],
+            [
+              -40.820396,
+              172.999177
+            ],
+            [
+              -40.820354,
+              172.999191
+            ],
+            [
+              -40.820228,
+              172.999271
+            ],
+            [
+              -40.820163,
+              172.99931
+            ],
+            [
+              -40.820102,
+              172.999346
+            ],
+            [
+              -40.820059,
+              172.999358
+            ],
+            [
+              -40.820017,
+              172.999359
+            ],
+            [
+              -40.819985,
+              172.99935
+            ],
+            [
+              -40.819954,
+              172.999325
+            ]
+          ],
+          "note": "through the Totaranui campground on the road and Coastal Track (OSM ways 29393813, 149082207, 771879164, 771879165, 149082206); DOC does not map it"
+        },
+        "ABTASCOT-TK04",
+        "ABTASCOT-TK05",
+        "ABTASCOT-TK06"
+      ]
+    },
+    {
+      "name": "Alternate: Torrent Bay low-tide crossing",
+      "segments": [
+        {
+          "points": [
+            [
+              -40.95616,
+              173.054613
+            ],
+            [
+              -40.955857,
+              173.053807
+            ],
+            [
+              -40.95559,
+              173.053358
+            ],
+            [
+              -40.95526,
+              173.052847
+            ],
+            [
+              -40.954641,
+              173.052096
+            ],
+            [
+              -40.954266,
+              173.051777
+            ],
+            [
+              -40.954444,
+              173.051546
+            ],
+            [
+              -40.954309,
+              173.051371
+            ],
+            [
+              -40.954231,
+              173.051208
+            ]
+          ],
+          "note": "along Anchorage beach to the estuary (OSM way 29395274); DOC does not map it"
+        },
+        "ABTASCOT-TK15"
+      ]
+    },
+    {
+      "name": "Alternate: Gibbs Hill",
+      "start": [
+        -40.79954,
+        172.96383
+      ],
+      "segments": [
+        "ABTASNPN-TK04",
+        "ABTASNPN-TK02"
+      ]
+    },
+    {
+      "name": "Side trip: Separation Point",
+      "start": [
+        -40.79156,
+        172.99438
+      ],
+      "segments": [
+        {
+          "flocId": "ABTASCOT-TK01",
+          "parts": [
+            0
+          ]
+        },
+        {
+          "flocId": "ABTASCOT-TK01",
+          "parts": [
+            2
+          ]
+        }
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400,
+    "exclude": [
+      "{} Akersten Bay Campsite",
+      "{} Anapai Bay Campsite",
+      "{} Anchorage Campsite",
+      "{} Anchorage Hut",
+      "{} Bark Bay Campsite",
+      "{} Bark Bay Hut",
+      "{} Mutton Cove Campsite",
+      "{} Observation Beach Campsite",
+      "{} Onetahuti Bay Campsite",
+      "{} Tinline Campsite",
+      "{} Totaranui Campsite",
+      "{} Waiharakeke Bay Campsite",
+      "{} Watering Cove Campsite",
+      "{} Whariwharangi Bay Campsite",
+      "{} Whariwharangi Hut"
+    ]
+  },
+  "waypoints": [
+    {
+      "name": "Akersten Bay Campsite",
+      "lat": -40.97204,
+      "lon": 173.04745,
+      "type": "campsite",
+      "desc": "DOC great walk campsite, 3 sites. Facilities: tent sites, non-flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Anapai Bay Campsite",
+      "lat": -40.80273,
+      "lon": 173.00427,
+      "type": "campsite",
+      "desc": "DOC great walk campsite, 6 sites. Facilities: tent sites, flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Anchorage Campsite",
+      "lat": -40.95713,
+      "lon": 173.05916,
+      "type": "campsite",
+      "desc": "DOC great walk campsite, 50 sites. Facilities: campfires permitted (except in, tent sites, cooking shelter, flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Anchorage Hut",
+      "lat": -40.95691,
+      "lon": 173.05767,
+      "type": "hut",
+      "desc": "DOC great walk hut, 34 bunks. Facilities: heating, mattresses, lighting, flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Bark Bay Campsite",
+      "lat": -40.91694,
+      "lon": 173.0507,
+      "type": "campsite",
+      "desc": "DOC great walk campsite, 40 sites. Facilities: campfires permitted (except in, tent sites, cooking shelter, flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Bark Bay Hut",
+      "lat": -40.9161,
+      "lon": 173.04858,
+      "type": "hut",
+      "desc": "DOC great walk hut, 34 bunks. Facilities: heating, mattresses, lighting, flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Mutton Cove Campsite",
+      "lat": -40.79091,
+      "lon": 172.994,
+      "type": "campsite",
+      "desc": "DOC great walk campsite, 20 sites. Facilities: campfires permitted (except in, tent sites, flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Observation Beach Campsite",
+      "lat": -40.96567,
+      "lon": 173.05192,
+      "type": "campsite",
+      "desc": "DOC great walk campsite, 6 sites. Facilities: tent sites, non-flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Onetahuti Bay Campsite",
+      "lat": -40.88901,
+      "lon": 173.0466,
+      "type": "campsite",
+      "desc": "DOC great walk campsite, 20 sites. Facilities: tent sites, cooking shelter, flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Tinline Campsite",
+      "lat": -40.98851,
+      "lon": 173.02478,
+      "type": "campsite",
+      "desc": "DOC great walk campsite, 15 sites. Facilities: tent sites, non-flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Totaranui Campsite",
+      "lat": -40.81861,
+      "lon": 173.00491,
+      "type": "campsite",
+      "desc": "DOC standard campsite, 269 sites. Facilities: boat launching, campfires permitted (except in, dump station jetty, tent sites, shower - cold, non-flush toilets, untreated tap water, wheelchair access (assistance) (DOC advises boiling the water)."
+    },
+    {
+      "name": "Waiharakeke Bay Campsite",
+      "lat": -40.84923,
+      "lon": 173.01559,
+      "type": "campsite",
+      "desc": "DOC great walk campsite, 10 sites. Facilities: campfires permitted (except in, tent sites, flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Watering Cove Campsite",
+      "lat": -40.96387,
+      "lon": 173.05629,
+      "type": "campsite",
+      "desc": "DOC great walk campsite, 5 sites. Facilities: tent sites, non-flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Whariwharangi Bay Campsite",
+      "lat": -40.78852,
+      "lon": 172.97475,
+      "type": "campsite",
+      "desc": "DOC great walk campsite, 20 sites. Facilities: campfires permitted (except in, tent sites, flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Whariwharangi Hut",
+      "lat": -40.78903,
+      "lon": 172.97435,
+      "type": "hut",
+      "desc": "DOC great walk hut, 20 bunks. Facilities: heating, mattresses, flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Mārahau",
+      "lat": -40.99595,
+      "lon": 173.0053,
+      "type": "trailhead",
+      "desc": "Southern entrance to the track at Mārahau, with car parking and water taxis to the bays up the coast."
+    },
+    {
+      "name": "Motueka",
+      "lat": -41.11249,
+      "lon": 173.00949,
+      "type": "town",
+      "desc": "Town south of Mārahau on the road to Nelson."
+    },
+    {
+      "name": "Tōtaranui",
+      "lat": -40.82258,
+      "lon": 173.00507,
+      "type": "trailhead",
+      "desc": "Road end, DOC campground and water taxi pickup at Tōtaranui; water taxis do not go further north."
+    },
+    {
+      "name": "Wainui car park",
+      "lat": -40.80951,
+      "lon": 172.95632,
+      "type": "trailhead",
+      "desc": "Northern entrance to the track at the Wainui Inlet road end, on the Golden Bay side."
+    },
+    {
+      "name": "Tākaka",
+      "lat": -40.8575,
+      "lon": 172.80624,
+      "type": "town",
+      "desc": "Golden Bay town west of the Wainui road end."
+    },
+    {
+      "name": "Torrent Bay estuary crossing",
+      "lat": -40.95226,
+      "lon": 173.04777,
+      "type": "inlet-crossing",
+      "desc": "Low-tide crossing of the Torrent Bay estuary between Anchorage and Torrent Bay village, which DOC gives as passable within 2 hours either side of low tide; an all-tide track goes around the estuary."
+    },
+    {
+      "name": "Awaroa Inlet crossing",
+      "lat": -40.85823,
+      "lon": 173.00958,
+      "type": "inlet-crossing",
+      "desc": "North side of the tidal crossing of Awaroa Inlet from Awaroa Hut. DOC gives the crossing as passable only in daylight from 1 hr 30 min before to 2 hr after low tide, and about 25 minutes to cross; there is no all-tide track around the inlet."
+    },
+    {
+      "name": "Separation Point",
+      "lat": -40.78202,
+      "lon": 172.99818,
+      "type": "poi",
+      "desc": "Headland and automatic lighthouse at the end of a short track from the coast track near Mutton Cove."
+    },
+    {
+      "name": "Gibbs Hill",
+      "lat": -40.81041,
+      "lon": 172.97789,
+      "type": "mountain",
+      "desc": "Hill (405 m) on the Gibbs Hill Track, an inland alternative between the Wainui side and Tōtaranui."
+    }
+  ]
+}

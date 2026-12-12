@@ -1,0 +1,400 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:24:39.815Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 1583602524,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.9218749,
+      "lon": 167.9282905,
+      "name": "Glade House",
+      "tags": {
+        "access": "private",
+        "name": "Glade House",
+        "ref:linz:topo50_id": "5382560",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 1.253566641220365,
+      "distanceFromTrail": 0.000018114719243769895
+    },
+    {
+      "id": 1251048134,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.9058038,
+      "lon": 167.9089185,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 4.623380073822459,
+      "distanceFromTrail": 0.13994767624486992
+    },
+    {
+      "id": 144870922,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.9058862,
+      "lon": 167.908404,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "source": "Bing 2010",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 4.650866590707875,
+      "distanceFromTrail": 0.17039098474814718
+    },
+    {
+      "id": 1583602516,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.9058055,
+      "lon": 167.9083205,
+      "name": "Clinton Hut",
+      "tags": {
+        "capacity": "40",
+        "cooking": "yes",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "heating": "yes",
+        "kitchen": "yes",
+        "lighting": "yes",
+        "lit": "yes",
+        "mattress": "yes",
+        "name": "Clinton Hut",
+        "operator": "Department of Conservation",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100065076",
+        "ref:linz:topo50_id": "5382559",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "alpine_hut",
+        "water": "yes",
+        "website": "https://doc.govt.nz/link/95b97909f4e748df8ec60e9d3ebf0d02"
+      },
+      "distanceAlongTrail": 4.661373594918799,
+      "distanceFromTrail": 0.16673340915971496
+    },
+    {
+      "id": 144870927,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.9058797,
+      "lon": 167.9081813,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "source": "Bing 2010",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 4.665719055524205,
+      "distanceFromTrail": 0.17974764778825783
+    },
+    {
+      "id": 144870926,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.9057029,
+      "lon": 167.908263,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "source": "Bing 2010",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 4.672353686110562,
+      "distanceFromTrail": 0.15989996354286168
+    },
+    {
+      "id": 1360316348,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.8698727,
+      "lon": 167.8407616,
+      "name": "Hirere Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "name": "Hirere Shelter",
+        "ref:linz:topo50_id": "5382558",
+        "shelter_type": "weather_shelter"
+      },
+      "distanceAlongTrail": 11.95018176541317,
+      "distanceFromTrail": 0.01288809761463141
+    },
+    {
+      "id": 1360316349,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.8452086,
+      "lon": 167.8122591,
+      "name": "Prairie Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "name": "Prairie Shelter",
+        "ref:linz:topo50_id": "6324872",
+        "shelter_type": "weather_shelter"
+      },
+      "distanceAlongTrail": 15.99032046700022,
+      "distanceFromTrail": 0.003802442106449675
+    },
+    {
+      "id": 1360316350,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.8404666,
+      "lon": 167.8040821,
+      "name": "Bus Stop Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "name": "Bus Stop Shelter",
+        "ref:linz:topo50_id": "5382567",
+        "shelter_type": "weather_shelter"
+      },
+      "distanceAlongTrail": 16.928891932848707,
+      "distanceFromTrail": 0.007364092629938936
+    },
+    {
+      "id": 1583691961,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.8375364,
+      "lon": 167.800889,
+      "name": "Pompolona Lodge",
+      "tags": {
+        "access": "private",
+        "name": "Pompolona Lodge",
+        "ref:linz:topo50_id": "5382513",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 17.35362804456238,
+      "distanceFromTrail": 0.01301709563640639
+    },
+    {
+      "id": 1251048562,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.8097737,
+      "lon": 167.7814932,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 21.23172249846811,
+      "distanceFromTrail": 0.0576506292507096
+    },
+    {
+      "id": 1036124771,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.8092061,
+      "lon": 167.7701685,
+      "name": "Mintaro Hut",
+      "tags": {
+        "building": "yes",
+        "name": "Mintaro Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 22.709117848204734,
+      "distanceFromTrail": 0.25064218065578686
+    },
+    {
+      "id": 144887871,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.8024357,
+      "lon": 167.7754048,
+      "name": "Mackinnon Pass Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "cooking": "yes",
+        "ele": "1069",
+        "name": "Mackinnon Pass Shelter",
+        "note": "Gas in summer only.",
+        "ref:linz:topo50_id": "5383014",
+        "shelter_type": "weather_shelter",
+        "water": "yes"
+      },
+      "distanceAlongTrail": 25.50606435701927,
+      "distanceFromTrail": 0.0020080421211655934
+    },
+    {
+      "id": 1360316356,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7941145,
+      "lon": 167.7741464,
+      "name": "Andersons Cascade Shelter",
+      "tags": {
+        "alt_name": "Robert Allen Shelter",
+        "amenity": "shelter",
+        "building": "yes",
+        "name": "Andersons Cascade Shelter",
+        "ref:linz:topo50_id": "6324873",
+        "shelter_type": "picnic_shelter",
+        "toilets": "yes"
+      },
+      "distanceAlongTrail": 28.37388706593971,
+      "distanceFromTrail": 0.0013703788319725445
+    },
+    {
+      "id": 1029544844,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7913434,
+      "lon": 167.7529373,
+      "name": "Quintin Lodge",
+      "tags": {
+        "access": "private",
+        "building": "yes",
+        "name": "Quintin Lodge",
+        "ref:linz:topo50_id": "5383010",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 30.44505352835192,
+      "distanceFromTrail": 0.034406469577306434
+    },
+    {
+      "id": 1360316352,
+      "type": "way",
+      "category": "water",
+      "lat": -44.7684235,
+      "lon": 167.7649655,
+      "name": "Dumpling Hut",
+      "tags": {
+        "amenity": "drinking_water",
+        "capacity": "40",
+        "cooking": "yes",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "heating": "yes",
+        "kitchen": "yes",
+        "lighting": "yes",
+        "lit": "yes",
+        "man_made": "water_tap",
+        "mattress": "yes",
+        "name": "Dumpling Hut",
+        "operator": "Department of Conservation",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100058912",
+        "ref:linz:topo50_id": "5383020",
+        "reservation": "required",
+        "source": "Bing 2010",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "alpine_hut",
+        "website": "https://doc.govt.nz/link/03a16bb5113c44e9bf5e947013e85fc1"
+      },
+      "distanceAlongTrail": 33.570957964464036,
+      "distanceFromTrail": 0.027970616210517493
+    },
+    {
+      "id": 400307539,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7378481,
+      "lon": 167.801596,
+      "name": "Boatshed Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "name": "Boatshed Shelter",
+        "ref:linz:topo50_id": "5383029",
+        "shelter_type": "weather_shelter"
+      },
+      "distanceAlongTrail": 38.94829600376371,
+      "distanceFromTrail": 0.0020063692370020304
+    },
+    {
+      "id": 1029544845,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7378703,
+      "lon": 167.8020692,
+      "name": "Boatshed Hut",
+      "tags": {
+        "building": "yes",
+        "name": "Boatshed Hut",
+        "ref:linz:topo50_id": "6324874",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 38.98554807409245,
+      "distanceFromTrail": 0.0024774079633493656
+    },
+    {
+      "id": 1360316347,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7062482,
+      "lon": 167.8513979,
+      "name": "Giant Gate Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "name": "Giant Gate Shelter",
+        "ref:linz:topo50_id": "5383146",
+        "shelter_type": "picnic_shelter",
+        "toilets": "yes"
+      },
+      "distanceAlongTrail": 46.37530624448331,
+      "distanceFromTrail": 0.00889040858891639
+    },
+    {
+      "id": 1360316344,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.6841099,
+      "lon": 167.9016588,
+      "name": "Sandfly Point Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "name": "Sandfly Point Shelter",
+        "ref:linz:topo50_id": "5383155",
+        "shelter_type": "weather_shelter"
+      },
+      "distanceAlongTrail": 51.37851606352442,
+      "distanceFromTrail": 0.00142921567250236
+    },
+    {
+      "id": 1243617758,
+      "type": "way",
+      "category": "emergency",
+      "lat": -44.6759951,
+      "lon": 167.9237493,
+      "name": "Milford Sound Fire Station",
+      "tags": {
+        "addr:city": "Fiordland National Park",
+        "addr:housenumber": "8",
+        "addr:postcode": "9679",
+        "addr:street": "Gravel Pit Lane",
+        "amenity": "fire_station",
+        "building": "yes",
+        "building:levels": "1",
+        "name": "Milford Sound Fire Station",
+        "operator": "Fire and Emergency New Zealand",
+        "operator:wikidata": "Q28180518",
+        "phone": "+64 3 249 8104",
+        "website": "https://www.fireandemergency.nz/stations/show/milford-sound-volunteer-fire-brigade"
+      },
+      "distanceAlongTrail": 51.46569940344126,
+      "distanceFromTrail": 1.880786879526362
+    }
+  ]
+}

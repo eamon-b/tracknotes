@@ -1,0 +1,49 @@
+{
+  "source": "OpenStreetMap ways via Overpass; heights from Copernicus GLO-30",
+  "attribution": "© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR e.V. 2010-2014 and © Airbus 2014-2018",
+  "fetchedAt": "2026-12-12T07:27:03.722Z",
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "minDistanceM": 150,
+  "places": {
+    "w_33dc2913": {
+      "name": "Whakapapa Village (Visitor Centre)",
+      "method": "osm",
+      "junction": [-39.200005, 175.541436],
+      "junctionKm": 0,
+      "offTrailKm": 0.33,
+      "ascentM": 6,
+      "descentM": 0,
+      "crossCountryM": 42,
+      "straightLineM": 207,
+      "nearestKm": 0,
+      "path": [
+        [-39.200005, 175.541436],
+        [-39.20028, 175.540764],
+        [-39.200556, 175.539305],
+        [-39.201242, 175.539814],
+        [-39.20138, 175.54027]
+      ]
+    },
+    "w_3a3ba618": {
+      "name": "Whakapapa Holiday Park (WHP)",
+      "method": "osm",
+      "junction": [-39.200005, 175.541436],
+      "junctionKm": 0,
+      "offTrailKm": 0.39,
+      "ascentM": 11,
+      "descentM": 0,
+      "crossCountryM": 73,
+      "straightLineM": 312,
+      "nearestKm": 0,
+      "path": [
+        [-39.200005, 175.541436],
+        [-39.20028, 175.540764],
+        [-39.200556, 175.539305],
+        [-39.201083, 175.539692],
+        [-39.20123, 175.539308],
+        [-39.201389, 175.539427],
+        [-39.202049, 175.539415]
+      ]
+    }
+  }
+}

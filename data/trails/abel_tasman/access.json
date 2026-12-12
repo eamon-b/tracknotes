@@ -1,0 +1,135 @@
+{
+  "source": "OpenStreetMap ways via Overpass; heights from Copernicus GLO-30",
+  "attribution": "© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR e.V. 2010-2014 and © Airbus 2014-2018",
+  "fetchedAt": "2026-12-12T07:44:00.795Z",
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "minDistanceM": 150,
+  "places": {
+    "w_620fa5a9": {
+      "name": "Watering Cove Campsite",
+      "method": "osm",
+      "junction": [-40.960854, 173.055977],
+      "junctionKm": 10.28,
+      "offTrailKm": 0.37,
+      "ascentM": 0,
+      "descentM": 68,
+      "crossCountryM": 53,
+      "straightLineM": 323,
+      "nearestKm": 10.14,
+      "path": [
+        [-40.960854, 173.055977],
+        [-40.961198, 173.056286],
+        [-40.962046, 173.056464],
+        [-40.962253, 173.056286],
+        [-40.962757, 173.056304],
+        [-40.963153, 173.056201],
+        [-40.963263, 173.056027],
+        [-40.963457, 173.055969],
+        [-40.96387, 173.05629]
+      ]
+    },
+    "w_6de27522": {
+      "name": "Observation Beach Campsite",
+      "method": "osm",
+      "junction": [-40.96589, 173.047348],
+      "junctionKm": 8,
+      "offTrailKm": 0.45,
+      "ascentM": 4,
+      "descentM": 83,
+      "crossCountryM": 28,
+      "straightLineM": 352,
+      "nearestKm": 9.88,
+      "path": [
+        [-40.96589, 173.047348],
+        [-40.965884, 173.047557],
+        [-40.965748, 173.047723],
+        [-40.965724, 173.048066],
+        [-40.965838, 173.048303],
+        [-40.966187, 173.048459],
+        [-40.966299, 173.048917],
+        [-40.965531, 173.05125],
+        [-40.965503, 173.051677],
+        [-40.96567, 173.05192]
+      ]
+    },
+    "w_c57e071f": {
+      "name": "Totaranui Campsite",
+      "method": "osm",
+      "junction": [-40.822209, 173.003849],
+      "junctionKm": 41.37,
+      "offTrailKm": 0.42,
+      "ascentM": 0,
+      "descentM": 0,
+      "crossCountryM": 34,
+      "straightLineM": 383,
+      "nearestKm": 42.18,
+      "path": [
+        [-40.822209, 173.003849],
+        [-40.821686, 173.00392],
+        [-40.820836, 173.004653],
+        [-40.819703, 173.004738],
+        [-40.818898, 173.005026],
+        [-40.81861, 173.00491]
+      ]
+    },
+    "w_cbd0d7cb": {
+      "name": "Waiharakeke Bay Campsite",
+      "method": "osm",
+      "junction": [-40.848242, 173.014666],
+      "junctionKm": 37.36,
+      "offTrailKm": 0.15,
+      "ascentM": 8,
+      "descentM": 7,
+      "crossCountryM": 33,
+      "straightLineM": 159,
+      "nearestKm": 37.35,
+      "path": [
+        [-40.848242, 173.014666],
+        [-40.84839, 173.014947],
+        [-40.848601, 173.015102],
+        [-40.84865, 173.015301],
+        [-40.848828, 173.015533],
+        [-40.848953, 173.015456],
+        [-40.84923, 173.01559]
+      ]
+    },
+    "w_d063a8af": {
+      "name": "Anchorage Hut",
+      "method": "osm",
+      "junction": [-40.95622, 173.054879],
+      "junctionKm": 10.93,
+      "offTrailKm": 0.25,
+      "ascentM": 7,
+      "descentM": 0,
+      "crossCountryM": 38,
+      "straightLineM": 230,
+      "nearestKm": 10.68,
+      "path": [
+        [-40.95622, 173.054879],
+        [-40.956643, 173.056739],
+        [-40.956661, 173.057357],
+        [-40.95691, 173.05767]
+      ]
+    },
+    "w_e4b9e315": {
+      "name": "Anchorage Campsite",
+      "method": "osm",
+      "junction": [-40.95622, 173.054879],
+      "junctionKm": 10.93,
+      "offTrailKm": 0.39,
+      "ascentM": 8,
+      "descentM": 0,
+      "crossCountryM": 8,
+      "straightLineM": 303,
+      "nearestKm": 10.53,
+      "path": [
+        [-40.95622, 173.054879],
+        [-40.956643, 173.056739],
+        [-40.95664, 173.057778],
+        [-40.956861, 173.058183],
+        [-40.957055, 173.059145],
+        [-40.95713, 173.05916]
+      ]
+    }
+  }
+}

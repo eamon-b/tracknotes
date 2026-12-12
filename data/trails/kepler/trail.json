@@ -1,0 +1,58 @@
+{
+  "id": "kepler",
+  "name": "Kepler Track",
+  "shortName": "Kepler",
+  "region": "Fiordland National Park (Southland)",
+  "country": "NZ",
+  "states": [
+    "SI"
+  ],
+  "lengthKm": 57.3,
+  "gpxFile": "Kepler_Track.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A Great Walk circuit from the Lake Te Anau control gates: through beech forest to Luxmore Hut, along the open tops past Mt Luxmore and down to Iris Burn Hut, then out by Lake Manapōuri and the Waiau River to Rainbow Reach and back to the control gates. Huts and campsites are booked in the Great Walk season. Many walkers end at the Rainbow Reach car park, 9.6 km before the circuit closes.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/fiordland/places/fiordland-national-park/things-to-do/tracks/kepler-track/",
+    "linkText": "DOC: Kepler Track"
+  },
+  "direction": {
+    "default": "Anticlockwise",
+    "reversed": "Clockwise"
+  },
+  "climateLocations": [
+    {
+      "name": "Te Anau",
+      "lat": -45.4144,
+      "lon": 167.718
+    },
+    {
+      "name": "Luxmore Hut",
+      "lat": -45.3852,
+      "lon": 167.6192,
+      "elevation": 1085
+    },
+    {
+      "name": "Iris Burn Hut",
+      "lat": -45.399,
+      "lon": 167.5095,
+      "elevation": 500
+    }
+  ],
+  "climateFile": "climate.json"
+}

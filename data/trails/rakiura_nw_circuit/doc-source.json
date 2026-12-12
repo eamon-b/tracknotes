@@ -1,0 +1,761 @@
+{
+  "name": "Rakiura North West Circuit",
+  "gpxFile": "Rakiura_North_West_Circuit.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -46.897004,
+        168.12877
+      ],
+      "segments": [
+        {
+          "points": [
+            [
+              -46.897004,
+              168.12877
+            ],
+            [
+              -46.896673,
+              168.129014
+            ],
+            [
+              -46.896333,
+              168.128609
+            ],
+            [
+              -46.895888,
+              168.127836
+            ],
+            [
+              -46.895566,
+              168.127447
+            ],
+            [
+              -46.895122,
+              168.126944
+            ],
+            [
+              -46.894774,
+              168.12644
+            ],
+            [
+              -46.894492,
+              168.125981
+            ],
+            [
+              -46.894096,
+              168.125597
+            ],
+            [
+              -46.893757,
+              168.125356
+            ],
+            [
+              -46.893239,
+              168.125638
+            ],
+            [
+              -46.892913,
+              168.125873
+            ],
+            [
+              -46.892687,
+              168.126414
+            ],
+            [
+              -46.892518,
+              168.127055
+            ],
+            [
+              -46.892288,
+              168.127471
+            ],
+            [
+              -46.892025,
+              168.127852
+            ],
+            [
+              -46.891893,
+              168.128403
+            ],
+            [
+              -46.892005,
+              168.129255
+            ],
+            [
+              -46.892099,
+              168.129893
+            ],
+            [
+              -46.892259,
+              168.130394
+            ],
+            [
+              -46.89189,
+              168.130725
+            ],
+            [
+              -46.891631,
+              168.131103
+            ],
+            [
+              -46.891183,
+              168.131385
+            ],
+            [
+              -46.890771,
+              168.131698
+            ],
+            [
+              -46.890377,
+              168.131992
+            ],
+            [
+              -46.890006,
+              168.132324
+            ],
+            [
+              -46.889753,
+              168.132717
+            ],
+            [
+              -46.889272,
+              168.132574
+            ],
+            [
+              -46.888867,
+              168.132749
+            ],
+            [
+              -46.888697,
+              168.133341
+            ],
+            [
+              -46.88846,
+              168.133778
+            ],
+            [
+              -46.888201,
+              168.134363
+            ],
+            [
+              -46.887936,
+              168.134828
+            ],
+            [
+              -46.88761,
+              168.135085
+            ],
+            [
+              -46.887029,
+              168.134911
+            ],
+            [
+              -46.886408,
+              168.134616
+            ],
+            [
+              -46.88603,
+              168.134512
+            ],
+            [
+              -46.885592,
+              168.134539
+            ],
+            [
+              -46.885227,
+              168.134474
+            ],
+            [
+              -46.884794,
+              168.13414
+            ],
+            [
+              -46.884497,
+              168.133792
+            ],
+            [
+              -46.884121,
+              168.133673
+            ],
+            [
+              -46.883704,
+              168.133596
+            ],
+            [
+              -46.883331,
+              168.133404
+            ],
+            [
+              -46.883109,
+              168.132904
+            ],
+            [
+              -46.882779,
+              168.132625
+            ],
+            [
+              -46.882363,
+              168.13204
+            ],
+            [
+              -46.882035,
+              168.131436
+            ],
+            [
+              -46.881829,
+              168.130653
+            ],
+            [
+              -46.881661,
+              168.130131
+            ],
+            [
+              -46.881361,
+              168.129467
+            ],
+            [
+              -46.881023,
+              168.12895
+            ],
+            [
+              -46.880529,
+              168.128273
+            ],
+            [
+              -46.880061,
+              168.127676
+            ],
+            [
+              -46.87968,
+              168.127305
+            ],
+            [
+              -46.879283,
+              168.126997
+            ],
+            [
+              -46.878885,
+              168.12672
+            ],
+            [
+              -46.878385,
+              168.126419
+            ],
+            [
+              -46.878037,
+              168.126237
+            ],
+            [
+              -46.877692,
+              168.126065
+            ],
+            [
+              -46.8772,
+              168.125897
+            ],
+            [
+              -46.876683,
+              168.125768
+            ],
+            [
+              -46.876191,
+              168.12572
+            ],
+            [
+              -46.875806,
+              168.125724
+            ],
+            [
+              -46.875309,
+              168.125825
+            ],
+            [
+              -46.87495,
+              168.125986
+            ],
+            [
+              -46.873735,
+              168.126703
+            ],
+            [
+              -46.873389,
+              168.127087
+            ],
+            [
+              -46.87281,
+              168.127798
+            ],
+            [
+              -46.872353,
+              168.128371
+            ],
+            [
+              -46.871978,
+              168.127857
+            ],
+            [
+              -46.87168,
+              168.127465
+            ],
+            [
+              -46.871402,
+              168.127033
+            ],
+            [
+              -46.871067,
+              168.126843
+            ],
+            [
+              -46.870114,
+              168.126589
+            ],
+            [
+              -46.869474,
+              168.126672
+            ],
+            [
+              -46.868992,
+              168.126665
+            ],
+            [
+              -46.868646,
+              168.12647
+            ],
+            [
+              -46.868323,
+              168.12602
+            ],
+            [
+              -46.867949,
+              168.125521
+            ],
+            [
+              -46.867517,
+              168.125139
+            ],
+            [
+              -46.867292,
+              168.124561
+            ],
+            [
+              -46.866926,
+              168.124604
+            ],
+            [
+              -46.86651,
+              168.124543
+            ],
+            [
+              -46.866124,
+              168.124262
+            ],
+            [
+              -46.865812,
+              168.123987
+            ],
+            [
+              -46.865421,
+              168.12354
+            ],
+            [
+              -46.865042,
+              168.123464
+            ],
+            [
+              -46.864584,
+              168.123401
+            ],
+            [
+              -46.864086,
+              168.123412
+            ],
+            [
+              -46.86363,
+              168.12333
+            ],
+            [
+              -46.863492,
+              168.123295
+            ]
+          ],
+          "note": "Oban to Lee Bay by Horseshoe Bay Road and Lee Bay Road, from OpenStreetMap: DOC does not map the road walk"
+        },
+        "RAKIURAT-TK08",
+        "RAKIURAT-TK03",
+        {
+          "flocId": "RAKIURAT-TK04",
+          "to": [
+            -46.83696,
+            168.08378
+          ]
+        },
+        "STEWTIBC-TK15",
+        "STEWTIBC-TK14",
+        {
+          "flocId": "STEWTIBC-TK11",
+          "from": [
+            -46.74584,
+            167.97705
+          ],
+          "to": [
+            -46.69674,
+            167.88812
+          ]
+        },
+        {
+          "points": [
+            [
+              -46.69658,
+              167.88824
+            ],
+            [
+              -46.69605,
+              167.888
+            ],
+            [
+              -46.69556,
+              167.88757
+            ],
+            [
+              -46.69531,
+              167.88763
+            ],
+            [
+              -46.69477,
+              167.88815
+            ]
+          ],
+          "note": "To Yankee River Hut, from OpenStreetMap way 202455619: DOC's lines stop either side of the hut"
+        },
+        "STEWTIBC-TK10",
+        {
+          "flocId": "STEWTIBC-TK12",
+          "parts": [
+            3,
+            2,
+            0
+          ]
+        },
+        "STEWTIBC-TK09",
+        {
+          "points": [
+            [
+              -46.92245,
+              167.76677
+            ],
+            [
+              -46.92273,
+              167.76707
+            ],
+            [
+              -46.92277,
+              167.76767
+            ],
+            [
+              -46.92281,
+              167.76834
+            ],
+            [
+              -46.92294,
+              167.76911
+            ],
+            [
+              -46.92306,
+              167.77003
+            ],
+            [
+              -46.92323,
+              167.7704
+            ],
+            [
+              -46.92364,
+              167.77095
+            ]
+          ],
+          "note": "Mason Bay beach to the track inland, from OpenStreetMap way 767355629: DOC's lines stop either side of it"
+        },
+        "STEWTIBC-TK08",
+        "STEWTIBC-TK07",
+        "STEWTIBC-TK05",
+        "RAKIURAT-TK06",
+        {
+          "flocId": "RAKIURAT-TK07",
+          "allowGap": 150
+        },
+        {
+          "points": [
+            [
+              -46.893482,
+              168.104763
+            ],
+            [
+              -46.893316,
+              168.105239
+            ],
+            [
+              -46.893397,
+              168.105802
+            ],
+            [
+              -46.893599,
+              168.106381
+            ],
+            [
+              -46.893815,
+              168.107164
+            ],
+            [
+              -46.893981,
+              168.107718
+            ],
+            [
+              -46.894008,
+              168.108569
+            ],
+            [
+              -46.893953,
+              168.109165
+            ],
+            [
+              -46.894062,
+              168.109763
+            ],
+            [
+              -46.894236,
+              168.110446
+            ],
+            [
+              -46.894609,
+              168.111564
+            ],
+            [
+              -46.894823,
+              168.112194
+            ],
+            [
+              -46.895068,
+              168.113007
+            ],
+            [
+              -46.895336,
+              168.113873
+            ],
+            [
+              -46.895513,
+              168.114495
+            ],
+            [
+              -46.895711,
+              168.114996
+            ],
+            [
+              -46.895924,
+              168.115465
+            ],
+            [
+              -46.896157,
+              168.116027
+            ],
+            [
+              -46.896295,
+              168.116639
+            ],
+            [
+              -46.896601,
+              168.117375
+            ],
+            [
+              -46.896949,
+              168.117638
+            ],
+            [
+              -46.897256,
+              168.117932
+            ],
+            [
+              -46.897415,
+              168.118738
+            ],
+            [
+              -46.897624,
+              168.119441
+            ],
+            [
+              -46.897869,
+              168.120103
+            ],
+            [
+              -46.897916,
+              168.120784
+            ],
+            [
+              -46.897996,
+              168.121341
+            ],
+            [
+              -46.89819,
+              168.122079
+            ],
+            [
+              -46.898418,
+              168.122676
+            ],
+            [
+              -46.898575,
+              168.12319
+            ],
+            [
+              -46.898459,
+              168.123705
+            ],
+            [
+              -46.898206,
+              168.124181
+            ],
+            [
+              -46.897994,
+              168.124772
+            ],
+            [
+              -46.897932,
+              168.125387
+            ],
+            [
+              -46.897947,
+              168.126265
+            ],
+            [
+              -46.897956,
+              168.127179
+            ],
+            [
+              -46.897956,
+              168.127752
+            ],
+            [
+              -46.897876,
+              168.128341
+            ],
+            [
+              -46.897486,
+              168.128473
+            ],
+            [
+              -46.897004,
+              168.12877
+            ]
+          ],
+          "note": "Fern Gully road end to Oban by Main Road, from OpenStreetMap: DOC does not map the road walk"
+        }
+      ]
+    },
+    {
+      "name": "Alternate: Southern Circuit",
+      "segments": [
+        "STEWTIBC-TK20",
+        "STEWTIBC-TK21",
+        "STEWTIBC-TK16",
+        "STEWTIBC-TK17"
+      ]
+    },
+    {
+      "name": "Side trip: Mt Anglem/Hananui",
+      "segments": [
+        "STEWTIBC-TK13"
+      ]
+    },
+    {
+      "name": "Side trip: Rocky Mountain",
+      "segments": [
+        "STEWTIBC-TK06"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400,
+    "exclude": [
+      "Cavalier Hunters Hut",
+      "Christmas Village Hunters Hut - 2017",
+      "Little Hellfire Hunters Hut - 2018",
+      "Martins Creek Hunters Hut",
+      "Murray River Hunters Hut",
+      "Smoky Hunter Hut",
+      "Lucky Beach Hunters Campsite",
+      "West Ruggedy Beach Hunters Campsite"
+    ]
+  },
+  "waypoints": [
+    {
+      "name": "Oban",
+      "lat": -46.89799,
+      "lon": 168.12878,
+      "type": "town",
+      "desc": "Stewart Island/Rakiura's only town, on Halfmoon Bay: ferry from Bluff, flights from Invercargill, a general store, accommodation and the DOC Rakiura National Park Visitor Centre."
+    },
+    {
+      "name": "Lee Bay",
+      "lat": -46.86344,
+      "lon": 168.12328,
+      "type": "trailhead",
+      "desc": "Rakiura National Park entrance at the end of Lee Bay Road, about 5 km by road from Oban."
+    },
+    {
+      "name": "Maori Beach creek",
+      "lat": -46.85701,
+      "lon": 168.08954,
+      "type": "inlet-crossing",
+      "desc": "Tidal creek at the southern end of Maori Beach: waded at low tide; at high tide a short track leads to a small footbridge. The tidal stream at the beach's northern end has a bridge."
+    },
+    {
+      "name": "Murray River",
+      "lat": -46.7818,
+      "lon": 167.99437,
+      "type": "poi",
+      "desc": "Unbridged crossing between Bungaree and Christmas Village huts since the bridge was removed and the track rerouted; usually crossable in normal flows, not in flood."
+    },
+    {
+      "name": "Mt Anglem/Hananui",
+      "lat": -46.74053,
+      "lon": 167.91649,
+      "type": "mountain",
+      "desc": "Highest point on Rakiura (980 m), reached by a marked expert route from near Christmas Village Hut: about 11 km and 6 hours return, often muddy and in cloud."
+    },
+    {
+      "name": "Yankee River",
+      "lat": -46.69706,
+      "lon": 167.88771,
+      "type": "poi",
+      "desc": "Swing bridge over the Yankee River beside Yankee River Hut."
+    },
+    {
+      "name": "West Ruggedy Beach",
+      "lat": -46.74464,
+      "lon": 167.7179,
+      "type": "beach",
+      "desc": "Beach between East Ruggedy and Big Hellfire huts; at extreme high tide a detour climbs over a steep rocky outcrop halfway along."
+    },
+    {
+      "name": "Mason Bay beach",
+      "lat": -46.92233,
+      "lon": 167.76694,
+      "type": "beach",
+      "desc": "Where the track from Big Hellfire reaches the south end of its Mason Bay beach walk and turns inland to Mason Bay Hut. Beach travel at the north end of Mason Bay depends on tide and sea: at extreme high tide or in storm surge it can be impassable, and a large rock about 1 km along the beach is passable only at low tide, with a high tide route through the dunes. Mason Bay tides differ from Oban's."
+    },
+    {
+      "name": "Rocky Mountain",
+      "lat": -46.86166,
+      "lon": 167.94685,
+      "type": "mountain",
+      "desc": "549 m summit with rock outcrops over the Freshwater Flats and Paterson Inlet, by a track from behind Freshwater Hut: about 5 km and 3 hours return."
+    },
+    {
+      "name": "Fern Gully car park",
+      "lat": -46.89345,
+      "lon": 168.10463,
+      "type": "trailhead",
+      "desc": "Road end at the top of Main Road, about 2 km by road from Oban; the track to North Arm follows the former Kaipipi Road from here."
+    }
+  ]
+}

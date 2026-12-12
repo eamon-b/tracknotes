@@ -1,0 +1,29 @@
+{
+  "source": "OpenStreetMap ways via Overpass; heights from Copernicus GLO-30",
+  "attribution": "© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR e.V. 2010-2014 and © Airbus 2014-2018",
+  "fetchedAt": "2026-12-12T07:39:18.581Z",
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "minDistanceM": 150,
+  "places": {
+    "w_38d43e36": {
+      "name": "Kiwi Hut",
+      "method": "osm",
+      "junction": [-42.759226, 171.741938],
+      "junctionKm": 10.45,
+      "offTrailKm": 0.3,
+      "ascentM": 21,
+      "descentM": 16,
+      "crossCountryM": 47,
+      "straightLineM": 306,
+      "nearestKm": 10.42,
+      "path": [
+        [-42.759226, 171.741938],
+        [-42.758661, 171.741972],
+        [-42.758404, 171.742229],
+        [-42.757901, 171.742453],
+        [-42.757508, 171.743218],
+        [-42.756888, 171.743228]
+      ]
+    }
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:38:32.076Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 830582344,
+      "type": "way",
+      "category": "camping",
+      "lat": -43.6097498,
+      "lon": 171.3830305,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "shelter_type": "basic_hut"
+      },
+      "distanceAlongTrail": 4.911608913471544,
+      "distanceFromTrail": 0.004870881771012638
+    },
+    {
+      "id": 7755151783,
+      "type": "node",
+      "category": "camping",
+      "lat": -43.609738,
+      "lon": 171.3830081,
+      "name": "Warden's hut",
+      "tags": {
+        "amenity": "shelter",
+        "bin": "no",
+        "description": "DOC warden's hut; no public access",
+        "name": "Warden's hut",
+        "shelter_type": "basic_hut"
+      },
+      "distanceAlongTrail": 4.912763025893304,
+      "distanceFromTrail": 0.002962462447573704
+    },
+    {
+      "id": 820125418,
+      "type": "way",
+      "category": "camping",
+      "lat": -43.609939,
+      "lon": 171.382499,
+      "name": "Pinnacles Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "19",
+        "drinking_water": "untreated",
+        "ele": "900",
+        "fee": "yes",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Pinnacles Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100061482",
+        "ref:linz:topo50_id": "5391149",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/ff9c0a7062c14fdf8a8d4f4c3ad25533",
+        "wikidata": "Q97704848"
+      },
+      "distanceAlongTrail": 4.962360654716951,
+      "distanceFromTrail": 0.0004574351969535075
+    },
+    {
+      "id": 820122116,
+      "type": "way",
+      "category": "camping",
+      "lat": -43.601238,
+      "lon": 171.3257987,
+      "name": "Woolshed Creek Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "26",
+        "drinking_water": "untreated",
+        "ele": "710",
+        "fee": "yes",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Woolshed Creek Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100062554",
+        "ref:linz:topo50_id": "6222623",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/ed0dfb9dc7a54f17905d1128d378c95b",
+        "wikidata": "Q97704843"
+      },
+      "distanceAlongTrail": 11.212235475462949,
+      "distanceFromTrail": 0.007325438256913241
+    },
+    {
+      "id": 1210175615,
+      "type": "node",
+      "category": "transport",
+      "lat": -43.6151056,
+      "lon": 171.3331869,
+      "name": null,
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "public_transport": "platform"
+      },
+      "distanceAlongTrail": 13.372951830455357,
+      "distanceFromTrail": 0.009844316635718268
+    },
+    {
+      "id": 989246739,
+      "type": "way",
+      "category": "camping",
+      "lat": -43.6310598,
+      "lon": 171.300716,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes"
+      },
+      "distanceAlongTrail": 16.097635900181402,
+      "distanceFromTrail": 0.03000039120928069
+    },
+    {
+      "id": 1312530526,
+      "type": "way",
+      "category": "camping",
+      "lat": -43.6326997,
+      "lon": 171.3551829,
+      "name": "Acland Shelter",
+      "tags": {
+        "building": "yes",
+        "capacity": "2",
+        "name": "Acland Shelter",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "toilet": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 18.76148534198325,
+      "distanceFromTrail": 0.018118995375755377
+    },
+    {
+      "id": 1211732471,
+      "type": "way",
+      "category": "camping",
+      "lat": -43.6280206,
+      "lon": 171.4178802,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes"
+      },
+      "distanceAlongTrail": 24.726312733614147,
+      "distanceFromTrail": 0.024767389325182295
+    }
+  ]
+}

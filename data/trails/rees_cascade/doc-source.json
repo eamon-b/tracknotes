@@ -1,0 +1,102 @@
+{
+  "name": "Rees–Cascade Saddle Traverse",
+  "gpxFile": "Rees_Cascade_Saddle.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -44.51021,
+        168.74336
+      ],
+      "segments": [
+        {
+          "flocId": "WMATUKIT-TK01",
+          "to": [
+            -44.50626,
+            168.72692
+          ]
+        },
+        {
+          "flocId": "WMATUKIT-TK02",
+          "to": [
+            -44.47714,
+            168.66012
+          ]
+        },
+        "MTASPMAT-TK05",
+        "MTASPMAT-TK09",
+        "MTASPREE-TK07",
+        {
+          "flocId": "REESDART-TK04",
+          "allowGap": 150
+        },
+        "REESDART-TK03",
+        "REESDART-TK02",
+        "REESDART-TK01"
+      ]
+    },
+    {
+      "name": "Side trip: Rob Roy Glacier",
+      "segments": [
+        {
+          "flocId": "WMATUKIT-TK01",
+          "from": [
+            -44.50626,
+            168.72692
+          ],
+          "to": [
+            -44.477734,
+            168.728631
+          ]
+        }
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400
+  },
+  "waypoints": [
+    {
+      "name": "Raspberry Creek car park",
+      "lat": -44.51021,
+      "lon": 168.74336,
+      "type": "trailhead",
+      "desc": "Road end of the West Matukituki valley, 54 km from Wānaka, the last 30 km unsealed."
+    },
+    {
+      "name": "Cascade Saddle",
+      "lat": -44.47596,
+      "lon": 168.62447,
+      "type": "gap",
+      "desc": "Saddle at 1,524 m between the West Matukituki and the Dart; the route from Aspiring Hut climbs to the Pylon (1,835 m) on the ridge above it. DOC records multiple fatalities on this route and recommends climbing it from the Matukituki side, since ascending the steep slopes is safer than descending them."
+    },
+    {
+      "name": "Rees Saddle",
+      "lat": -44.5509,
+      "lon": 168.56313,
+      "type": "gap",
+      "desc": "Saddle at 1,471 m between the Snowy Creek (Dart) side and the upper Rees; exposed, with a steep track on the Dart side that is dangerous when wet or snowy."
+    },
+    {
+      "name": "Muddy Creek car park",
+      "lat": -44.69595,
+      "lon": 168.47001,
+      "type": "trailhead",
+      "desc": "Rees road end, 68 km from Queenstown via Glenorchy. 4WD vehicles can go beyond Muddy Creek, but the creek washes out suddenly. The first 12 km up the Rees cross private farmland, with no camping."
+    },
+    {
+      "name": "Wānaka",
+      "lat": -44.6941691,
+      "lon": 169.1364637,
+      "type": "town",
+      "desc": "Town on Lake Wānaka with supermarkets, outdoor shops and the Tititea/Mount Aspiring National Park visitor centre; 54 km by road from the Raspberry Creek car park."
+    },
+    {
+      "name": "Glenorchy",
+      "lat": -44.849749,
+      "lon": 168.3851983,
+      "type": "town",
+      "desc": "Village at the head of Lake Wakatipu, on the road between Queenstown and the Rees road end at Muddy Creek."
+    }
+  ]
+}

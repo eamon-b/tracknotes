@@ -1,0 +1,158 @@
+{
+  "name": "Routeburn Track",
+  "gpxFile": "Routeburn_Track.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -44.71852,
+        168.27845
+      ],
+      "segments": [
+        {
+          "flocId": "ROUTEBRN-TK05",
+          "from": [
+            -44.71852,
+            168.27845
+          ],
+          "to": [
+            -44.71499,
+            168.27408
+          ]
+        },
+        {
+          "flocId": "ROUTEBRN-TK05",
+          "from": [
+            -44.71476,
+            168.27396
+          ],
+          "to": [
+            -44.71268,
+            168.26874
+          ]
+        },
+        {
+          "flocId": "ROUTEBRN-TK01",
+          "to": [
+            -44.72534,
+            168.2194
+          ]
+        },
+        "ROUTEBRN-TK03",
+        "ROUTEBRN-TK02",
+        "ROUTEBRN-TK08",
+        "ROUTEBRN-TK07",
+        "ROUTEBRN-TK06"
+      ]
+    },
+    {
+      "name": "Side trip: Routeburn Flats",
+      "segments": [
+        {
+          "flocId": "ROUTEBRN-TK01",
+          "from": [
+            -44.72534,
+            168.2194
+          ],
+          "to": [
+            -44.72501,
+            168.21177
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Side trip: Conical Hill",
+      "segments": [
+        "ROUTEBRN-TK04"
+      ]
+    },
+    {
+      "name": "Side trip: Lake Mackenzie Campsite",
+      "segments": [
+        "ROUTEBRN-TK09"
+      ]
+    },
+    {
+      "name": "Side trip: Key Summit",
+      "segments": [
+        {
+          "flocId": "MILFRDRJ-TK03",
+          "parts": [
+            3,
+            2,
+            1
+          ]
+        }
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400
+  },
+  "waypoints": [
+    {
+      "name": "Routeburn Shelter",
+      "lat": -44.71852,
+      "lon": 168.27845,
+      "type": "trailhead",
+      "desc": "Road end and day shelter at the end of the Routeburn Road, about 25 km from Glenorchy (partly unsealed); the eastern end of the track."
+    },
+    {
+      "name": "Harris Saddle / Tarahaka Whakatipu",
+      "lat": -44.72583,
+      "lon": 168.17268,
+      "type": "mountain",
+      "desc": "The track's high point, an open alpine pass between the Route Burn and Hollyford catchments; sections of the track may be closed when there is avalanche hazard."
+    },
+    {
+      "name": "Harris Saddle Shelter",
+      "lat": -44.72695,
+      "lon": 168.17038,
+      "type": "poi",
+      "desc": "DOC day shelter on Harris Saddle, for day use only; the Conical Hill side track starts here."
+    },
+    {
+      "name": "Conical Hill",
+      "lat": -44.72152,
+      "lon": 168.16911,
+      "type": "mountain",
+      "desc": "Summit above Harris Saddle, 1.5 to 2 hours return from the saddle."
+    },
+    {
+      "name": "Earland Falls",
+      "lat": -44.80316,
+      "lon": 168.1581,
+      "type": "poi",
+      "desc": "Waterfall beside the track between Lake Mackenzie and Lake Howden."
+    },
+    {
+      "name": "Lake Howden",
+      "lat": -44.81559,
+      "lon": 168.13554,
+      "type": "junction",
+      "desc": "Junction with the Greenstone Track at Lake Howden. Lake Howden Hut was destroyed in a storm in February 2020 and has been removed."
+    },
+    {
+      "name": "Key Summit",
+      "lat": -44.81513,
+      "lon": 168.12743,
+      "type": "mountain",
+      "desc": "Summit with an alpine nature walk, 1 to 1.5 hours return from the track between Lake Howden and The Divide."
+    },
+    {
+      "name": "The Divide",
+      "lat": -44.82511,
+      "lon": 168.11764,
+      "type": "trailhead",
+      "desc": "Shelter and car park on State Highway 94 (Milford Road), about 85 km from Te Anau; the western end of the track. By road it is 325 km from the Routeburn Shelter."
+    },
+    {
+      "name": "Glenorchy",
+      "lat": -44.84975,
+      "lon": 168.3852,
+      "type": "town",
+      "desc": "Village at the head of Lake Wakatipu, 25 km by road from the Routeburn Shelter and about 45 km from Queenstown."
+    }
+  ]
+}

@@ -1,0 +1,704 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:33:56.045Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 6514515150,
+      "type": "node",
+      "category": "transport",
+      "lat": -46.8972735,
+      "lon": 168.1303986,
+      "name": "Stewart Island Ferry",
+      "tags": {
+        "amenity": "ferry_terminal",
+        "ferry": "yes",
+        "name": "Stewart Island Ferry",
+        "operator": "Stewart Island Experience",
+        "public_transport": "station"
+      },
+      "distanceAlongTrail": 0.02875297845896904,
+      "distanceFromTrail": 0.12397958993842864
+    },
+    {
+      "id": 1263635756,
+      "type": "way",
+      "category": "restaurant",
+      "lat": -46.8963522,
+      "lon": 168.1300605,
+      "name": "Church Hill",
+      "tags": {
+        "addr:housenumber": "36",
+        "addr:street": "Kamahi Road",
+        "addr:suburb": "Halfmoon Bay / Oban",
+        "amenity": "cafe",
+        "building": "yes",
+        "building:levels": "1",
+        "name": "Church Hill",
+        "ref:linz:address_id": "82954",
+        "rooms": "3",
+        "website": "https://www.churchhill.co.nz/"
+      },
+      "distanceAlongTrail": 0.041211131811074206,
+      "distanceFromTrail": 0.08714965774689964
+    },
+    {
+      "id": 1332080011,
+      "type": "way",
+      "category": "camping",
+      "lat": -46.8921883,
+      "lon": 168.1310052,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "shelter_type": "picnic_shelter"
+      },
+      "distanceAlongTrail": 0.9886433124508248,
+      "distanceFromTrail": 0.035485264462098445
+    },
+    {
+      "id": 12324720378,
+      "type": "node",
+      "category": "camping",
+      "lat": -46.8894411,
+      "lon": 168.1337136,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "shelter_type": "picnic_shelter"
+      },
+      "distanceAlongTrail": 1.309936940796541,
+      "distanceFromTrail": 0.08108865620898122
+    },
+    {
+      "id": 1297217066,
+      "type": "way",
+      "category": "camping",
+      "lat": -46.8569287,
+      "lon": 168.0884298,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "source": "LINZ"
+      },
+      "distanceAlongTrail": 8.825007958219281,
+      "distanceFromTrail": 0.04928578722685385
+    },
+    {
+      "id": 3877596882,
+      "type": "node",
+      "category": "camping",
+      "lat": -46.8570425,
+      "lon": 168.0881942,
+      "name": "Māori Beach Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "4",
+        "description": "This is a basic Great Walk campsite on Stewart Island/Rakiura. Situated in a grassy clearing with sand dunes and the beach in front of it.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Māori Beach Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100042533",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/61f41ead117b4a21b52a4af19e7e4135"
+      },
+      "distanceAlongTrail": 8.859482033354343,
+      "distanceFromTrail": 0.06978324129672915
+    },
+    {
+      "id": 1347920394,
+      "type": "way",
+      "category": "camping",
+      "lat": -46.83667,
+      "lon": 168.0837607,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "bench": "yes",
+        "bin": "yes",
+        "building": "yes",
+        "source": "LINZ"
+      },
+      "distanceAlongTrail": 12.377276912976928,
+      "distanceFromTrail": 0.016118424938423123
+    },
+    {
+      "id": 520870899,
+      "type": "way",
+      "category": "camping",
+      "lat": -46.8357823,
+      "lon": 168.0871108,
+      "name": "Port William Hut",
+      "tags": {
+        "building": "yes",
+        "building:levels": "1",
+        "drinking_water": "untreated",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Port William Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100055526",
+        "ref:linz:topo50_id": "5378956",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/ccadff28ba044ee6a4066c6b8b8dacd9"
+      },
+      "distanceAlongTrail": 12.657227370442632,
+      "distanceFromTrail": 0.009754626614094547
+    },
+    {
+      "id": 1785454563,
+      "type": "node",
+      "category": "camping",
+      "lat": -46.8367333,
+      "lon": 168.0839714,
+      "name": "Port William Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "4",
+        "caravans": "no",
+        "description": "This is a basic Great Walk campsite on Stewart Island/Rakiura. It is on a grassy area with Magnetic Beach directly in front of it. It is protected from the prevailing westerly winds by forest.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "name": "Port William Campsite",
+        "openfire": "no",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100065045",
+        "reservation": "required",
+        "static_caravans": "no",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/69943f712b48470da50951fb8983676d"
+      },
+      "distanceAlongTrail": 12.937448615438642,
+      "distanceFromTrail": 0.0013288760156557964
+    },
+    {
+      "id": 6341438928,
+      "type": "node",
+      "category": "camping",
+      "lat": -46.8833225,
+      "lon": 168.0191946,
+      "name": null,
+      "tags": {
+        "access": "private",
+        "source": "survey",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 23.729978624538248,
+      "distanceFromTrail": 0.00276230363179392
+    },
+    {
+      "id": 520870902,
+      "type": "way",
+      "category": "camping",
+      "lat": -46.8830011,
+      "lon": 168.018459,
+      "name": "North Arm Hut",
+      "tags": {
+        "building": "yes",
+        "building:levels": "1",
+        "drinking_water": "untreated",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "North Arm Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100058703",
+        "ref:linz:topo50_id": "6467145",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/a0c477f605ca4b9ba53d4851b86f8cc3"
+      },
+      "distanceAlongTrail": 23.764992307420393,
+      "distanceFromTrail": 0.032624520908402815
+    },
+    {
+      "id": 5332728864,
+      "type": "node",
+      "category": "camping",
+      "lat": -46.8839475,
+      "lon": 168.0182956,
+      "name": null,
+      "tags": {
+        "amenity": "shelter"
+      },
+      "distanceAlongTrail": 23.841692132307703,
+      "distanceFromTrail": 0.06571223117065769
+    },
+    {
+      "id": 3877598385,
+      "type": "node",
+      "category": "camping",
+      "lat": -46.8840616,
+      "lon": 168.0183565,
+      "name": "North Arm Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "4",
+        "description": "This is a basic Great Walk campsite on Stewart Island/Rakiura. It is a short distance from North Arm Hut and is surrounded by forest.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "North Arm Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100042716",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/4c17d6ce34ad4baa902db5201b8016fe"
+      },
+      "distanceAlongTrail": 23.855185204610173,
+      "distanceFromTrail": 0.06513802198251208
+    },
+    {
+      "id": 1121492572,
+      "type": "node",
+      "category": "camping",
+      "lat": -46.8982655,
+      "lon": 168.0327199,
+      "name": null,
+      "tags": {
+        "LINZ:source_version": "V16",
+        "amenity": "shelter",
+        "attribution": "http://wiki.osm.org/wiki/Attribution#LINZ",
+        "source_ref": "http://www.linz.govt.nz/topography/topo-maps/"
+      },
+      "distanceAlongTrail": 26.492432081567905,
+      "distanceFromTrail": 0.022986733724067294
+    },
+    {
+      "id": 2124769058,
+      "type": "node",
+      "category": "camping",
+      "lat": -46.8982516,
+      "lon": 168.0325443,
+      "name": "Sawdust Bay Campsite",
+      "tags": {
+        "name": "Sawdust Bay Campsite",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 26.500208877611723,
+      "distanceFromTrail": 0.012075165664284005
+    },
+    {
+      "id": 1297217057,
+      "type": "way",
+      "category": "camping",
+      "lat": -46.9155758,
+      "lon": 168.0539675,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "source": "LINZ"
+      },
+      "distanceAlongTrail": 27.977186301479833,
+      "distanceFromTrail": 1.6321463260688471
+    },
+    {
+      "id": 7173766685,
+      "type": "node",
+      "category": "camping",
+      "lat": -46.8930051,
+      "lon": 168.1079673,
+      "name": "Allan's Base Camp",
+      "tags": {
+        "name": "Allan's Base Camp",
+        "opening_hours": "24/7",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 34.54050657041708,
+      "distanceFromTrail": 0.10698834932243222
+    },
+    {
+      "id": 228655741,
+      "type": "way",
+      "category": "emergency",
+      "lat": -46.9009734,
+      "lon": 168.1246908,
+      "name": null,
+      "tags": {
+        "amenity": "police",
+        "building": "yes",
+        "operator": "New Zealand Police",
+        "operator:wikidata": "Q12063956"
+      },
+      "distanceAlongTrail": 35.90823380776315,
+      "distanceFromTrail": 0.2889905763298125
+    },
+    {
+      "id": 498807721,
+      "type": "node",
+      "category": "emergency",
+      "lat": -46.9009719,
+      "lon": 168.1247045,
+      "name": "Halfmoon Bay Police Station",
+      "tags": {
+        "addr:city": "Stewart Island",
+        "addr:housenumber": "2",
+        "addr:postcode": "9846",
+        "addr:street": "View Street",
+        "addr:suburb": "Halfmoon Bay",
+        "amenity": "police",
+        "name": "Halfmoon Bay Police Station",
+        "operator": "New Zealand Police",
+        "operator:wikidata": "Q12063956",
+        "website": "https://www.police.govt.nz/contact-us/station/halfmoon-bay-police-station"
+      },
+      "distanceAlongTrail": 35.90927470377693,
+      "distanceFromTrail": 0.28915744772644875
+    },
+    {
+      "id": 228365518,
+      "type": "way",
+      "category": "resupply",
+      "lat": -46.8977462,
+      "lon": 168.1262789,
+      "name": "Outdoor Adventure Shop",
+      "tags": {
+        "addr:housenumber": "14",
+        "addr:street": "Main Road",
+        "addr:suburb": "Halfmoon Bay / Oban",
+        "building": "yes",
+        "name": "Outdoor Adventure Shop",
+        "opening_hours": "08:30-17:30; May-Jun 08:30-16:00; May-Jun We off; Jul off",
+        "ref:linz:address_id": "82849",
+        "shop": "outdoor",
+        "website": "https://stewartislandoutdoorshop.co.nz/"
+      },
+      "distanceAlongTrail": 36.13570527627758,
+      "distanceFromTrail": 0.022340829452332994
+    },
+    {
+      "id": 1198883115,
+      "type": "way",
+      "category": "camping",
+      "lat": -46.8996147,
+      "lon": 168.1264994,
+      "name": "Stewart Island Backpackers",
+      "tags": {
+        "addr:housenumber": "20",
+        "addr:street": "Ayr Street",
+        "addr:suburb": "Halfmoon Bay / Oban",
+        "caravans": "no",
+        "drinking_water": "yes",
+        "name": "Stewart Island Backpackers",
+        "power_supply": "yes",
+        "ref:linz:address_id": "82894",
+        "shower": "yes",
+        "tents": "yes",
+        "toilets": "yes",
+        "tourism": "camp_site",
+        "website": "https://www.stewartislandbackpackers.co.nz/tents/"
+      },
+      "distanceAlongTrail": 36.155447675568,
+      "distanceFromTrail": 0.18516422650602207
+    },
+    {
+      "id": 1200333467,
+      "type": "way",
+      "category": "restaurant",
+      "lat": -46.8978195,
+      "lon": 168.1267798,
+      "name": "Kiwi-French Café & Crêperie",
+      "tags": {
+        "addr:housenumber": "6",
+        "addr:street": "Main Road",
+        "amenity": "cafe",
+        "building": "container",
+        "container": "20′",
+        "name": "Kiwi-French Café & Crêperie",
+        "opening_hours": "Mo-Su 10:00-16:30"
+      },
+      "distanceAlongTrail": 36.17387607246203,
+      "distanceFromTrail": 0.014739618211451479
+    },
+    {
+      "id": 228365519,
+      "type": "way",
+      "category": "emergency",
+      "lat": -46.8983824,
+      "lon": 168.1267726,
+      "name": "Oban Fire Station",
+      "tags": {
+        "addr:city": "Stewart Island",
+        "addr:housenumber": "6",
+        "addr:street": "Argyle Street",
+        "addr:suburb": "Halfmoon Bay / Oban",
+        "amenity": "fire_station",
+        "building": "yes",
+        "name": "Oban Fire Station",
+        "operator": "Fire and Emergency New Zealand",
+        "operator:wikidata": "Q28180518",
+        "phone": "+64 3 219 1017",
+        "ref": "75",
+        "ref:linz:address_id": "82999",
+        "website": "https://www.fireandemergency.nz/stations/show/oban-volunteer-fire-brigade"
+      },
+      "distanceAlongTrail": 36.17423295998989,
+      "distanceFromTrail": 0.047853379133700295
+    },
+    {
+      "id": 228365521,
+      "type": "way",
+      "category": "emergency",
+      "lat": -46.8987396,
+      "lon": 168.1272158,
+      "name": "Stewart Island Health Centre",
+      "tags": {
+        "addr:housenumber": "7",
+        "addr:street": "Argyle Street",
+        "addr:suburb": "Halfmoon Bay / Oban",
+        "amenity": "clinic",
+        "building": "yes",
+        "building:levels": "1",
+        "healthcare": "clinic",
+        "name": "Stewart Island Health Centre",
+        "opening_hours": "Mo-Su 10:00-12:30",
+        "phone": "+64 3 219 1098",
+        "ref:linz:address_id": "83010"
+      },
+      "distanceAlongTrail": 36.20721914432368,
+      "distanceFromTrail": 0.08713234451849054
+    },
+    {
+      "id": 3488775868,
+      "type": "node",
+      "category": "resupply",
+      "lat": -46.8994698,
+      "lon": 168.1272853,
+      "name": "Mobil",
+      "tags": {
+        "amenity": "fuel",
+        "brand": "Mobil",
+        "brand:wikidata": "Q109676002",
+        "brand:wikipedia": "en:Mobil",
+        "name": "Mobil",
+        "operator": "Pete Ross Automotive"
+      },
+      "distanceAlongTrail": 36.2124997177352,
+      "distanceFromTrail": 0.16832687995429954
+    },
+    {
+      "id": 228365503,
+      "type": "way",
+      "category": "restaurant",
+      "lat": -46.8978568,
+      "lon": 168.127494,
+      "name": "The Old Butcher Shop Café",
+      "tags": {
+        "addr:city": "Stewart Island",
+        "addr:housenumber": "6",
+        "addr:street": "Main Road",
+        "addr:suburb": "Halfmoon Bay / Oban",
+        "amenity": "cafe",
+        "building": "yes",
+        "building:levels": "1",
+        "name": "The Old Butcher Shop Café",
+        "opening_hours": "Mo-We, Fr-Su 08:00-15:00",
+        "ref:linz:address_id": "83000"
+      },
+      "distanceAlongTrail": 36.228356633859256,
+      "distanceFromTrail": 0.011030536723259897
+    },
+    {
+      "id": 10687924484,
+      "type": "node",
+      "category": "restaurant",
+      "lat": -46.8994272,
+      "lon": 168.1282179,
+      "name": "The Snuggery",
+      "tags": {
+        "amenity": "cafe",
+        "name": "The Snuggery",
+        "opening_hours": "We-Fr, Su 08:00-15:30; Sa 08:00-15:30, 17:00-22:00"
+      },
+      "distanceAlongTrail": 36.25072899145813,
+      "distanceFromTrail": 0.16735297601904559
+    },
+    {
+      "id": 5332262521,
+      "type": "node",
+      "category": "restaurant",
+      "lat": -46.899255,
+      "lon": 168.1284669,
+      "name": "Kai Kart",
+      "tags": {
+        "addr:housenumber": "7",
+        "addr:postcode": "9818",
+        "addr:street": "Ayr Street",
+        "amenity": "fast_food",
+        "cuisine": "fish_and_chips",
+        "internet_access": "wlan",
+        "name": "Kai Kart",
+        "name:mi": "Kai Kart",
+        "opening_hours": "Mo, We, Th 12:00-13:30, 17:00-19:30"
+      },
+      "distanceAlongTrail": 36.273122054783705,
+      "distanceFromTrail": 0.15226685714567936
+    },
+    {
+      "id": 440432309,
+      "type": "way",
+      "category": "restaurant",
+      "lat": -46.8992581,
+      "lon": 168.1284731,
+      "name": null,
+      "tags": {
+        "amenity": "fast_food",
+        "building": "yes",
+        "cuisine": "fish_and_chips"
+      },
+      "distanceAlongTrail": 36.273517016437594,
+      "distanceFromTrail": 0.15269665914140373
+    },
+    {
+      "id": 5251355931,
+      "type": "node",
+      "category": "restaurant",
+      "lat": -46.8980828,
+      "lon": 168.1281409,
+      "name": "South Sea Hotel",
+      "tags": {
+        "amenity": "restaurant",
+        "name": "South Sea Hotel",
+        "website": "http://www.southseahotel.co.nz"
+      },
+      "distanceAlongTrail": 36.27419823346608,
+      "distanceFromTrail": 0.019596044703682647
+    },
+    {
+      "id": 5251355932,
+      "type": "node",
+      "category": "restaurant",
+      "lat": -46.8981417,
+      "lon": 168.1282038,
+      "name": "South Sea Hotel",
+      "tags": {
+        "amenity": "pub",
+        "check_date": "2025-12-29",
+        "internet_access": "wlan",
+        "internet_access:fee": "no",
+        "name": "South Sea Hotel",
+        "payment:cash": "yes",
+        "payment:credit_cards": "yes",
+        "payment:debit_cards": "yes",
+        "website": "http://www.southseahotel.co.nz",
+        "wheelchair": "limited"
+      },
+      "distanceAlongTrail": 36.2776111285906,
+      "distanceFromTrail": 0.026950383479168023
+    },
+    {
+      "id": 1332125325,
+      "type": "way",
+      "category": "camping",
+      "lat": -46.8982202,
+      "lon": 168.1283666,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "shelter_type": "weather_shelter"
+      },
+      "distanceAlongTrail": 36.288044980238745,
+      "distanceFromTrail": 0.03791986977585956
+    },
+    {
+      "id": 5332247825,
+      "type": "node",
+      "category": "resupply",
+      "lat": -46.8992303,
+      "lon": 168.1291242,
+      "name": "NZ Post",
+      "tags": {
+        "amenity": "post_office",
+        "name": "NZ Post",
+        "opening_hours": "Mo-Fr 07:30-17:00; Sa,Su 08:30-16:00",
+        "operator": "New Zealand Post",
+        "operator:wikidata": "Q1144511"
+      },
+      "distanceAlongTrail": 36.293586832426044,
+      "distanceFromTrail": 0.16192178922526557
+    },
+    {
+      "id": 1257004260,
+      "type": "way",
+      "category": "camping",
+      "lat": -46.9065844,
+      "lon": 168.1400975,
+      "name": "Rakiura Cabins",
+      "tags": {
+        "name": "Rakiura Cabins",
+        "tourism": "camp_site",
+        "website": "https://canopycamping.co.nz/rakiura-cabins"
+      },
+      "distanceAlongTrail": 36.293586832426044,
+      "distanceFromTrail": 1.3173102733723792
+    },
+    {
+      "id": 1332494799,
+      "type": "way",
+      "category": "camping",
+      "lat": -46.8976514,
+      "lon": 168.1281965,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "shelter_type": "weather_shelter"
+      },
+      "distanceAlongTrail": 36.31544510283867,
+      "distanceFromTrail": 0.01632409683634259
+    },
+    {
+      "id": 228365510,
+      "type": "way",
+      "category": "resupply",
+      "lat": -46.8975236,
+      "lon": 168.1282099,
+      "name": "Four Square",
+      "tags": {
+        "addr:city": "Stewart Island",
+        "addr:housenumber": "20",
+        "addr:postcode": "9818",
+        "addr:street": "Elgin Terrace",
+        "addr:suburb": "Halfmoon Bay / Oban",
+        "brand": "Four Square",
+        "brand:wikidata": "Q5475558",
+        "building": "yes",
+        "building:levels": "1",
+        "name": "Four Square",
+        "opening_hours": "07:30-19:00",
+        "phone": "+64 3 219 1069",
+        "ref:linz:address_id": "82896",
+        "shop": "supermarket"
+      },
+      "distanceAlongTrail": 36.32951975963777,
+      "distanceFromTrail": 0.018534213090818746
+    }
+  ]
+}

@@ -1,0 +1,316 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:54:48.407Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 1225192993,
+      "type": "node",
+      "category": "camping",
+      "lat": -38.80431,
+      "lon": 177.1300389,
+      "name": null,
+      "tags": {
+        "source": "LINZ",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.9352639254725149
+    },
+    {
+      "id": 4281492989,
+      "type": "node",
+      "category": "camping",
+      "lat": -38.786153,
+      "lon": 177.1300569,
+      "name": "Rosie Bay Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "6",
+        "description": "Camp at the shore of Lake Waikaremoana in a secluded bay with stunning views. This is a popular campsite and a good base for lake activities.",
+        "dog": "no",
+        "name": "Rosie Bay Campsite",
+        "openfire": "yes",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100065878",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/3a7d51b38e5d42df874b16e9d84f90e0"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 1.7607854686897013
+    },
+    {
+      "id": 884256000,
+      "type": "way",
+      "category": "camping",
+      "lat": -38.8001654,
+      "lon": 177.1206299,
+      "name": null,
+      "tags": {
+        "amenity": "shelter"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.0018980083471379617
+    },
+    {
+      "id": 884256001,
+      "type": "way",
+      "category": "camping",
+      "lat": -38.8003577,
+      "lon": 177.120402,
+      "name": null,
+      "tags": {
+        "amenity": "shelter"
+      },
+      "distanceAlongTrail": 0.027852928451203022,
+      "distanceFromTrail": 0.0037783436697126954
+    },
+    {
+      "id": 355340017,
+      "type": "node",
+      "category": "camping",
+      "lat": -38.8124916,
+      "lon": 177.0517646,
+      "name": "Panekire Hut",
+      "tags": {
+        "capacity": "36",
+        "drinking_water": "untreated",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Panekire Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100035208",
+        "ref:linz:topo50_id": "5413437",
+        "reservation": "required",
+        "shower": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/cebe53b6a8c04892bc8c94e9993987c6"
+      },
+      "distanceAlongTrail": 8.537244319083442,
+      "distanceFromTrail": 0.0006234640869321858
+    },
+    {
+      "id": 355340732,
+      "type": "node",
+      "category": "camping",
+      "lat": -38.8088913,
+      "lon": 176.9936322,
+      "name": "Waiopaoa Campsite",
+      "tags": {
+        "name": "Waiopaoa Campsite",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 16.026795392140727,
+      "distanceFromTrail": 0.027048318209750878
+    },
+    {
+      "id": 266259375,
+      "type": "way",
+      "category": "camping",
+      "lat": -38.8089904,
+      "lon": 176.9939795,
+      "name": "Waiopaoa Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "30",
+        "drinking_water": "untreated",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Waiopaoa Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100055336",
+        "ref:linz:topo50_id": "5413432",
+        "reservation": "required",
+        "shower": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/852143ece48443a39e1da214d01fdcce"
+      },
+      "distanceAlongTrail": 16.026795392140727,
+      "distanceFromTrail": 0.05621980688235413
+    },
+    {
+      "id": 266259377,
+      "type": "way",
+      "category": "camping",
+      "lat": -38.8090022,
+      "lon": 176.9936091,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes"
+      },
+      "distanceAlongTrail": 16.030114404523538,
+      "distanceFromTrail": 0.02428210178011506
+    },
+    {
+      "id": 355343447,
+      "type": "node",
+      "category": "camping",
+      "lat": -38.7936751,
+      "lon": 176.9864037,
+      "name": "Korokoro Campsite",
+      "tags": {
+        "name": "Korokoro Campsite",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 19.428046884449802,
+      "distanceFromTrail": 0.12952060241373067
+    },
+    {
+      "id": 8246220371,
+      "type": "node",
+      "category": "camping",
+      "lat": -38.7688708,
+      "lon": 176.9869458,
+      "name": "Maranui Campsite",
+      "tags": {
+        "name": "Maranui Campsite",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 27.108124899746052,
+      "distanceFromTrail": 0.02231992689775964
+    },
+    {
+      "id": 884255001,
+      "type": "way",
+      "category": "camping",
+      "lat": -38.7684884,
+      "lon": 176.9880979,
+      "name": "Maraunui Campsite",
+      "tags": {
+        "amenity": "shelter",
+        "name": "Maraunui Campsite"
+      },
+      "distanceAlongTrail": 27.12438096571472,
+      "distanceFromTrail": 0.10680865760073117
+    },
+    {
+      "id": 266305365,
+      "type": "way",
+      "category": "camping",
+      "lat": -38.7675627,
+      "lon": 176.9958119,
+      "name": "Marauiti Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "26",
+        "drinking_water": "untreated",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Marauiti Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100033502",
+        "ref:linz:topo50_id": "5413440",
+        "reservation": "required",
+        "shower": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/f571b6a1ef314e13919cd69c57296fe0"
+      },
+      "distanceAlongTrail": 28.358516528309732,
+      "distanceFromTrail": 0.14483227905433893
+    },
+    {
+      "id": 355343450,
+      "type": "node",
+      "category": "camping",
+      "lat": -38.7441982,
+      "lon": 177.0327469,
+      "name": null,
+      "tags": {
+        "amenity": "shelter"
+      },
+      "distanceAlongTrail": 33.44452704912205,
+      "distanceFromTrail": 0.010462591810165553
+    },
+    {
+      "id": 355343451,
+      "type": "node",
+      "category": "camping",
+      "lat": -38.7440783,
+      "lon": 177.0328935,
+      "name": "Waiharuru Campsite",
+      "tags": {
+        "name": "Waiharuru Campsite",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 33.44452704912205,
+      "distanceFromTrail": 0.028882973407395183
+    },
+    {
+      "id": 13773216,
+      "type": "relation",
+      "category": "camping",
+      "lat": -38.7436994,
+      "lon": 177.0325654,
+      "name": "Waiharuru Hut",
+      "tags": {
+        "building": "yes",
+        "drinking_water": "untreated",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Waiharuru Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100043530",
+        "ref:linz:topo50_id": "5413781",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "type": "multipolygon",
+        "website": "https://doc.govt.nz/link/8db2e8c3729b4c50becd69e135623f36"
+      },
+      "distanceAlongTrail": 33.53914110683507,
+      "distanceFromTrail": 0.01124629444477785
+    },
+    {
+      "id": 1225321573,
+      "type": "node",
+      "category": "camping",
+      "lat": -38.7482503,
+      "lon": 177.0417506,
+      "name": null,
+      "tags": {
+        "source": "LINZ",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 35.0957793041646,
+      "distanceFromTrail": 0.49176082850055597
+    },
+    {
+      "id": 355343453,
+      "type": "node",
+      "category": "camping",
+      "lat": -38.7358817,
+      "lon": 177.0519604,
+      "name": "Tapuaenui Campsite",
+      "tags": {
+        "name": "Tapuaenui Campsite",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 36.59141204603763,
+      "distanceFromTrail": 0.052572071399323225
+    }
+  ]
+}

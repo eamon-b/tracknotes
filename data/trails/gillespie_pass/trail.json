@@ -1,0 +1,64 @@
+{
+  "id": "gillespie_pass",
+  "name": "Gillespie Pass Circuit",
+  "shortName": "Gillespie Pass",
+  "region": "Mount Aspiring National Park (Otago)",
+  "country": "NZ",
+  "states": [
+    "SI"
+  ],
+  "lengthKm": 48.9,
+  "gpxFile": "Gillespie_Pass_Circuit.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A circuit from SH6 near Makarora up the Young valley past Young Forks campsite and Young Hut, over Gillespie Pass (about 1,600 m) to Siberia Hut, then down the Siberia and Wilkin valleys past Kerin Forks Hut to the Makarora River and Wilkin Road. The Makarora is unbridged at both the Young and Wilkin confluences, and DOC records multiple river fatalities on the circuit; the Young River Link Track and pre-booked jet boats (across the Makarora, or out from Kerin Forks) are the alternatives to fording. The pass holds snow in winter and spring. Siberia Hut is booked from December to April and the other huts are first come, first served; the circuit starts 2.5 km north of Makarora and ends on SH6 south of it.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/otago/places/mount-aspiring-national-park/things-to-do/tracks/gillespie-pass-circuit/",
+    "linkText": "DOC: Gillespie Pass Circuit"
+  },
+  "direction": {
+    "default": "Anticlockwise",
+    "reversed": "Clockwise"
+  },
+  "climateLocations": [
+    {
+      "name": "Makarora",
+      "lat": -44.2325164,
+      "lon": 169.2314572
+    },
+    {
+      "name": "Young Hut",
+      "lat": -44.174597,
+      "lon": 169.089911,
+      "elevation": 740
+    },
+    {
+      "name": "Gillespie Pass",
+      "lat": -44.15646,
+      "lon": 169.07085,
+      "elevation": 1600
+    },
+    {
+      "name": "Siberia Hut",
+      "lat": -44.204821,
+      "lon": 169.061656,
+      "elevation": 625
+    }
+  ],
+  "climateFile": "climate.json"
+}

@@ -1,0 +1,134 @@
+{
+  "name": "Greenstone and Caples Tracks",
+  "gpxFile": "Greenstone_Caples.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -44.93477,
+        168.34522
+      ],
+      "segments": [
+        {
+          "flocId": "GREENSTN-TK01",
+          "from": [
+            -44.93477,
+            168.34522
+          ],
+          "to": [
+            -44.93095,
+            168.32662
+          ]
+        },
+        "GREENSTN-TK10",
+        "GREENSTN-TK06",
+        "GREENSTN-TK09",
+        "GREENSTN-TK08",
+        "GREENSTN-TK07",
+        "GREENSTN-TK03",
+        "GREENSTN-TK04",
+        "GREENSTN-TK05",
+        {
+          "flocId": "GREENSTN-TK02",
+          "from": [
+            -44.97827,
+            168.25908
+          ],
+          "to": [
+            -44.95273,
+            168.27898
+          ]
+        },
+        "GREENSTN-TK01"
+      ]
+    },
+    {
+      "name": "Terminus: The Divide via Lake Howden",
+      "segments": [
+        "GREENSTN-TK11",
+        "ROUTEBRN-TK06"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400,
+    "exclude": [
+      "Mckellar Hut",
+      "Mckellar Campsite (Lawn At Hut)",
+      "Mid Caples Campsite (Lawn At Hut)",
+      "Greenstone Campsite (Lawn At Hut)"
+    ]
+  },
+  "waypoints": [
+    {
+      "name": "Greenstone road end",
+      "lat": -44.93477,
+      "lon": 168.34522,
+      "type": "trailhead",
+      "desc": "Greenstone car park at the end of Greenstone Road, 86 km from Queenstown via Glenorchy; the last 11 km from Kinloch is gravel with fords and can become impassable after heavy rain. Start and finish of the circuit."
+    },
+    {
+      "name": "Upper Caples Hut",
+      "lat": -44.84402,
+      "lon": 168.22225,
+      "type": "hut",
+      "desc": "New Zealand Deerstalkers' Association hut, booked through the NZDA rather than DOC."
+    },
+    {
+      "name": "McKellar Saddle",
+      "lat": -44.85092,
+      "lon": 168.15397,
+      "type": "mountain",
+      "desc": "Boardwalked subalpine saddle at 945 m between the Caples and Greenstone valleys; exposed, with no shelter, and camping is not permitted."
+    },
+    {
+      "name": "McKellar Hut",
+      "lat": -44.87176,
+      "lon": 168.14542,
+      "type": "hut",
+      "desc": "DOC serviced hut, 24 bunks. Facilities: heating, mattresses, flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "McKellar Campsite",
+      "lat": -44.87176,
+      "lon": 168.14542,
+      "type": "campsite",
+      "desc": "DOC backcountry campsite on the lawn beside the hut, booked year-round; campers may use the hut's water and toilets."
+    },
+    {
+      "name": "Mid Caples Campsite",
+      "lat": -44.8919,
+      "lon": 168.27317,
+      "type": "campsite",
+      "desc": "DOC backcountry campsite on the lawn beside the hut, booked year-round; campers may use the hut's water and toilets."
+    },
+    {
+      "name": "Greenstone Campsite",
+      "lat": -44.97932,
+      "lon": 168.26273,
+      "type": "campsite",
+      "desc": "DOC backcountry campsite on the lawn beside the hut, booked year-round; campers may use the hut's water and toilets."
+    },
+    {
+      "name": "Lake Howden",
+      "lat": -44.81559,
+      "lon": 168.13554,
+      "type": "junction",
+      "desc": "Junction with the Routeburn Track at Lake Howden, about an hour's walk from The Divide. Lake Howden Hut was destroyed in the February 2020 flooding and has been removed."
+    },
+    {
+      "name": "The Divide",
+      "lat": -44.82511,
+      "lon": 168.11764,
+      "type": "endpoint",
+      "desc": "Shelter and car park on State Highway 94 (Milford Road), about 80 km from Te Anau; an alternative start or finish by way of Lake Howden."
+    },
+    {
+      "name": "Glenorchy",
+      "lat": -44.84975,
+      "lon": 168.3852,
+      "type": "town",
+      "desc": "Village at the head of Lake Wakatipu, about 45 km from Queenstown, on the road to the Greenstone road end."
+    }
+  ]
+}

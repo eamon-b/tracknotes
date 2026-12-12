@@ -1,0 +1,133 @@
+{
+  "name": "Te Pua-a-Tāne Circuit",
+  "gpxFile": "Te_Pua_a_Tane_Circuit.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -38.68621,
+        176.70114
+      ],
+      "segments": [
+        {
+          "flocId": "WHIRNKRT-TK02",
+          "parts": [
+            0
+          ],
+          "from": [
+            -38.68621,
+            176.70114
+          ],
+          "to": [
+            -38.70975,
+            176.69055
+          ]
+        },
+        "WHIRNKRT-TK03",
+        {
+          "flocId": "WHIRNKBC-TK06",
+          "allowGap": 30
+        },
+        {
+          "flocId": "WHIRNKBC-TK03",
+          "allowGap": 100
+        },
+        "WHIRNKBC-TK09",
+        "WHIRNKBC-TK10",
+        "WHIRNKBC-TK13",
+        "WHIRNKBC-TK12",
+        {
+          "flocId": "WHIRNKBC-TK14",
+          "from": [
+            -38.80614,
+            176.77039
+          ],
+          "to": [
+            -38.75272,
+            176.78923
+          ]
+        },
+        "WHIRNKBC-TK15",
+        {
+          "flocId": "WHIRNKBC-TK04",
+          "from": [
+            -38.74628,
+            176.72695
+          ],
+          "to": [
+            -38.68594,
+            176.70119
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Side trip: Central Te Hoe Hut",
+      "segments": [
+        "WHIRNKBC-TK11"
+      ]
+    },
+    {
+      "name": "Terminus: River Road car park",
+      "segments": [
+        {
+          "flocId": "WHIRNKRT-TK01",
+          "parts": [
+            1
+          ]
+        },
+        {
+          "flocId": "WHIRNKRT-TK02",
+          "parts": [
+            0
+          ],
+          "from": [
+            -38.68091,
+            176.70145
+          ],
+          "to": [
+            -38.68621,
+            176.70114
+          ],
+          "allowGap": 40
+        }
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400,
+    "include": [
+      "Central Te Hoe Hut"
+    ]
+  },
+  "waypoints": [
+    {
+      "name": "River Road car park",
+      "lat": -38.67562,
+      "lon": 176.69908,
+      "type": "trailhead",
+      "desc": "Car park at the end of River Road (gravel), reached from Minginui; the circuit starts and finishes here, by the Whirinaki Waterfall loop track."
+    },
+    {
+      "name": "Minginui",
+      "lat": -38.64077,
+      "lon": 176.73233,
+      "type": "town",
+      "desc": "Village at the start of River Road, on Minginui Road from State Highway 38 at Te Whaiti; the park is about 90 km south-east of Rotorua."
+    },
+    {
+      "name": "Moerangi saddle",
+      "lat": -38.723844,
+      "lon": 176.721098,
+      "type": "gap",
+      "desc": "Saddle at 955 m on the track between Moerangi Hut and River Road, the climb on the last day of the circuit."
+    },
+    {
+      "name": "Moerangi Track junction",
+      "lat": -38.68621,
+      "lon": 176.70114,
+      "type": "junction",
+      "desc": "Where the track from Moerangi Hut meets the Whirinaki Waterfall loop track, 1.35 km from the River Road car park; start and finish of the circuit as drawn here."
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "id": "routeburn",
+  "name": "Routeburn Track",
+  "shortName": "Routeburn",
+  "region": "Mount Aspiring and Fiordland National Parks (Otago and Southland)",
+  "country": "NZ",
+  "states": [
+    "SI"
+  ],
+  "lengthKm": 30.6,
+  "gpxFile": "Routeburn_Track.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A Great Walk from the Routeburn Shelter near Glenorchy up the Route Burn past Routeburn Flats and Routeburn Falls huts, over Harris Saddle/Tarahaka Whakatipu and along the mountainside above the Hollyford valley to Lake Mackenzie Hut, then past Lake Howden to The Divide on the Milford Road. It can be walked in either direction; the two road ends are 325 km apart by road, so transport is arranged at both. Huts and the Routeburn Flats and Lake Mackenzie campsites are booked in the Great Walks season, 1 November to 30 April. Lake Howden Hut was destroyed by a storm in 2020 and has not been rebuilt.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/fiordland/places/fiordland-national-park/things-to-do/tracks/routeburn-track/",
+    "linkText": "DOC: Routeburn Track"
+  },
+  "direction": {
+    "default": "Routeburn Shelter to The Divide",
+    "reversed": "The Divide to Routeburn Shelter"
+  },
+  "climateLocations": [
+    {
+      "name": "Glenorchy",
+      "lat": -44.84975,
+      "lon": 168.3852
+    },
+    {
+      "name": "Routeburn Falls Hut",
+      "lat": -44.726,
+      "lon": 168.1994,
+      "elevation": 971
+    },
+    {
+      "name": "Harris Saddle",
+      "lat": -44.7258,
+      "lon": 168.1727,
+      "elevation": 1261
+    },
+    {
+      "name": "Lake Mackenzie Hut",
+      "lat": -44.7676,
+      "lon": 168.1735,
+      "elevation": 896
+    }
+  ],
+  "climateFile": "climate.json"
+}

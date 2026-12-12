@@ -1,0 +1,166 @@
+{
+  "name": "Tararua Southern Crossing",
+  "gpxFile": "Tararua_Southern_Crossing.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -40.87252,
+        175.23143
+      ],
+      "segments": [
+        {
+          "flocId": "OTAKIFRK-TK11",
+          "from": [
+            -40.87252,
+            175.23143
+          ],
+          "to": [
+            -40.87656,
+            175.23439
+          ]
+        },
+        "OTAKIFRK-TK10",
+        "TARARUAK-TK36",
+        "TARARUAK-TK26",
+        "TARARUAK-TK01",
+        "TARARUAW-TK17",
+        {
+          "flocId": "TARARUAW-TK43",
+          "from": [
+            -41.04866,
+            175.2596
+          ],
+          "to": [
+            -41.07073,
+            175.2381
+          ]
+        },
+        {
+          "flocId": "TARARUAW-TK10",
+          "from": [
+            -41.07073,
+            175.2381
+          ],
+          "to": [
+            -41.07496,
+            175.22827
+          ]
+        }
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400,
+    "exclude": [
+      "Field Hut (H)"
+    ]
+  },
+  "waypoints": [
+    {
+      "name": "Ōtaki Forks",
+      "lat": -40.87135,
+      "lon": 175.23062,
+      "type": "trailhead",
+      "desc": "Boielles Flat car park at Ōtaki Forks, 19 km up Ōtaki Gorge Road from State Highway 1; the last 5 km is unsealed, narrow and winding."
+    },
+    {
+      "name": "Ōtaki",
+      "lat": -40.75854,
+      "lon": 175.14702,
+      "type": "town",
+      "desc": "Town on State Highway 1, 19 km from Ōtaki Forks."
+    },
+    {
+      "name": "Table Top",
+      "lat": -40.91114,
+      "lon": 175.26223,
+      "type": "mountain",
+      "desc": "Where the track leaves the bush for the open tops; DOC names it a decision point."
+    },
+    {
+      "name": "Field Peak",
+      "lat": -40.94435,
+      "lon": 175.27463,
+      "type": "mountain",
+      "desc": "Peak (1,483 m) on the tops between Kime Hut and Mt Hector."
+    },
+    {
+      "name": "Mt Hector",
+      "lat": -40.95168,
+      "lon": 175.28157,
+      "type": "mountain",
+      "desc": "Highest point of the crossing at 1,529 m and a DOC decision point; the exposed Dress Circle ridge runs south from here to Aston."
+    },
+    {
+      "name": "Aston",
+      "lat": -40.97106,
+      "lon": 175.26119,
+      "type": "junction",
+      "desc": "Peak (1,376 m) at the junction for Elder Hut."
+    },
+    {
+      "name": "Mt Alpha",
+      "lat": -40.98623,
+      "lon": 175.27021,
+      "type": "mountain",
+      "desc": "Peak (1,361 m) above Alpha Hut."
+    },
+    {
+      "name": "Bull Mound Track junction",
+      "lat": -40.9869,
+      "lon": 175.30475,
+      "type": "junction",
+      "desc": "Turn-off from Marchant Ridge to Bull Mound and the Tauwharenīkau valley."
+    },
+    {
+      "name": "Omega Track junction",
+      "lat": -40.99106,
+      "lon": 175.3051,
+      "type": "junction",
+      "desc": "Turn-off from Marchant Ridge down to the Tauwharenīkau valley; the river crossing below may be dangerous after heavy rain."
+    },
+    {
+      "name": "Block XVI Track junction",
+      "lat": -41.00538,
+      "lon": 175.2924,
+      "type": "junction",
+      "desc": "Turn-off from Marchant Ridge down to the Tauwharenīkau valley; the river crossing below may be dangerous after heavy rain."
+    },
+    {
+      "name": "Marchant",
+      "lat": -41.02554,
+      "lon": 175.2663,
+      "type": "mountain",
+      "desc": "Peak (1,038 m) on Marchant Ridge, which DOC describes as rough and muddy when wet."
+    },
+    {
+      "name": "Kaitoke car park",
+      "lat": -41.07496,
+      "lon": 175.22827,
+      "type": "trailhead",
+      "desc": "Car park off Marchant Road at Kaitoke, reached from State Highway 2; DOC notes the only public transport is a taxi from Upper Hutt."
+    },
+    {
+      "name": "Upper Hutt",
+      "lat": -41.12492,
+      "lon": 175.07047,
+      "type": "town",
+      "desc": "City on State Highway 2 about 15 km from the Kaitoke road end."
+    },
+    {
+      "name": "Field Hut",
+      "lat": -40.90781,
+      "lon": 175.25621,
+      "type": "hut",
+      "desc": "DOC standard hut at 835 m on Judd Ridge, 20 bunks. Facilities: heating, mattresses, non-flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Kime Hut",
+      "lat": -40.94292,
+      "lon": 175.27158,
+      "type": "hut",
+      "desc": "DOC standard hut at 1,405 m on the open tops, 20 bunks, with mattresses, non-flush toilets and untreated tap water (DOC advises boiling the water); no heating, and very cold in winter."
+    }
+  ]
+}

@@ -1,0 +1,285 @@
+{
+  "generatedAt": "2026-12-12T08:05:30.664Z",
+  "dataYears": {
+    "start": 1994,
+    "end": 2023
+  },
+  "locations": [
+    {
+      "name": "Rāwhiti",
+      "lat": -35.23306,
+      "lon": 174.26112,
+      "elevation": 5,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 17,
+          "avgTempMax": 22.1,
+          "avgPrecipitation": 75.9,
+          "avgRainyDays": 9.1
+        },
+        {
+          "month": 2,
+          "avgTempMin": 17.8,
+          "avgTempMax": 22.4,
+          "avgPrecipitation": 82.8,
+          "avgRainyDays": 9.6
+        },
+        {
+          "month": 3,
+          "avgTempMin": 16.8,
+          "avgTempMax": 21.4,
+          "avgPrecipitation": 91.8,
+          "avgRainyDays": 8.9
+        },
+        {
+          "month": 4,
+          "avgTempMin": 15.3,
+          "avgTempMax": 19.7,
+          "avgPrecipitation": 85,
+          "avgRainyDays": 9.5
+        },
+        {
+          "month": 5,
+          "avgTempMin": 13.5,
+          "avgTempMax": 17.6,
+          "avgPrecipitation": 91.8,
+          "avgRainyDays": 9.3
+        },
+        {
+          "month": 6,
+          "avgTempMin": 11.5,
+          "avgTempMax": 15.6,
+          "avgPrecipitation": 115.7,
+          "avgRainyDays": 9.7
+        },
+        {
+          "month": 7,
+          "avgTempMin": 10.6,
+          "avgTempMax": 14.8,
+          "avgPrecipitation": 137.2,
+          "avgRainyDays": 11.1
+        },
+        {
+          "month": 8,
+          "avgTempMin": 10.3,
+          "avgTempMax": 14.8,
+          "avgPrecipitation": 106.9,
+          "avgRainyDays": 11.8
+        },
+        {
+          "month": 9,
+          "avgTempMin": 11,
+          "avgTempMax": 15.9,
+          "avgPrecipitation": 87.8,
+          "avgRainyDays": 11.7
+        },
+        {
+          "month": 10,
+          "avgTempMin": 12,
+          "avgTempMax": 17.2,
+          "avgPrecipitation": 78.5,
+          "avgRainyDays": 10.2
+        },
+        {
+          "month": 11,
+          "avgTempMin": 13.4,
+          "avgTempMax": 18.7,
+          "avgPrecipitation": 73.6,
+          "avgRainyDays": 10.6
+        },
+        {
+          "month": 12,
+          "avgTempMin": 15.7,
+          "avgTempMax": 20.8,
+          "avgPrecipitation": 90.9,
+          "avgRainyDays": 10.8
+        }
+      ]
+    },
+    {
+      "name": "Pukehuia",
+      "lat": -35.23761,
+      "lon": 174.27792,
+      "elevation": 342,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 14.8,
+          "avgTempMax": 19.9,
+          "avgPrecipitation": 79.5,
+          "avgRainyDays": 9.6
+        },
+        {
+          "month": 2,
+          "avgTempMin": 15.7,
+          "avgTempMax": 20.3,
+          "avgPrecipitation": 83.9,
+          "avgRainyDays": 10.2
+        },
+        {
+          "month": 3,
+          "avgTempMin": 14.7,
+          "avgTempMax": 19.3,
+          "avgPrecipitation": 90,
+          "avgRainyDays": 9.7
+        },
+        {
+          "month": 4,
+          "avgTempMin": 13.2,
+          "avgTempMax": 17.5,
+          "avgPrecipitation": 82,
+          "avgRainyDays": 10.1
+        },
+        {
+          "month": 5,
+          "avgTempMin": 11.3,
+          "avgTempMax": 15.4,
+          "avgPrecipitation": 90.8,
+          "avgRainyDays": 9.9
+        },
+        {
+          "month": 6,
+          "avgTempMin": 9.4,
+          "avgTempMax": 13.5,
+          "avgPrecipitation": 110.6,
+          "avgRainyDays": 9.8
+        },
+        {
+          "month": 7,
+          "avgTempMin": 8.4,
+          "avgTempMax": 12.6,
+          "avgPrecipitation": 132.8,
+          "avgRainyDays": 11.4
+        },
+        {
+          "month": 8,
+          "avgTempMin": 8.2,
+          "avgTempMax": 12.7,
+          "avgPrecipitation": 104.8,
+          "avgRainyDays": 11.8
+        },
+        {
+          "month": 9,
+          "avgTempMin": 8.9,
+          "avgTempMax": 13.8,
+          "avgPrecipitation": 89.5,
+          "avgRainyDays": 12.6
+        },
+        {
+          "month": 10,
+          "avgTempMin": 9.9,
+          "avgTempMax": 15,
+          "avgPrecipitation": 80.5,
+          "avgRainyDays": 11
+        },
+        {
+          "month": 11,
+          "avgTempMin": 11.3,
+          "avgTempMax": 16.6,
+          "avgPrecipitation": 75.2,
+          "avgRainyDays": 11
+        },
+        {
+          "month": 12,
+          "avgTempMin": 13.5,
+          "avgTempMax": 18.6,
+          "avgPrecipitation": 91.8,
+          "avgRainyDays": 11.4
+        }
+      ]
+    },
+    {
+      "name": "Cape Brett Hut",
+      "lat": -35.17265,
+      "lon": 174.33097,
+      "elevation": 37,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 16.8,
+          "avgTempMax": 21.9,
+          "avgPrecipitation": 78.2,
+          "avgRainyDays": 7.6
+        },
+        {
+          "month": 2,
+          "avgTempMin": 17.7,
+          "avgTempMax": 22.3,
+          "avgPrecipitation": 85.7,
+          "avgRainyDays": 8.7
+        },
+        {
+          "month": 3,
+          "avgTempMin": 16.7,
+          "avgTempMax": 21.3,
+          "avgPrecipitation": 94.7,
+          "avgRainyDays": 8.5
+        },
+        {
+          "month": 4,
+          "avgTempMin": 15.2,
+          "avgTempMax": 19.5,
+          "avgPrecipitation": 88.8,
+          "avgRainyDays": 9.9
+        },
+        {
+          "month": 5,
+          "avgTempMin": 13.3,
+          "avgTempMax": 17.4,
+          "avgPrecipitation": 100.8,
+          "avgRainyDays": 10.4
+        },
+        {
+          "month": 6,
+          "avgTempMin": 11.4,
+          "avgTempMax": 15.4,
+          "avgPrecipitation": 124.6,
+          "avgRainyDays": 9.9
+        },
+        {
+          "month": 7,
+          "avgTempMin": 10.4,
+          "avgTempMax": 14.6,
+          "avgPrecipitation": 142.6,
+          "avgRainyDays": 11.2
+        },
+        {
+          "month": 8,
+          "avgTempMin": 10.2,
+          "avgTempMax": 14.6,
+          "avgPrecipitation": 111.2,
+          "avgRainyDays": 11.9
+        },
+        {
+          "month": 9,
+          "avgTempMin": 10.9,
+          "avgTempMax": 15.8,
+          "avgPrecipitation": 89.5,
+          "avgRainyDays": 11.4
+        },
+        {
+          "month": 10,
+          "avgTempMin": 11.9,
+          "avgTempMax": 17,
+          "avgPrecipitation": 80.7,
+          "avgRainyDays": 9.9
+        },
+        {
+          "month": 11,
+          "avgTempMin": 13.3,
+          "avgTempMax": 18.6,
+          "avgPrecipitation": 75.7,
+          "avgRainyDays": 9.9
+        },
+        {
+          "month": 12,
+          "avgTempMin": 15.5,
+          "avgTempMax": 20.6,
+          "avgPrecipitation": 95.2,
+          "avgRainyDays": 9.9
+        }
+      ]
+    }
+  ]
+}

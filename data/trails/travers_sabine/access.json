@@ -1,0 +1,61 @@
+{
+  "source": "OpenStreetMap ways via Overpass; heights from Copernicus GLO-30",
+  "attribution": "© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR e.V. 2010-2014 and © Airbus 2014-2018",
+  "fetchedAt": "2026-12-12T07:45:54.432Z",
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "minDistanceM": 150,
+  "places": {
+    "w_06e79823": {
+      "name": "St Arnaud",
+      "method": "osm",
+      "junction": [-41.804531, 172.844341],
+      "junctionKm": 74.32,
+      "offTrailKm": 0.46,
+      "ascentM": 0,
+      "descentM": 3,
+      "crossCountryM": 9,
+      "straightLineM": 483,
+      "nearestKm": 74.32,
+      "path": [
+        [-41.804531, 172.844341],
+        [-41.803563, 172.845591],
+        [-41.801573, 172.847386],
+        [-41.801354, 172.847677],
+        [-41.80136, 172.84779]
+      ]
+    },
+    "w_d457dc85": {
+      "name": "Coldwater Hut",
+      "method": "osm",
+      "junction": [-41.875674, 172.821915],
+      "junctionKm": 9.31,
+      "offTrailKm": 1.9,
+      "ascentM": 69,
+      "descentM": 65,
+      "crossCountryM": 14,
+      "straightLineM": 446,
+      "nearestKm": 8.57,
+      "path": [
+        [-41.875674, 172.821915],
+        [-41.876142, 172.819592],
+        [-41.876477, 172.819147],
+        [-41.877076, 172.818654],
+        [-41.877726, 172.817964],
+        [-41.878422, 172.816015],
+        [-41.878672, 172.81281],
+        [-41.878221, 172.812813],
+        [-41.876637, 172.813537],
+        [-41.87569, 172.813678],
+        [-41.874887, 172.814137],
+        [-41.873584, 172.814491],
+        [-41.872979, 172.814774],
+        [-41.872334, 172.814668],
+        [-41.87165, 172.815198],
+        [-41.871255, 172.816046],
+        [-41.870907, 172.816488],
+        [-41.870404, 172.816886],
+        [-41.870353, 172.81704]
+      ]
+    }
+  }
+}

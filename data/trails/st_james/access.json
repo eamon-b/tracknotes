@@ -1,0 +1,29 @@
+{
+  "source": "OpenStreetMap ways via Overpass; heights from Copernicus GLO-30",
+  "attribution": "© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR e.V. 2010-2014 and © Airbus 2014-2018",
+  "fetchedAt": "2026-12-12T07:40:05.093Z",
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "minDistanceM": 150,
+  "places": {
+    "w_1f02a668": {
+      "name": "Boyle Flat Hut",
+      "method": "osm",
+      "junction": [-42.465224, 172.461679],
+      "junctionKm": 50.49,
+      "offTrailKm": 0.2,
+      "ascentM": 23,
+      "descentM": 0,
+      "crossCountryM": 116,
+      "straightLineM": 182,
+      "nearestKm": 50.6,
+      "path": [
+        [-42.465224, 172.461679],
+        [-42.46523, 172.461513],
+        [-42.465372, 172.461397],
+        [-42.465522, 172.460974],
+        [-42.465535, 172.460774],
+        [-42.466369, 172.459921]
+      ]
+    }
+  }
+}

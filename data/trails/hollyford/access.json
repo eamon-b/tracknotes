@@ -1,0 +1,52 @@
+{
+  "source": "OpenStreetMap ways via Overpass; heights from Copernicus GLO-30",
+  "attribution": "© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR e.V. 2010-2014 and © Airbus 2014-2018",
+  "fetchedAt": "2026-12-12T07:37:30.290Z",
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "minDistanceM": 150,
+  "places": {
+    "w_c34cacdd": {
+      "name": "Hidden Falls Hut",
+      "method": "osm",
+      "junction": [-44.626231, 168.117693],
+      "junctionKm": 8.56,
+      "offTrailKm": 0.41,
+      "ascentM": 6,
+      "descentM": 22,
+      "crossCountryM": 10,
+      "straightLineM": 387,
+      "nearestKm": 8.59,
+      "path": [
+        [-44.626231, 168.117693],
+        [-44.626152, 168.117535],
+        [-44.625855, 168.117353],
+        [-44.625791, 168.117176],
+        [-44.625793, 168.11673],
+        [-44.625522, 168.116081],
+        [-44.624313, 168.115186],
+        [-44.624119, 168.114586],
+        [-44.623855, 168.114485],
+        [-44.623847, 168.11427]
+      ]
+    },
+    "w_da358342": {
+      "name": "Martins Bay airstrip",
+      "method": "osm",
+      "junction": [-44.363844, 168.019082],
+      "junctionKm": 48.73,
+      "offTrailKm": 0.37,
+      "ascentM": 0,
+      "descentM": 0,
+      "crossCountryM": 2,
+      "straightLineM": 394,
+      "nearestKm": 48.73,
+      "path": [
+        [-44.363844, 168.019082],
+        [-44.364094, 168.019065],
+        [-44.364346, 168.018896],
+        [-44.364565, 168.018188],
+        [-44.36618, 168.01596]
+      ]
+    }
+  }
+}

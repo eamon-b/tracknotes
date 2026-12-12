@@ -1,0 +1,113 @@
+{
+  "name": "Kepler Track",
+  "gpxFile": "Kepler_Track.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -45.43987,
+        167.68498
+      ],
+      "segments": [
+        "KEPLERTK-TK01",
+        "KEPLERTK-TK02",
+        {
+          "flocId": "KEPLERTK-TK05",
+          "parts": [
+            2,
+            0
+          ]
+        },
+        "KEPLERTK-TK03",
+        "KEPLERTK-TK04",
+        {
+          "flocId": "KEPLERTK-TK06",
+          "from": [
+            -45.39904,
+            167.50935
+          ],
+          "to": [
+            -45.448454,
+            167.56721
+          ]
+        },
+        "KEPLERTK-TK07",
+        "KEPLERTK-TK08",
+        {
+          "flocId": "KEPLERTK-TK09",
+          "allowGap": 200,
+          "to": [
+            -45.43987,
+            167.68498
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Side trip: Mt Luxmore summit",
+      "segments": [
+        {
+          "flocId": "KEPLERTK-TK05",
+          "parts": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Side trip: Iris Burn Falls",
+      "segments": [
+        {
+          "flocId": "KEPLERTK-TK06",
+          "from": [
+            -45.39904,
+            167.50935
+          ],
+          "to": [
+            -45.39554,
+            167.49654
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Side trip: Luxmore Caves",
+      "segments": [
+        "KEPLERTK-TK10"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400
+  },
+  "waypoints": [
+    {
+      "name": "Control Gates",
+      "lat": -45.43987,
+      "lon": 167.68498,
+      "type": "trailhead",
+      "desc": "Kepler Track car park at the Lake Te Anau outlet control gates, 5 km from Te Anau; start and finish of the circuit."
+    },
+    {
+      "name": "Rainbow Reach",
+      "lat": -45.49046,
+      "lon": 167.6631,
+      "type": "trailhead",
+      "desc": "Swing bridge over the Waiau River to the Rainbow Reach car park, 12 km by road from Te Anau; shuttles stop here, so many walkers finish the circuit here instead of walking the last 9.6 km to the Control Gates."
+    },
+    {
+      "name": "Mt Luxmore",
+      "lat": -45.38635,
+      "lon": 167.59007,
+      "type": "mountain",
+      "desc": "Summit 1,472 m, a short climb off the track above Luxmore Hut."
+    },
+    {
+      "name": "Te Anau",
+      "lat": -45.4144,
+      "lon": 167.718,
+      "type": "town",
+      "desc": "Town on Lake Te Anau with supermarket, outdoor shops, accommodation and the DOC Fiordland National Park Visitor Centre; about 4 km by lakeside track from the Control Gates."
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "name": "St James Walkway",
+  "gpxFile": "St_James_Walkway.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -42.37952,
+        172.40148
+      ],
+      "segments": [
+        "STJAMEWK-TK03",
+        "STJAMEWK-TK02",
+        "STJAMEWK-TK08",
+        "STJAMEWK-TK06",
+        "STJAMEWK-TK04",
+        {
+          "flocId": "STJAMEWK-TK05",
+          "from": [
+            -42.39309,
+            172.47416
+          ],
+          "to": [
+            -42.487507,
+            172.469609
+          ]
+        },
+        "STJAMEWK-TK07"
+      ]
+    },
+    {
+      "name": "Side trip: Magdalen Hut",
+      "segments": [
+        {
+          "flocId": "STJAMEWK-TK05",
+          "from": [
+            -42.487507,
+            172.469609
+          ],
+          "to": [
+            -42.490543,
+            172.471938
+          ]
+        },
+        "LEWISPBC-TK23"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400
+  },
+  "waypoints": [
+    {
+      "name": "Lewis Pass car park",
+      "lat": -42.37952,
+      "lon": 172.40148,
+      "type": "trailhead",
+      "desc": "St James Walkway car park near the top of Lewis Pass on SH7, the usual start; DOC reports car break-ins here, and Boyle is the more secure place to leave a vehicle. The track starts on the Tarn Nature Walk across an open bog."
+    },
+    {
+      "name": "Ada Pass",
+      "lat": -42.3047899,
+      "lon": 172.4641718,
+      "type": "gap",
+      "desc": "Saddle at 1,008 m at the head of Cannibal Gorge, between the Maruia and the Ada valley."
+    },
+    {
+      "name": "Anne Saddle",
+      "lat": -42.3932017,
+      "lon": 172.4730249,
+      "type": "gap",
+      "desc": "Saddle at 1,136 m between the Anne and the Boyle valleys, crossed between Anne Hut and Boyle Flat Hut."
+    },
+    {
+      "name": "Boyle Village",
+      "lat": -42.51669,
+      "lon": 172.3858,
+      "type": "trailhead",
+      "desc": "Boyle shelter and car park on SH7, the southern end of the walkway, 30 km by road from the Lewis Pass end. The Boyle River Outdoor Education Centre offers secure parking and a booked drop-off service. Between Magdalen Hut and Boyle the track crosses private land."
+    },
+    {
+      "name": "Hanmer Springs",
+      "lat": -42.5217947,
+      "lon": 172.8302995,
+      "type": "town",
+      "desc": "Resort town off SH7 east of the walkway."
+    }
+  ]
+}

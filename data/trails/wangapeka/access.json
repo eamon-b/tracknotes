@@ -1,0 +1,26 @@
+{
+  "source": "OpenStreetMap ways via Overpass; heights from Copernicus GLO-30",
+  "attribution": "© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR e.V. 2010-2014 and © Airbus 2014-2018",
+  "fetchedAt": "2026-12-12T07:46:43.156Z",
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "minDistanceM": 150,
+  "places": {
+    "w_c1778163": {
+      "name": "Siberia Flat Campsite",
+      "method": "osm",
+      "junction": [-41.443628, 172.581883],
+      "junctionKm": 0,
+      "offTrailKm": 0.27,
+      "ascentM": 0,
+      "descentM": 18,
+      "crossCountryM": 83,
+      "straightLineM": 267,
+      "nearestKm": 0,
+      "path": [
+        [-41.443628, 172.581883],
+        [-41.442821, 172.583823],
+        [-41.442078, 172.583803]
+      ]
+    }
+  }
+}

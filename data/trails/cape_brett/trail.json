@@ -1,0 +1,58 @@
+{
+  "id": "cape_brett",
+  "name": "Cape Brett Track",
+  "shortName": "Cape Brett",
+  "region": "Cape Brett Peninsula, Bay of Islands (Northland)",
+  "country": "NZ",
+  "states": [
+    "NI"
+  ],
+  "lengthKm": 14.6,
+  "gpxFile": "Cape_Brett_Track.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A one-way track along the ridge of the Cape Brett peninsula from Oke Bay at Rāwhiti to Cape Brett Hut, the former lighthouse keepers' house beside the Cape Brett lighthouse, with a side track down to Deep Water Cove. The first 10 km cross land of the Te Rāwhiti 3B2 Ahu Whenua Trust, for which a walking permit fee is paid online; the 4.4 km from Deep Water Cove to the hut is public conservation land. The start goes down steps and along the beach at Oke Bay, which is tidal and wet within about an hour either side of high tide. The hut is booked in advance; the return is by the same track or by water taxi from Deep Water Cove or the landing below the hut.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/northland/places/cape-brett-and-whangamumu-area/things-to-do/cape-brett-track/",
+    "linkText": "DOC: Cape Brett Track"
+  },
+  "direction": {
+    "default": "Rāwhiti to Cape Brett",
+    "reversed": "Cape Brett to Rāwhiti"
+  },
+  "climateLocations": [
+    {
+      "name": "Rāwhiti",
+      "lat": -35.23306,
+      "lon": 174.26112
+    },
+    {
+      "name": "Pukehuia",
+      "lat": -35.23761,
+      "lon": 174.27792,
+      "elevation": 342
+    },
+    {
+      "name": "Cape Brett Hut",
+      "lat": -35.17265,
+      "lon": 174.33097,
+      "elevation": 37
+    }
+  ],
+  "climateFile": "climate.json"
+}

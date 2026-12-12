@@ -1,0 +1,65 @@
+{
+  "id": "tararua_southern_crossing",
+  "name": "Tararua Southern Crossing",
+  "shortName": "Southern Crossing",
+  "region": "Tararua Forest Park (Wellington)",
+  "country": "NZ",
+  "states": [
+    "NI"
+  ],
+  "lengthKm": 34.8,
+  "gpxFile": "Tararua_Southern_Crossing.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A classic crossing of the southern Tararua Range from Ōtaki Forks to Kaitoke: up Judd Ridge to Field Hut, over the open tops by Table Top and Kime Hut to Mt Hector (1,529 m), along the exposed Dress Circle to Alpha Hut, then down Marchant Ridge and the Dobsons Loop Track to the Kaitoke car park. Field and Alpha huts sit just below the bushline and Kime Hut on the tops, without heating. The tops are exposed to strong wind, mist, freezing temperatures and snow at any time of year, and DOC names Table Top, Kime Hut and Mt Hector as decision points. The ends are far apart by road: Ōtaki Forks is 19 km up Ōtaki Gorge Road from Ōtaki, and DOC notes the only public transport at Kaitoke is a taxi from Upper Hutt.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/wellington-kapiti/places/tararua-forest-park/things-to-do/tracks/tararua-southern-crossing/",
+    "linkText": "DOC: Tararua Southern Crossing"
+  },
+  "direction": {
+    "default": "Ōtaki Forks to Kaitoke",
+    "reversed": "Kaitoke to Ōtaki Forks"
+  },
+  "climateLocations": [
+    {
+      "name": "Ōtaki Forks",
+      "lat": -40.87252,
+      "lon": 175.23143,
+      "elevation": 103
+    },
+    {
+      "name": "Kime Hut",
+      "lat": -40.94292,
+      "lon": 175.27158,
+      "elevation": 1403
+    },
+    {
+      "name": "Mt Hector",
+      "lat": -40.95168,
+      "lon": 175.28157,
+      "elevation": 1529
+    },
+    {
+      "name": "Kaitoke",
+      "lat": -41.07496,
+      "lon": 175.22827,
+      "elevation": 255
+    }
+  ],
+  "climateFile": "climate.json"
+}

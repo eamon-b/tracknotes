@@ -1,0 +1,65 @@
+{
+  "id": "st_james",
+  "name": "St James Walkway",
+  "shortName": "St James",
+  "region": "St James Conservation Area (Canterbury)",
+  "country": "NZ",
+  "states": [
+    "SI"
+  ],
+  "lengthKm": 62.6,
+  "gpxFile": "St_James_Walkway.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A walkway between two points on SH7 30 km apart: from near the top of Lewis Pass through Cannibal Gorge and over Ada Pass, down the Ada valley past Christopher Hut to Anne Hut, then over Anne Saddle and down the Boyle to Boyle Village. Serviced huts at Cannibal Gorge, Ada Pass, Christopher, Anne and Boyle Flat suit the usual five-day trip, with basic huts between, and camping is allowed along the walkway. Avalanche paths cross the track from May to November, and between Magdalen Hut and Boyle it crosses private land.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/canterbury/places/st-james-conservation-area/things-to-do/tracks/st-james-walkway/",
+    "linkText": "DOC: St James Walkway"
+  },
+  "direction": {
+    "default": "Lewis Pass to Boyle",
+    "reversed": "Boyle to Lewis Pass"
+  },
+  "climateLocations": [
+    {
+      "name": "Lewis Pass car park",
+      "lat": -42.37952,
+      "lon": 172.40148,
+      "elevation": 870
+    },
+    {
+      "name": "Christopher Hut",
+      "lat": -42.288549,
+      "lon": 172.565076,
+      "elevation": 800
+    },
+    {
+      "name": "Anne Saddle",
+      "lat": -42.3932017,
+      "lon": 172.4730249,
+      "elevation": 1136
+    },
+    {
+      "name": "Boyle Village",
+      "lat": -42.51669,
+      "lon": 172.3858,
+      "elevation": 580
+    }
+  ],
+  "climateFile": "climate.json"
+}

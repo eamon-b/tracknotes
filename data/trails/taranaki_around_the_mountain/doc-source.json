@@ -1,0 +1,623 @@
+{
+  "name": "Around the Mountain Circuit",
+  "gpxFile": "Around_the_Mountain_Circuit.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -39.2703,
+        174.09642
+      ],
+      "segments": [
+        "EGMONTNH-TK03",
+        {
+          "flocId": "EGMONTNH-TK02",
+          "from": [
+            -39.27214,
+            174.09376
+          ],
+          "to": [
+            -39.27685,
+            174.08821
+          ]
+        },
+        "EGMONTBC-TK15",
+        {
+          "flocId": "EGMONTBC-TK18",
+          "from": [
+            -39.26351,
+            174.04811
+          ],
+          "to": [
+            -39.26195,
+            174.03559
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK38",
+          "from": [
+            -39.26195,
+            174.03559
+          ],
+          "to": [
+            -39.26787,
+            174.00662
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK39"
+        },
+        {
+          "flocId": "EGMONTBC-TK35"
+        },
+        {
+          "flocId": "EGMONTBC-TK34",
+          "from": [
+            -39.32827,
+            173.9892
+          ],
+          "to": [
+            -39.32519,
+            174.00369
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK32",
+          "from": [
+            -39.32519,
+            174.00369
+          ],
+          "to": [
+            -39.32699,
+            174.01013
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK31"
+        },
+        "EGMONTBC-TK30",
+        "EGMONTBC-TK29",
+        {
+          "flocId": "EGMONTBC-TK25",
+          "from": [
+            -39.32652,
+            174.09456
+          ],
+          "allowGap": 120,
+          "to": [
+            -39.323323,
+            174.103244
+          ]
+        },
+        {
+          "points": [
+            [
+              -39.32331,
+              174.10324
+            ],
+            [
+              -39.32345,
+              174.10331
+            ],
+            [
+              -39.32359,
+              174.10337
+            ],
+            [
+              -39.32356,
+              174.10341
+            ],
+            [
+              -39.32363,
+              174.10349
+            ],
+            [
+              -39.32366,
+              174.10351
+            ],
+            [
+              -39.32372,
+              174.10362
+            ],
+            [
+              -39.32362,
+              174.10371
+            ],
+            [
+              -39.3235,
+              174.10405
+            ],
+            [
+              -39.32341,
+              174.1042
+            ],
+            [
+              -39.32332,
+              174.10427
+            ],
+            [
+              -39.32316,
+              174.10431
+            ],
+            [
+              -39.32302,
+              174.10431
+            ],
+            [
+              -39.32299,
+              174.10433
+            ],
+            [
+              -39.32297,
+              174.10437
+            ],
+            [
+              -39.32295,
+              174.10443
+            ],
+            [
+              -39.32297,
+              174.10449
+            ],
+            [
+              -39.3229,
+              174.1046
+            ],
+            [
+              -39.32294,
+              174.10477
+            ],
+            [
+              -39.32296,
+              174.10496
+            ],
+            [
+              -39.32302,
+              174.10521
+            ],
+            [
+              -39.32296,
+              174.10517
+            ]
+          ],
+          "note": "Dawson Falls Visitor Centre to the Ridge Loop Track (OpenStreetMap)"
+        },
+        {
+          "flocId": "EGMONTWK-TK08",
+          "from": [
+            -39.32295,
+            174.10518
+          ],
+          "to": [
+            -39.31796,
+            174.10006
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK23",
+          "from": [
+            -39.31796,
+            174.10006
+          ],
+          "to": [
+            -39.31577,
+            174.09825
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK24",
+          "parts": [
+            1
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK24",
+          "parts": [
+            0
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK24",
+          "parts": [
+            0
+          ],
+          "from": [
+            -39.31873,
+            174.11041
+          ],
+          "to": [
+            -39.31736,
+            174.10661
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK24",
+          "parts": [
+            2
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK21",
+          "from": [
+            -39.31432,
+            174.11532
+          ],
+          "to": [
+            -39.3093,
+            174.12184
+          ]
+        },
+        {
+          "flocId": "EGMONTWK-TK02",
+          "from": [
+            -39.3093,
+            174.12184
+          ],
+          "to": [
+            -39.30689,
+            174.12239
+          ]
+        },
+        {
+          "flocId": "EGMONTWK-TK01"
+        },
+        {
+          "flocId": "EGMONTWK-TK02",
+          "from": [
+            -39.30583,
+            174.12302
+          ],
+          "to": [
+            -39.30525,
+            174.12265
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK22",
+          "parts": [
+            0
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK22",
+          "parts": [
+            2
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK10",
+          "parts": [
+            0
+          ],
+          "from": [
+            -39.28175,
+            174.09777
+          ],
+          "to": [
+            -39.28129,
+            174.0984
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK10",
+          "parts": [
+            1
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK10",
+          "parts": [
+            1
+          ],
+          "from": [
+            -39.28163,
+            174.09903
+          ],
+          "to": [
+            -39.28129,
+            174.0984
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK10",
+          "parts": [
+            2
+          ]
+        },
+        {
+          "flocId": "EGMONTNH-TK04",
+          "from": [
+            -39.27129,
+            174.09791
+          ],
+          "to": [
+            -39.26976,
+            174.09679
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Alternate: Kahui Hut (high track)",
+      "segments": [
+        {
+          "flocId": "EGMONTBC-TK37",
+          "from": [
+            -39.27602,
+            174.00618
+          ],
+          "to": [
+            -39.28769,
+            174.01879
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK36",
+          "from": [
+            -39.28769,
+            174.01879
+          ],
+          "to": [
+            -39.29928,
+            173.99296
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Alternate: Brames Falls Track (high track)",
+      "segments": [
+        {
+          "flocId": "EGMONTBC-TK32",
+          "from": [
+            -39.32699,
+            174.01013
+          ],
+          "to": [
+            -39.31376,
+            174.04468
+          ]
+        },
+        "EGMONTBC-TK33",
+        {
+          "flocId": "EGMONTBC-TK28",
+          "from": [
+            -39.32115,
+            174.06442
+          ],
+          "to": [
+            -39.33598,
+            174.06058
+          ],
+          "allowGap": 120
+        }
+      ]
+    },
+    {
+      "name": "Alternate: High route via Dawson Falls and Tahurangi Lodge",
+      "segments": [
+        {
+          "flocId": "EGMONTBC-TK28",
+          "from": [
+            -39.33598,
+            174.06058
+          ],
+          "to": [
+            -39.313032,
+            174.078111
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK26",
+          "parts": [
+            2
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK26",
+          "parts": [
+            0
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK25",
+          "from": [
+            -39.32255,
+            174.09961
+          ],
+          "to": [
+            -39.32332,
+            174.10324
+          ],
+          "allowGap": 120
+        },
+        {
+          "flocId": "DAWSONFL-TK01",
+          "parts": [
+            0
+          ]
+        },
+        {
+          "flocId": "DAWSONFL-TK01",
+          "parts": [
+            1
+          ]
+        },
+        {
+          "flocId": "EGMONTWK-TK04",
+          "allowGap": 100
+        },
+        {
+          "flocId": "EGMONTBC-TK21",
+          "from": [
+            -39.30964,
+            174.09961
+          ],
+          "to": [
+            -39.30795,
+            174.09989
+          ]
+        },
+        {
+          "flocId": "STRATFDP-TK01",
+          "allowGap": 200
+        },
+        {
+          "flocId": "EGMONTBC-TK13"
+        },
+        {
+          "flocId": "EGMONTBC-TK11",
+          "from": [
+            -39.2897,
+            174.08209
+          ],
+          "allowGap": 100,
+          "to": [
+            -39.270993,
+            174.094718
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Side trip: Bells Falls",
+      "segments": [
+        {
+          "flocId": "EGMONTBC-TK18",
+          "from": [
+            -39.26195,
+            174.03559
+          ],
+          "to": [
+            -39.26057,
+            174.03756
+          ]
+        }
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400
+  },
+  "waypoints": [
+    {
+      "name": "North Egmont",
+      "lat": -39.2703,
+      "lon": 174.09642,
+      "type": "trailhead",
+      "desc": "North Taranaki Visitor Centre at the top of Egmont Road, the traditional start; parking is limited until December 2026 during visitor centre construction, and freedom camping is prohibited."
+    },
+    {
+      "name": "New Plymouth",
+      "lat": -39.05799,
+      "lon": 174.08065,
+      "type": "town",
+      "desc": "City about 30 min drive from North Egmont via State Highway 3, Egmont Village and Egmont Road."
+    },
+    {
+      "name": "Stratford",
+      "lat": -39.33969,
+      "lon": 174.28409,
+      "type": "town",
+      "desc": "Town on State Highway 3 below the eastern road ends (East Egmont, Stratford Plateau and Dawson Falls)."
+    },
+    {
+      "name": "Boomerang Slip",
+      "lat": -39.27599,
+      "lon": 174.06964,
+      "type": "poi",
+      "desc": "Rockfall zone on the Holly Hut Track; DOC advises crossing without stopping, one person at a time."
+    },
+    {
+      "name": "Te Rere-o-Tahurangi (Bells Falls)",
+      "lat": -39.26057,
+      "lon": 174.03981,
+      "type": "poi",
+      "desc": "31 m waterfall on the Stony River, a short side trip where the circuit leaves the Bells Falls Track."
+    },
+    {
+      "name": "Stony River (Hangatahua)",
+      "lat": -39.2652,
+      "lon": 174.03034,
+      "type": "poi",
+      "desc": "River crossing on the flagged Stony River route; DOC advises caution in the Hangatahua area, which erodes and floods."
+    },
+    {
+      "name": "Puniho Track junction",
+      "lat": -39.27605,
+      "lon": 174.00671,
+      "type": "junction",
+      "desc": "Split on the Kapoaiaia Track: the low track continues south, the high track climbs the Puniho Track about 1 km to Kahui Hut."
+    },
+    {
+      "name": "Oaonui Track junction",
+      "lat": -39.29926,
+      "lon": 173.99306,
+      "type": "junction",
+      "desc": "Where the Kapoaiaia and Kahui tracks meet the Oaonui Track; the low and high options rejoin here."
+    },
+    {
+      "name": "Ihaia Track junction",
+      "lat": -39.32827,
+      "lon": 173.9892,
+      "type": "junction",
+      "desc": "Foot of the Oaonui Track on the Ihaia Track, which leads to the Waiaua riverbed and Waiaua Gorge Hut."
+    },
+    {
+      "name": "Waiaua River",
+      "lat": -39.32502,
+      "lon": 174.00503,
+      "type": "poi",
+      "desc": "River crossed in the gorge on the way from Waiaua Gorge Hut toward Lake Dive."
+    },
+    {
+      "name": "Taungatara Track junction",
+      "lat": -39.32699,
+      "lon": 174.01013,
+      "type": "junction",
+      "desc": "Split on the Brames Falls Track: the low option follows the Taungatara and Auroa tracks, the high option climbs the Brames Falls Track to the Lake Dive junction."
+    },
+    {
+      "name": "Lake Dive",
+      "lat": -39.33598,
+      "lon": 174.06058,
+      "type": "campsite",
+      "desc": "Camping by Lake Dive with a toilet; the hut burnt down in 2020 and DOC advises boiling the water."
+    },
+    {
+      "name": "Dawson Falls Visitor Centre",
+      "lat": -39.32366,
+      "lon": 174.10335,
+      "type": "trailhead",
+      "desc": "Visitor centre and car park at the end of Manaia Road, about halfway round on the high finish."
+    },
+    {
+      "name": "Waingongoro Swing Bridge",
+      "lat": -39.31718,
+      "lon": 174.10689,
+      "type": "poi",
+      "desc": "Swing bridge over the Waingongoro River by the Waingongoro Hut junction."
+    },
+    {
+      "name": "East Egmont road end",
+      "lat": -39.30689,
+      "lon": 174.12239,
+      "type": "trailhead",
+      "desc": "Road end below Stratford Plateau where the Curtis Falls Track to Maketawa Hut begins."
+    },
+    {
+      "name": "Stratford Plateau car park",
+      "lat": -39.30769,
+      "lon": 174.09948,
+      "type": "trailhead",
+      "desc": "Car park at the top of Pembroke Road on the high finish; DOC allows overnight camping here."
+    },
+    {
+      "name": "Tahurangi Lodge",
+      "lat": -39.28931,
+      "lon": 174.08254,
+      "type": "poi",
+      "desc": "Lodge on the high finish, where the route joins the 4WD Translator Road down to North Egmont."
+    }
+  ]
+}

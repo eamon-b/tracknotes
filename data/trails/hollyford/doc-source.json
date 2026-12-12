@@ -1,0 +1,165 @@
+{
+  "name": "Hollyford Track",
+  "gpxFile": "Hollyford_Track.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -44.69356,
+        168.12503
+      ],
+      "segments": [
+        "HOLLYFTK-TK03",
+        {
+          "flocId": "HOLLYFTK-TK01",
+          "from": [
+            -44.62571,
+            168.11848
+          ],
+          "to": [
+            -44.54958,
+            168.13646
+          ]
+        },
+        {
+          "flocId": "HOLLYFTK-TK04",
+          "from": [
+            -44.54958,
+            168.13646
+          ],
+          "to": [
+            -44.52042,
+            168.07629
+          ]
+        },
+        {
+          "flocId": "HOLLYFTK-TK05",
+          "parts": [
+            0,
+            1,
+            3
+          ],
+          "from": [
+            -44.52042,
+            168.07629
+          ],
+          "to": [
+            -44.38502,
+            168.0288
+          ]
+        },
+        "HOLLYFTK-TK02"
+      ]
+    },
+    {
+      "name": "Side trip: Lake Alabaster Hut",
+      "segments": [
+        {
+          "flocId": "HOLLYFTK-TK04",
+          "from": [
+            -44.54958,
+            168.13646
+          ],
+          "to": [
+            -44.54579,
+            168.14412
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Side trip: McKerrow Island Hut",
+      "segments": [
+        {
+          "flocId": "HOLLYFTK-TK05",
+          "parts": [
+            0
+          ],
+          "from": [
+            -44.52042,
+            168.07629
+          ],
+          "to": [
+            -44.51784,
+            168.06351
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Alternate: Pyke–Big Bay Route",
+      "segments": [
+        {
+          "flocId": "HOLLYFTK-TK04",
+          "from": [
+            -44.54958,
+            168.13646
+          ],
+          "to": [
+            -44.54579,
+            168.14412
+          ]
+        },
+        "PYKEBIGB-TK01",
+        {
+          "flocId": "PYKEBIGB-TK02",
+          "parts": [
+            1,
+            2
+          ]
+        },
+        {
+          "flocId": "PYKEBIGB-TK03",
+          "to": [
+            -44.29827,
+            168.11575
+          ]
+        },
+        "PYKEBIGB-TK04"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400,
+    "exclude": [
+      "Mckerrow Island Hut"
+    ]
+  },
+  "waypoints": [
+    {
+      "name": "Hollyford road end",
+      "lat": -44.69356,
+      "lon": 168.12503,
+      "type": "trailhead",
+      "desc": "Car park at the end of the Lower Hollyford Road, which leaves State Highway 94 (Milford Road) at Marian Corner, about 87 km from Te Anau."
+    },
+    {
+      "name": "Little Homer Saddle",
+      "lat": -44.59316,
+      "lon": 168.12798,
+      "type": "mountain",
+      "desc": "Low forested saddle between Hidden Falls and Lake Alabaster, the main climb on the upper track."
+    },
+    {
+      "name": "McKerrow Island Hut",
+      "lat": -44.51863,
+      "lon": 168.0627,
+      "type": "hut",
+      "desc": "DOC standard hut, 12 bunks, about 1.2 km off the track at the head of Lake McKerrow. There is no bridge over the river channel on the way, and it can strand walkers after heavy rain."
+    },
+    {
+      "name": "Martins Bay airstrip",
+      "lat": -44.36618,
+      "lon": 168.01596,
+      "type": "poi",
+      "desc": "Airstrip near Martins Bay Lodge, where transport out of Martins Bay can be arranged with operators instead of walking back."
+    },
+    {
+      "name": "Te Anau",
+      "lat": -45.4144,
+      "lon": 167.718,
+      "type": "town",
+      "desc": "Town on Lake Te Anau with supermarket, outdoor shops, accommodation and the DOC Fiordland National Park Visitor Centre, about 2 hours' drive from the Hollyford road end."
+    }
+  ]
+}
