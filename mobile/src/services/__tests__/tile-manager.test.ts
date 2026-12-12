@@ -1,4 +1,5 @@
 // Variables prefixed with "mock" are accessible inside jest.mock factories
+import { nzTopo50Packs } from '@lib/nz-topo50';
 import { TileManager } from '../tile-manager';
 import {
   getTrailTileStatus,
@@ -46,6 +47,16 @@ jest.mock('../tile-service', () => ({
   buildTopoStyle: jest.fn().mockReturnValue({ version: 8, layers: [] }),
   validateMbtilesCached: jest.fn().mockResolvedValue({ ok: true }),
   packHasContours: jest.fn().mockReturnValue(true),
+  buildTopo50PackBase: jest.fn((_glyphs: string, theme: string) => ({
+    version: 8,
+    glyphs: 'file:///mock/fonts/{fontstack}/{range}.pbf',
+    sources: {},
+    layers: [{ id: 'background', type: 'background', theme }],
+  })),
+  rasterPackUrl: jest.fn(
+    (packId: string) => `mbtiles:///mock/document/tiles/${packId}/topo50-1.mbtiles`,
+  ),
+  fetchRemoteManifest: jest.fn(),
 }));
 
 const mockGetStatus = getTrailTileStatus as jest.MockedFunction<typeof getTrailTileStatus>;
@@ -141,7 +152,13 @@ describe('TileManager', () => {
       includeContours: true,
       theme: 'light',
     });
-    expect(result).toEqual({ style: expectedStyle, contoursDropped: false, reason: undefined });
+    expect(result).toEqual({
+      style: expectedStyle,
+      contoursDropped: false,
+      reason: undefined,
+      topo50: null,
+      topo50Key: '',
+    });
     expect(result?.style).toBe(expectedStyle);
   });
 
@@ -159,7 +176,10 @@ describe('TileManager', () => {
       layers: [{ id: 'background' }, { id: 'contour-index' }],
     });
 
-    const result = await manager.getOfflineStyle('te_araroa', 'dark', 'nz-topo50');
+    const result = await manager.getOfflineStyle('te_araroa', 'dark', {
+      basemap: 'nz-topo50',
+      online: true,
+    });
     const style = result?.style as {
       sources: Record<string, unknown>;
       layers: { id: string; paint?: Record<string, unknown> }[];
@@ -170,6 +190,172 @@ describe('TileManager', () => {
     expect(Object.keys(style.sources)).toEqual(['basemap', 'contour', 'nz-topo50']);
     expect(style.layers[2].paint).toEqual({ 'raster-brightness-max': 0.8 });
     expect(result?.contoursDropped).toBe(false);
+    expect(result).toMatchObject({ topo50: 'online', topo50Key: 'online' });
+  });
+
+  describe('NZ Topo50 section packs', () => {
+    const sections = nzTopo50Packs('te_araroa');
+    const vectorStyle = () => ({
+      version: 8,
+      sources: { basemap: {}, contour: {} },
+      layers: [{ id: 'background' }, { id: 'contour-index' }],
+    });
+    type Style = {
+      sources: Record<string, Record<string, unknown>>;
+      layers: { id: string; paint?: Record<string, unknown> }[];
+    };
+    /** Complete: the vector pack when `vector`, and each Topo50 pack listed. */
+    const onDisk = (vector: boolean, packs: string[]) =>
+      mockGetStatus.mockImplementation((id: string) => {
+        const complete = id === 'te_araroa' ? vector : packs.includes(id);
+        return {
+          trailId: id,
+          files: [],
+          complete,
+          state: complete ? ('complete' as const) : ('absent' as const),
+          totalSizeBytes: complete ? 1 : 0,
+        };
+      });
+
+    beforeEach(() => {
+      mockBuildStyle.mockImplementation(vectorStyle as never);
+    });
+
+    it('draws a downloaded section over the vector pack offline, with no LINZ layer', async () => {
+      onDisk(true, ['te_araroa.topo50-north']);
+      const result = await manager.getOfflineStyle('te_araroa', 'light', {
+        basemap: 'nz-topo50',
+        online: false,
+        topo50Sections: sections,
+        topo50PackIds: ['te_araroa.topo50-north'],
+      });
+      const style = result?.style as Style;
+      expect(style.layers.map((l) => l.id)).toEqual([
+        'background',
+        'contour-index',
+        'nz-topo50-pack-north',
+      ]);
+      expect(style.sources['nz-topo50-pack-north']).toMatchObject({
+        type: 'raster',
+        url: 'mbtiles:///mock/document/tiles/te_araroa.topo50-north/topo50-1.mbtiles',
+        tileSize: 256,
+      });
+      expect(result).toMatchObject({ topo50: 'pack', topo50Key: 'pack:north' });
+      expect(mockValidate).toHaveBeenCalledWith('te_araroa.topo50-north', 'topo50.mbtiles');
+    });
+
+    it('online, keeps the pack on top and asks LINZ only for the island not downloaded', async () => {
+      onDisk(true, ['te_araroa.topo50-north']);
+      const result = await manager.getOfflineStyle('te_araroa', 'dark', {
+        basemap: 'nz-topo50',
+        online: true,
+        topo50Sections: sections,
+        topo50PackIds: ['te_araroa.topo50-north'],
+      });
+      const style = result?.style as Style;
+      expect(style.layers.map((l) => l.id)).toEqual([
+        'background',
+        'contour-index',
+        'nz-topo50-south',
+        'nz-topo50-pack-north',
+      ]);
+      const south = sections[1].bounds;
+      expect(style.sources['nz-topo50-south'].bounds).toEqual([
+        south.minLon,
+        south.minLat,
+        south.maxLon,
+        south.maxLat,
+      ]);
+      expect(style.layers[3].paint).toEqual({ 'raster-brightness-max': 0.8 });
+      expect(result).toMatchObject({ topo50: 'pack', topo50Key: 'online:south+pack:north' });
+    });
+
+    it('with every island downloaded, asks LINZ for nothing even online', async () => {
+      onDisk(
+        true,
+        sections.map((s) => s.packId),
+      );
+      const result = await manager.getOfflineStyle('te_araroa', 'light', {
+        basemap: 'nz-topo50',
+        online: true,
+        topo50Sections: sections,
+        topo50PackIds: sections.map((s) => s.packId),
+      });
+      const style = result?.style as Style;
+      expect(Object.values(style.sources).some((src) => 'tiles' in src)).toBe(false);
+      expect(result?.topo50Key).toBe('pack:north+pack:south');
+    });
+
+    it('without the vector pack, draws the section on the offline background', async () => {
+      onDisk(false, ['te_araroa.topo50-south']);
+      const result = await manager.getOfflineStyle(null, 'dark', {
+        basemap: 'nz-topo50',
+        online: false,
+        topo50Sections: sections,
+        topo50PackIds: ['te_araroa.topo50-south'],
+      });
+      const style = result?.style as Style & { glyphs: string };
+      expect(style.layers.map((l) => l.id)).toEqual(['background', 'nz-topo50-pack-south']);
+      expect(style.glyphs).toMatch(/^file:\/\//);
+      expect(mockBuildStyle).not.toHaveBeenCalled();
+      expect(result).toMatchObject({ topo50: 'pack-only', contoursDropped: false });
+    });
+
+    it('offline with no section downloaded, is the vector pack alone', async () => {
+      onDisk(true, []);
+      const result = await manager.getOfflineStyle('te_araroa', 'light', {
+        basemap: 'nz-topo50',
+        online: false,
+        topo50Sections: sections,
+        topo50PackIds: [],
+      });
+      expect((result?.style as Style).layers.map((l) => l.id)).toEqual([
+        'background',
+        'contour-index',
+      ]);
+      expect(result).toMatchObject({ topo50: null, topo50Key: '' });
+    });
+
+    it('leaves a section that fails validation off the map', async () => {
+      onDisk(true, ['te_araroa.topo50-north']);
+      mockValidate.mockImplementation(async (id) =>
+        id === 'te_araroa.topo50-north' ? { ok: false, reason: 'no tiles' } : { ok: true },
+      );
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const result = await manager.getOfflineStyle('te_araroa', 'light', {
+        basemap: 'nz-topo50',
+        online: false,
+        topo50Sections: sections,
+        topo50PackIds: ['te_araroa.topo50-north'],
+      });
+      expect(result).toMatchObject({ topo50: null });
+      expect(warn).toHaveBeenCalled();
+      warn.mockRestore();
+    });
+
+    it('is null when neither the vector pack nor any section is usable', async () => {
+      onDisk(false, []);
+      await expect(
+        manager.getOfflineStyle(null, 'light', {
+          basemap: 'nz-topo50',
+          online: true,
+          topo50Sections: sections,
+          topo50PackIds: ['te_araroa.topo50-north'],
+        }),
+      ).resolves.toBeNull();
+    });
+
+    it('ignores the sections when the hiker has not picked Topo50', async () => {
+      onDisk(true, ['te_araroa.topo50-north']);
+      const result = await manager.getOfflineStyle('te_araroa', 'light', {
+        basemap: 'default',
+        online: true,
+        topo50Sections: sections,
+        topo50PackIds: ['te_araroa.topo50-north'],
+      });
+      expect(result).toMatchObject({ topo50: null });
+      expect(mockValidate).not.toHaveBeenCalledWith('te_araroa.topo50-north', 'topo50.mbtiles');
+    });
   });
 
   it('getOfflineStyle builds the dark basemap when the app theme is dark', async () => {

@@ -30,11 +30,15 @@
  * while one is on disk the chips default to its width, "Resume" is offered only
  * when the chosen width and the route still match it, and any other choice says
  * plainly what it will throw away.
+ *
+ * A guide with NZ Topo50 section packs (Te Araroa: one per island) lists them
+ * below, each optional and with its own actions (`features/guide/Topo50Packs`).
  */
 
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
+import { nzTopo50Packs } from '@lib/nz-topo50';
 import { useTheme } from '../../../src/theme';
 import { radii, spacing, touchTarget, typography } from '../../../src/tokens';
 import { ScreenScrollView } from '../../../src/navigation/ScreenScrollView';
@@ -42,6 +46,8 @@ import { ChoiceChips } from '../../../src/features/community/CommunityUi';
 import { corridorResume } from '../../../src/features/guide/corridor-resume';
 import { useGuide } from '../../../src/features/guide/GuideContext';
 import { useTrailTitle } from '../../../src/features/guide/use-trail-title';
+import { formatBytes } from '../../../src/features/guide/topo50-pack-card';
+import { Topo50Packs } from '../../../src/features/guide/Topo50Packs';
 import {
   hasCorridorProgress,
   planCorridor,
@@ -67,13 +73,6 @@ const INITIAL_CORRIDOR_KM = 5;
 
 const IDLE: TrailDownload = { state: 'absent', downloading: false, progress: 0 };
 
-function formatBytes(bytes: number): string {
-  if (bytes <= 0) return '0 MB';
-  const mb = bytes / (1024 * 1024);
-  if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`;
-  return `${mb.toFixed(1)} MB`;
-}
-
 export default function DownloadsScreen() {
   const { colors } = useTheme();
   const { trailId } = useLocalSearchParams<{ trailId: string }>();
@@ -82,6 +81,7 @@ export default function DownloadsScreen() {
   // "route changed" and threw away an interrupted download.
   const { trail, baseTrail } = useGuide();
   const title = useTrailTitle(trailId, trailId);
+  const topo50Sections = useMemo(() => nzTopo50Packs(trailId), [trailId]);
 
   // Which pack this guide maps to (its own, a borrowed bundled one, or none).
   const plan = useMemo(
@@ -364,6 +364,10 @@ export default function DownloadsScreen() {
             />
           )}
       </View>
+
+      {topo50Sections.length > 0 && (
+        <Topo50Packs sections={topo50Sections} baseUrl={TILE_BASE_URL} />
+      )}
     </ScreenScrollView>
   );
 }

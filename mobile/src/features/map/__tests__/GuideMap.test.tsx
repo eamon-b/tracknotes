@@ -12,6 +12,7 @@
  * prop rather than on its element name.
  */
 
+import { nzTopo50Packs } from '@lib/nz-topo50';
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { mapInk } from '../map-style';
@@ -120,6 +121,8 @@ const offlineResult = (contoursDropped = false) => ({
   style: OFFLINE_STYLE,
   contoursDropped,
   reason: contoursDropped ? 'no tiles in tiles table' : undefined,
+  topo50: null,
+  topo50Key: '',
 });
 
 /** The `textFont` of a mounted symbol layer, e.g. the waypoint labels. */
@@ -309,7 +312,11 @@ describe('GuideMap', () => {
       );
     });
     await flush();
-    expect(getOfflineStyle).toHaveBeenCalledWith('heysen', 'light', 'default');
+    expect(getOfflineStyle).toHaveBeenCalledWith(
+      'heysen',
+      'light',
+      expect.objectContaining({ basemap: 'default' }),
+    );
     expect(getOnline).not.toHaveBeenCalled();
     expect(mapViews(tree)).toHaveLength(1);
     expect(mapViews(tree)[0].props.mapStyle).toBe(OFFLINE_STYLE);
@@ -327,7 +334,11 @@ describe('GuideMap', () => {
       );
     });
     await flush();
-    expect(getOfflineStyle).toHaveBeenCalledWith('heysen', 'dark', 'default');
+    expect(getOfflineStyle).toHaveBeenCalledWith(
+      'heysen',
+      'dark',
+      expect.objectContaining({ basemap: 'default' }),
+    );
   });
 
   it('re-resolves the style when the app flips to dark, rather than repainting a live map', async () => {
@@ -435,7 +446,89 @@ describe('GuideMap', () => {
       );
     });
     await flush();
-    expect(getOfflineStyle).toHaveBeenCalledWith('te_araroa', 'light', 'nz-topo50');
+    expect(getOfflineStyle).toHaveBeenCalledWith(
+      'te_araroa',
+      'light',
+      expect.objectContaining({ basemap: 'nz-topo50' }),
+    );
+  });
+
+  it('mounts downloaded Topo50 sections without the vector pack, and remounts when one is added', async () => {
+    const sections = nzTopo50Packs('te_araroa');
+    getOfflineStyle.mockResolvedValue({
+      ...offlineResult(),
+      topo50: 'pack-only',
+      topo50Key: 'pack:north',
+    });
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <GuideMap
+          trailId="te_araroa"
+          styleSource="offline"
+          vectorPack={false}
+          basemap="nz-topo50"
+          topo50={{ sections, packIds: ['te_araroa.topo50-north'] }}
+          online={false}
+          displayPoints={points}
+        />,
+      );
+    });
+    await flush();
+    // No vector pack: null, so the tile manager does not open one.
+    expect(getOfflineStyle).toHaveBeenLastCalledWith(null, 'light', {
+      basemap: 'nz-topo50',
+      online: false,
+      topo50Sections: sections,
+      topo50PackIds: ['te_araroa.topo50-north'],
+    });
+    const before = mapViews(tree)[0];
+
+    getOfflineStyle.mockResolvedValue({
+      ...offlineResult(),
+      topo50: 'pack-only',
+      topo50Key: 'pack:north+pack:south',
+    });
+    act(() => {
+      tree.update(
+        <GuideMap
+          trailId="te_araroa"
+          styleSource="offline"
+          vectorPack={false}
+          basemap="nz-topo50"
+          topo50={{ sections, packIds: ['te_araroa.topo50-north', 'te_araroa.topo50-south'] }}
+          online={false}
+          displayPoints={points}
+        />,
+      );
+    });
+    await flush();
+    expect(getOfflineStyle).toHaveBeenLastCalledWith(
+      null,
+      'light',
+      expect.objectContaining({
+        topo50PackIds: ['te_araroa.topo50-north', 'te_araroa.topo50-south'],
+      }),
+    );
+    expect(mapViews(tree)[0]).not.toBe(before);
+  });
+
+  it('does not re-resolve the default map when the signal comes and goes', async () => {
+    getOfflineStyle.mockResolvedValue(offlineResult());
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <GuideMap trailId="heysen" styleSource="offline" online displayPoints={points} />,
+      );
+    });
+    await flush();
+    act(() => {
+      tree.update(
+        <GuideMap trailId="heysen" styleSource="offline" online={false} displayPoints={points} />,
+      );
+    });
+    await flush();
+    expect(getOfflineStyle).toHaveBeenCalledTimes(1);
   });
 
   it('falls back online when an offline pack is missing at mount time', async () => {
@@ -448,7 +541,11 @@ describe('GuideMap', () => {
       );
     });
     await flush();
-    expect(getOfflineStyle).toHaveBeenCalledWith('heysen', 'light', 'default');
+    expect(getOfflineStyle).toHaveBeenCalledWith(
+      'heysen',
+      'light',
+      expect.objectContaining({ basemap: 'default' }),
+    );
     expect(getOnline).toHaveBeenCalled();
     expect(mapViews(tree)).toHaveLength(1);
   });
@@ -499,6 +596,8 @@ describe('GuideMap', () => {
       contoursDropped: true,
       fallback: false,
       reason: 'no tiles in tiles table',
+      basemap: 'default',
+      topo50: null,
     });
   });
 

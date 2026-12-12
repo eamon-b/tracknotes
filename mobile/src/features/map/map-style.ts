@@ -13,6 +13,7 @@
  * already resolved.
  */
 
+import { nzIsland, type NzTopo50SectionPack } from '@lib/nz-topo50';
 import type { TileStatusState } from '../../services/tile-service';
 
 /** Which base map the guide should render: bundled offline tiles or online. */
@@ -52,14 +53,101 @@ export type MapBasemap = 'default' | 'nz-topo50';
  * and it switches back to Topo50 when the network returns.
  * An unknown network state (`null`, before the first reading) counts as online.
  * Without a pack there is nothing better to show, so the pick stands.
+ *
+ * A downloaded NZ Topo50 section pack in use (`topo50PackDownloaded`,
+ * `planBaseMap`'s `topo50PackIds` not empty) keeps Topo50 offline too: the
+ * style then draws the section packs from the phone and leaves the online
+ * layer out (tile-manager's `online` option), so nothing can blur.
  */
 export function effectiveBasemap(
   picked: MapBasemap,
   source: MapStyleSource,
   online: boolean | null,
+  topo50PackDownloaded = false,
 ): MapBasemap {
-  if (picked === 'nz-topo50' && source === 'offline' && online === false) return 'default';
+  if (picked === 'nz-topo50' && source === 'offline' && online === false && !topo50PackDownloaded) {
+    return 'default';
+  }
   return picked;
+}
+
+/**
+ * Which NZ Topo50 the mounted map draws: none (`null`), the LINZ tiles online
+ * over the base map (`'online'`), downloaded section packs over the vector
+ * pack (`'pack'`), or section packs with no vector pack under them
+ * (`'pack-only'`). The credits follow it.
+ */
+export type Topo50Drawn = 'online' | 'pack' | 'pack-only' | null;
+
+/** A pack's download state, as the downloads store holds it. */
+export interface PackDownloadState {
+  state?: TileStatusState;
+  downloading?: boolean;
+}
+
+/** What the map mounts: the base-map source and the Topo50 packs it uses. */
+export interface BaseMapPlan {
+  source: MapStyleSource;
+  /** Whether the trail's vector pack is mounted (offline-ready and not being rewritten). */
+  vectorPack: boolean;
+  /**
+   * The Topo50 section packs the style draws, by pack id: only when the hiker
+   * picked NZ Topo50, and only complete packs not being rewritten.
+   */
+  topo50PackIds: string[];
+}
+
+/**
+ * Decide what the guide map mounts from the packs on the phone.
+ *
+ * The vector pack decides as it always has ({@link resolveStyleSource}). With
+ * NZ Topo50 picked, every complete section pack is used too, online or not —
+ * it saves the data the LINZ tiles would cost and is the same map — and one is
+ * enough to mount offline, so a hiker who downloaded only Topo50 still has a
+ * map with no signal. A pack being downloaded is left out for the duration, as
+ * the vector pack is, so MapLibre holds none of its files open.
+ */
+export function planBaseMap(
+  vector: PackDownloadState | undefined,
+  basemap: MapBasemap,
+  topo50Packs: readonly ({ packId: string } & PackDownloadState)[],
+): BaseMapPlan {
+  const vectorPack =
+    resolveStyleSource(vector?.state, { downloading: vector?.downloading }) === 'offline';
+  const topo50PackIds =
+    basemap === 'nz-topo50'
+      ? topo50Packs.filter((p) => p.state === 'complete' && !p.downloading).map((p) => p.packId)
+      : [];
+  return {
+    source: vectorPack || topo50PackIds.length > 0 ? 'offline' : 'online',
+    vectorPack,
+    topo50PackIds,
+  };
+}
+
+/**
+ * Whether to tell the hiker NZ Topo50 is not on the phone for where they are:
+ * Topo50 picked on a trail that has section packs, no signal, and no
+ * downloaded section on the island they are on (by their GPS fix; with no
+ * fix, none downloaded at all). The map then shows the vector pack, or
+ * nothing, which would otherwise look like Topo50 failing.
+ */
+export function topo50NotDownloadedHere(input: {
+  basemap: MapBasemap;
+  online: boolean;
+  sections: readonly NzTopo50SectionPack[];
+  /** Pack ids the map draws (`BaseMapPlan.topo50PackIds`). */
+  readyPackIds: readonly string[];
+  position?: { lat: number; lon: number } | null;
+}): boolean {
+  const { basemap, online, sections, readyPackIds, position } = input;
+  if (basemap !== 'nz-topo50' || online || sections.length === 0) return false;
+  const ready = sections.filter((s) => readyPackIds.includes(s.packId));
+  if (!position) return ready.length === 0;
+  const island = nzIsland(position.lat, position.lon);
+  // Out of New Zealand there is no Topo50 to miss.
+  if (island == null) return false;
+  return !ready.some((s) => s.section === island);
 }
 
 /** Extra context beyond on-disk state that forces the map online. */
@@ -107,14 +195,19 @@ export function resolveStyleSource(
  * style instead of repainting the live one.
  *
  * The background map (OpenFreeMap or NZ Topo50) is a different style document
- * too, so it is part of the key for the same reason.
+ * too, so it is part of the key for the same reason, and so is `topo50Key`
+ * (`topo50StyleKey`): which Topo50 section packs and online layers the style
+ * holds, so a section download finishing, or the signal coming or going,
+ * mounts a fresh map.
  */
 export function mapRemountKey(
   source: MapStyleSource,
   theme: MapTheme,
   basemap: MapBasemap = 'default',
+  topo50Key = '',
 ): string {
-  return `guide-map-${source}-${theme}-${basemap}`;
+  const key = `guide-map-${source}-${theme}-${basemap}`;
+  return topo50Key ? `${key}-${topo50Key}` : key;
 }
 
 /**
@@ -148,6 +241,10 @@ export interface MapStyleResolution {
   fallback: boolean;
   /** Validation / error detail behind the degradation, when known. */
   reason?: string;
+  /** The background map the style was built for (absent: `'default'`). */
+  basemap?: MapBasemap;
+  /** Which NZ Topo50 the mounted style draws (absent: none). */
+  topo50?: Topo50Drawn;
 }
 
 /**

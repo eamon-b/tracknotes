@@ -21,8 +21,19 @@ import {
   validateMbtilesCached,
   clearMbtilesValidationCache,
   manifestUrl,
+  checkForTileUpdate,
+  parseTileManifest,
+  TileManifestError,
+  rasterPackUrl,
+  buildTopo50PackBase,
 } from '../tile-service';
-import { isTileFileName, nextTileFileName, type TileFileName } from '../tile-paths';
+import {
+  isTileFileName,
+  nextTileFileName,
+  packFilesOf,
+  packKindOf,
+  type VectorTileFileName as TileFileName,
+} from '../tile-paths';
 import { Directory, File } from 'expo-file-system';
 import { openDatabaseAsync } from 'expo-sqlite';
 
@@ -1040,11 +1051,11 @@ describe('downloadTrailTiles atomic updates', () => {
     // The replaced files land on new paths (see the #45 tests below), and the
     // manifest is what says which.
     const live = packFileNames(TRAIL_ID);
-    expect(mockFiles[fileKey(live['base.mbtiles'])]).toEqual({
+    expect(mockFiles[fileKey(live['base.mbtiles']!)]).toEqual({
       exists: true,
       size: NEW_SIZES.base,
     });
-    expect(mockFiles[fileKey(live['contours.mbtiles'])]).toEqual({
+    expect(mockFiles[fileKey(live['contours.mbtiles']!)]).toEqual({
       exists: true,
       size: NEW_SIZES.contours,
     });
@@ -1162,8 +1173,8 @@ describe('downloadTrailTiles integrity verification', () => {
     // ones plus a local generation suffix.
     const live = packFileNames(TRAIL_ID);
     expect(live['base.mbtiles']).toBe('base-1.mbtiles');
-    expect(mockFiles[fileKey(live['base.mbtiles'])]?.exists).toBe(true);
-    expect(mockFiles[fileKey(live['contours.mbtiles'])]?.exists).toBe(true);
+    expect(mockFiles[fileKey(live['base.mbtiles']!)]?.exists).toBe(true);
+    expect(mockFiles[fileKey(live['contours.mbtiles']!)]?.exists).toBe(true);
   });
 
   it('accepts downloads whose MD5 matches the manifest', async () => {
@@ -1267,7 +1278,7 @@ describe('downloadTrailTiles integrity verification', () => {
 
     expect(requestedObjects()).toContain(KEYS['base.mbtiles']);
     const live = packFileNames(TRAIL_ID);
-    expect(mockFiles[fileKey(live['base.mbtiles'])]?.md5).toBe(MD5['base.mbtiles']);
+    expect(mockFiles[fileKey(live['base.mbtiles']!)]?.md5).toBe(MD5['base.mbtiles']);
     // The existing file was hashed and found wrong, then its replacement hashed.
     expect(digested().slice(0, 2)).toEqual(['base.mbtiles:MD5', 'base.mbtiles.part:MD5']);
   });
@@ -1582,5 +1593,222 @@ describe('manifestUrl', () => {
     expect(manifestUrl('https://data.example.com', 'larapinta', t + 60_000)).not.toBe(
       manifestUrl('https://data.example.com', 'larapinta', t),
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Raster (NZ Topo50) packs
+// ---------------------------------------------------------------------------
+
+describe('raster packs (NZ Topo50 sections)', () => {
+  const PACK_ID = 'te_araroa.topo50-north';
+  const BASE_URL = 'https://tiles.example.com';
+  const SIZE = 450_000_000;
+  const MD5 = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+
+  function fileKey(name: string): string {
+    return `file:///mock/document/tiles/${PACK_ID}/${name}`;
+  }
+
+  /** The manifest PR 2's build writes: one raster file, content-addressed. */
+  function rasterManifest(overrides: Record<string, unknown> = {}) {
+    return {
+      trailId: PACK_ID,
+      version: '2026-12-20',
+      kind: 'raster',
+      files: [
+        {
+          name: 'topo50.mbtiles',
+          size: SIZE,
+          sha256: 'b',
+          md5: MD5,
+          key: 'topo50.0123456789ab.mbtiles',
+        },
+      ],
+      totalSize: SIZE,
+      bounds: [172.6, -41.4, 176.9, -34.4],
+      zoomRange: [8, 15],
+      ...overrides,
+    };
+  }
+
+  /** A raster mbtiles' metadata, as GDAL writes it. */
+  const rasterDb = (format = 'png') =>
+    fakeDb({
+      getAllAsync: jest.fn().mockResolvedValue([
+        { name: 'minzoom', value: '8' },
+        { name: 'maxzoom', value: '15' },
+        { name: 'bounds', value: '172.6,-41.4,176.9,-34.4' },
+        { name: 'format', value: format },
+      ]),
+    });
+
+  const mockDownloadFileAsync = (File as unknown as { downloadFileAsync: jest.Mock })
+    .downloadFileAsync;
+
+  function serve(manifest: unknown) {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => manifest,
+    }) as unknown as typeof fetch;
+  }
+
+  beforeEach(() => {
+    serve(rasterManifest());
+    mockDownloadFileAsync.mockImplementation(async (_url: string, dest: { uri: string }) => {
+      mockFiles[dest.uri] = { exists: true, size: SIZE, md5: MD5 };
+    });
+  });
+
+  it('downloads the one topo50.mbtiles from its content-addressed key', async () => {
+    useDb(rasterDb());
+    await downloadTrailTiles(PACK_ID, BASE_URL);
+
+    expect(mockDownloadFileAsync).toHaveBeenCalledTimes(1);
+    expect(mockDownloadFileAsync.mock.calls[0][0]).toBe(
+      `${BASE_URL}/${PACK_ID}/topo50.0123456789ab.mbtiles`,
+    );
+    const live = packFileNames(PACK_ID);
+    expect(Object.keys(live)).toEqual(['topo50.mbtiles']);
+    expect(mockFiles[fileKey(live['topo50.mbtiles']!)]?.exists).toBe(true);
+
+    const status = getTrailTileStatus(PACK_ID);
+    expect(status.files.map((f) => f.name)).toEqual(['topo50.mbtiles']);
+    expect(status).toMatchObject({
+      state: 'complete',
+      totalSizeBytes: SIZE,
+      version: '2026-12-20',
+    });
+    expect(rasterPackUrl(PACK_ID)).toBe(
+      `mbtiles:///mock/document/tiles/${PACK_ID}/${live['topo50.mbtiles']}`,
+    );
+  });
+
+  it('is partial when the file is short, and absent without its own file', () => {
+    expect(getTrailTileStatus(PACK_ID).state).toBe('absent');
+    const json = JSON.stringify(rasterManifest());
+    mockFiles[fileKey('manifest.json')] = { exists: true, size: json.length };
+    mockFileContents[fileKey('manifest.json')] = json;
+    mockFiles[fileKey('topo50.mbtiles')] = { exists: true, size: SIZE - 1 };
+    expect(getTrailTileStatus(PACK_ID).state).toBe('partial');
+    // A vector pack's files are not what a raster pack is made of: ignored.
+    mockFiles[fileKey('topo50.mbtiles')] = { exists: false, size: 0 };
+    mockFiles[fileKey('base.mbtiles')] = { exists: true, size: SIZE };
+    expect(getTrailTileStatus(PACK_ID)).toMatchObject({ state: 'absent', totalSizeBytes: 0 });
+  });
+
+  it('refuses a vector manifest under a Topo50 prefix, writing nothing', async () => {
+    serve(rasterManifest({ kind: undefined }));
+    await expect(downloadTrailTiles(PACK_ID, BASE_URL)).rejects.toThrow(
+      /vector pack, but te_araroa.topo50-north is a raster pack/,
+    );
+    expect(mockDownloadFileAsync).not.toHaveBeenCalled();
+    expect(mockFiles[fileKey('manifest.json')]?.exists).toBeFalsy();
+  });
+
+  it('refuses a raster manifest under a trail’s own prefix', () => {
+    expect(() => parseTileManifest('te_araroa', rasterManifest())).toThrow(TileManifestError);
+  });
+
+  it('refuses to download a raster pack with no manifest', async () => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: false }) as unknown as typeof fetch;
+    await expect(downloadTrailTiles(PACK_ID, BASE_URL)).rejects.toThrow(/No manifest/);
+    expect(mockDownloadFileAsync).not.toHaveBeenCalled();
+  });
+
+  it('refuses a raster file whose metadata says vector tiles', async () => {
+    useDb(rasterDb('pbf'));
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(downloadTrailTiles(PACK_ID, BASE_URL)).rejects.toThrow(
+      /not a raster image format/,
+    );
+    expect(getTrailTileStatus(PACK_ID).state).not.toBe('complete');
+  });
+
+  it('reports an update by manifest version', async () => {
+    useDb(rasterDb());
+    await downloadTrailTiles(PACK_ID, BASE_URL);
+    serve(rasterManifest({ version: '2027-03-01' }));
+    await expect(checkForTileUpdate(PACK_ID, BASE_URL)).resolves.toEqual({
+      updateAvailable: true,
+      localVersion: '2026-12-20',
+      remoteVersion: '2027-03-01',
+    });
+  });
+
+  it('deletes the whole pack directory', async () => {
+    useDb(rasterDb());
+    await downloadTrailTiles(PACK_ID, BASE_URL);
+    mockDirs[`file:///mock/document/tiles/${PACK_ID}`] = { exists: true, deleted: false };
+    deleteTrailTiles(PACK_ID);
+    expect(mockDirs[`file:///mock/document/tiles/${PACK_ID}`]).toEqual({
+      exists: false,
+      deleted: true,
+    });
+  });
+});
+
+describe('parseTileManifest', () => {
+  const vector = {
+    trailId: 'te_araroa',
+    version: 'v1',
+    files: [
+      { name: 'base.mbtiles', size: 1, sha256: 'a' },
+      { name: 'contours.mbtiles', size: 1, sha256: 'b' },
+    ],
+    totalSize: 2,
+    bounds: [0, 0, 0, 0],
+    zoomRange: [4, 15],
+  };
+
+  it('takes a manifest with no kind as the vector pack it always was', () => {
+    expect(parseTileManifest('te_araroa', vector)).toBe(vector);
+    expect(parseTileManifest('te_araroa', { ...vector, kind: 'vector' }).kind).toBe('vector');
+  });
+
+  it('refuses what is not a manifest, or a raster one missing its file', () => {
+    expect(() => parseTileManifest('te_araroa', null)).toThrow(TileManifestError);
+    expect(() => parseTileManifest('te_araroa', { files: 'x' })).toThrow(/lists no files/);
+    expect(() => parseTileManifest('te_araroa', { ...vector, kind: 'hillshade' })).toThrow(
+      /unknown kind/,
+    );
+    expect(() =>
+      parseTileManifest('te_araroa.topo50-south', { ...vector, kind: 'raster' }),
+    ).toThrow(/does not list topo50.mbtiles/);
+  });
+});
+
+describe('tile pack kinds', () => {
+  it('takes the kind and files from the pack id', () => {
+    expect(packKindOf('te_araroa')).toBe('vector');
+    expect(packKindOf('u_abc123')).toBe('vector');
+    expect(packKindOf('te_araroa.topo50-south')).toBe('raster');
+    expect(packFilesOf('te_araroa')).toEqual(['base.mbtiles', 'contours.mbtiles']);
+    expect(packFilesOf('te_araroa.topo50-south')).toEqual(['topo50.mbtiles']);
+  });
+
+  it('sweeps superseded Topo50 generations as tile files', () => {
+    expect(isTileFileName('topo50.mbtiles')).toBe(true);
+    expect(isTileFileName('topo50-3.mbtiles')).toBe(true);
+    expect(isTileFileName('topo50.mbtiles.part')).toBe(false);
+  });
+});
+
+describe('buildTopo50PackBase', () => {
+  it('is the offline background with the bundled glyphs, and no sources', () => {
+    const style = buildTopo50PackBase('/mock/document/fonts') as {
+      glyphs: string;
+      sources: object;
+      layers: { type: string; paint?: Record<string, unknown> }[];
+    };
+    expect(style.glyphs).toBe('file:///mock/document/fonts/{fontstack}/{range}.pbf');
+    expect(style.sources).toEqual({});
+    expect(style.layers.map((l) => l.type)).toEqual(['background']);
+  });
+
+  it('is repainted for dark', () => {
+    const light = buildTopo50PackBase('/f', 'light') as { layers: { paint?: object }[] };
+    const dark = buildTopo50PackBase('/f', 'dark') as { layers: { paint?: object }[] };
+    expect(dark.layers[0].paint).not.toEqual(light.layers[0].paint);
   });
 });

@@ -14,8 +14,11 @@ import type { TileManifest } from '@lib/types';
 import type { MapTheme } from '../features/map/map-style';
 import { applyNightPalette } from './night-style';
 import {
-  TILE_FILES,
+  PACK_KIND_FILES,
+  packFilesOf,
+  packKindOf,
   type TileFileName,
+  type TilePackKind,
   tilesRoot,
   trailTilesDir,
   fontsRoot,
@@ -25,7 +28,7 @@ import {
   isTileFileName,
 } from './tile-paths';
 
-export type { TileFileName };
+export type { TileFileName, TilePackKind };
 
 // ---------------------------------------------------------------------------
 // Pack file names
@@ -91,11 +94,22 @@ export function readStoredManifest(trailId: string): StoredManifest | null {
   }
 }
 
-/** On-disk name for each logical tile file, per a (possibly absent) manifest. */
-function resolveFileNames(manifest: StoredManifest | null): Record<TileFileName, string> {
-  const names = {} as Record<TileFileName, string>;
-  for (const name of TILE_FILES) names[name] = manifest?.localNames?.[name] ?? name;
+/** On-disk names of a pack's files, keyed by logical name: only its kind's files. */
+export type PackFileNames = Partial<Record<TileFileName, string>>;
+
+/** On-disk name for each of `files`, per a (possibly absent) manifest. */
+function resolveFileNames(
+  manifest: StoredManifest | null,
+  files: readonly TileFileName[],
+): PackFileNames {
+  const names: PackFileNames = {};
+  for (const name of files) names[name] = manifest?.localNames?.[name] ?? name;
   return names;
+}
+
+/** A pack file's on-disk name: its recorded generation, else the logical name. */
+function diskName(names: PackFileNames, name: TileFileName): string {
+  return names[name] ?? name;
 }
 
 /**
@@ -105,8 +119,8 @@ function resolveFileNames(manifest: StoredManifest | null): Record<TileFileName,
  * the manifest, the progress callbacks and the UI; only the bytes on disk carry
  * a generation suffix.
  */
-export function packFileNames(trailId: string): Record<TileFileName, string> {
-  return resolveFileNames(readStoredManifest(trailId));
+export function packFileNames(trailId: string): PackFileNames {
+  return resolveFileNames(readStoredManifest(trailId), packFilesOf(trailId));
 }
 
 // ---------------------------------------------------------------------------
@@ -235,7 +249,8 @@ export interface TrailTileStatus {
  * rather than a false-positive `complete`. Tiles with no manifest fall back to
  * a presence heuristic.
  *
- * Only the canonical TILE_FILES names are inspected, so in-flight `.part`
+ * Only the pack kind's own files are inspected (`packFilesOf`: base and
+ * contours for a vector pack, topo50 for a raster one), so in-flight `.part`
  * downloads never contribute to the reported state or to totalSizeBytes.
  */
 export function getTrailTileStatus(trailId: string): TrailTileStatus {
@@ -244,11 +259,12 @@ export function getTrailTileStatus(trailId: string): TrailTileStatus {
   // The manifest is read first because, as well as the version and the expected
   // sizes, it is what names the files on disk (see packFileNames).
   const manifest = readStoredManifest(trailId);
-  const diskNames = resolveFileNames(manifest);
+  const packFiles = packFilesOf(trailId);
+  const diskNames = resolveFileNames(manifest, packFiles);
 
-  const files: TileFileStatus[] = TILE_FILES.map((name) => {
+  const files: TileFileStatus[] = packFiles.map((name) => {
     try {
-      const file = new File(dir, diskNames[name]);
+      const file = new File(dir, diskName(diskNames, name));
       if (file.exists) {
         return { name, exists: true, sizeBytes: file.size ?? 0 };
       }
@@ -275,9 +291,9 @@ export function getTrailTileStatus(trailId: string): TrailTileStatus {
   }
 
   // A base-only corridor pack (no contour tiles existed along the route) is
-  // complete without contours.mbtiles; every other pack needs both files.
+  // complete without contours.mbtiles; every other pack needs all its files.
   const required = new Set<TileFileName>(
-    manifest?.corridor?.contours === false ? ['base.mbtiles'] : TILE_FILES,
+    manifest?.corridor?.contours === false ? ['base.mbtiles'] : packFiles,
   );
 
   let state: TileStatusState;
@@ -324,6 +340,9 @@ export interface MbtilesValidation {
  */
 const INT_RE = /^\d+$/;
 
+/** Tile formats a raster pack's `format` metadata may name. */
+const RASTER_FORMATS = new Set(['png', 'jpg', 'jpeg', 'webp']);
+
 function isFiniteNumberString(value: string): boolean {
   return value.trim() !== '' && Number.isFinite(Number(value));
 }
@@ -350,7 +369,7 @@ export async function validateMbtiles(
   trailId: string,
   fileName: TileFileName,
 ): Promise<MbtilesValidation> {
-  return validateMbtilesFile(trailId, packFileNames(trailId)[fileName]);
+  return validateMbtilesFile(trailId, diskName(packFileNames(trailId), fileName));
 }
 
 /**
@@ -393,7 +412,7 @@ export async function validateMbtilesFile(
     }
 
     const metaRows = await db.getAllAsync<{ name: string; value: string }>(
-      "SELECT name, value FROM metadata WHERE name IN ('minzoom', 'maxzoom', 'scale', 'bounds')",
+      "SELECT name, value FROM metadata WHERE name IN ('minzoom', 'maxzoom', 'scale', 'bounds', 'format')",
     );
     for (const row of metaRows) {
       const value = row.value ?? '';
@@ -409,6 +428,14 @@ export async function validateMbtilesFile(
         const parts = value.split(',');
         if (parts.length !== 4 || !parts.every(isFiniteNumberString)) {
           return { ok: false, reason: `metadata bounds is malformed: "${value}"` };
+        }
+      } else if (row.name === 'format' && packKindOf(trailId) === 'raster') {
+        // A raster source decodes every tile as an image: vector tiles in a
+        // Topo50 pack (a mixed-up upload) would draw nothing at all. Only
+        // raster packs are checked; the vector packs in the field predate this
+        // and are left exactly as they were accepted.
+        if (!RASTER_FORMATS.has(value.trim().toLowerCase())) {
+          return { ok: false, reason: `metadata format is not a raster image format: "${value}"` };
         }
       }
     }
@@ -438,19 +465,19 @@ export async function validateMbtilesCached(
   trailId: string,
   fileName: TileFileName,
 ): Promise<MbtilesValidation> {
-  const diskName = packFileNames(trailId)[fileName];
+  const onDisk = diskName(packFileNames(trailId), fileName);
   let size = 0;
   try {
-    const file = new File(trailTilesDir(trailId), diskName);
+    const file = new File(trailTilesDir(trailId), onDisk);
     size = file.exists ? (file.size ?? 0) : 0;
   } catch {
     size = 0;
   }
-  const key = `${trailId}/${diskName}:${size}`;
+  const key = `${trailId}/${onDisk}:${size}`;
   const cached = validationCache.get(key);
   if (cached) return cached;
 
-  const result = await validateMbtilesFile(trailId, diskName);
+  const result = await validateMbtilesFile(trailId, onDisk);
   validationCache.set(key, result);
   return result;
 }
@@ -506,16 +533,86 @@ export function manifestUrl(baseUrl: string, trailId: string, now: number = Date
   return `${baseUrl.replace(/\/$/, '')}/${trailId}/manifest.json?m=${Math.floor(now / 60_000)}`;
 }
 
+/** A served manifest the app cannot use for the pack it was asked for. */
+export class TileManifestError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'TileManifestError';
+  }
+}
+
 /**
- * Fetch the manifest for a trail. Returns null if not available.
+ * Read a served manifest for the pack `packId`: the one place the app parses
+ * one. Throws {@link TileManifestError} when it is not a manifest, or not for
+ * this kind of pack.
+ *
+ * The kind comes from the manifest's `kind` (absent means `vector`, which is
+ * every manifest published before raster packs) and has to be the kind the
+ * pack id says (`packKindOf`): a raster manifest under a trail's own prefix, or
+ * a vector one under a Topo50 prefix, would put the wrong files under the
+ * wrong names. A raster manifest must also list every file of its kind, with a
+ * size, since a raster pack has no legacy form to fall back to; a vector one
+ * is taken as it always was.
+ */
+export function parseTileManifest(packId: string, raw: unknown): TileManifest {
+  if (!raw || typeof raw !== 'object') throw new TileManifestError('manifest is not an object');
+  const manifest = raw as Partial<TileManifest> & { kind?: unknown };
+  if (!Array.isArray(manifest.files)) throw new TileManifestError('manifest lists no files');
+  for (const file of manifest.files) {
+    if (!file || typeof file.name !== 'string' || typeof file.size !== 'number') {
+      throw new TileManifestError('manifest has a file without a name and size');
+    }
+  }
+  const kind: unknown = manifest.kind ?? 'vector';
+  if (kind !== 'vector' && kind !== 'raster') {
+    throw new TileManifestError(`manifest is for an unknown kind of pack ("${String(kind)}")`);
+  }
+  const expected = packKindOf(packId);
+  if (kind !== expected) {
+    throw new TileManifestError(
+      `manifest is for a ${kind} pack, but ${packId} is a ${expected} pack`,
+    );
+  }
+  if (kind === 'raster') {
+    const listed = new Set(manifest.files.map((f) => f.name));
+    const missing = PACK_KIND_FILES.raster.filter((name) => !listed.has(name));
+    if (missing.length > 0) {
+      throw new TileManifestError(`manifest does not list ${missing.join(', ')}`);
+    }
+  }
+  return manifest as TileManifest;
+}
+
+/**
+ * Fetch the manifest for a pack. Returns null if not available (no network,
+ * not published); throws {@link TileManifestError} if what is served is not a
+ * manifest for this kind of pack.
  */
 async function fetchManifest(baseUrl: string, trailId: string): Promise<TileManifest | null> {
+  let raw: unknown;
   try {
     const response = await fetch(manifestUrl(baseUrl, trailId), {
       headers: { 'Cache-Control': 'no-cache' },
     });
     if (!response.ok) return null;
-    return (await response.json()) as TileManifest;
+    raw = await response.json();
+  } catch {
+    return null;
+  }
+  return parseTileManifest(trailId, raw);
+}
+
+/**
+ * A pack's served manifest, or null when there is none to read (no network,
+ * not published, or not a usable manifest). For what the Offline maps screen
+ * quotes before a download: the pack's size.
+ */
+export async function fetchRemoteManifest(
+  trailId: string,
+  baseUrl: string,
+): Promise<TileManifest | null> {
+  try {
+    return await fetchManifest(baseUrl.replace(/\/$/, ''), trailId);
   } catch {
     return null;
   }
@@ -598,7 +695,7 @@ function deletePart(dir: Directory, name: TileFileName): void {
     const part = new File(dir, `${name}${PART_SUFFIX}`);
     if (part.exists) part.delete();
   } catch {
-    // A stray .part is inert — TILE_FILES-driven status ignores it, and the
+    // A stray .part is inert — kind-driven status ignores it, and the
     // next download overwrites it. Nothing useful to do on failure.
   }
 }
@@ -654,13 +751,22 @@ export async function downloadTrailTiles(
   // stay under these names; files replaced this run move to the next
   // generation of them (see nextTileFileName).
   const storedManifest = readStoredManifest(trailId);
-  const currentNames = resolveFileNames(storedManifest);
+  // The files this kind of pack holds (vector: base + contours; raster: topo50).
+  const packFiles = packFilesOf(trailId);
+  // Only this kind's names: they are what the manifest records as `localNames`.
+  const currentNames = resolveFileNames(storedManifest, packFiles);
 
   // Clear staging files left behind by an earlier interrupted run.
-  for (const name of TILE_FILES) deletePart(dir, name);
+  for (const name of packFiles) deletePart(dir, name);
 
-  // Fetch manifest for size info and post-download validation
+  // Fetch manifest for size info and post-download validation. One served for
+  // another kind of pack throws here, before anything is written.
   const manifest = await fetchManifest(url, trailId);
+  if (!manifest && packKindOf(trailId) === 'raster') {
+    // A raster pack is only ever published with a manifest; without one there
+    // is no size or digest to hold the download to.
+    throw new Error(`No manifest for ${trailId} at ${url}; nothing was downloaded.`);
+  }
   const expectedSizes = new Map<string, number>();
   /** Manifest MD5 digests, keyed by logical (on-device) file name. */
   const expectedMd5 = new Map<string, string>();
@@ -713,7 +819,7 @@ export async function downloadTrailTiles(
   const staged: TileFileName[] = [];
 
   const cleanupStaged = () => {
-    for (const name of TILE_FILES) deletePart(dir, name);
+    for (const name of packFiles) deletePart(dir, name);
     staged.length = 0;
   };
 
@@ -731,10 +837,10 @@ export async function downloadTrailTiles(
   };
 
   // ---- Phase 1: download + validate every file into its .part staging path --
-  for (const name of TILE_FILES) {
+  for (const name of packFiles) {
     throwIfCancelled();
 
-    const dest = new File(dir, currentNames[name]);
+    const dest = new File(dir, currentNames[name] ?? name);
     const expectedSize = expectedSizes.get(name);
     const md5 = expectedMd5.get(name);
 
@@ -858,7 +964,7 @@ function newestGeneration(recorded: string | undefined, current: string): string
 /** What {@link promoteStagedTiles} needs to know about the pack on disk. */
 export interface PromoteOptions {
   /** On-disk names of the pack's files now, by logical name (generation base). */
-  currentNames: Record<TileFileName, string>;
+  currentNames: Partial<Record<TileFileName, string>>;
   /**
    * Files that stay live without being replaced this run, by logical name.
    * `downloadTrailTiles` keeps every file it did not re-fetch; a corridor build
@@ -907,7 +1013,7 @@ export function promoteStagedTiles(
       // no manifest at all — none fetched and none on disk — there is nowhere
       // to record it, so those packs keep the plain names they always had.
       const target = record
-        ? nextTileFileName(newestGeneration(generations[name], currentNames[name]))
+        ? nextTileFileName(newestGeneration(generations[name], currentNames[name] ?? name))
         : name;
       const dest = new File(dir, target);
       // rename()/move() reject an existing destination on both platforms, so
@@ -922,7 +1028,7 @@ export function promoteStagedTiles(
     const msg = err instanceof Error ? err.message : String(err);
     const detail = `Failed to install downloaded tiles for ${trailId}: ${msg}`;
     console.error('[tile-service]', detail);
-    for (const name of TILE_FILES) deletePart(dir, name);
+    for (const name of packFilesOf(trailId)) deletePart(dir, name);
     throw new Error(detail);
   }
 
@@ -1067,9 +1173,9 @@ export function buildTopoStyle(
   const style = JSON.parse(JSON.stringify(TOPO_STYLE_TEMPLATE));
 
   // Interpolate source URLs
-  style.sources.basemap.url = `mbtiles://${basePath}/${names['base.mbtiles']}`;
+  style.sources.basemap.url = `mbtiles://${basePath}/${diskName(names, 'base.mbtiles')}`;
   if (includeContours) {
-    style.sources.contour.url = `mbtiles://${basePath}/${names['contours.mbtiles']}`;
+    style.sources.contour.url = `mbtiles://${basePath}/${diskName(names, 'contours.mbtiles')}`;
   } else {
     delete style.sources.contour;
     style.layers = style.layers.filter((layer: { source?: string }) => layer.source !== 'contour');
@@ -1082,5 +1188,37 @@ export function buildTopoStyle(
   // attached to a layer that is no longer there.
   if (theme === 'dark') applyDarkPalette(style);
 
+  return style;
+}
+
+/**
+ * The `mbtiles://` URL of a raster (NZ Topo50) pack's file, for a raster
+ * source in the map style (`services/nz-topo50-style`). Like
+ * {@link buildTopoStyle}, it names the generation on disk, so a re-downloaded
+ * pack is a path maplibre-native has not opened before (#45).
+ */
+export function rasterPackUrl(packId: string): string {
+  const basePath = uriToPath(trailTilesDir(packId).uri);
+  return `mbtiles://${basePath}/${diskName(packFileNames(packId), 'topo50.mbtiles')}`;
+}
+
+/**
+ * The ground under a Topo50 section pack when the trail's vector pack is not
+ * on the phone: the offline template cut to its `background` layer (repainted
+ * for dark), with the bundled Open Sans glyphs, so the overlay labels keep
+ * the font `labelFontForSource('offline')` names. The Topo50 layers are added
+ * on top by `services/nz-topo50-style`. Call `provisionGlyphs()` first.
+ */
+export function buildTopo50PackBase(glyphsPath: string, theme: MapTheme = 'light'): object {
+  const template = TOPO_STYLE_TEMPLATE as { layers: { type: string }[] };
+  const style = {
+    ...JSON.parse(JSON.stringify(template)),
+    sources: {},
+    layers: JSON.parse(
+      JSON.stringify(template.layers.filter((layer) => layer.type === 'background')),
+    ),
+    glyphs: `file://${glyphsPath}/{fontstack}/{range}.pbf`,
+  };
+  if (theme === 'dark') applyDarkPalette(style);
   return style;
 }

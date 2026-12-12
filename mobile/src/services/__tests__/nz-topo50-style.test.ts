@@ -1,5 +1,7 @@
 import {
   addTopo50Layer,
+  addTopo50PackLayer,
+  topo50PackLayerId,
   TOPO50_BRIGHTNESS_MAX,
   TOPO50_LAYER_ID,
   TOPO50_SOURCE_ID,
@@ -69,5 +71,35 @@ describe('topo50OnlineStyle', () => {
     const before = JSON.stringify(base);
     topo50OnlineStyle(base, 'dark');
     expect(JSON.stringify(base)).toBe(before);
+  });
+});
+
+describe('Topo50 for downloaded section packs', () => {
+  it('bounds an online layer to a section when asked, under its own id', () => {
+    const style = addTopo50Layer(liberty(), 'light', {
+      id: 'nz-topo50-south',
+      bounds: { minLat: -47.4, maxLat: -40.4, minLon: 166.3, maxLon: 174.5 },
+    });
+    expect(style.sources['nz-topo50-south']).toMatchObject({
+      type: 'raster',
+      bounds: [166.3, -47.4, 174.5, -40.4],
+    });
+    expect(style.layers.at(-1)).toMatchObject({ id: 'nz-topo50-south', source: 'nz-topo50-south' });
+  });
+
+  it('adds a pack as a 256 px raster mbtiles source on top, dimmed at night', () => {
+    const url = 'mbtiles:///docs/tiles/te_araroa.topo50-north/topo50-2.mbtiles';
+    const style = addTopo50PackLayer(liberty(), 'dark', { section: 'north', url });
+    const id = topo50PackLayerId('north');
+    expect(id).toBe('nz-topo50-pack-north');
+    expect(style.sources[id]).toEqual({
+      type: 'raster',
+      url,
+      tileSize: 256,
+      attribution: expect.stringMatching(/LINZ/),
+    });
+    const layer = style.layers.at(-1)!;
+    expect(layer).toMatchObject({ id, type: 'raster', source: id });
+    expect(layer.paint).toEqual({ 'raster-brightness-max': TOPO50_BRIGHTNESS_MAX.dark });
   });
 });

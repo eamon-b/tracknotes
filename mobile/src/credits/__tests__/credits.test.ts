@@ -60,12 +60,14 @@ describe('mapCredits', () => {
 
 describe('mapCredits with NZ Topo50', () => {
   const labels = (basemap: 'online' | 'offline' | null) =>
-    mapCredits(basemap, { text: 'x' }, true).map((l) => l.label);
+    mapCredits(basemap, { text: 'x' }, 'online').map((l) => l.label);
 
   it('online, credits LINZ in place of OpenFreeMap and the contours it hides', () => {
     expect(labels('online')).toEqual(['NZ Topo50', 'Map data', 'Trail data']);
-    expect(mapCredits('online', undefined, true)[0].text).toMatch(/LINZ Data Service.*CC BY 4\.0/);
-    expect(mapCredits('online', undefined, true)[0].url).toBe(
+    expect(mapCredits('online', undefined, 'online')[0].text).toMatch(
+      /LINZ Data Service.*CC BY 4\.0/,
+    );
+    expect(mapCredits('online', undefined, 'online')[0].url).toBe(
       'https://data.linz.govt.nz/layer/50767-nz-topo50-maps/',
     );
   });
@@ -85,9 +87,30 @@ describe('mapCredits with NZ Topo50', () => {
   });
 
   it('names LINZ on the map itself', () => {
-    expect(mapCreditLabel('online', true)).toMatch(/LINZ/);
-    expect(mapCreditLabel('offline', true)).toMatch(/LINZ.*OpenStreetMap/);
-    expect(mapCreditLabel(null, true)).toBe('© OpenStreetMap');
+    expect(mapCreditLabel('online', 'online')).toMatch(/LINZ/);
+    expect(mapCreditLabel('offline', 'online')).toMatch(/LINZ.*OpenStreetMap/);
+    expect(mapCreditLabel(null, 'online')).toBe('© OpenStreetMap');
+  });
+});
+
+describe('mapCredits with downloaded NZ Topo50 section packs', () => {
+  const labels = (topo50: 'pack' | 'pack-only') =>
+    mapCredits('offline', { text: 'x' }, topo50).map((l) => l.label);
+
+  it('over the vector pack, credits the section pack first and the pack under it', () => {
+    expect(labels('pack')).toEqual(['NZ Topo50', 'Base map', 'Map data', 'Contours', 'Trail data']);
+  });
+
+  it('says Tracknotes reprojected and tiled the pack', () => {
+    const [line] = mapCredits('offline', undefined, 'pack');
+    expect(line.text).toMatch(/LINZ Data Service.*CC BY 4\.0.*reprojected and tiled by Tracknotes/);
+    expect(line.url).toBe('https://data.linz.govt.nz/layer/50767-nz-topo50-maps/');
+  });
+
+  it('alone, credits only Topo50, OpenStreetMap and the trail', () => {
+    expect(labels('pack-only')).toEqual(['NZ Topo50', 'Map data', 'Trail data']);
+    expect(mapCreditLabel('offline', 'pack-only')).toBe('NZ Topo50 LINZ CC BY 4.0');
+    expect(mapCreditLabel('offline', 'pack')).toMatch(/LINZ.*Protomaps/);
   });
 });
 

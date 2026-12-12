@@ -34,6 +34,7 @@ jest.mock('../../services/tile-manager', () => ({
     deleteTrail: jest.fn(),
     clearValidationCache: jest.fn(),
     checkForUpdate: jest.fn(),
+    getRemoteManifest: jest.fn(),
   },
 }));
 
@@ -414,5 +415,41 @@ describe('downloads-store', () => {
     useDownloadsStore.getState().deleteTiles('aawt');
     expect(mockDelete).toHaveBeenCalledWith('aawt');
     expect(useDownloadsStore.getState().get('aawt').state).toBe('absent');
+  });
+
+  describe('NZ Topo50 section packs', () => {
+    const PACK = 'te_araroa.topo50-north';
+
+    it('reads a pack’s size from its served manifest', async () => {
+      (tileManager.getRemoteManifest as jest.Mock).mockResolvedValue({
+        files: [{ name: 'topo50.mbtiles', size: 451_000_000 }],
+        totalSize: 451_000_000,
+      });
+      await useDownloadsStore.getState().loadRemoteSizes([PACK], 'https://data.example');
+      expect(tileManager.getRemoteManifest).toHaveBeenCalledWith(PACK, 'https://data.example');
+      expect(useDownloadsStore.getState().get(PACK).remoteSizeBytes).toBe(451_000_000);
+    });
+
+    it('quotes nothing when the manifest cannot be read, and asks nothing with no host', async () => {
+      (tileManager.getRemoteManifest as jest.Mock).mockRejectedValue(new Error('offline'));
+      await useDownloadsStore.getState().loadRemoteSizes([PACK], 'https://data.example');
+      expect(useDownloadsStore.getState().get(PACK).remoteSizeBytes).toBeUndefined();
+      (tileManager.getRemoteManifest as jest.Mock).mockClear();
+      await useDownloadsStore.getState().loadRemoteSizes([PACK], '');
+      expect(tileManager.getRemoteManifest).not.toHaveBeenCalled();
+    });
+
+    it('downloads and deletes a section under its own pack id', async () => {
+      mockGetStatus.mockReturnValue(status('complete', 451_000_000));
+      mockDownload.mockResolvedValue(undefined);
+      await useDownloadsStore.getState().startDownload(PACK, 'https://data.example');
+      expect(mockDownload).toHaveBeenCalledWith(PACK, 'https://data.example', expect.anything());
+      expect(useDownloadsStore.getState().get(PACK).state).toBe('complete');
+
+      mockGetStatus.mockReturnValue(status('absent'));
+      useDownloadsStore.getState().deleteTiles(PACK);
+      expect(mockDelete).toHaveBeenCalledWith(PACK);
+      expect(useDownloadsStore.getState().get(PACK).state).toBe('absent');
+    });
   });
 });

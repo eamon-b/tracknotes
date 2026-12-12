@@ -16,11 +16,16 @@ import {
   buildTopoStyle,
   validateMbtilesCached,
   packHasContours,
+  buildTopo50PackBase,
+  rasterPackUrl,
+  fetchRemoteManifest,
   type TrailTileStatus,
   type DownloadOptions,
 } from './tile-service';
-import type { MapBasemap, MapTheme } from '../features/map/map-style';
-import { addTopo50Layer } from './nz-topo50-style';
+import type { NzTopo50SectionPack } from '@lib/nz-topo50';
+import type { TileManifest } from '@lib/types';
+import type { MapBasemap, MapTheme, Topo50Drawn } from '../features/map/map-style';
+import { addTopo50Layer, addTopo50PackLayer } from './nz-topo50-style';
 
 /**
  * What `getOfflineStyle` actually managed to resolve.
@@ -38,6 +43,29 @@ export interface OfflineStyleResult {
   contoursDropped: boolean;
   /** Validation failure detail, present only when the style is degraded. */
   reason?: string;
+  /** Which NZ Topo50 the style draws (null: none). */
+  topo50: Topo50Drawn;
+  /**
+   * What Topo50 layers the style holds, for the map's remount key: e.g.
+   * `pack:north+online:south`; empty when none.
+   */
+  topo50Key: string;
+}
+
+/** What to draw over (or instead of) the vector pack. */
+export interface OfflineStyleOptions {
+  /** The background map the hiker picked (default `'default'`). */
+  basemap?: MapBasemap;
+  /**
+   * Whether the phone has a connection. The LINZ tiles are only added when it
+   * does: offline, MapLibre would fill their layer from cached lower-zoom tiles
+   * scaled up, a blur over the whole map instead of the pack under it.
+   */
+  online?: boolean;
+  /** The trail's Topo50 section packs (`@lib/nz-topo50` `nzTopo50Packs`). */
+  topo50Sections?: readonly NzTopo50SectionPack[];
+  /** Of those, the ones to draw (`map-style` `planBaseMap`). */
+  topo50PackIds?: readonly string[];
 }
 
 export class TileManager {
@@ -59,6 +87,11 @@ export class TileManager {
   /** Check if newer tiles are available on the server */
   async checkForUpdate(trailId: string, baseUrl: string) {
     return checkForTileUpdate(trailId, baseUrl);
+  }
+
+  /** A pack's served manifest (for its size before a download), or null. */
+  async getRemoteManifest(trailId: string, baseUrl: string): Promise<TileManifest | null> {
+    return fetchRemoteManifest(trailId, baseUrl);
   }
 
   /** Delete downloaded tiles for a trail */
@@ -94,23 +127,78 @@ export class TileManager {
    * `theme` picks the basemap palette (default light); the guide map passes the
    * app theme so the offline map is dark in a dark app.
    *
-   * `basemap` `'nz-topo50'` draws the online NZ Topo50 layer over the pack
-   * (services/nz-topo50-style), covering it, contours included.
-   * It is asked for only while the device is online: without a signal MapLibre
-   * overzooms cached Topo50 tiles over the whole pack rather than letting it
-   * show through, so the map pane passes `'default'` then
-   * (`effectiveBasemap` in features/map/map-style).
+   * `packId` null skips the vector pack (not downloaded, or being rewritten).
+   *
+   * With `basemap` `'nz-topo50'` (services/nz-topo50-style):
+   *  - every downloaded section pack in `topo50PackIds` that validates is drawn
+   *    on top, online or not: it is the same map without the data;
+   *  - online, the LINZ tiles are drawn under them for the sections not on the
+   *    phone (bounded to each), or over the whole vector pack when none is;
+   *  - offline, no LINZ layer at all (see {@link OfflineStyleOptions.online});
+   *  - section packs with no vector pack draw on the offline template's
+   *    background (`'pack-only'`).
+   * A section pack that fails validation is left out and logged, like
+   * damaged contours; the rest of the map is unaffected.
    */
   async getOfflineStyle(
-    trailId: string,
+    packId: string | null,
     theme: MapTheme = 'light',
-    basemap: MapBasemap = 'default',
+    options: OfflineStyleOptions = {},
   ): Promise<OfflineStyleResult | null> {
-    const result = await this.getPackStyle(trailId, theme);
-    if (result && basemap === 'nz-topo50') {
-      addTopo50Layer(result.style as Parameters<typeof addTopo50Layer>[0], theme);
+    const { basemap = 'default', online = false } = options;
+    const vector = packId ? await this.getPackStyle(packId, theme) : null;
+    if (basemap !== 'nz-topo50') return vector;
+
+    const sections = options.topo50Sections ?? [];
+    const wanted = new Set(options.topo50PackIds ?? []);
+    const ready: NzTopo50SectionPack[] = [];
+    for (const section of sections) {
+      if (!wanted.has(section.packId) || !this.isTrailDownloaded(section.packId)) continue;
+      const check = await validateMbtilesCached(section.packId, 'topo50.mbtiles');
+      if (!check.ok) {
+        console.warn(
+          `[tile-manager] topo50.mbtiles for "${section.packId}" failed validation ` +
+            `(${check.reason}); leaving NZ Topo50 ${section.name} off the map. Re-download it.`,
+        );
+        continue;
+      }
+      ready.push(section);
     }
-    return result;
+
+    if (ready.length === 0) {
+      if (!vector) return null;
+      if (!online) return vector;
+      addTopo50Layer(vector.style as Parameters<typeof addTopo50Layer>[0], theme);
+      return { ...vector, topo50: 'online', topo50Key: 'online' };
+    }
+
+    const style = (vector?.style ??
+      buildTopo50PackBase(await provisionGlyphs(), theme)) as Parameters<typeof addTopo50Layer>[0];
+    const key: string[] = [];
+    if (online) {
+      for (const section of sections) {
+        if (ready.includes(section)) continue;
+        addTopo50Layer(style, theme, {
+          id: `nz-topo50-${section.section}`,
+          bounds: section.bounds,
+        });
+        key.push(`online:${section.section}`);
+      }
+    }
+    for (const section of ready) {
+      addTopo50PackLayer(style, theme, {
+        section: section.section,
+        url: rasterPackUrl(section.packId),
+      });
+      key.push(`pack:${section.section}`);
+    }
+    return {
+      style,
+      contoursDropped: vector?.contoursDropped ?? false,
+      reason: vector?.reason,
+      topo50: vector ? 'pack' : 'pack-only',
+      topo50Key: key.join('+'),
+    };
   }
 
   private async getPackStyle(trailId: string, theme: MapTheme): Promise<OfflineStyleResult | null> {
@@ -132,6 +220,8 @@ export class TileManager {
       return {
         style: buildTopoStyle(trailId, glyphsPath, { includeContours: false, theme }),
         contoursDropped: false,
+        topo50: null,
+        topo50Key: '',
       };
     }
 
@@ -149,6 +239,8 @@ export class TileManager {
       style,
       contoursDropped: !contours.ok,
       reason: contours.ok ? undefined : contours.reason,
+      topo50: null,
+      topo50Key: '',
     };
   }
 }

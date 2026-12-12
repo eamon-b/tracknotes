@@ -5,9 +5,45 @@
  * tile-service.ts and tile-manager.ts.
  */
 import { File, Directory, Paths } from 'expo-file-system';
+import { isNzTopo50PackId } from '@lib/nz-topo50';
+import type { TilePackKind } from '@lib/types';
 
-export const TILE_FILES = ['base.mbtiles', 'contours.mbtiles'] as const;
-export type TileFileName = (typeof TILE_FILES)[number];
+export type { TilePackKind };
+
+/** A vector pack's files: a trail's basemap and its contours. */
+export const VECTOR_TILE_FILES = ['base.mbtiles', 'contours.mbtiles'] as const;
+/** A raster pack's one file: an NZ Topo50 section (`@lib/nz-topo50`). */
+export const RASTER_TILE_FILES = ['topo50.mbtiles'] as const;
+/** Every logical tile file name of every kind. */
+export const ALL_TILE_FILES = [...VECTOR_TILE_FILES, ...RASTER_TILE_FILES] as const;
+export type TileFileName = (typeof ALL_TILE_FILES)[number];
+export type VectorTileFileName = (typeof VECTOR_TILE_FILES)[number];
+
+/**
+ * The files a pack of each kind holds. Status, download, update checks, md5,
+ * generations, validation and delete all take their file list from here, so a
+ * kind is one row, not a branch in each of them.
+ */
+export const PACK_KIND_FILES: Readonly<Record<TilePackKind, readonly TileFileName[]>> = {
+  vector: VECTOR_TILE_FILES,
+  raster: RASTER_TILE_FILES,
+};
+
+/**
+ * A pack's kind, from its id: an NZ Topo50 section (`te_araroa.topo50-north`)
+ * is raster, every other pack — a bundled trail's, a borrowed one, a corridor
+ * pack built on the phone — vector. Known before anything is downloaded, which
+ * is when the status of an absent pack has to be answered; a downloaded
+ * manifest that says otherwise is refused (`tile-service` `parseTileManifest`).
+ */
+export function packKindOf(packId: string): TilePackKind {
+  return isNzTopo50PackId(packId) ? 'raster' : 'vector';
+}
+
+/** The logical files a pack holds, by its kind. */
+export function packFilesOf(packId: string): readonly TileFileName[] {
+  return PACK_KIND_FILES[packKindOf(packId)];
+}
 
 /** Root directory for all downloaded tiles: {documentDir}/tiles/ */
 export function tilesRoot(): Directory {
@@ -68,15 +104,15 @@ export function nextTileFileName(current: string): string {
 }
 
 /**
- * Is this on-disk name some generation of one of {@link TILE_FILES} —
- * `base.mbtiles`, `base-3.mbtiles`, and so on?
+ * Is this on-disk name some generation of one of {@link ALL_TILE_FILES} —
+ * `base.mbtiles`, `base-3.mbtiles`, `topo50-2.mbtiles` and so on?
  *
  * Used to sweep superseded generations after a promotion. `manifest.json` and
  * in-flight `{name}.part` staging files match nothing here, so the sweep leaves
  * them alone.
  */
 export function isTileFileName(name: string): boolean {
-  return TILE_FILES.some((tile) => {
+  return ALL_TILE_FILES.some((tile) => {
     if (name === tile) return true;
     const [stem, ext] = splitName(tile);
     if (!name.startsWith(`${stem}-`) || !name.endsWith(ext)) return false;
