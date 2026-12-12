@@ -17,11 +17,12 @@
 #   ./contours/scripts/remote/bootstrap-fedora.sh            # tools only, no disk layout
 #
 # Environment:
-#   BUILD_DISK      mount point of the build disk (>= 4 TB, ext4 or XFS). The
+#   BUILD_DISK      mount point of the build disk (>= 2 TB, ext4 or XFS). The
 #                   script symlinks data/tiles/contours-world and public/data/tiles
 #                   there. The checkout, the DEM (data/dem-glo30) and TMPDIR stay
-#                   on the internal disk: the DEM (~485 GB) is deleted before the
-#                   join, which frees that disk for the world convert's temp file.
+#                   on the internal disk (>= ~750 GB free): drive-world.sh keeps
+#                   only about two shards of DEM there, and the world convert's
+#                   temp file (~750 GB) goes there once the DEM is gone.
 #   BUILD_TMPDIR    TMPDIR for the build (default: $HOME/tracknotes-build-tmp)
 #   TIPPECANOE_REF  tippecanoe tag (default: the pinned release, as bootstrap.sh)
 #
@@ -151,7 +152,7 @@ link_dir() {
 }
 if [ -z "$BUILD_DISK" ]; then
   warn "BUILD_DISK not set: everything stays on $(df -P "$PROJECT_ROOT" | awk 'NR==2 {print $6}')."
-  warn "The world needs ~3.4 TB at its peak; see the runbook's home-box section."
+  warn "The world needs a ~2 TB build disk; see the runbook's home-box section."
 else
   if [ ! -d "$BUILD_DISK" ] || [ ! -w "$BUILD_DISK" ]; then
     echo "Error: $BUILD_DISK is not a writable directory (mount the disk, chown it to $USER)." >&2
@@ -160,12 +161,16 @@ else
   fstype="$(df -PT "$BUILD_DISK" | awk 'NR==2 {print $2}')"
   free_gb=$(( $(df -Pk "$BUILD_DISK" | awk 'NR==2 {print $4}') / 1024 / 1024 ))
   [ "$fstype" = btrfs ] && warn "$BUILD_DISK is btrfs: copy-on-write fragments tippecanoe's temp and the mbtiles; ext4 or XFS is better."
-  [ "$free_gb" -lt 3500 ] && warn "$BUILD_DISK has ${free_gb} GB free; the world's tiers and shards peak at ~3.1 TB."
+  [ "$free_gb" -lt 1700 ] && warn "$BUILD_DISK has ${free_gb} GB free; drive-world.sh's disk gate keeps the world near ~1.5 TB, and below that it waits more."
+  [ "$fstype" = ext4 ] && echo "  (ext4 reserves 5 % for root by default; on a data-only disk that reservation can be set to 0 with tune2fs)"
   link_dir "$PROJECT_ROOT/data/tiles/contours-world" "$BUILD_DISK/contours-world"
   link_dir "$PROJECT_ROOT/public/data/tiles" "$BUILD_DISK/tiles"
   echo "  $BUILD_DISK: $fstype, ${free_gb} GB free"
 fi
 echo "  DEM: $PROJECT_ROOT/data/dem-glo30 ($(df -h --output=avail "$PROJECT_ROOT" | tail -1 | tr -d ' ') free)"
+internal_free_gb=$(( $(df -Pk "$PROJECT_ROOT" | awk 'NR==2 {print $4}') / 1024 / 1024 ))
+[ "$internal_free_gb" -lt 750 ] && warn "Only ${internal_free_gb} GB free beside the checkout: the DEM and the world convert's temp (~750 GB) go there."
+
 
 # --- 6. Power ---
 
@@ -191,6 +196,7 @@ Next (contours/docs/world-contours-remote-build.md, "Home box"):
   cd $PROJECT_ROOT && npm ci
   contours/scripts/remote/rclone-from-token.sh       # R2 credentials
   mkdir -p logs
-  nice -n 10 setsid nohup bash contours/scripts/remote/drive-world.sh  > logs/drive.log  2>&1 < /dev/null &
-  nice -n 10 setsid nohup bash contours/scripts/remote/finish-world.sh > logs/finish.log 2>&1 < /dev/null &
+  FETCH_PARALLEL=8 nice -n 10 setsid nohup bash contours/scripts/remote/drive-world.sh > logs/drive.log 2>&1 < /dev/null &
+  UPLOAD_CHUNK_SIZE=128M UPLOAD_CONCURRENCY=8 \\
+    nice -n 10 setsid nohup bash contours/scripts/remote/finish-world.sh > logs/finish.log 2>&1 < /dev/null &
 EOF
