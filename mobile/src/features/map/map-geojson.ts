@@ -381,6 +381,27 @@ export function buildAccessPathCollection(
 }
 
 /**
+ * A breadcrumb being recorded (`[lat, lon]` pairs, oldest first) as one line;
+ * empty with fewer than two points.
+ */
+export function buildBreadcrumbCollection(
+  path: readonly (readonly [number, number])[] | null | undefined,
+): FeatureCollection<LineString> {
+  if (!path || path.length < 2) return { type: 'FeatureCollection', features: [] };
+  return {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        id: 'breadcrumb',
+        geometry: { type: 'LineString', coordinates: path.map(([lat, lon]) => [lon, lat]) },
+        properties: {},
+      },
+    ],
+  };
+}
+
+/**
  * Stable feature id for a variant line. The index is the variant's position in
  * its *own* class list, so the id round-trips a tap back to the source object
  * (`alternates[2]` → "alternate-2") without depending on names being unique.

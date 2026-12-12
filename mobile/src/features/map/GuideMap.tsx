@@ -90,6 +90,7 @@ import {
   accuracyCircleRadiusExpression,
   buildAccessPathCollection,
   buildOffTrackCollection,
+  buildBreadcrumbCollection,
   buildPoiCollection,
   buildRouteBreakCollection,
   buildPlannedTrailLines,
@@ -425,6 +426,11 @@ export interface GuideMapProps {
    */
   accessPath?: readonly (readonly [number, number])[] | null;
   /**
+   * The breadcrumb being recorded (`[lat, lon]`, oldest first), drawn dotted
+   * in the GPS blue. Null or omitted draws none; the source stays mounted.
+   */
+  breadcrumb?: readonly (readonly [number, number])[] | null;
+  /**
    * Custom-route overlay (the active saved route, or the in-progress builder
    * route). Mixed geometry: LineString features (`straight` property → dashed)
    * for legs, plus optional Point features (route vertices) for the builder.
@@ -657,6 +663,7 @@ export const GuideMap = memo(
       selectedVariantId,
       onBackgroundPress,
       accessPath,
+      breadcrumb,
       routeOverlay,
       builderMode,
       onMapPress,
@@ -880,6 +887,7 @@ export const GuideMap = memo(
       [resupplyLegs, mapTheme],
     );
     const accessCollection = useMemo(() => buildAccessPathCollection(accessPath), [accessPath]);
+    const breadcrumbCollection = useMemo(() => buildBreadcrumbCollection(breadcrumb), [breadcrumb]);
     const alternatesCollection = useMemo(
       () => buildVariantCollection(alternates ?? [], 'alternate', takenAlternateIds),
       [alternates, takenAlternateIds],
@@ -1294,6 +1302,32 @@ export const GuideMap = memo(
       [labelFont, ink.labelText, ink.labelHalo],
     );
 
+    // The breadcrumb: GPS-blue dots over a casing, both always mounted (an
+    // empty collection draws nothing; see ACCURACY_CIRCLE_FILTER for why a
+    // layer must not come and go as a child).
+    const breadcrumbCasingStyle = useMemo(
+      () => ({
+        lineColor: ink.stroke,
+        lineWidth: trackWidthExpression(TRACK_WIDTHS.breadcrumbCasing) as unknown as number,
+        lineOpacity: 0.8,
+        lineCap: 'round' as const,
+        lineJoin: 'round' as const,
+        lineDasharray: TRACK_DASH.breadcrumb as unknown as number[],
+      }),
+      [ink.stroke],
+    );
+    const breadcrumbStyle = useMemo(
+      () => ({
+        lineColor: colors.gps,
+        lineWidth: trackWidthExpression(TRACK_WIDTHS.breadcrumb) as unknown as number,
+        lineOpacity: 1,
+        lineCap: 'round' as const,
+        lineJoin: 'round' as const,
+        lineDasharray: TRACK_DASH.breadcrumb as unknown as number[],
+      }),
+      [colors.gps],
+    );
+
     const userDotStyle = useMemo(
       () => ({
         circleRadius: 6,
@@ -1581,6 +1615,13 @@ export const GuideMap = memo(
         <GeoJSONSource id="guide-access-path" data={accessCollection}>
           <Layer type="line" id="guide-access-path-casing" style={trackStyles.accessCasing} />
           <Layer type="line" id="guide-access-path-layer" style={trackStyles.access} />
+        </GeoJSONSource>
+
+        {/* The breadcrumb being recorded: blue dots, above the trail and the
+            walk-in path so the way back reads over both. */}
+        <GeoJSONSource id="guide-breadcrumb" data={breadcrumbCollection}>
+          <Layer type="line" id="guide-breadcrumb-casing" style={breadcrumbCasingStyle} />
+          <Layer type="line" id="guide-breadcrumb-dots" style={breadcrumbStyle} />
         </GeoJSONSource>
 
         {/* Custom route overlay (active route or in-progress builder), above

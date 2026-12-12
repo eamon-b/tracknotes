@@ -61,7 +61,11 @@
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION"
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.POST_NOTIFICATIONS"
       ],
       "intentFilters": [
         {
@@ -144,6 +148,7 @@
     "plugins": [
       "expo-router",
       "./plugins/with-share-intent",
+      "./plugins/with-location-background-only",
       [
         "expo-splash-screen",
         {
@@ -160,9 +165,18 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Show your position on the trail map and calculate distances to waypoints.",
-          "locationAlwaysAndWhenInUsePermission": false,
-          "locationAlwaysPermission": false
+          "locationWhenInUsePermission": "Show your position on the trail map, calculate distances to waypoints, and record a breadcrumb track of where you walk while the app is open. The track stays on your phone.",
+          "locationAlwaysAndWhenInUsePermission": "Only while a breadcrumb recording is armed: after you tap Record from here, or when you have turned on auto-record for leaving the trail or for marked off-track sections. Tracknotes then keeps recording where you walk with the screen locked, so you can retrace your steps. The track stays on your phone unless you export or share it.",
+          "locationAlwaysPermission": "Only while a breadcrumb recording is armed: after you tap Record from here, or when you have turned on auto-record for leaving the trail or for marked off-track sections. Tracknotes then keeps recording where you walk with the screen locked, so you can retrace your steps. The track stays on your phone unless you export or share it.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
         }
       ],
       "expo-sqlite",

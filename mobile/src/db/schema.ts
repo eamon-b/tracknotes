@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { withTransaction } from './transaction';
 
-const SCHEMA_VERSION = 8;
+const SCHEMA_VERSION = 9;
 
 // Fresh v1 schema for Tracknotes. Waypoints and track geometry stay OUT of
 // SQLite — bundled trails ship as JSON assets, and user-imported trails are
@@ -326,6 +326,46 @@ const MIGRATIONS: Record<number, string> = {
     ALTER TABLE routes ADD COLUMN off_trail_points INTEGER NOT NULL DEFAULT 0;
 
     UPDATE schema_version SET version = 8;
+  `,
+
+  // Migration 9: breadcrumb tracks (`features/breadcrumb/`).
+  //
+  // Where the hiker has walked, recorded on this phone only: nothing here is
+  // ever synced, and no outbox row is written for it. A track is a header row
+  // plus its ordered points (thinned by distance before they are written).
+  // `trail_id` is the guide it was recorded on, a plain scoping column as
+  // everywhere else (no FKs in production). `ended_at` NULL is a recording
+  // still in progress, or one the app was closed during: the next launch
+  // closes it at its last point. `point_count` and `distance_m` are kept on
+  // the header so the list never reads the points.
+  9: `
+    CREATE TABLE IF NOT EXISTS breadcrumb_tracks (
+      id TEXT PRIMARY KEY NOT NULL,
+      trail_id TEXT,
+      trail_name TEXT,
+      name TEXT NOT NULL,
+      trigger TEXT NOT NULL CHECK (trigger IN ('manual', 'off-trail', 'off-track-section')),
+      started_at TEXT NOT NULL,
+      ended_at TEXT,
+      point_count INTEGER NOT NULL DEFAULT 0,
+      distance_m REAL NOT NULL DEFAULT 0
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_breadcrumb_tracks_started
+      ON breadcrumb_tracks(started_at DESC);
+
+    CREATE TABLE IF NOT EXISTS breadcrumb_points (
+      track_id TEXT NOT NULL REFERENCES breadcrumb_tracks(id) ON DELETE CASCADE,
+      seq INTEGER NOT NULL,
+      lat REAL NOT NULL,
+      lon REAL NOT NULL,
+      ele REAL,
+      accuracy REAL,
+      time_ms INTEGER NOT NULL,
+      PRIMARY KEY (track_id, seq)
+    );
+
+    UPDATE schema_version SET version = 9;
   `,
 };
 

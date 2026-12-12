@@ -14,7 +14,7 @@ the owner (2026-10-31); it has had no legal read (issue #148). Still
 outstanding: link it from the App Store / Play Store listings (#31).
 -->
 
-**Last updated: 2026-11-24**
+**Last updated: 2026-12-13**
 
 These terms cover the Tracknotes app and the Tracknotes website, tracknotes.info (together,
 "Tracknotes"). By using Tracknotes, or by posting anything to it, you agree to
@@ -34,7 +34,10 @@ You are responsible for your own safety. Check official sources (land
 managers, park and trail authorities, weather and fire services) before and
 during a walk, carry a paper map, navigation and contingency water, and do not
 rely on Tracknotes, on a phone or on a battery as your only means of finding
-your way or water.
+your way or water. A breadcrumb track and an off-route alert depend on the
+phone's GPS, its battery and the phone letting the app run: points can be
+missed, a recording can end early and an alert can stay silent, so they are an
+aid to retracing your steps, not a safety device.
 
 ## Your content and the licence you grant
 

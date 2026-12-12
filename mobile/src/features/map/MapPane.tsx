@@ -23,6 +23,11 @@
  * days over the map, so ticking a campsite and checking the days around it
  * never needs the full planner.
  *
+ * A record button (above the rest of the stack) opens RecordSheet, "Record a
+ * breadcrumb from here"; while a breadcrumb records, its kept points are drawn
+ * as a dotted line (GuideMap's breadcrumb layer) and the button is hidden, the
+ * Recording banner over the panes carrying Stop.
+ *
  * The pane also translates its viewport to and from the guide's shared focus
  * window (see guide-focus): leaving the map reports the km range on screen, and
  * arriving fits the camera to whatever range the previous pane was showing.
@@ -111,6 +116,8 @@ import { useIsOnline } from '../../hooks/useIsOnline';
 
 /** How long a network change must hold before the background map follows it. */
 const NETWORK_SETTLE_MS = 5000;
+import { useBreadcrumbStore } from '../breadcrumb/breadcrumb-recorder';
+import { RecordSheet } from '../breadcrumb/RecordSheet';
 
 /** Same env var the Offline Maps screen uses; empty disables re-download. */
 const TILE_BASE_URL = process.env.EXPO_PUBLIC_TILE_BASE_URL ?? '';
@@ -287,9 +294,19 @@ export function MapPane() {
   const { trail: plannedRouteTrail } = usePlanRoute(usePlansStore(selectPlan(trailId)));
   const plannedResupplyIds = usePlannedResupplyIds(trailId, plannedRouteTrail);
 
-  const { position, accuracy, status, start } = useGuidePositionContext();
+  const { position, accuracy, status, start, currentKm, isTracking } = useGuidePositionContext();
   // The compass runs only while there is a puck for it to turn.
   const heading = useDeviceHeading(position !== null);
+
+  // The breadcrumb being recorded, if any: drawn dotted, and it hides the
+  // record button (the banner over the panes has Stop).
+  const recordingTrailId = useBreadcrumbStore((s) => s.recording?.trailId ?? null);
+  const isRecording = useBreadcrumbStore((s) => s.recording != null);
+  const livePath = useBreadcrumbStore((s) => s.livePath);
+  const breadcrumb = recordingTrailId === trailId ? livePath : null;
+  const [recordOpen, setRecordOpen] = useState(false);
+  const openRecord = useCallback(() => setRecordOpen(true), []);
+  const closeRecord = useCallback(() => setRecordOpen(false), []);
 
   const mapRef = useRef<GuideMapHandle>(null);
   const router = useRouter();
@@ -716,6 +733,7 @@ export function MapPane() {
           selectedVariantId={selectedVariantId}
           onBackgroundPress={onBackgroundPress}
           accessPath={accessPath}
+          breadcrumb={breadcrumb}
           routeOverlay={routeOverlay}
           builderMode={building}
           onMapPress={onMapPress}
@@ -866,6 +884,28 @@ export function MapPane() {
             </Pressable>
           )}
 
+          {/* Record a breadcrumb from here: on top of the stack, above
+              whichever of the layers and plan buttons are shown. */}
+          {!isRecording && (
+            <Pressable
+              onPress={openRecord}
+              accessibilityRole="button"
+              accessibilityLabel="Record a breadcrumb from here"
+              style={({ pressed }) => [
+                styles.fab,
+                { bottom: fabBottom(4 + (showLayers ? 1 : 0) + (planGlance.hasStops ? 1 : 0)) },
+                { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                pressed && styles.pressed,
+              ]}
+            >
+              <MaterialCommunityIcons
+                name="record-circle-outline"
+                size={glyphSizes.lg}
+                color={colors.danger}
+              />
+            </Pressable>
+          )}
+
           {/* Add a waypoint at the GPS fix (a long-press adds one anywhere). */}
           <Pressable
             onPress={() => addWaypointAt(position?.lat ?? null, position?.lon ?? null)}
@@ -968,6 +1008,17 @@ export function MapPane() {
       </Pressable>
 
       <MapCreditsSheet visible={creditsOpen} onClose={closeCredits} lines={credits} />
+
+      <RecordSheet
+        visible={recordOpen}
+        onClose={closeRecord}
+        units={units}
+        currentKm={currentKm}
+        reversed={direction === 'reversed'}
+        lengthKm={baseTrail.track.totalDistance}
+        gpsOn={isTracking}
+        startGps={start}
+      />
 
       {showLayers && (
         <PoiLayersSheet

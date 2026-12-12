@@ -9,6 +9,8 @@ import { pickGpxFile } from '../src/features/import/import-gpx';
 import { useIncomingFile } from '../src/features/import/incoming-file';
 import { registerPlanSync, unregisterPlanSync } from '../src/sync/plan-sync';
 import { useTrailDataUpdates } from '../src/hooks/useTrailDataUpdates';
+// Also defines the background-location task, which TaskManager needs at load.
+import { restoreBreadcrumbsOnLaunch } from '../src/features/breadcrumb/breadcrumb-recorder';
 
 function ThemedStack() {
   const { colors } = useTheme();
@@ -33,6 +35,12 @@ function ThemedStack() {
   useEffect(() => {
     registerPlanSync();
     return () => unregisterPlanSync();
+  }, []);
+
+  // A fresh launch has nothing armed: make sure no background location is
+  // left running, and close a breadcrumb the app was closed while recording.
+  useEffect(() => {
+    restoreBreadcrumbsOnLaunch().catch(() => undefined);
   }, []);
 
   // The picker runs here rather than on the import screen so that screen only
@@ -90,6 +98,9 @@ function ThemedStack() {
         {/* Every route this account shared, hidden ones included (Settings,
             and the share screen's "already shared" message). */}
         <Stack.Screen name="my-shared-routes" options={{ title: 'My shared routes' }} />
+        {/* Recorded breadcrumbs (export, save as a guide, delete) and the
+            auto-record and off-route alert settings. */}
+        <Stack.Screen name="breadcrumbs" options={{ title: 'Breadcrumb tracks' }} />
         {/* About a community route (status, report, delete, remove). Root
             level, not in the guide stack, so it opens without the trail being
             downloaded — offline included. */}
