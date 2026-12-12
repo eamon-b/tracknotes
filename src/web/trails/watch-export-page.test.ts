@@ -17,8 +17,7 @@ import type { PlanDocument } from '@lib/plan-types';
 import { UNSUPPORTED_WATCHES, WATCH_BRANDS, WATCH_BRAND_ORDER, WATCH_NOT_TESTED_NOTE } from '@lib/watch-brands';
 import { WATCH_OFF_ROUTE_NOTE, WATCH_PACE_NOTE, WATCH_WAYPOINTS_NOTE } from '@lib/watch-export';
 import { DEFAULT_EXCLUDED_WAYPOINT_TYPES, WATCH_PRESETS } from '@lib/watch-route';
-import { loadPlanUiPrefs } from './plan-state';
-import { usableWatchPrefs, type WatchExportPrefs } from './watch-export-prefs';
+import { loadWatchPrefs, usableWatchPrefs, type WatchExportPrefs } from './watch-export-prefs';
 import { WATCH_WHOLE_TRAIL_NOTE, bundledTrailLink, initWatchExport, watchTrailFrom } from './watch-export-ui';
 
 const ROOT = path.resolve(__dirname, '../../..');
@@ -175,7 +174,7 @@ function tick(box: HTMLInputElement, checked: boolean): void {
 const typeBox = (t: string): HTMLInputElement => dialog().querySelector(`[data-watch-type="${t}"]`) as HTMLInputElement;
 const fileButtons = (): HTMLButtonElement[] => [...dialog().querySelectorAll<HTMLButtonElement>('[data-watch-file]')];
 const resultText = (): string => el('watch-result').textContent ?? '';
-const storedWatch = (): WatchExportPrefs | undefined => loadPlanUiPrefs(TRAIL_ID).watch;
+const storedWatch = (): WatchExportPrefs | undefined => loadWatchPrefs();
 
 describe('For your watch, on the plan page', () => {
   it('opens from the Export menu and waits for the hiker to pick a watch', async () => {
@@ -431,7 +430,7 @@ describe('For your watch, on the plan page', () => {
     expect(el('watch-range-note').hidden).toBe(true);
   });
 
-  it('exports a read-only shared plan without writing the reader’s preferences', async () => {
+  it('exports a read-only shared plan, leaving the reader’s plan preferences for the trail alone', async () => {
     await bootPlanPage({ readOnly: true, preloadedPlan: storedPlan() });
     el('export-watch').click();
     choose('watch-brand', 'garmin');
@@ -439,6 +438,8 @@ describe('For your watch, on the plan page', () => {
     fileButtons()[0].click();
     expect(downloads[0].name).toBe('wf-d1-trailhead-camp-20-watch.gpx');
     expect(localStorage.getItem(`trail-plan-ui-${TRAIL_ID}`)).toBeNull();
+    // The watch is the reader's own and is not keyed by trail, so it is kept.
+    expect(storedWatch()?.brand).toBe('garmin');
   });
 });
 
@@ -499,6 +500,23 @@ describe('For your watch, on a page with no plan (the trail page)', () => {
 });
 
 describe('watch export preferences', () => {
+  it('remembers the watch for the device, not for one trail', async () => {
+    await bootPlanPage();
+    el('export-watch').click();
+    choose('watch-brand', 'suunto');
+    type('watch-waypoints', '80');
+    expect(JSON.parse(localStorage.getItem('tracknotes:watch-export') ?? '{}')).toMatchObject({
+      brand: 'suunto',
+      budget: { maxCoursePoints: 80 },
+    });
+    expect(localStorage.getItem(`trail-plan-ui-${TRAIL_ID}`) ?? '').not.toContain('suunto');
+
+    // Another trail's page starts from the same watch.
+    initWatchExport({ trail: () => makeTrail(), prefs: loadWatchPrefs, savePrefs: () => {} }).open();
+    expect(el<HTMLSelectElement>('watch-brand').value).toBe('suunto');
+    expect(el<HTMLInputElement>('watch-waypoints').value).toBe('80');
+  });
+
   it('refuses a stored value the dialog could not have written', () => {
     expect(usableWatchPrefs(null)).toBeUndefined();
     expect(usableWatchPrefs({ brand: 'casio' })).toBeUndefined();

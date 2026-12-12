@@ -13,7 +13,7 @@
  * preset only seeds the editable budget fields; the type checklist starts with
  * `DEFAULT_EXCLUDED_WAYPOINT_TYPES` unticked, in view; a FIT file's pace starts
  * from the page's own pace input where it has one and is empty where it has
- * none. The fields are kept per device through the host (`PlanUiPrefs.watch`).
+ * none. The fields are kept per device through the host (`watch-export-prefs`).
  *
  * The markup is built here and appended to the page once, so the pages only
  * carry the buttons that open it.

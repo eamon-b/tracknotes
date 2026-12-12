@@ -81,7 +81,7 @@ Other findings that shape the design:
 ### Budgets and presets
 
 - **[proposed] The hiker picks a watch brand once per device; the brand sets the initial values of three visible, editable fields: track points, waypoints, and name length.**
-  The brand, and any figure the hiker changes, are kept per device (web `PlanUiPrefs`, phone `plan-inputs-store`), never in the synced `PlanDocument`, and never guessed from installed apps.
+  The brand, and any figure the hiker changes, are kept per device (web `tracknotes:watch-export` in `watch-export-prefs.ts`, one record for the browser; phone `plan-inputs-store`), never in the synced `PlanDocument`, and never guessed from installed apps.
 - **[device] Initial values** (from `WATCH_PRESETS` in the core POC; only Polar's point counts are vendor-documented):
 
 | Preset | Track points | Waypoints | Course name | Waypoint name | Basis |
@@ -201,7 +201,7 @@ Rough size: five PRs, about three weeks of work, plus the device tests.
 
 - A "For your watch" dialog, opened from the plan page's Export menu (`plan-shell.html`, `plan-export-ui.ts`), from each day card (`renderDayList`) and from the trail page's `.export-buttons` row (`trail-template.html`, `my-trail.html`, `community-route.html`).
 - The dialog holds: watch brand, range, the three budget fields, the waypoint type checklist, format (FIT only under Garmin), pace when FIT, the stats line, the download button and the brand's instructions.
-- `downloadBytes` beside `downloadText`; every name through `escapeHtml`; settings in `PlanUiPrefs`.
+- `downloadBytes` beside `downloadText`; every name through `escapeHtml`; settings per browser in `watch-export-prefs.ts`.
 - A read-only shared plan can export, as it can today.
 - A jsdom page test in the pattern of `plan-export-page.test.ts`.
 
