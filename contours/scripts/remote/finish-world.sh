@@ -142,7 +142,8 @@ else
   rm -f "$T"/world_*.mbtiles "$T/world.mbtiles" "$T/world.mbtiles.done"
 fi
 
-# rclone cannot resume a multipart upload: a re-run starts the file again.
+# With UPLOADER=resumable (the home box) a re-run sends only the parts R2
+# lacks; rclone, the default, starts the file again.
 ev "UPLOAD-WORLD-START"
 if ./contours/scripts/remote/upload-world.sh > logs/upload-world.log 2>&1; then
   ev "UPLOAD-WORLD-OK"

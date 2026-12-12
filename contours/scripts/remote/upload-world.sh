@@ -22,17 +22,22 @@
 #   PMTILES_FILE   local archive path         (default public/data/tiles/world.pmtiles)
 #   OBJECT_KEY     remote key                 (default contours/world.pmtiles)
 #   CONTOUR_WORKER_URL  worker base URL for the /health check
-#   UPLOAD_CHUNK_SIZE   multipart part size  (default 256M; rclone raises it
-#                       itself if the file would need over 10,000 parts)
-#   UPLOAD_CONCURRENCY  parts in flight      (default 32; rclone buffers
-#                       chunk x concurrency in RAM)
-#   UPLOAD_BWLIMIT      rclone --bwlimit, e.g. "08:00,1M 23:00,off" (default none)
+#   UPLOADER            rclone (default) or resumable
+#   UPLOAD_CHUNK_SIZE   multipart part size  (default 256M with rclone, 128M
+#                       resumable; both raise it if the file would need over
+#                       10,000 parts)
+#   UPLOAD_CONCURRENCY  parts in flight      (default 32 with rclone, 8
+#                       resumable; each part in flight is held in RAM)
+#   UPLOAD_BWLIMIT      rclone --bwlimit syntax, e.g. "08:00,1M 23:00,off"
+#                       (default none; both uploaders take it)
 #
-# On a home uplink (~4 MB/s) use few, smaller parts, so a dropped connection
-# costs minutes rather than a half-hour part each:
-#   UPLOAD_CHUNK_SIZE=128M UPLOAD_CONCURRENCY=8 ./contours/scripts/remote/upload-world.sh
 # rclone cannot resume an interrupted multipart upload: a re-run starts the
-# file again, so keep the box up (and on the same connection) until it is done.
+# file again. That is fine from a data centre (44 min for the world) and not
+# from a home uplink (~45 h), so there use the resumable uploader
+# (contours/scripts/upload-resumable.ts): it records the upload id and each
+# finished part next to the archive, and a re-run of this script sends only
+# the missing parts.
+#   UPLOADER=resumable UPLOAD_BWLIMIT="08:00,1M 23:00,off" ./contours/scripts/remote/upload-world.sh
 #
 # ---------------------------------------------------------------------------
 # rclone remote setup (do this once, on the build box)
@@ -62,7 +67,9 @@
 # 3. chmod 600 ~/.config/rclone/rclone.conf
 # 4. Destroy the token in the dashboard when the build box is decommissioned.
 #
-# No credential lives in this repo, and this script never reads or prints one.
+# No credential lives in this repo, and this script never prints one. The
+# resumable uploader reads the remote's keys from `rclone config dump`, in
+# memory, to sign its own requests.
 # ---------------------------------------------------------------------------
 
 set -euo pipefail
@@ -77,7 +84,12 @@ OBJECT_KEY="${OBJECT_KEY:-contours/world.pmtiles}"
 # The custom domain (the Worker's only hostname): it goes through the edge
 # cache, so the check sees what phones and the web viewer see.
 CONTOUR_WORKER_URL="${CONTOUR_WORKER_URL:-https://tiles.contour-map-tiles.net}"
-UPLOAD_CHUNK_SIZE="${UPLOAD_CHUNK_SIZE:-256M}"
+UPLOADER="${UPLOADER:-rclone}"
+case "$UPLOADER" in
+  rclone) UPLOAD_CHUNK_SIZE="${UPLOAD_CHUNK_SIZE:-256M}" ;;
+  resumable) UPLOAD_CHUNK_SIZE="${UPLOAD_CHUNK_SIZE:-128M}"; UPLOAD_CONCURRENCY="${UPLOAD_CONCURRENCY:-8}" ;;
+  *) echo "Error: UPLOADER must be rclone or resumable, got '$UPLOADER'." >&2; exit 1 ;;
+esac
 UPLOAD_CONCURRENCY="${UPLOAD_CONCURRENCY:-32}"
 UPLOAD_BWLIMIT="${UPLOAD_BWLIMIT:-}"
 WORLD_SOURCE="${WORLD_SOURCE:-world}"
@@ -211,7 +223,32 @@ echo ""
 echo "Uploading:"
 echo "  from: $PMTILES_FILE ($(du -h "$PMTILES_FILE" | cut -f1), $local_bytes bytes)"
 echo "  to:   ${RCLONE_REMOTE}:${R2_BUCKET}/${OBJECT_KEY}"
+echo "  with: $UPLOADER, ${UPLOAD_CONCURRENCY} x ${UPLOAD_CHUNK_SIZE} parts${UPLOAD_BWLIMIT:+, bwlimit $UPLOAD_BWLIMIT}"
 echo ""
+
+if [ "$UPLOADER" = resumable ]; then
+  if [ "$DRY_RUN" = true ]; then
+    echo "Dry run complete — nothing uploaded."
+    exit 0
+  fi
+  resumable_args=(
+    --file "$PMTILES_FILE" --bucket "$R2_BUCKET" --key "$OBJECT_KEY" --remote "$RCLONE_REMOTE"
+    --part-size "$UPLOAD_CHUNK_SIZE" --concurrency "$UPLOAD_CONCURRENCY"
+    --content-type "application/octet-stream" --cache-control "public, max-age=2592000"
+  )
+  if [ -n "$UPLOAD_BWLIMIT" ]; then resumable_args+=(--bwlimit "$UPLOAD_BWLIMIT"); fi
+  (cd "$PROJECT_ROOT" && npx tsx contours/scripts/upload-resumable.ts "${resumable_args[@]}")
+  verify_remote
+  cat <<EOF
+
+Done: ${R2_BUCKET}/${OBJECT_KEY}
+
+Next: deploy the worker with the '${WORLD_SOURCE}' source
+  (cd contours/worker && npx wrangler deploy)
+then re-check /health and the Mt Sonder tile above.
+EOF
+  exit 0
+fi
 
 rclone_args=(
   copyto

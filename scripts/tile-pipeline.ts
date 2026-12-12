@@ -827,16 +827,30 @@ export const BASE_ZOOM_EXPECTATION: MbtilesZoomExpectation = {
  * app renders. The `expected` argument lets callers declare the zoom range the
  * build is supposed to produce so that class of miss fails the build.
  *
+ * `check: 'quick'` runs `PRAGMA quick_check` instead of `integrity_check`.
+ * Both read every page and catch a torn or truncated file; quick_check skips
+ * matching every index entry against its row, which is most of the cost on a
+ * large mbtiles (a world shard is ~200 GB, an hour or more single-threaded).
+ * The world build uses it for its shards, which are read again tile by tile
+ * by the .pmtiles conversion and the join; the offline packs keep the full
+ * check.
+ *
  * @param filePath - Path to the .mbtiles file
  * @param expected - Optional zoom range the tiles table must actually cover
+ * @param opts.check - 'integrity' (default) or 'quick'
  */
-export function validateMbtilesArtifact(filePath: string, expected?: MbtilesZoomExpectation): void {
+export function validateMbtilesArtifact(
+  filePath: string,
+  expected?: MbtilesZoomExpectation,
+  opts: { check?: 'integrity' | 'quick' } = {}
+): void {
   const name = path.basename(filePath);
   const sql = (query: string): string => run(`sqlite3 "${filePath}" "${query}"`);
 
-  const integrity = sql('PRAGMA integrity_check;');
+  const check = opts.check ?? 'integrity';
+  const integrity = sql(check === 'quick' ? 'PRAGMA quick_check;' : 'PRAGMA integrity_check;');
   if (integrity !== 'ok') {
-    throw new Error(`${name} failed integrity check: ${integrity.split('\n')[0]}`);
+    throw new Error(`${name} failed ${check === 'quick' ? 'quick' : 'integrity'} check: ${integrity.split('\n')[0]}`);
   }
 
   const tileCount = parseInt(sql('SELECT count(*) FROM tiles;'), 10);

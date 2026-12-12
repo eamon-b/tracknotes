@@ -5,7 +5,10 @@ import {
   batchCellsLabel,
   batchDoneLabel,
   batchDoneMarker,
+  batchConvertParallel,
+  batchConvertXargsArgs,
   batchFileName,
+  batchJoinPmtilesPath,
   batchTempPath,
   canReuseBatch,
   canReuseConversion,
@@ -354,5 +357,34 @@ describe('--join shard conversions', () => {
       expect(canReuseConversion(1000, 1000)).toBe(false);
       expect(canReuseConversion(null, 1000)).toBe(false);
     });
+  });
+});
+
+describe('batch join conversions', () => {
+  it('puts each copy beside its batch under a name no batch scan matches', () => {
+    expect(batchJoinPmtilesPath('/w/asia-east/batch-03.mbtiles')).toBe('/w/asia-east/batch-03.join.pmtiles');
+    expect(/^batch-\d{2}\.mbtiles$/.test(path.basename(batchJoinPmtilesPath('/w/batch-03.mbtiles')))).toBe(false);
+  });
+
+  it('converts pairs a few at a time without deduplication', () => {
+    expect(batchConvertXargsArgs('/w/tmp', 4)).toEqual([
+      '-0',
+      '-n',
+      '2',
+      '-P',
+      '4',
+      'pmtiles',
+      'convert',
+      '--no-deduplication',
+      '--tmpdir',
+      '/w/tmp',
+    ]);
+  });
+
+  it('reads BATCH_CONVERT_PARALLEL, defaulting to 4', () => {
+    expect(batchConvertParallel({})).toBe(4);
+    expect(batchConvertParallel({ BATCH_CONVERT_PARALLEL: '2' })).toBe(2);
+    expect(batchConvertParallel({ BATCH_CONVERT_PARALLEL: '0' })).toBe(4);
+    expect(batchConvertParallel({ BATCH_CONVERT_PARALLEL: 'lots' })).toBe(4);
   });
 });

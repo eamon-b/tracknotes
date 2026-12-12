@@ -119,8 +119,9 @@ free_gb() { df -Pk "$1" | awk 'NR==2 {print int($4 / 1048576)}'; }
 mem_available_gb() { awk '/^MemAvailable:/ {print int($2 / 1048576)}' /proc/meminfo; }
 is_running() { [ -f "$MARK/$1.started" ] && [ ! -f "$MARK/$1.ok" ] && [ ! -f "$MARK/$1.failed" ]; }
 
-# Disk the shards in flight will still write: a merge writes batches and the
-# shard mbtiles (~0.7x its tiers, before --clean-work frees the tiers); a
+# Disk the shards in flight will still write: a merge writes batches, their
+# join-time .pmtiles copies and the shard mbtiles (~0.9x its tiers at the
+# join's peak, before --clean-work frees the tiers); a
 # conversion writes about its mbtiles again (pmtiles + temp) before the
 # mbtiles goes.
 disk_pending_gb() {
@@ -132,7 +133,7 @@ disk_pending_gb() {
       tiers="$(cat "$MARK/tiers-$s.gb" 2> /dev/null || TIER_GB "$s")"
       grown=$(( $(gb_of "$W/$s" "$T/world_$s.mbtiles") - tiers ))
       [ "$grown" -lt 0 ] && grown=0
-      [ $(( tiers * 7 / 10 - grown )) -gt 0 ] && total=$(( total + tiers * 7 / 10 - grown ))
+      [ $(( tiers * 9 / 10 - grown )) -gt 0 ] && total=$(( total + tiers * 9 / 10 - grown ))
     else
       total=$(( total + $(gb_of "$T/world_$s.mbtiles") ))
     fi
