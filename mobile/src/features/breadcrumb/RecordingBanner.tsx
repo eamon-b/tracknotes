@@ -53,8 +53,14 @@ export function RecordingBanner() {
 
   if (!recording && !watching) return null;
 
+  // Nothing about the screen until arming knows: while it starts (and the
+  // notification prompt is up) neither answer is true yet.
   const mode =
-    background === 'on' ? 'Also with the screen off' : 'Only while Tracknotes is open on screen';
+    background === 'on'
+      ? ' Also with the screen off.'
+      : background === 'starting'
+        ? ''
+        : ' Only while Tracknotes is open on screen.';
 
   if (recording) {
     return (
@@ -72,7 +78,7 @@ export function RecordingBanner() {
             Recording breadcrumb · {formatDistance(recording.distanceM / 1000, units)}
           </Text>
           <Text style={[styles.detail, { color: colors.textSecondary }]}>
-            {stopRuleText(recording, units)}. {mode}.
+            {stopRuleText(recording, units)}.{mode}
           </Text>
         </View>
         <Pressable
@@ -110,7 +116,7 @@ export function RecordingBanner() {
           Breadcrumb auto-record on for this trail
         </Text>
         <Text style={[styles.detail, { color: colors.textSecondary }]}>
-          Records if you {what}. {mode}.
+          Records if you {what}.{mode}
         </Text>
       </View>
       <Pressable

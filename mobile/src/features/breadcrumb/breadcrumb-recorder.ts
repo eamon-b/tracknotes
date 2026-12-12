@@ -89,8 +89,12 @@ export interface ActiveRecording {
   distanceM: number;
 }
 
-/** Whether background updates run while armed. */
-export type BackgroundMode = 'on' | 'foreground-only' | 'off';
+/**
+ * Whether background updates run while armed. `starting` is the moment
+ * between arming and knowing: the permission check, the notification prompt
+ * and the service start, so the banner claims neither mode until it knows.
+ */
+export type BackgroundMode = 'on' | 'starting' | 'foreground-only' | 'off';
 
 export interface BreadcrumbStatus {
   armed: boolean;
@@ -265,7 +269,7 @@ async function reconcile(): Promise<void> {
   const shouldArm = recording != null || watching != null;
   patch({ watching });
   if (shouldArm && !armed) {
-    patch({ armed: true });
+    patch({ armed: true, background: 'starting' });
     try {
       await arm();
     } catch (e) {
