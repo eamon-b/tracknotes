@@ -9,14 +9,16 @@
  * into that library's parameters, and its results into lines of text.
  */
 
-import { trailEndName } from '@lib/day-calculator';
 import { formatDistance, formatElevation } from '@lib/format-distance';
 import { KM_EPSILON } from '@lib/plan-direction';
 import type { ComputedDay, PlanDocument, ResupplyGap, SectionConfig } from '@lib/plan-types';
 import type { ResupplyStop } from '@lib/resupply-plan';
 import {
+  usableWatchBudget,
+  usableWatchPace,
   watchPaceModelFor,
   watchStatsText,
+  type WatchBudget,
   type WatchExportFile,
   type WatchExportInput,
   type WatchExportRange,
@@ -200,13 +202,10 @@ export function resolveWatchRange(
   if (choice.mode === 'whole') {
     const total = trail.track.totalDistance;
     if (!(total > 0)) return null;
+    // No end names: the library names one file by the trail, and the parts
+    // of a route with breaks by their landings.
     return {
-      range: {
-        fromKm: 0,
-        toKm: total,
-        fromName: trailEndName(trail, 'start'),
-        toName: trailEndName(trail, 'end'),
-      },
+      range: { fromKm: 0, toKm: total },
       days: [],
       label: 'Whole trail',
     };
@@ -260,20 +259,20 @@ export function leavesRoute(days: readonly ComputedDay[]): boolean {
 // Fields
 // ---------------------------------------------------------------------------
 
-/** A whole number of at least `min` out of a field, or null while it is not one. */
-export function parseWholeNumber(text: string, min: number): number | null {
+/** A budget field's text as the figure the field can hold (`usableWatchBudget`), or null while it is not one. */
+export function parseBudgetFigure(key: keyof WatchBudget, text: string): number | null {
   const trimmed = text.trim();
   if (!/^\d+$/.test(trimmed)) return null;
   const value = Number(trimmed);
-  return Number.isSafeInteger(value) && value >= min ? value : null;
+  return usableWatchBudget(key, value) ? value : null;
 }
 
-/** A pace in km/h out of a field, or null while it is not a positive number. */
+/** A pace in km/h out of a field, or null while it is not one a FIT can be timed at (`usableWatchPace`). */
 export function parsePaceKmh(text: string): number | null {
   const trimmed = text.trim().replace(',', '.');
   if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
   const value = Number(trimmed);
-  return value > 0 && value <= 20 ? value : null;
+  return usableWatchPace(value) ? value : null;
 }
 
 const two = (n: number): string => String(n).padStart(2, '0');

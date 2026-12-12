@@ -41,6 +41,8 @@ app-example
 # generated native folders
 /ios
 /android
+# Gradle output of the local modules (built with the app by `device:build`).
+/modules/*/android/build/
 
 # device:* scripts state (build/Metro logs, pids)
 /.device/
