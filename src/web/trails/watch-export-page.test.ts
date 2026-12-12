@@ -396,7 +396,13 @@ describe('For your watch, on the plan page', () => {
     type('watch-pace', '');
     expect(resultText()).toContain('Enter your pace');
     expect(fileButtons()).toHaveLength(0);
+    // A figure under the field's floor is refused where it is typed, not written as a course of years.
+    type('watch-pace', '0.0001');
+    expect(resultText()).toContain('Enter your pace, from 0.5 to 15 km/h');
+    expect(el('watch-pace').getAttribute('aria-invalid')).toBe('true');
+    expect(fileButtons()).toHaveLength(0);
     type('watch-pace', '5');
+    expect(el('watch-pace').hasAttribute('aria-invalid')).toBe(false);
     fileButtons()[0].click();
     expect(downloads[0].name).toBe('wf-d1-trailhead-camp-20-watch.fit');
     expect(downloads[0].type).toBe(WATCH_FORMATS.fit.mimeType);
@@ -427,6 +433,24 @@ describe('For your watch, on the plan page', () => {
     expect(el<HTMLSelectElement>('watch-wp-from').textContent).toContain(XSS);
     expect(el<HTMLSelectElement>('watch-day').textContent).toContain('Camp <20>');
     expect(document.querySelector('#days-list img')).toBeNull();
+  });
+
+  it('closes on a click on the backdrop, but not on a drag that ends there', async () => {
+    await bootPlanPage();
+    el('export-watch').click();
+    choose('watch-brand', 'garmin');
+    const press = (target: HTMLElement): boolean =>
+      target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    const click = (target: HTMLElement): boolean => target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+    // Selecting a figure and letting go outside the dialog: the click lands on the dialog element.
+    press(el('watch-track-points'));
+    click(dialog());
+    expect(isOpen()).toBe(true);
+
+    press(dialog());
+    click(dialog());
+    expect(isOpen()).toBe(false);
   });
 
   it('closes on Escape and hands focus back', async () => {
@@ -516,6 +540,34 @@ describe('For your watch, on a page with no plan (the trail page)', () => {
     expect(el<HTMLInputElement>('watch-pace').value).toBe('3.5');
   });
 
+  it('names the whole trail by the trail, not by a waypoint that sits near an end', () => {
+    const names = (waypoints: unknown[], breaks: unknown[]): (string | null)[] => {
+      const trail = makeTrail();
+      trail.waypoints = waypoints as never;
+      trail.track.breaks = breaks as never;
+      initWatchExport({
+        trail: () => trail,
+        prefs: () => webWatchPrefsForBrand('garmin'),
+        savePrefs: () => {},
+      }).open();
+      choose('watch-range', 'whole');
+      return [...dialog().querySelectorAll('.watch-file-name')].map(n => n.textContent);
+    };
+    const all = makeTrail().waypoints;
+    const breaks = makeTrail().track.breaks;
+
+    // One file. A place at one end only, then at neither: the trail's name either way.
+    expect(names(all.slice(0, 6), [])).toEqual(['WF']);
+    expect(names(all.slice(1, 6), [])).toEqual(['WF']);
+    fileButtons()[0].click();
+    expect(downloads[0].name).toBe('wf-watch.gpx');
+
+    // A route with a break: each lettered part by the ends the library finds for it, and the
+    // arrow says which end that is. With a place at the start only, the last part has none.
+    expect(names(all.slice(0, 6), breaks)).toEqual(['WF a Trailhead→', 'WF b']);
+    expect(names(all.slice(1, 6), breaks)).toEqual(['WF a', 'WF b']);
+  });
+
   it('takes a trail whose waypoints are loosely filled, as an import’s can be', async () => {
     const trail = makeTrail();
     // No name and no type; and one with nowhere to put it.
@@ -561,7 +613,7 @@ describe('watch export preferences', () => {
     expect(usableWatchPrefs({ brand: 'casio' })).toBeUndefined();
     // A brand without FIT never comes back with it; a broken figure falls back to the brand's.
     expect(
-      usableWatchPrefs({ brand: 'coros', format: 'fit', budget: { maxTrackPoints: 'lots' }, paceKmh: -1 })
+      usableWatchPrefs({ brand: 'coros', format: 'fit', budget: { maxTrackPoints: 'lots' }, paceKmh: 1e-9 })
     ).toEqual({
       brand: 'coros',
       format: 'gpx',

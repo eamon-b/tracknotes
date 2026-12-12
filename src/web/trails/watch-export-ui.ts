@@ -57,8 +57,7 @@ import {
 import { escapeHtml } from '../web-utils';
 import { downloadBytes, downloadText } from './plan-export-ui';
 import { watchBudgetFor } from '@lib/watch-prefs';
-import { END_NAME_KM } from '@lib/day-calculator';
-import { webWatchPrefsForBrand, type WebWatchPrefs } from './watch-export-prefs';
+import { WATCH_PACE_KMH_RANGE, usableWatchPace, webWatchPrefsForBrand, type WebWatchPrefs } from './watch-export-prefs';
 
 /** A resupply leg as the dialog needs it: where it runs on the route, and the stops at its ends. */
 export interface WatchExportLeg {
@@ -221,7 +220,7 @@ const DIALOG_HTML = `<dialog id="watch-dialog" class="watch-dialog" aria-labelle
           <div id="watch-fit" hidden>
             <div class="watch-row">
               <label class="watch-label" for="watch-pace">Your pace (km/h)</label>
-              <input type="number" id="watch-pace" class="watch-input" min="0.1" step="0.1" inputmode="decimal" required />
+              <input type="number" id="watch-pace" class="watch-input" min="${WATCH_PACE_KMH_RANGE.min}" max="${WATCH_PACE_KMH_RANGE.max}" step="0.1" inputmode="decimal" required />
             </div>
             <div class="watch-row">
               <label class="watch-label" for="watch-start">Start time</label>
@@ -441,21 +440,9 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
       const [start, end] = a && b && a.km > b.km ? [b, a] : [a, b];
       return { range: { ...span, fromName: start?.name, toName: end?.name }, days, note: '' };
     }
-    // Named by the places at the trail's two ends, where a waypoint sits at each.
-    const total = trail.track.totalDistance;
-    const rows = waypointRows();
-    const first = rows[0];
-    const last = rows[rows.length - 1];
-    return {
-      range: {
-        fromKm: 0,
-        toKm: total,
-        ...(first && first.km <= END_NAME_KM ? { fromName: first.name } : {}),
-        ...(last && total - last.km <= END_NAME_KM ? { toName: last.name } : {}),
-      },
-      days,
-      note: WATCH_WHOLE_TRAIL_NOTE,
-    };
+    // No end names: the library names one file by the trail itself, and the lettered parts of a
+    // route with breaks by their own landings. A waypoint near an end is not the trail's name.
+    return { range: { fromKm: 0, toKm: trail.track.totalDistance }, days, note: WATCH_WHOLE_TRAIL_NOTE };
   };
 
   // --- Fields ------------------------------------------------------------
@@ -568,9 +555,15 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
     let pace: WatchPace | undefined;
     let startTime: number | undefined;
     if (info.needsPace) {
-      const baseKmh = Number(paceInput.value);
-      if (paceInput.value.trim() === '' || !Number.isFinite(baseKmh) || baseKmh <= 0) {
-        return fail('Enter your pace: the file states a time at every point, and it comes from this figure.');
+      const baseKmh = paceInput.value.trim() === '' ? NaN : Number(paceInput.value);
+      // Refused, not replaced: the field is marked and the message says what it takes.
+      const paceOk = usableWatchPace(baseKmh);
+      if (paceOk) paceInput.removeAttribute('aria-invalid');
+      else paceInput.setAttribute('aria-invalid', 'true');
+      if (!paceOk) {
+        return fail(
+          `Enter your pace, from ${WATCH_PACE_KMH_RANGE.min} to ${WATCH_PACE_KMH_RANGE.max} km/h: the file states a time at every point, and it comes from this figure.`
+        );
       }
       const start = new Date(startInput.value).getTime();
       if (!Number.isFinite(start)) return fail('Set the start time.');
@@ -688,7 +681,7 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
   paceInput.addEventListener('change', () => {
     const value = Number(paceInput.value);
     // Kept only where the page has no pace of its own to start the field from.
-    if (prefs && !host.paceKmh && Number.isFinite(value) && value > 0) save({ ...prefs, paceKmh: value });
+    if (prefs && !host.paceKmh && usableWatchPace(value)) save({ ...prefs, paceKmh: value });
     compute();
   });
 
@@ -707,9 +700,15 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
     }
   };
   byId<HTMLButtonElement>('watch-close').addEventListener('click', close);
-  // A click on the backdrop lands on the dialog element itself.
+  // A click on the backdrop lands on the dialog element itself. Only one that also began there
+  // closes it: dragging a selection out of a field ends on the backdrop too.
+  let pressedOnBackdrop = false;
+  dialog.addEventListener('mousedown', event => {
+    pressedOnBackdrop = event.target === dialog;
+  });
   dialog.addEventListener('click', event => {
-    if (event.target === dialog) close();
+    if (event.target === dialog && pressedOnBackdrop) close();
+    pressedOnBackdrop = false;
   });
   // `showModal` closes on Esc itself; this covers a browser without it.
   dialog.addEventListener('keydown', event => {

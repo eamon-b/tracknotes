@@ -178,6 +178,7 @@
   color: var(--text-secondary);
 }
 .watch-error { margin: 0; color: var(--danger); }
+.watch-input[aria-invalid='true'] { border-color: var(--danger); }
 
 .watch-steps { margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color); }
 .watch-steps-title { margin: 0 0 0.4rem; font-size: 0.875rem; }
