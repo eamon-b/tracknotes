@@ -1,0 +1,71 @@
+{
+  "id": "greenstone_caples",
+  "name": "Greenstone and Caples Tracks",
+  "shortName": "Greenstone Caples",
+  "region": "Greenstone and Caples Conservation Areas (Otago)",
+  "country": "NZ",
+  "states": [
+    "SI"
+  ],
+  "lengthKm": 59.7,
+  "gpxFile": "Greenstone_Caples.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "knownRetraces": [
+    {
+      "turnaroundKm": 26.2,
+      "lengthKm": 25.8,
+      "note": "The circuit walks the 1.9 km between the Greenstone road end and the Caples–Greenstone fork both out and back; the detector merges that shared stem across the whole loop"
+    }
+  ],
+  "description": "A circuit from the Greenstone road end near Glenorchy, up the Caples valley past Mid Caples Hut, over McKellar Saddle (945 m) to McKellar Hut and Lake McKellar, and down the Greenstone valley past Greenstone Hut back to the road end. DOC's Mid Caples, McKellar and Greenstone huts and the campsites beside them are booked year-round; Upper Caples and Mid Greenstone huts belong to the New Zealand Deerstalkers' Association and are booked through it. The valley floors are private land where camping is not allowed. From the head of Lake McKellar a track leads past Lake Howden to The Divide on the Milford Road, which links the circuit to the Routeburn Track.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/otago/places/greenstone-and-caples-conservation-areas/things-to-do/greenstone-and-caples-tracks/",
+    "linkText": "DOC: Greenstone and Caples tracks"
+  },
+  "direction": {
+    "default": "Caples first",
+    "reversed": "Greenstone first"
+  },
+  "climateLocations": [
+    {
+      "name": "Glenorchy",
+      "lat": -44.84975,
+      "lon": 168.3852
+    },
+    {
+      "name": "Mid Caples Hut",
+      "lat": -44.8919,
+      "lon": 168.2732,
+      "elevation": 418
+    },
+    {
+      "name": "McKellar Saddle",
+      "lat": -44.8509,
+      "lon": 168.154,
+      "elevation": 945
+    },
+    {
+      "name": "Greenstone Hut",
+      "lat": -44.9809,
+      "lon": 168.2625,
+      "elevation": 555
+    }
+  ],
+  "climateFile": "climate.json"
+}

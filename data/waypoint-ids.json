@@ -1646,6 +1646,290 @@
       "lon": 148.58766
     }
   ],
+  "abel_tasman": [
+    {
+      "id": "w_12f81355",
+      "name": "Mārahau",
+      "type": "trailhead",
+      "lat": -40.99595,
+      "lon": 173.0053
+    },
+    {
+      "id": "w_18a98fff",
+      "name": "Totaranui Great Walk Campsite",
+      "type": "campsite",
+      "lat": -40.822886,
+      "lon": 173.004328
+    },
+    {
+      "id": "w_265b7a16",
+      "name": "Bark Bay Campsite",
+      "type": "campsite",
+      "lat": -40.91694,
+      "lon": 173.0507
+    },
+    {
+      "id": "w_29279e1d",
+      "name": "Coquille Bay Campground",
+      "type": "campsite",
+      "lat": -40.989384,
+      "lon": 173.029507
+    },
+    {
+      "id": "w_3a45f411",
+      "name": "Awaroa Inlet crossing",
+      "type": "inlet-crossing",
+      "lat": -40.85823,
+      "lon": 173.00958
+    },
+    {
+      "id": "w_4a4d2996",
+      "name": "Whariwharangi Hut",
+      "type": "hut",
+      "lat": -40.78903,
+      "lon": 172.97435
+    },
+    {
+      "id": "w_4c2db2b0",
+      "name": "Tākaka",
+      "type": "town",
+      "lat": -40.8575,
+      "lon": 172.80624
+    },
+    {
+      "id": "w_4f4c4cda",
+      "name": "Apple Tree Bay Campsite",
+      "type": "campsite",
+      "lat": -40.982292,
+      "lon": 173.03767
+    },
+    {
+      "id": "w_53da8922",
+      "name": "Onetahuti Bay Campsite",
+      "type": "campsite",
+      "lat": -40.88901,
+      "lon": 173.0466
+    },
+    {
+      "id": "w_5adc4e93",
+      "name": "Anapai Bay Campsite",
+      "type": "campsite",
+      "lat": -40.80273,
+      "lon": 173.00427
+    },
+    {
+      "id": "w_620fa5a9",
+      "name": "Watering Cove Campsite",
+      "type": "campsite",
+      "lat": -40.96387,
+      "lon": 173.05629
+    },
+    {
+      "id": "w_67a07436",
+      "name": "Torrent Bay estuary crossing",
+      "type": "inlet-crossing",
+      "lat": -40.95226,
+      "lon": 173.04777
+    },
+    {
+      "id": "w_6de27522",
+      "name": "Observation Beach Campsite",
+      "type": "campsite",
+      "lat": -40.96567,
+      "lon": 173.05192
+    },
+    {
+      "id": "w_6e286fa8",
+      "name": "Torrent Bay Village Campsite",
+      "type": "campsite",
+      "lat": -40.947607,
+      "lon": 173.045849
+    },
+    {
+      "id": "w_7b4051a3",
+      "name": "Tōtaranui",
+      "type": "trailhead",
+      "lat": -40.82258,
+      "lon": 173.00507
+    },
+    {
+      "id": "w_8f7d2f37",
+      "name": "Akersten Bay Campsite",
+      "type": "campsite",
+      "lat": -40.97204,
+      "lon": 173.04745
+    },
+    {
+      "id": "w_91c442b5",
+      "name": "Awaroa Hut",
+      "type": "hut",
+      "lat": -40.865264,
+      "lon": 173.017574
+    },
+    {
+      "id": "w_9c491130",
+      "name": "Separation Point",
+      "type": "poi",
+      "lat": -40.78202,
+      "lon": 172.99818
+    },
+    {
+      "id": "w_9d74aa9a",
+      "name": "Mutton Cove Campsite",
+      "type": "campsite",
+      "lat": -40.79091,
+      "lon": 172.994
+    },
+    {
+      "id": "w_a6db03fb",
+      "name": "Wainui car park",
+      "type": "trailhead",
+      "lat": -40.80951,
+      "lon": 172.95632
+    },
+    {
+      "id": "w_c57e071f",
+      "name": "Totaranui Campsite",
+      "type": "campsite",
+      "lat": -40.81861,
+      "lon": 173.00491
+    },
+    {
+      "id": "w_cbd0d7cb",
+      "name": "Waiharakeke Bay Campsite",
+      "type": "campsite",
+      "lat": -40.84923,
+      "lon": 173.01559
+    },
+    {
+      "id": "w_ce0d6557",
+      "name": "Whariwharangi Bay Campsite",
+      "type": "campsite",
+      "lat": -40.78852,
+      "lon": 172.97475
+    },
+    {
+      "id": "w_d063a8af",
+      "name": "Anchorage Hut",
+      "type": "hut",
+      "lat": -40.95691,
+      "lon": 173.05767
+    },
+    {
+      "id": "w_d6640759",
+      "name": "Motueka",
+      "type": "town",
+      "lat": -41.11249,
+      "lon": 173.00949
+    },
+    {
+      "id": "w_e4b9e315",
+      "name": "Anchorage Campsite",
+      "type": "campsite",
+      "lat": -40.95713,
+      "lon": 173.05916
+    },
+    {
+      "id": "w_eb99bd78",
+      "name": "Awaroa Campsite",
+      "type": "campsite",
+      "lat": -40.864778,
+      "lon": 173.018836
+    },
+    {
+      "id": "w_f1946d5e",
+      "name": "Gibbs Hill",
+      "type": "mountain",
+      "lat": -40.81041,
+      "lon": 172.97789
+    },
+    {
+      "id": "w_f668207a",
+      "name": "Bark Bay Hut",
+      "type": "hut",
+      "lat": -40.9161,
+      "lon": 173.04858
+    },
+    {
+      "id": "w_f6face07",
+      "name": "Tinline Campsite",
+      "type": "campsite",
+      "lat": -40.98851,
+      "lon": 173.02478
+    }
+  ],
+  "aotea": [
+    {
+      "id": "w_07c3cfb6",
+      "name": "Hirakimata (Mt Hobson)",
+      "type": "mountain",
+      "lat": -36.18606,
+      "lon": 175.41292
+    },
+    {
+      "id": "w_349b46da",
+      "name": "Kaitoke Hot Springs Track road end",
+      "type": "trailhead",
+      "lat": -36.23032,
+      "lon": 175.4244
+    },
+    {
+      "id": "w_3de6d081",
+      "name": "Kaiaraara Hut",
+      "type": "hut",
+      "lat": -36.183331,
+      "lon": 175.37773
+    },
+    {
+      "id": "w_7a242f94",
+      "name": "Forest Road road end",
+      "type": "trailhead",
+      "lat": -36.23078,
+      "lon": 175.4113
+    },
+    {
+      "id": "w_c1a60e54",
+      "name": "Aotea Road (Windy Canyon)",
+      "type": "trailhead",
+      "lat": -36.16998,
+      "lon": 175.43639
+    },
+    {
+      "id": "w_cdcc7960",
+      "name": "Claris",
+      "type": "town",
+      "lat": -36.24402,
+      "lon": 175.46457
+    },
+    {
+      "id": "w_e6df2f30",
+      "name": "Mt Heale Hut",
+      "type": "hut",
+      "lat": -36.193322,
+      "lon": 175.412952
+    },
+    {
+      "id": "w_e94aed88",
+      "name": "The Green Campsite",
+      "type": "campsite",
+      "lat": -36.237219,
+      "lon": 175.396809
+    },
+    {
+      "id": "w_ea9cd5e5",
+      "name": "Port Fitzroy",
+      "type": "town",
+      "lat": -36.16385,
+      "lon": 175.36374
+    },
+    {
+      "id": "w_f48879db",
+      "name": "Kaitoke Hot Springs",
+      "type": "poi",
+      "lat": -36.22157,
+      "lon": 175.42647
+    }
+  ],
   "bibbulmun": [
     {
       "id": "w_01004440",
@@ -2192,6 +2476,43 @@
       "type": "campsite",
       "lat": -34.95012943365928,
       "lon": 116.81158929832955
+    }
+  ],
+  "cape_brett": [
+    {
+      "id": "w_238351f3",
+      "name": "Rāwhiti",
+      "type": "town",
+      "lat": -35.23306,
+      "lon": 174.26112
+    },
+    {
+      "id": "w_ce4254c9",
+      "name": "Oke Bay road end",
+      "type": "trailhead",
+      "lat": -35.22799,
+      "lon": 174.26341
+    },
+    {
+      "id": "w_da72f039",
+      "name": "Cape Brett Lighthouse",
+      "type": "poi",
+      "lat": -35.17526,
+      "lon": 174.33262
+    },
+    {
+      "id": "w_ed96f61f",
+      "name": "Cape Brett Hut",
+      "type": "hut",
+      "lat": -35.17265,
+      "lon": 174.330971
+    },
+    {
+      "id": "w_f7ee0b18",
+      "name": "Deep Water Cove",
+      "type": "poi",
+      "lat": -35.19082,
+      "lon": 174.30556
     }
   ],
   "cape_to_cape": [
@@ -8143,6 +8464,352 @@
       "lon": -111.45952
     }
   ],
+  "copland": [
+    {
+      "id": "w_02a4dcc7",
+      "name": "Welcome Flat Hut",
+      "type": "hut",
+      "lat": -43.630571,
+      "lon": 169.946466
+    },
+    {
+      "id": "w_1568ef53",
+      "name": "Welcome Flat Campsite",
+      "type": "campsite",
+      "lat": -43.63116,
+      "lon": 169.946585
+    },
+    {
+      "id": "w_1aa88cc5",
+      "name": "Architect Creek Hut",
+      "type": "hut",
+      "lat": -43.611113,
+      "lon": 169.885946
+    },
+    {
+      "id": "w_66ab5b61",
+      "name": "Douglas Rock Hut",
+      "type": "hut",
+      "lat": -43.652663,
+      "lon": 170.01894
+    },
+    {
+      "id": "w_6b4a7eec",
+      "name": "Fox Glacier",
+      "type": "town",
+      "lat": -43.464467,
+      "lon": 170.017719
+    },
+    {
+      "id": "w_809a0c08",
+      "name": "Copland Track car park",
+      "type": "trailhead",
+      "lat": -43.5749,
+      "lon": 169.81181
+    },
+    {
+      "id": "w_bfec60d5",
+      "name": "Welcome Flat hot pools",
+      "type": "poi",
+      "lat": -43.629523,
+      "lon": 169.94638
+    }
+  ],
+  "dusky": [
+    {
+      "id": "w_088ddc63",
+      "name": "Lake Roe Hut",
+      "type": "hut",
+      "lat": -45.703543,
+      "lon": 167.14361
+    },
+    {
+      "id": "w_1c61ce03",
+      "name": "West Arm Hut",
+      "type": "hut",
+      "lat": -45.525423,
+      "lon": 167.263192
+    },
+    {
+      "id": "w_29357e1e",
+      "name": "Centre Pass",
+      "type": "mountain",
+      "lat": -45.59952,
+      "lon": 167.14373
+    },
+    {
+      "id": "w_34017b34",
+      "name": "Kintail Hut",
+      "type": "hut",
+      "lat": -45.614558,
+      "lon": 167.115854
+    },
+    {
+      "id": "w_5fd7f35d",
+      "name": "West Arm",
+      "type": "trailhead",
+      "lat": -45.52408,
+      "lon": 167.27446
+    },
+    {
+      "id": "w_6c6ccdb6",
+      "name": "Hauroko Burn Hut",
+      "type": "hut",
+      "lat": -45.830648,
+      "lon": 167.145481
+    },
+    {
+      "id": "w_6def257e",
+      "name": "Manapōuri",
+      "type": "town",
+      "lat": -45.56515,
+      "lon": 167.6134
+    },
+    {
+      "id": "w_6df494c0",
+      "name": "Pleasant Range",
+      "type": "mountain",
+      "lat": -45.69242,
+      "lon": 167.10601
+    },
+    {
+      "id": "w_8b612a61",
+      "name": "Loch Maree Hut",
+      "type": "hut",
+      "lat": -45.684869,
+      "lon": 167.065667
+    },
+    {
+      "id": "w_8e9470be",
+      "name": "Halfway Hut",
+      "type": "hut",
+      "lat": -45.759734,
+      "lon": 167.142923
+    },
+    {
+      "id": "w_958b8fd0",
+      "name": "Wilmot Pass Road",
+      "type": "trailhead",
+      "lat": -45.53099,
+      "lon": 167.23159
+    },
+    {
+      "id": "w_c00be985",
+      "name": "Supper Cove Hut",
+      "type": "hut",
+      "lat": -45.702186,
+      "lon": 166.944076
+    },
+    {
+      "id": "w_cde2ddef",
+      "name": "Tūātapere",
+      "type": "town",
+      "lat": -46.13164,
+      "lon": 167.68985
+    },
+    {
+      "id": "w_cf8f0409",
+      "name": "Upper Spey Hut",
+      "type": "hut",
+      "lat": -45.58024,
+      "lon": 167.163205
+    },
+    {
+      "id": "w_e246cad3",
+      "name": "Head of Lake Hauroko",
+      "type": "trailhead",
+      "lat": -45.83098,
+      "lon": 167.14524
+    }
+  ],
+  "george_sound": [
+    {
+      "id": "w_17ab3a39",
+      "name": "Lake Thomson Hut",
+      "type": "hut",
+      "lat": -45.025209,
+      "lon": 167.537289
+    },
+    {
+      "id": "w_1e844709",
+      "name": "Head of Lake Hankinson",
+      "type": "poi",
+      "lat": -45.04893,
+      "lon": 167.56648
+    },
+    {
+      "id": "w_3247ea36",
+      "name": "Te Anau",
+      "type": "town",
+      "lat": -45.4144,
+      "lon": 167.718
+    },
+    {
+      "id": "w_40b84267",
+      "name": "Lake Hankinson (south end)",
+      "type": "poi",
+      "lat": -45.09037,
+      "lon": 167.57183
+    },
+    {
+      "id": "w_4410997a",
+      "name": "George Sound Hut",
+      "type": "hut",
+      "lat": -44.983698,
+      "lon": 167.440518
+    },
+    {
+      "id": "w_b82a8da0",
+      "name": "Lake Hankinson Hut",
+      "type": "hut",
+      "lat": -45.046181,
+      "lon": 167.565458
+    },
+    {
+      "id": "w_beeda75a",
+      "name": "Henry Pass",
+      "type": "mountain",
+      "lat": -45.00775,
+      "lon": 167.49721
+    },
+    {
+      "id": "w_e75000ff",
+      "name": "Middle Fiord",
+      "type": "trailhead",
+      "lat": -45.09377,
+      "lon": 167.57524
+    }
+  ],
+  "gillespie_pass": [
+    {
+      "id": "w_324bc1db",
+      "name": "Young Hut",
+      "type": "hut",
+      "lat": -44.174597,
+      "lon": 169.089911
+    },
+    {
+      "id": "w_339ab68f",
+      "name": "Makarora",
+      "type": "town",
+      "lat": -44.232516,
+      "lon": 169.231457
+    },
+    {
+      "id": "w_4761d02b",
+      "name": "Kerin Forks Hut",
+      "type": "hut",
+      "lat": -44.239339,
+      "lon": 169.036029
+    },
+    {
+      "id": "w_9191f9ad",
+      "name": "Siberia Hut",
+      "type": "hut",
+      "lat": -44.204821,
+      "lon": 169.061656
+    },
+    {
+      "id": "w_9fcd8e7b",
+      "name": "Makarora River crossing (Young confluence)",
+      "type": "poi",
+      "lat": -44.20238,
+      "lon": 169.2401
+    },
+    {
+      "id": "w_a2290f4b",
+      "name": "Young car park",
+      "type": "trailhead",
+      "lat": -44.21044,
+      "lon": 169.24534
+    },
+    {
+      "id": "w_aa6ff5f8",
+      "name": "Young Forks Campsite",
+      "type": "campsite",
+      "lat": -44.17165,
+      "lon": 169.143083
+    },
+    {
+      "id": "w_e25d3da0",
+      "name": "Gillespie Pass",
+      "type": "gap",
+      "lat": -44.163619,
+      "lon": 169.077398
+    },
+    {
+      "id": "w_e4d4c38b",
+      "name": "Wilkin Road (SH6)",
+      "type": "trailhead",
+      "lat": -44.264588,
+      "lon": 169.203779
+    },
+    {
+      "id": "w_e5403b83",
+      "name": "Young River Link Track (SH6)",
+      "type": "endpoint",
+      "lat": -44.16229,
+      "lon": 169.26979
+    },
+    {
+      "id": "w_eb620829",
+      "name": "Lake Crucible",
+      "type": "poi",
+      "lat": -44.17437,
+      "lon": 169.00703
+    }
+  ],
+  "goat_pass": [
+    {
+      "id": "w_506bd0a6",
+      "name": "Goat Pass Hut",
+      "type": "hut",
+      "lat": -42.901556,
+      "lon": 171.624823
+    },
+    {
+      "id": "w_617a197c",
+      "name": "Greyneys Shelter",
+      "type": "trailhead",
+      "lat": -42.98429,
+      "lon": 171.59035
+    },
+    {
+      "id": "w_651dfbbb",
+      "name": "Goat Pass",
+      "type": "gap",
+      "lat": -42.902021,
+      "lon": 171.62523
+    },
+    {
+      "id": "w_6889eefd",
+      "name": "Morrisons footbridge",
+      "type": "trailhead",
+      "lat": -42.78811,
+      "lon": 171.6031
+    },
+    {
+      "id": "w_9b8b766c",
+      "name": "Arthur's Pass",
+      "type": "town",
+      "lat": -42.940953,
+      "lon": 171.562839
+    },
+    {
+      "id": "w_a6dab506",
+      "name": "Upper Deception Hut",
+      "type": "hut",
+      "lat": -42.883716,
+      "lon": 171.616574
+    },
+    {
+      "id": "w_e5edb419",
+      "name": "Mingha Bivvy",
+      "type": "hut",
+      "lat": -42.922636,
+      "lon": 171.630113
+    }
+  ],
   "grampians_peaks": [
     {
       "id": "w_009cd0cb",
@@ -10507,6 +11174,362 @@
       "lon": 141.447873
     }
   ],
+  "greenstone_caples": [
+    {
+      "id": "w_25faeb21",
+      "name": "McKellar Saddle",
+      "type": "mountain",
+      "lat": -44.85092,
+      "lon": 168.15397
+    },
+    {
+      "id": "w_323f04ab",
+      "name": "Greenstone Saddle Campsite",
+      "type": "campsite",
+      "lat": -44.827801,
+      "lon": 168.137369
+    },
+    {
+      "id": "w_45b4e66c",
+      "name": "The Divide",
+      "type": "endpoint",
+      "lat": -44.82511,
+      "lon": 168.11764
+    },
+    {
+      "id": "w_500f696e",
+      "name": "Glenorchy",
+      "type": "town",
+      "lat": -44.84975,
+      "lon": 168.3852
+    },
+    {
+      "id": "w_6219bbfe",
+      "name": "McKellar Hut",
+      "type": "hut",
+      "lat": -44.87176,
+      "lon": 168.14542
+    },
+    {
+      "id": "w_83aa76a8",
+      "name": "Lake Howden",
+      "type": "junction",
+      "lat": -44.81559,
+      "lon": 168.13554
+    },
+    {
+      "id": "w_88a5c235",
+      "name": "McKellar Campsite",
+      "type": "campsite",
+      "lat": -44.87176,
+      "lon": 168.14542
+    },
+    {
+      "id": "w_9dd8b478",
+      "name": "Greenstone Campsite",
+      "type": "campsite",
+      "lat": -44.97932,
+      "lon": 168.26273
+    },
+    {
+      "id": "w_c077abf0",
+      "name": "Mid Caples Hut",
+      "type": "hut",
+      "lat": -44.891902,
+      "lon": 168.273171
+    },
+    {
+      "id": "w_c14bfb61",
+      "name": "Upper Caples Hut",
+      "type": "hut",
+      "lat": -44.84402,
+      "lon": 168.22225
+    },
+    {
+      "id": "w_d6abaa92",
+      "name": "Greenstone road end",
+      "type": "trailhead",
+      "lat": -44.93477,
+      "lon": 168.34522
+    },
+    {
+      "id": "w_e066a958",
+      "name": "Slip Flat Hut",
+      "type": "hut",
+      "lat": -44.956323,
+      "lon": 168.2743
+    },
+    {
+      "id": "w_e9c86036",
+      "name": "Mid Caples Campsite",
+      "type": "campsite",
+      "lat": -44.8919,
+      "lon": 168.27317
+    },
+    {
+      "id": "w_ea137560",
+      "name": "Greenstone Hut",
+      "type": "hut",
+      "lat": -44.980896,
+      "lon": 168.262539
+    }
+  ],
+  "harper_pass": [
+    {
+      "id": "w_037560f3",
+      "name": "Windy Point",
+      "type": "trailhead",
+      "lat": -42.58426,
+      "lon": 172.382559
+    },
+    {
+      "id": "w_38d43e36",
+      "name": "Kiwi Hut",
+      "type": "hut",
+      "lat": -42.756888,
+      "lon": 171.743228
+    },
+    {
+      "id": "w_4437c02f",
+      "name": "Noti Taramakau / Harper Pass",
+      "type": "gap",
+      "lat": -42.72802,
+      "lon": 171.88279
+    },
+    {
+      "id": "w_4616268d",
+      "name": "Arthur's Pass",
+      "type": "town",
+      "lat": -42.940953,
+      "lon": 171.562839
+    },
+    {
+      "id": "w_6354e45b",
+      "name": "Camerons Hut",
+      "type": "hut",
+      "lat": -42.710919,
+      "lon": 171.952104
+    },
+    {
+      "id": "w_6af9c313",
+      "name": "Hope Halfway Hut",
+      "type": "hut",
+      "lat": -42.615627,
+      "lon": 172.29809
+    },
+    {
+      "id": "w_6b33e2fe",
+      "name": "Kiwi Saddle",
+      "type": "gap",
+      "lat": -42.674102,
+      "lon": 172.232988
+    },
+    {
+      "id": "w_8c1f3990",
+      "name": "Hurunui hot spring",
+      "type": "poi",
+      "lat": -42.694432,
+      "lon": 172.046555
+    },
+    {
+      "id": "w_8f96f480",
+      "name": "Hurunui Hut",
+      "type": "hut",
+      "lat": -42.70371,
+      "lon": 172.096389
+    },
+    {
+      "id": "w_a1dc68e5",
+      "name": "Hurunui No. 3 Hut",
+      "type": "hut",
+      "lat": -42.700809,
+      "lon": 171.988046
+    },
+    {
+      "id": "w_e03fbeb9",
+      "name": "Hope Kiwi Lodge",
+      "type": "hut",
+      "lat": -42.642031,
+      "lon": 172.237401
+    },
+    {
+      "id": "w_e274d242",
+      "name": "Aickens",
+      "type": "trailhead",
+      "lat": -42.76687,
+      "lon": 171.62362
+    },
+    {
+      "id": "w_f7ec0172",
+      "name": "Locke Stream Hut",
+      "type": "hut",
+      "lat": -42.739865,
+      "lon": 171.830212
+    },
+    {
+      "id": "w_fa41eff9",
+      "name": "Harper Pass Bivvy",
+      "type": "hut",
+      "lat": -42.725003,
+      "lon": 171.896678
+    }
+  ],
+  "heaphy": [
+    {
+      "id": "w_03e8ceb4",
+      "name": "Brown Hut road end",
+      "type": "trailhead",
+      "lat": -40.84834,
+      "lon": 172.44957
+    },
+    {
+      "id": "w_0c1e137c",
+      "name": "Gouland Downs Hut",
+      "type": "hut",
+      "lat": -40.89057,
+      "lon": 172.353277
+    },
+    {
+      "id": "w_2835ab77",
+      "name": "Aorere Shelter Campsite",
+      "type": "campsite",
+      "lat": -40.894657,
+      "lon": 172.43972
+    },
+    {
+      "id": "w_4fe76fb0",
+      "name": "Karamea",
+      "type": "town",
+      "lat": -41.24875,
+      "lon": 172.11802
+    },
+    {
+      "id": "w_531d85b8",
+      "name": "Perry Saddle Campsite",
+      "type": "campsite",
+      "lat": -40.900996,
+      "lon": 172.402681
+    },
+    {
+      "id": "w_6359ead3",
+      "name": "Kohaihai",
+      "type": "trailhead",
+      "lat": -41.10901,
+      "lon": 172.10296
+    },
+    {
+      "id": "w_7dced2ab",
+      "name": "Perry Saddle Hut",
+      "type": "hut",
+      "lat": -40.900891,
+      "lon": 172.402861
+    },
+    {
+      "id": "w_8166885f",
+      "name": "Saxon Hut",
+      "type": "hut",
+      "lat": -40.886215,
+      "lon": 172.308217
+    },
+    {
+      "id": "w_8a349659",
+      "name": "Saxon Campsite",
+      "type": "campsite",
+      "lat": -40.886476,
+      "lon": 172.308487
+    },
+    {
+      "id": "w_8ee55501",
+      "name": "Mackay Hut",
+      "type": "hut",
+      "lat": -40.886061,
+      "lon": 172.216892
+    },
+    {
+      "id": "w_9fb76c04",
+      "name": "Brown Campsite",
+      "type": "campsite",
+      "lat": -40.850309,
+      "lon": 172.447214
+    },
+    {
+      "id": "w_a2c82514",
+      "name": "Brown Hut",
+      "type": "hut",
+      "lat": -40.850386,
+      "lon": 172.447161
+    },
+    {
+      "id": "w_b7cca730",
+      "name": "Lewis Shelter",
+      "type": "poi",
+      "lat": -40.94002,
+      "lon": 172.14792
+    },
+    {
+      "id": "w_be6caa26",
+      "name": "Gouland Downs Campsite",
+      "type": "campsite",
+      "lat": -40.890562,
+      "lon": 172.353355
+    },
+    {
+      "id": "w_d4257c43",
+      "name": "Heaphy Hut",
+      "type": "hut",
+      "lat": -40.986597,
+      "lon": 172.110701
+    },
+    {
+      "id": "w_d5635679",
+      "name": "Scotts Beach Campsite",
+      "type": "campsite",
+      "lat": -41.088296,
+      "lon": 172.104664
+    },
+    {
+      "id": "w_d802d461",
+      "name": "Heaphy Campsite",
+      "type": "campsite",
+      "lat": -40.986909,
+      "lon": 172.110209
+    },
+    {
+      "id": "w_f24f7547",
+      "name": "Flanagans Corner",
+      "type": "poi",
+      "lat": -40.90398,
+      "lon": 172.42058
+    },
+    {
+      "id": "w_f74d3dc0",
+      "name": "Mackay Campsite",
+      "type": "campsite",
+      "lat": -40.885848,
+      "lon": 172.217371
+    },
+    {
+      "id": "w_f7dd6f0a",
+      "name": "Kohaihai Campsite",
+      "type": "campsite",
+      "lat": -41.109529,
+      "lon": 172.102541
+    },
+    {
+      "id": "w_fb5b064a",
+      "name": "Perry Saddle",
+      "type": "gap",
+      "lat": -40.90057,
+      "lon": 172.40152
+    },
+    {
+      "id": "w_fc33a5bf",
+      "name": "Heaphy Katipo Creek Shelter Campsite",
+      "type": "campsite",
+      "lat": -41.044282,
+      "lon": 172.106843
+    }
+  ],
   "heysen": [
     {
       "id": "w_00c67cb1",
@@ -12305,6 +13328,157 @@
       "lon": 138.94219099999998
     }
   ],
+  "holdsworth_jumbo": [
+    {
+      "id": "w_0a3aa67c",
+      "name": "Holdsworth Campsite",
+      "type": "campsite",
+      "lat": -40.906668,
+      "lon": 175.480164
+    },
+    {
+      "id": "w_12691358",
+      "name": "Atiwhakatu Hut",
+      "type": "hut",
+      "lat": -40.868224,
+      "lon": 175.454144
+    },
+    {
+      "id": "w_1e5f1ddd",
+      "name": "Mountain House Shelter",
+      "type": "poi",
+      "lat": -40.8945,
+      "lon": 175.43168
+    },
+    {
+      "id": "w_2a76f21f",
+      "name": "Mt Holdsworth",
+      "type": "mountain",
+      "lat": -40.87351,
+      "lon": 175.41682
+    },
+    {
+      "id": "w_40368d07",
+      "name": "Jumbo",
+      "type": "mountain",
+      "lat": -40.85289,
+      "lon": 175.42976
+    },
+    {
+      "id": "w_4ea423e0",
+      "name": "Masterton",
+      "type": "town",
+      "lat": -40.94955,
+      "lon": 175.65944
+    },
+    {
+      "id": "w_4eb8ae76",
+      "name": "Jumbo Hut",
+      "type": "hut",
+      "lat": -40.85401,
+      "lon": 175.440191
+    },
+    {
+      "id": "w_73298ed1",
+      "name": "Holdsworth road end",
+      "type": "trailhead",
+      "lat": -40.90667,
+      "lon": 175.4795
+    },
+    {
+      "id": "w_b5b6f547",
+      "name": "Powell Hut",
+      "type": "hut",
+      "lat": -40.88484,
+      "lon": 175.42421
+    }
+  ],
+  "hollyford": [
+    {
+      "id": "w_2b29f16c",
+      "name": "Demon Trail Hut",
+      "type": "hut",
+      "lat": -44.493992,
+      "lon": 168.073182
+    },
+    {
+      "id": "w_2e1d6e92",
+      "name": "Lake Alabaster Hut",
+      "type": "hut",
+      "lat": -44.545916,
+      "lon": 168.144111
+    },
+    {
+      "id": "w_6527c5b9",
+      "name": "Hokuri Hut",
+      "type": "hut",
+      "lat": -44.421075,
+      "lon": 168.056137
+    },
+    {
+      "id": "w_6ab2c02d",
+      "name": "Olivine Hut",
+      "type": "hut",
+      "lat": -44.443785,
+      "lon": 168.213848
+    },
+    {
+      "id": "w_7546e40c",
+      "name": "McKerrow Island Hut",
+      "type": "hut",
+      "lat": -44.51863,
+      "lon": 168.0627
+    },
+    {
+      "id": "w_8fd58bd6",
+      "name": "Big Bay Hut",
+      "type": "hut",
+      "lat": -44.299094,
+      "lon": 168.11497
+    },
+    {
+      "id": "w_bba12ad4",
+      "name": "Martins Bay Hut",
+      "type": "hut",
+      "lat": -44.335073,
+      "lon": 168.003207
+    },
+    {
+      "id": "w_bee583e2",
+      "name": "Te Anau",
+      "type": "town",
+      "lat": -45.4144,
+      "lon": 167.718
+    },
+    {
+      "id": "w_c34cacdd",
+      "name": "Hidden Falls Hut",
+      "type": "hut",
+      "lat": -44.623847,
+      "lon": 168.11427
+    },
+    {
+      "id": "w_ce72f535",
+      "name": "Hollyford road end",
+      "type": "trailhead",
+      "lat": -44.69356,
+      "lon": 168.12503
+    },
+    {
+      "id": "w_da358342",
+      "name": "Martins Bay airstrip",
+      "type": "poi",
+      "lat": -44.36618,
+      "lon": 168.01596
+    },
+    {
+      "id": "w_dece6436",
+      "name": "Little Homer Saddle",
+      "type": "mountain",
+      "lat": -44.59316,
+      "lon": 168.12798
+    }
+  ],
   "hume-and-hovell": [
     {
       "id": "w_0467a95e",
@@ -12645,6 +13819,136 @@
       "lon": 148.76889
     }
   ],
+  "hump_ridge": [
+    {
+      "id": "w_3429a94b",
+      "name": "Edwin Burn Viaduct",
+      "type": "poi",
+      "lat": -46.23428,
+      "lon": 167.28723
+    },
+    {
+      "id": "w_62e145dd",
+      "name": "Tūātapere",
+      "type": "town",
+      "lat": -46.13164,
+      "lon": 167.68985
+    },
+    {
+      "id": "w_73e0ae2b",
+      "name": "Tītahi / Luncheon Rock",
+      "type": "poi",
+      "lat": -46.19609,
+      "lon": 167.30891
+    },
+    {
+      "id": "w_aab0b0be",
+      "name": "Sand Hill Viaduct",
+      "type": "poi",
+      "lat": -46.24478,
+      "lon": 167.31224
+    },
+    {
+      "id": "w_cc9858e2",
+      "name": "Port Craig School Hut",
+      "type": "hut",
+      "lat": -46.222589,
+      "lon": 167.361476
+    },
+    {
+      "id": "w_cf2075fe",
+      "name": "Rarakau car park",
+      "type": "trailhead",
+      "lat": -46.14859,
+      "lon": 167.47444
+    },
+    {
+      "id": "w_cf5840b7",
+      "name": "Ōkākā Lodge",
+      "type": "hut",
+      "lat": -46.15907,
+      "lon": 167.31035
+    },
+    {
+      "id": "w_f473c81b",
+      "name": "Percy Burn Viaduct",
+      "type": "poi",
+      "lat": -46.24113,
+      "lon": 167.30413
+    },
+    {
+      "id": "w_fb0f64fa",
+      "name": "Port Craig Lodge",
+      "type": "hut",
+      "lat": -46.22189,
+      "lon": 167.36169
+    }
+  ],
+  "inland_pack_track": [
+    {
+      "id": "w_087dbf6b",
+      "name": "Dilemma Creek / Fox River junction",
+      "type": "junction",
+      "lat": -42.04439,
+      "lon": 171.43149
+    },
+    {
+      "id": "w_11d4e937",
+      "name": "Fox River crossing",
+      "type": "poi",
+      "lat": -42.0418,
+      "lon": 171.40451
+    },
+    {
+      "id": "w_1e729984",
+      "name": "Bullock Creek crossing",
+      "type": "poi",
+      "lat": -42.09607,
+      "lon": 171.41354
+    },
+    {
+      "id": "w_455dcd74",
+      "name": "Ballroom Overhang Campsite",
+      "type": "campsite",
+      "lat": -42.043244,
+      "lon": 171.443222
+    },
+    {
+      "id": "w_63ef5df6",
+      "name": "Lower Pororari swing bridge",
+      "type": "poi",
+      "lat": -42.12,
+      "lon": 171.37227
+    },
+    {
+      "id": "w_6a1fcf60",
+      "name": "Punakaiki",
+      "type": "town",
+      "lat": -42.10855,
+      "lon": 171.33531
+    },
+    {
+      "id": "w_806338a6",
+      "name": "Fossil Creek",
+      "type": "poi",
+      "lat": -42.0691,
+      "lon": 171.44418
+    },
+    {
+      "id": "w_c1beffad",
+      "name": "Waikori Road car park",
+      "type": "trailhead",
+      "lat": -42.12632,
+      "lon": 171.34525
+    },
+    {
+      "id": "w_f899ad1d",
+      "name": "Fox River car park",
+      "type": "trailhead",
+      "lat": -42.03134,
+      "lon": 171.38528
+    }
+  ],
   "kep_track": [
     {
       "id": "w_0196c728",
@@ -12715,6 +14019,71 @@
       "type": "poi",
       "lat": -31.657551,
       "lon": 116.660092
+    }
+  ],
+  "kepler": [
+    {
+      "id": "w_752e2a92",
+      "name": "Te Anau",
+      "type": "town",
+      "lat": -45.4144,
+      "lon": 167.718
+    },
+    {
+      "id": "w_79a3658e",
+      "name": "Brod Bay Campsite",
+      "type": "campsite",
+      "lat": -45.404836,
+      "lon": 167.674657
+    },
+    {
+      "id": "w_88c960e7",
+      "name": "Luxmore Hut",
+      "type": "hut",
+      "lat": -45.385232,
+      "lon": 167.619159
+    },
+    {
+      "id": "w_a1610c21",
+      "name": "Iris Burn Hut",
+      "type": "hut",
+      "lat": -45.39904,
+      "lon": 167.509507
+    },
+    {
+      "id": "w_a4a52dde",
+      "name": "Moturau Hut",
+      "type": "hut",
+      "lat": -45.481677,
+      "lon": 167.610708
+    },
+    {
+      "id": "w_aa712a04",
+      "name": "Mt Luxmore",
+      "type": "mountain",
+      "lat": -45.38635,
+      "lon": 167.59007
+    },
+    {
+      "id": "w_d472a738",
+      "name": "Iris Burn Campsite",
+      "type": "campsite",
+      "lat": -45.398913,
+      "lon": 167.508799
+    },
+    {
+      "id": "w_d750ce4b",
+      "name": "Control Gates",
+      "type": "trailhead",
+      "lat": -45.43987,
+      "lon": 167.68498
+    },
+    {
+      "id": "w_f0fb8247",
+      "name": "Rainbow Reach",
+      "type": "trailhead",
+      "lat": -45.49046,
+      "lon": 167.6631
     }
   ],
   "larapinta": [
@@ -13139,6 +14508,266 @@
       "lon": 132.98086
     }
   ],
+  "milford": [
+    {
+      "id": "w_139dba02",
+      "name": "Sandfly Point",
+      "type": "trailhead",
+      "lat": -44.68361,
+      "lon": 167.90251
+    },
+    {
+      "id": "w_1e855233",
+      "name": "Clinton Hut",
+      "type": "hut",
+      "lat": -44.905724,
+      "lon": 167.908283
+    },
+    {
+      "id": "w_27053f1f",
+      "name": "Bus Stop Shelter",
+      "type": "poi",
+      "lat": -44.84047,
+      "lon": 167.80408
+    },
+    {
+      "id": "w_27b14607",
+      "name": "Hirere Shelter",
+      "type": "poi",
+      "lat": -44.86987,
+      "lon": 167.84076
+    },
+    {
+      "id": "w_2f19bd47",
+      "name": "Mintaro Hut",
+      "type": "hut",
+      "lat": -44.809258,
+      "lon": 167.770189
+    },
+    {
+      "id": "w_341f8408",
+      "name": "Dumpling Hut",
+      "type": "hut",
+      "lat": -44.768537,
+      "lon": 167.765123
+    },
+    {
+      "id": "w_36cc23d5",
+      "name": "Mackinnon Pass Shelter",
+      "type": "poi",
+      "lat": -44.80244,
+      "lon": 167.7754
+    },
+    {
+      "id": "w_5e2cb502",
+      "name": "Giant Gate Shelter",
+      "type": "poi",
+      "lat": -44.70625,
+      "lon": 167.8514
+    },
+    {
+      "id": "w_6beb3f38",
+      "name": "Mackinnon Pass",
+      "type": "mountain",
+      "lat": -44.80249,
+      "lon": 167.76567
+    },
+    {
+      "id": "w_a578277a",
+      "name": "Boatshed Shelter",
+      "type": "poi",
+      "lat": -44.73785,
+      "lon": 167.8016
+    },
+    {
+      "id": "w_e3f2fd5e",
+      "name": "Sutherland Falls",
+      "type": "poi",
+      "lat": -44.79815,
+      "lon": 167.7328
+    },
+    {
+      "id": "w_ed2d1931",
+      "name": "Te Anau",
+      "type": "town",
+      "lat": -45.4144,
+      "lon": 167.718
+    },
+    {
+      "id": "w_ff92e0ca",
+      "name": "Glade Wharf",
+      "type": "trailhead",
+      "lat": -44.93204,
+      "lon": 167.92984
+    }
+  ],
+  "mt_somers": [
+    {
+      "id": "w_28172886",
+      "name": "Woolshed Creek car park",
+      "type": "endpoint",
+      "lat": -43.63079,
+      "lon": 171.30072
+    },
+    {
+      "id": "w_31bbbcaf",
+      "name": "Pinnacles Hut (Mt Somers Track)",
+      "type": "hut",
+      "lat": -43.609838,
+      "lon": 171.382442
+    },
+    {
+      "id": "w_436b88e5",
+      "name": "Sharplin Falls car park",
+      "type": "trailhead",
+      "lat": -43.62782,
+      "lon": 171.41769
+    },
+    {
+      "id": "w_8341cb9a",
+      "name": "Woolshed Creek Hut",
+      "type": "hut",
+      "lat": -43.601114,
+      "lon": 171.325817
+    },
+    {
+      "id": "w_97949606",
+      "name": "Mount Somers",
+      "type": "town",
+      "lat": -43.70558,
+      "lon": 171.402435
+    },
+    {
+      "id": "w_c5a35ce0",
+      "name": "Te Kiekie / Mount Somers",
+      "type": "mountain",
+      "lat": -43.61951,
+      "lon": 171.37518
+    }
+  ],
+  "nydia": [
+    {
+      "id": "w_44756643",
+      "name": "Havelock",
+      "type": "town",
+      "lat": -41.2786,
+      "lon": 173.76768
+    },
+    {
+      "id": "w_5d68e25f",
+      "name": "Nydia Lodge",
+      "type": "accommodation",
+      "lat": -41.16738,
+      "lon": 173.79363
+    },
+    {
+      "id": "w_6fa63c0f",
+      "name": "Nydia Campsite",
+      "type": "campsite",
+      "lat": -41.150093,
+      "lon": 173.78239
+    },
+    {
+      "id": "w_6fc41cd2",
+      "name": "Nydia Saddle",
+      "type": "gap",
+      "lat": -41.12961,
+      "lon": 173.78882
+    },
+    {
+      "id": "w_8de472b4",
+      "name": "Duncan Bay road end",
+      "type": "trailhead",
+      "lat": -41.11471,
+      "lon": 173.76558
+    },
+    {
+      "id": "w_a9b5c5b1",
+      "name": "Kaiuma Saddle",
+      "type": "gap",
+      "lat": -41.20219,
+      "lon": 173.78718
+    },
+    {
+      "id": "w_f91b69c3",
+      "name": "Kaiuma Bay road end",
+      "type": "trailhead",
+      "lat": -41.23526,
+      "lon": 173.7858
+    }
+  ],
+  "old_ghost_road": [
+    {
+      "id": "w_01db009b",
+      "name": "Mōkihinui Forks Hut",
+      "type": "hut",
+      "lat": -41.54817,
+      "lon": 172.1786
+    },
+    {
+      "id": "w_2e5f15fb",
+      "name": "Stern Valley Hut",
+      "type": "hut",
+      "lat": -41.6637,
+      "lon": 172.19892
+    },
+    {
+      "id": "w_34145d68",
+      "name": "Lyell trailhead",
+      "type": "trailhead",
+      "lat": -41.79586,
+      "lon": 172.04997
+    },
+    {
+      "id": "w_36c94850",
+      "name": "Lyell Campsite",
+      "type": "campsite",
+      "lat": -41.796975,
+      "lon": 172.048998
+    },
+    {
+      "id": "w_422b0005",
+      "name": "Seddonville",
+      "type": "town",
+      "lat": -41.54978,
+      "lon": 171.98849
+    },
+    {
+      "id": "w_6a929a4e",
+      "name": "Specimen Point Hut",
+      "type": "hut",
+      "lat": -41.54464,
+      "lon": 172.15222
+    },
+    {
+      "id": "w_92a333e7",
+      "name": "Ghost Lake Hut",
+      "type": "hut",
+      "lat": -41.69998,
+      "lon": 172.15901
+    },
+    {
+      "id": "w_c96d4ff3",
+      "name": "Lyell Saddle Hut",
+      "type": "hut",
+      "lat": -41.72382,
+      "lon": 172.09921
+    },
+    {
+      "id": "w_ce0a616b",
+      "name": "Mōkihinui trailhead",
+      "type": "trailhead",
+      "lat": -41.553618,
+      "lon": 172.017488
+    },
+    {
+      "id": "w_dc066fce",
+      "name": "Goat Creek Hut",
+      "type": "hut",
+      "lat": -41.605872,
+      "lon": 172.198879
+    }
+  ],
   "overland": [
     {
       "id": "w_005d9e1d",
@@ -13479,6 +15108,918 @@
       "type": "poi",
       "lat": -41.835867,
       "lon": 146.044696
+    }
+  ],
+  "paparoa": [
+    {
+      "id": "w_1f04f439",
+      "name": "Ces Clark Hut",
+      "type": "hut",
+      "lat": -42.293781,
+      "lon": 171.391898
+    },
+    {
+      "id": "w_4e9eabe4",
+      "name": "Blackball",
+      "type": "town",
+      "lat": -42.36403,
+      "lon": 171.41195
+    },
+    {
+      "id": "w_5c98825e",
+      "name": "Pororari Hut",
+      "type": "hut",
+      "lat": -42.170791,
+      "lon": 171.424843
+    },
+    {
+      "id": "w_64779a21",
+      "name": "Punakaiki",
+      "type": "town",
+      "lat": -42.10855,
+      "lon": 171.33531
+    },
+    {
+      "id": "w_9c441721",
+      "name": "Pike29 Memorial Track junction",
+      "type": "junction",
+      "lat": -42.22612,
+      "lon": 171.44367
+    },
+    {
+      "id": "w_a5bd21f4",
+      "name": "Moonlight Tops Hut",
+      "type": "hut",
+      "lat": -42.241536,
+      "lon": 171.405486
+    },
+    {
+      "id": "w_bdae08ef",
+      "name": "Pororari River car park",
+      "type": "trailhead",
+      "lat": -42.107,
+      "lon": 171.33985
+    },
+    {
+      "id": "w_da1e76b2",
+      "name": "Pike29 Memorial Track car park",
+      "type": "endpoint",
+      "lat": -42.21133,
+      "lon": 171.49315
+    },
+    {
+      "id": "w_f0ac9e9a",
+      "name": "Escarpment emergency shelter",
+      "type": "poi",
+      "lat": -42.19824,
+      "lon": 171.45014
+    },
+    {
+      "id": "w_fdc3cfb3",
+      "name": "Smoke-ho car park",
+      "type": "trailhead",
+      "lat": -42.33715,
+      "lon": 171.39781
+    }
+  ],
+  "pouakai": [
+    {
+      "id": "w_0c8563b2",
+      "name": "Boomerang Slip",
+      "type": "poi",
+      "lat": -39.27599,
+      "lon": 174.06964
+    },
+    {
+      "id": "w_0e42a0da",
+      "name": "Pouākai Hut",
+      "type": "hut",
+      "lat": -39.23517,
+      "lon": 174.03744
+    },
+    {
+      "id": "w_1e9df6cd",
+      "name": "Pouākai trig",
+      "type": "mountain",
+      "lat": -39.23767,
+      "lon": 174.01438
+    },
+    {
+      "id": "w_309293cd",
+      "name": "Holly Hut",
+      "type": "hut",
+      "lat": -39.265407,
+      "lon": 174.045935
+    },
+    {
+      "id": "w_39180ea6",
+      "name": "Ahukawakawa Swamp",
+      "type": "poi",
+      "lat": -39.25411,
+      "lon": 174.04316
+    },
+    {
+      "id": "w_52117e28",
+      "name": "Te Rere-o-Tahurangi (Bells Falls)",
+      "type": "poi",
+      "lat": -39.26057,
+      "lon": 174.03981
+    },
+    {
+      "id": "w_7d0d1206",
+      "name": "Mangorei Road end",
+      "type": "trailhead",
+      "lat": -39.20477,
+      "lon": 174.05315
+    },
+    {
+      "id": "w_84e72da4",
+      "name": "North Egmont",
+      "type": "trailhead",
+      "lat": -39.27214,
+      "lon": 174.09376
+    },
+    {
+      "id": "w_ae2d6eb7",
+      "name": "Henry Peak",
+      "type": "mountain",
+      "lat": -39.24209,
+      "lon": 174.06057
+    },
+    {
+      "id": "w_bb2c08cb",
+      "name": "New Plymouth",
+      "type": "town",
+      "lat": -39.05799,
+      "lon": 174.08065
+    },
+    {
+      "id": "w_c4b46c41",
+      "name": "Maude Peak",
+      "type": "mountain",
+      "lat": -39.23593,
+      "lon": 174.05513
+    },
+    {
+      "id": "w_f7d7118f",
+      "name": "Pouākai Tarns",
+      "type": "poi",
+      "lat": -39.23395,
+      "lon": 174.04723
+    }
+  ],
+  "queen_charlotte": [
+    {
+      "id": "w_0680662e",
+      "name": "Furneaux Lodge",
+      "type": "accommodation",
+      "lat": -41.09275,
+      "lon": 174.18719
+    },
+    {
+      "id": "w_2f92d852",
+      "name": "Resolution Bay Cabins",
+      "type": "accommodation",
+      "lat": -41.11444,
+      "lon": 174.21738
+    },
+    {
+      "id": "w_316468ac",
+      "name": "Anakiwa",
+      "type": "trailhead",
+      "lat": -41.26428,
+      "lon": 173.92274
+    },
+    {
+      "id": "w_4f42bbb0",
+      "name": "Kenepuru Saddle",
+      "type": "road-crossing",
+      "lat": -41.12963,
+      "lon": 174.14269
+    },
+    {
+      "id": "w_52b8bf04",
+      "name": "Te Mahia Resort",
+      "type": "accommodation",
+      "lat": -41.21735,
+      "lon": 173.97078
+    },
+    {
+      "id": "w_632c5a56",
+      "name": "Punga Cove Resort",
+      "type": "accommodation",
+      "lat": -41.12931,
+      "lon": 174.1505
+    },
+    {
+      "id": "w_68c626a7",
+      "name": "Torea Saddle",
+      "type": "road-crossing",
+      "lat": -41.20535,
+      "lon": 174.033
+    },
+    {
+      "id": "w_72bef4e1",
+      "name": "Camp Bay Campsite",
+      "type": "campsite",
+      "lat": -41.12767,
+      "lon": 174.14735
+    },
+    {
+      "id": "w_756b7bd3",
+      "name": "Te Mahia Saddle",
+      "type": "road-crossing",
+      "lat": -41.21946,
+      "lon": 173.97114
+    },
+    {
+      "id": "w_76ee5ac3",
+      "name": "Meretoto / Ship Cove",
+      "type": "trailhead",
+      "lat": -41.09463,
+      "lon": 174.2345
+    },
+    {
+      "id": "w_829def81",
+      "name": "Cowshed Bay Campsite",
+      "type": "campsite",
+      "lat": -41.202075,
+      "lon": 174.031907
+    },
+    {
+      "id": "w_8cfba06e",
+      "name": "Mistletoe Bay Campsite",
+      "type": "campsite",
+      "lat": -41.222597,
+      "lon": 173.972745
+    },
+    {
+      "id": "w_8e9ff130",
+      "name": "Black Rock Campsite",
+      "type": "campsite",
+      "lat": -41.200919,
+      "lon": 174.064901
+    },
+    {
+      "id": "w_99171a2c",
+      "name": "Davies Bay Campsite",
+      "type": "campsite",
+      "lat": -41.252287,
+      "lon": 173.940757
+    },
+    {
+      "id": "w_b313aa35",
+      "name": "Picton",
+      "type": "town",
+      "lat": -41.29092,
+      "lon": 174.00691
+    },
+    {
+      "id": "w_be792450",
+      "name": "Bay Of Many Coves Campsite",
+      "type": "campsite",
+      "lat": -41.171681,
+      "lon": 174.141867
+    },
+    {
+      "id": "w_caccb4c1",
+      "name": "Schoolhouse Bay Campsite",
+      "type": "campsite",
+      "lat": -41.11135,
+      "lon": 174.224882
+    },
+    {
+      "id": "w_cf889f34",
+      "name": "The Portage Resort",
+      "type": "accommodation",
+      "lat": -41.19957,
+      "lon": 174.03518
+    },
+    {
+      "id": "w_f7a621c3",
+      "name": "YHA Anakiwa Lodge",
+      "type": "accommodation",
+      "lat": -41.26285,
+      "lon": 173.91622
+    }
+  ],
+  "rakiura_nw_circuit": [
+    {
+      "id": "w_0c2b979b",
+      "name": "Fern Gully car park",
+      "type": "trailhead",
+      "lat": -46.89345,
+      "lon": 168.10463
+    },
+    {
+      "id": "w_141ddc31",
+      "name": "Port William Campsite",
+      "type": "campsite",
+      "lat": -46.836649,
+      "lon": 168.083894
+    },
+    {
+      "id": "w_16f27fa0",
+      "name": "Bungaree Hut",
+      "type": "hut",
+      "lat": -46.809052,
+      "lon": 168.03357
+    },
+    {
+      "id": "w_23ef3bb2",
+      "name": "Freshwater Hut",
+      "type": "hut",
+      "lat": -46.868261,
+      "lon": 167.919793
+    },
+    {
+      "id": "w_2cf3ef89",
+      "name": "Mt Anglem/Hananui",
+      "type": "mountain",
+      "lat": -46.74053,
+      "lon": 167.91649
+    },
+    {
+      "id": "w_2db30254",
+      "name": "Yankee River",
+      "type": "poi",
+      "lat": -46.69706,
+      "lon": 167.88771
+    },
+    {
+      "id": "w_4c2d3900",
+      "name": "Oban",
+      "type": "town",
+      "lat": -46.89799,
+      "lon": 168.12878
+    },
+    {
+      "id": "w_4db8cb4f",
+      "name": "Christmas Village Hut",
+      "type": "hut",
+      "lat": -46.743917,
+      "lon": 167.979415
+    },
+    {
+      "id": "w_507cc8bb",
+      "name": "Long Harry Hut",
+      "type": "hut",
+      "lat": -46.694402,
+      "lon": 167.807631
+    },
+    {
+      "id": "w_69e05c58",
+      "name": "Port William Hut",
+      "type": "hut",
+      "lat": -46.835797,
+      "lon": 168.087087
+    },
+    {
+      "id": "w_6f99c61e",
+      "name": "Rakeahua Hut",
+      "type": "hut",
+      "lat": -46.982194,
+      "lon": 167.88098
+    },
+    {
+      "id": "w_6fb590bc",
+      "name": "Yankee River Hut",
+      "type": "hut",
+      "lat": -46.694745,
+      "lon": 167.888211
+    },
+    {
+      "id": "w_8e8eeab1",
+      "name": "Maori Beach creek",
+      "type": "inlet-crossing",
+      "lat": -46.85701,
+      "lon": 168.08954
+    },
+    {
+      "id": "w_9187ae0e",
+      "name": "Maori Beach Campsite",
+      "type": "campsite",
+      "lat": -46.85665,
+      "lon": 168.088494
+    },
+    {
+      "id": "w_9a6d882c",
+      "name": "Mason Bay beach",
+      "type": "beach",
+      "lat": -46.92233,
+      "lon": 167.76694
+    },
+    {
+      "id": "w_a366360a",
+      "name": "Rocky Mountain",
+      "type": "mountain",
+      "lat": -46.86166,
+      "lon": 167.94685
+    },
+    {
+      "id": "w_aad93a79",
+      "name": "Mason Bay Hut",
+      "type": "hut",
+      "lat": -46.926519,
+      "lon": 167.780334
+    },
+    {
+      "id": "w_bf704391",
+      "name": "Lee Bay",
+      "type": "trailhead",
+      "lat": -46.86344,
+      "lon": 168.12328
+    },
+    {
+      "id": "w_c2cbb054",
+      "name": "Big Hellfire Hut",
+      "type": "hut",
+      "lat": -46.814187,
+      "lon": 167.737918
+    },
+    {
+      "id": "w_c5c92809",
+      "name": "North Arm Hut",
+      "type": "hut",
+      "lat": -46.882981,
+      "lon": 168.018431
+    },
+    {
+      "id": "w_d6f59647",
+      "name": "East Ruggedy Hut",
+      "type": "hut",
+      "lat": -46.723481,
+      "lon": 167.746167
+    },
+    {
+      "id": "w_dad0aac0",
+      "name": "West Ruggedy Beach",
+      "type": "beach",
+      "lat": -46.74464,
+      "lon": 167.7179
+    },
+    {
+      "id": "w_e8219069",
+      "name": "Freds Camp Hut",
+      "type": "hut",
+      "lat": -46.928547,
+      "lon": 167.977689
+    },
+    {
+      "id": "w_f3b28319",
+      "name": "Murray River",
+      "type": "poi",
+      "lat": -46.7818,
+      "lon": 167.99437
+    },
+    {
+      "id": "w_f50dbe8f",
+      "name": "North Arm Campsite",
+      "type": "campsite",
+      "lat": -46.882898,
+      "lon": 168.018326
+    },
+    {
+      "id": "w_fad11cb4",
+      "name": "Doughboy Bay Hut",
+      "type": "hut",
+      "lat": -47.031288,
+      "lon": 167.706051
+    }
+  ],
+  "rakiura_track": [
+    {
+      "id": "w_0603f3a2",
+      "name": "Port William Campsite",
+      "type": "campsite",
+      "lat": -46.836649,
+      "lon": 168.083894
+    },
+    {
+      "id": "w_2f6db1a7",
+      "name": "Fern Gully car park",
+      "type": "trailhead",
+      "lat": -46.89345,
+      "lon": 168.10463
+    },
+    {
+      "id": "w_775ed968",
+      "name": "North Arm Hut",
+      "type": "hut",
+      "lat": -46.882981,
+      "lon": 168.018431
+    },
+    {
+      "id": "w_8e638571",
+      "name": "North Arm Campsite",
+      "type": "campsite",
+      "lat": -46.882898,
+      "lon": 168.018326
+    },
+    {
+      "id": "w_9fc071b7",
+      "name": "Lee Bay",
+      "type": "trailhead",
+      "lat": -46.86344,
+      "lon": 168.12328
+    },
+    {
+      "id": "w_b2a3930f",
+      "name": "Maori Beach Campsite",
+      "type": "campsite",
+      "lat": -46.85665,
+      "lon": 168.088494
+    },
+    {
+      "id": "w_ccacaf37",
+      "name": "Maori Beach creek",
+      "type": "inlet-crossing",
+      "lat": -46.85701,
+      "lon": 168.08954
+    },
+    {
+      "id": "w_dd01ffdf",
+      "name": "Oban",
+      "type": "town",
+      "lat": -46.89799,
+      "lon": 168.12878
+    },
+    {
+      "id": "w_efa18dc4",
+      "name": "Port William Hut",
+      "type": "hut",
+      "lat": -46.835797,
+      "lon": 168.087087
+    }
+  ],
+  "rees_cascade": [
+    {
+      "id": "w_0e2a8484",
+      "name": "Aspiring Campsite",
+      "type": "campsite",
+      "lat": -44.475815,
+      "lon": 168.659675
+    },
+    {
+      "id": "w_12e6f7a4",
+      "name": "Wānaka",
+      "type": "town",
+      "lat": -44.694169,
+      "lon": 169.136464
+    },
+    {
+      "id": "w_1692c7c8",
+      "name": "Shelter Rock Campsite (Lawn At Hut)",
+      "type": "campsite",
+      "lat": -44.558569,
+      "lon": 168.508757
+    },
+    {
+      "id": "w_24788978",
+      "name": "Raspberry Creek car park",
+      "type": "trailhead",
+      "lat": -44.51021,
+      "lon": 168.74336
+    },
+    {
+      "id": "w_2ae9c8fd",
+      "name": "Muddy Creek car park",
+      "type": "trailhead",
+      "lat": -44.69595,
+      "lon": 168.47001
+    },
+    {
+      "id": "w_49d9470a",
+      "name": "Rees Saddle",
+      "type": "gap",
+      "lat": -44.5509,
+      "lon": 168.56313
+    },
+    {
+      "id": "w_52a5574e",
+      "name": "Glenorchy",
+      "type": "town",
+      "lat": -44.849749,
+      "lon": 168.385198
+    },
+    {
+      "id": "w_5c1ee5a6",
+      "name": "Dart Campsite (Near Hut)",
+      "type": "campsite",
+      "lat": -44.522178,
+      "lon": 168.556431
+    },
+    {
+      "id": "w_63b91ef8",
+      "name": "Cascade Saddle",
+      "type": "gap",
+      "lat": -44.47596,
+      "lon": 168.62447
+    },
+    {
+      "id": "w_6c409232",
+      "name": "Shelter Rock Hut",
+      "type": "hut",
+      "lat": -44.558648,
+      "lon": 168.508951
+    },
+    {
+      "id": "w_e3cdb943",
+      "name": "Aspiring Hut",
+      "type": "hut",
+      "lat": -44.47714,
+      "lon": 168.660123
+    },
+    {
+      "id": "w_e6a730e2",
+      "name": "Dart Hut",
+      "type": "hut",
+      "lat": -44.521661,
+      "lon": 168.55451
+    }
+  ],
+  "round_the_mountain": [
+    {
+      "id": "w_0db8e832",
+      "name": "Waihianoa Gorge",
+      "type": "poi",
+      "lat": -39.31702,
+      "lon": 175.60614
+    },
+    {
+      "id": "w_164dda93",
+      "name": "Ohakune Mountain Road (Mangaturuturu track)",
+      "type": "trailhead",
+      "lat": -39.30927,
+      "lon": 175.5168
+    },
+    {
+      "id": "w_1b0b56f3",
+      "name": "Ohinepango Springs",
+      "type": "poi",
+      "lat": -39.21616,
+      "lon": 175.67633
+    },
+    {
+      "id": "w_1ba60fc0",
+      "name": "Whangaehu River",
+      "type": "poi",
+      "lat": -39.28832,
+      "lon": 175.63412
+    },
+    {
+      "id": "w_2058906c",
+      "name": "Desert Road car park",
+      "type": "trailhead",
+      "lat": -39.22687,
+      "lon": 175.73481
+    },
+    {
+      "id": "w_2490617b",
+      "name": "Tama Saddle",
+      "type": "gap",
+      "lat": -39.19738,
+      "lon": 175.59396
+    },
+    {
+      "id": "w_44c8ad30",
+      "name": "National Park Village",
+      "type": "town",
+      "lat": -39.17561,
+      "lon": 175.39457
+    },
+    {
+      "id": "w_45a0be2b",
+      "name": "Tukino Road",
+      "type": "road-crossing",
+      "lat": -39.26855,
+      "lon": 175.65167
+    },
+    {
+      "id": "w_4a2c86e3",
+      "name": "Mangaehuehu Hut",
+      "type": "hut",
+      "lat": -39.343105,
+      "lon": 175.550036
+    },
+    {
+      "id": "w_4aafd809",
+      "name": "Mangaturuturu Hut",
+      "type": "hut",
+      "lat": -39.297329,
+      "lon": 175.502028
+    },
+    {
+      "id": "w_5db590c7",
+      "name": "Whakapapa Holiday Park (WHP)",
+      "type": "campsite",
+      "lat": -39.202049,
+      "lon": 175.539415
+    },
+    {
+      "id": "w_65228d41",
+      "name": "Waihohonu Hut",
+      "type": "hut",
+      "lat": -39.209485,
+      "lon": 175.679883
+    },
+    {
+      "id": "w_667433ad",
+      "name": "Ohakune",
+      "type": "town",
+      "lat": -39.41695,
+      "lon": 175.39961
+    },
+    {
+      "id": "w_6f09fc4f",
+      "name": "Waitonga Falls car park",
+      "type": "trailhead",
+      "lat": -39.32957,
+      "lon": 175.4958
+    },
+    {
+      "id": "w_83610546",
+      "name": "Whakapapa Village",
+      "type": "trailhead",
+      "lat": -39.19954,
+      "lon": 175.54298
+    },
+    {
+      "id": "w_87fe35f7",
+      "name": "Lake Surprise",
+      "type": "poi",
+      "lat": -39.29185,
+      "lon": 175.50118
+    },
+    {
+      "id": "w_b8b42ef4",
+      "name": "Whakapapaiti River",
+      "type": "poi",
+      "lat": -39.23321,
+      "lon": 175.51031
+    },
+    {
+      "id": "w_be6dc7f9",
+      "name": "Whakapapa Village (Visitor Centre)",
+      "type": "town",
+      "lat": -39.20138,
+      "lon": 175.54027
+    },
+    {
+      "id": "w_cb734c6b",
+      "name": "Taranaki Falls",
+      "type": "poi",
+      "lat": -39.1975,
+      "lon": 175.56436
+    },
+    {
+      "id": "w_d82462d1",
+      "name": "Blyth Hut",
+      "type": "hut",
+      "lat": -39.331799,
+      "lon": 175.524915
+    },
+    {
+      "id": "w_e6db515b",
+      "name": "Waitonga Falls",
+      "type": "poi",
+      "lat": -39.33117,
+      "lon": 175.5101
+    },
+    {
+      "id": "w_eaf2b06f",
+      "name": "Whakapapaiti Hut",
+      "type": "hut",
+      "lat": -39.23758,
+      "lon": 175.517871
+    },
+    {
+      "id": "w_f4d2db16",
+      "name": "Waihohonu Campsite",
+      "type": "campsite",
+      "lat": -39.208682,
+      "lon": 175.679168
+    },
+    {
+      "id": "w_f6d10aeb",
+      "name": "Mangaturuturu River",
+      "type": "poi",
+      "lat": -39.29682,
+      "lon": 175.5013
+    },
+    {
+      "id": "w_f7daf56b",
+      "name": "Scoria Flat",
+      "type": "trailhead",
+      "lat": -39.23109,
+      "lon": 175.54137
+    },
+    {
+      "id": "w_fe910d40",
+      "name": "Rangipo Hut",
+      "type": "hut",
+      "lat": -39.30011,
+      "lon": 175.623783
+    }
+  ],
+  "routeburn": [
+    {
+      "id": "w_026cc96d",
+      "name": "Harris Saddle Shelter",
+      "type": "poi",
+      "lat": -44.72695,
+      "lon": 168.17038
+    },
+    {
+      "id": "w_11029040",
+      "name": "Conical Hill",
+      "type": "mountain",
+      "lat": -44.72152,
+      "lon": 168.16911
+    },
+    {
+      "id": "w_17bfd424",
+      "name": "The Divide",
+      "type": "trailhead",
+      "lat": -44.82511,
+      "lon": 168.11764
+    },
+    {
+      "id": "w_1c85edda",
+      "name": "Earland Falls",
+      "type": "poi",
+      "lat": -44.80316,
+      "lon": 168.1581
+    },
+    {
+      "id": "w_468b8df3",
+      "name": "Lake Mackenzie Hut",
+      "type": "hut",
+      "lat": -44.767635,
+      "lon": 168.173548
+    },
+    {
+      "id": "w_59cae459",
+      "name": "Routeburn Shelter",
+      "type": "trailhead",
+      "lat": -44.71852,
+      "lon": 168.27845
+    },
+    {
+      "id": "w_975aad42",
+      "name": "Routeburn Falls Hut",
+      "type": "hut",
+      "lat": -44.725967,
+      "lon": 168.199355
+    },
+    {
+      "id": "w_a0a3c6d0",
+      "name": "Harris Saddle / Tarahaka Whakatipu",
+      "type": "mountain",
+      "lat": -44.72583,
+      "lon": 168.17268
+    },
+    {
+      "id": "w_a4da0cce",
+      "name": "Key Summit",
+      "type": "mountain",
+      "lat": -44.81513,
+      "lon": 168.12743
+    },
+    {
+      "id": "w_bd53fdb5",
+      "name": "Lake Mackenzie Campsite",
+      "type": "campsite",
+      "lat": -44.76423,
+      "lon": 168.176354
+    },
+    {
+      "id": "w_c55c55bc",
+      "name": "Glenorchy",
+      "type": "town",
+      "lat": -44.84975,
+      "lon": 168.3852
+    },
+    {
+      "id": "w_ca194981",
+      "name": "Routeburn Flats Hut",
+      "type": "hut",
+      "lat": -44.725591,
+      "lon": 168.215352
+    },
+    {
+      "id": "w_cf695ca6",
+      "name": "Lake Howden",
+      "type": "junction",
+      "lat": -44.81559,
+      "lon": 168.13554
+    },
+    {
+      "id": "w_d8887429",
+      "name": "Routeburn Flats Campsite",
+      "type": "campsite",
+      "lat": -44.725026,
+      "lon": 168.210924
     }
   ],
   "royal_coast_track": [
@@ -14947,6 +17488,518 @@
       "type": "campsite",
       "lat": -43.582976,
       "lon": 146.895197
+    }
+  ],
+  "st_james": [
+    {
+      "id": "w_00ab102d",
+      "name": "Cannibal Gorge Hut",
+      "type": "hut",
+      "lat": -42.326732,
+      "lon": 172.429869
+    },
+    {
+      "id": "w_1b15a306",
+      "name": "Magdalen Hut",
+      "type": "hut",
+      "lat": -42.49729,
+      "lon": 172.474886
+    },
+    {
+      "id": "w_1c6d20ec",
+      "name": "Anne Saddle",
+      "type": "gap",
+      "lat": -42.393202,
+      "lon": 172.473025
+    },
+    {
+      "id": "w_1f02a668",
+      "name": "Boyle Flat Hut",
+      "type": "hut",
+      "lat": -42.466369,
+      "lon": 172.459921
+    },
+    {
+      "id": "w_4329b042",
+      "name": "Anne Hut",
+      "type": "hut",
+      "lat": -42.351063,
+      "lon": 172.528899
+    },
+    {
+      "id": "w_491a07b3",
+      "name": "Ada Pass",
+      "type": "gap",
+      "lat": -42.30479,
+      "lon": 172.464172
+    },
+    {
+      "id": "w_65ca3cb8",
+      "name": "Boyle Village",
+      "type": "trailhead",
+      "lat": -42.51669,
+      "lon": 172.3858
+    },
+    {
+      "id": "w_77b19938",
+      "name": "Boyle Village Campsite",
+      "type": "campsite",
+      "lat": -42.516639,
+      "lon": 172.386459
+    },
+    {
+      "id": "w_7e47d991",
+      "name": "Christopher Hut",
+      "type": "hut",
+      "lat": -42.288549,
+      "lon": 172.565076
+    },
+    {
+      "id": "w_a7b7dcde",
+      "name": "Christopher (Ada) Cullers Hut",
+      "type": "hut",
+      "lat": -42.283146,
+      "lon": 172.557818
+    },
+    {
+      "id": "w_c13dc7a8",
+      "name": "Hanmer Springs",
+      "type": "town",
+      "lat": -42.521795,
+      "lon": 172.830299
+    },
+    {
+      "id": "w_e1c689eb",
+      "name": "Lewis Pass car park",
+      "type": "trailhead",
+      "lat": -42.37952,
+      "lon": 172.40148
+    },
+    {
+      "id": "w_e8947025",
+      "name": "Ada Pass Hut",
+      "type": "hut",
+      "lat": -42.304374,
+      "lon": 172.457329
+    },
+    {
+      "id": "w_f0ecb85b",
+      "name": "Rokeby Hut",
+      "type": "hut",
+      "lat": -42.433613,
+      "lon": 172.463449
+    }
+  ],
+  "taranaki_around_the_mountain": [
+    {
+      "id": "w_0c9083ae",
+      "name": "Oaonui Track junction",
+      "type": "junction",
+      "lat": -39.29926,
+      "lon": 173.99306
+    },
+    {
+      "id": "w_0df9f843",
+      "name": "Holly Hut",
+      "type": "hut",
+      "lat": -39.265407,
+      "lon": 174.045935
+    },
+    {
+      "id": "w_3a6628f0",
+      "name": "Stratford",
+      "type": "town",
+      "lat": -39.33969,
+      "lon": 174.28409
+    },
+    {
+      "id": "w_3b373099",
+      "name": "Tahurangi Lodge",
+      "type": "poi",
+      "lat": -39.28931,
+      "lon": 174.08254
+    },
+    {
+      "id": "w_41458202",
+      "name": "Stony River (Hangatahua)",
+      "type": "poi",
+      "lat": -39.2652,
+      "lon": 174.03034
+    },
+    {
+      "id": "w_4451d7ff",
+      "name": "Taungatara Track junction",
+      "type": "junction",
+      "lat": -39.32699,
+      "lon": 174.01013
+    },
+    {
+      "id": "w_46b20cb1",
+      "name": "Kahui Hut",
+      "type": "hut",
+      "lat": -39.294236,
+      "lon": 174.014573
+    },
+    {
+      "id": "w_57563ac7",
+      "name": "Waiaua River",
+      "type": "poi",
+      "lat": -39.32502,
+      "lon": 174.00503
+    },
+    {
+      "id": "w_6075cbd2",
+      "name": "Ihaia Track junction",
+      "type": "junction",
+      "lat": -39.32827,
+      "lon": 173.9892
+    },
+    {
+      "id": "w_7359250b",
+      "name": "Waingongoro Hut",
+      "type": "hut",
+      "lat": -39.318737,
+      "lon": 174.110404
+    },
+    {
+      "id": "w_77d6cce8",
+      "name": "Stratford Plateau car park",
+      "type": "trailhead",
+      "lat": -39.30769,
+      "lon": 174.09948
+    },
+    {
+      "id": "w_7c78e9e6",
+      "name": "Maketawa Hut",
+      "type": "hut",
+      "lat": -39.281628,
+      "lon": 174.099047
+    },
+    {
+      "id": "w_833906ec",
+      "name": "Te Rere-o-Tahurangi (Bells Falls)",
+      "type": "poi",
+      "lat": -39.26057,
+      "lon": 174.03981
+    },
+    {
+      "id": "w_8f359c68",
+      "name": "East Egmont road end",
+      "type": "trailhead",
+      "lat": -39.30689,
+      "lon": 174.12239
+    },
+    {
+      "id": "w_99c04434",
+      "name": "Puniho Track junction",
+      "type": "junction",
+      "lat": -39.27605,
+      "lon": 174.00671
+    },
+    {
+      "id": "w_a8f44e03",
+      "name": "Lake Dive",
+      "type": "campsite",
+      "lat": -39.33598,
+      "lon": 174.06058
+    },
+    {
+      "id": "w_c1035d6d",
+      "name": "New Plymouth",
+      "type": "town",
+      "lat": -39.05799,
+      "lon": 174.08065
+    },
+    {
+      "id": "w_d33a06c3",
+      "name": "Waiaua Gorge Hut",
+      "type": "hut",
+      "lat": -39.325196,
+      "lon": 174.003701
+    },
+    {
+      "id": "w_ddb2667d",
+      "name": "North Egmont",
+      "type": "trailhead",
+      "lat": -39.2703,
+      "lon": 174.09642
+    },
+    {
+      "id": "w_e5b9edd5",
+      "name": "Dawson Falls Visitor Centre",
+      "type": "trailhead",
+      "lat": -39.32366,
+      "lon": 174.10335
+    },
+    {
+      "id": "w_f1bc9e90",
+      "name": "Waingongoro Swing Bridge",
+      "type": "poi",
+      "lat": -39.31718,
+      "lon": 174.10689
+    },
+    {
+      "id": "w_f331684b",
+      "name": "Boomerang Slip",
+      "type": "poi",
+      "lat": -39.27599,
+      "lon": 174.06964
+    }
+  ],
+  "tararua_northern_crossing": [
+    {
+      "id": "w_0d0a80b5",
+      "name": "Poads Road end",
+      "type": "trailhead",
+      "lat": -40.66041,
+      "lon": 175.35891
+    },
+    {
+      "id": "w_1aafbba7",
+      "name": "Holdsworth road end",
+      "type": "trailhead",
+      "lat": -40.90667,
+      "lon": 175.4795
+    },
+    {
+      "id": "w_2475bc72",
+      "name": "The Pines car park",
+      "type": "trailhead",
+      "lat": -40.88322,
+      "lon": 175.49873
+    },
+    {
+      "id": "w_2e41b9cc",
+      "name": "Gable End",
+      "type": "mountain",
+      "lat": -40.71033,
+      "lon": 175.37428
+    },
+    {
+      "id": "w_37259c78",
+      "name": "Levin",
+      "type": "town",
+      "lat": -40.62182,
+      "lon": 175.28659
+    },
+    {
+      "id": "w_398d2148",
+      "name": "Richards Knob",
+      "type": "mountain",
+      "lat": -40.72676,
+      "lon": 175.37156
+    },
+    {
+      "id": "w_3a7bb738",
+      "name": "Mitre Flats Hut",
+      "type": "hut",
+      "lat": -40.830666,
+      "lon": 175.478467
+    },
+    {
+      "id": "w_48eebb00",
+      "name": "Mitre",
+      "type": "mountain",
+      "lat": -40.79813,
+      "lon": 175.45773
+    },
+    {
+      "id": "w_4b0927aa",
+      "name": "Holdsworth Campsite",
+      "type": "campsite",
+      "lat": -40.906668,
+      "lon": 175.480164
+    },
+    {
+      "id": "w_51b12f57",
+      "name": "Waiohine Pinnacles",
+      "type": "mountain",
+      "lat": -40.76439,
+      "lon": 175.43176
+    },
+    {
+      "id": "w_6c7c204b",
+      "name": "Arete Hut",
+      "type": "hut",
+      "lat": -40.74864,
+      "lon": 175.43711
+    },
+    {
+      "id": "w_7fe39923",
+      "name": "Te Matawai Hut",
+      "type": "hut",
+      "lat": -40.73752,
+      "lon": 175.39868
+    },
+    {
+      "id": "w_8c7b896d",
+      "name": "Atiwhakatu Hut",
+      "type": "hut",
+      "lat": -40.868224,
+      "lon": 175.454144
+    },
+    {
+      "id": "w_9cb81ba4",
+      "name": "Pukematawai",
+      "type": "mountain",
+      "lat": -40.74524,
+      "lon": 175.42523
+    },
+    {
+      "id": "w_a3c4050c",
+      "name": "Girdlestone",
+      "type": "mountain",
+      "lat": -40.79653,
+      "lon": 175.44346
+    },
+    {
+      "id": "w_b8a59582",
+      "name": "Peggys Peak",
+      "type": "mountain",
+      "lat": -40.80027,
+      "lon": 175.45771
+    },
+    {
+      "id": "w_f6cde122",
+      "name": "Arete",
+      "type": "mountain",
+      "lat": -40.74655,
+      "lon": 175.43383
+    },
+    {
+      "id": "w_ff475216",
+      "name": "Tarn Ridge Hut",
+      "type": "hut",
+      "lat": -40.79064,
+      "lon": 175.43594
+    }
+  ],
+  "tararua_southern_crossing": [
+    {
+      "id": "w_041680b4",
+      "name": "Upper Hutt",
+      "type": "town",
+      "lat": -41.12492,
+      "lon": 175.07047
+    },
+    {
+      "id": "w_16660ae3",
+      "name": "Aston",
+      "type": "junction",
+      "lat": -40.97106,
+      "lon": 175.26119
+    },
+    {
+      "id": "w_188a6800",
+      "name": "Kaitoke car park",
+      "type": "trailhead",
+      "lat": -41.07496,
+      "lon": 175.22827
+    },
+    {
+      "id": "w_19567948",
+      "name": "Omega Track junction",
+      "type": "junction",
+      "lat": -40.99106,
+      "lon": 175.3051
+    },
+    {
+      "id": "w_329d4ed8",
+      "name": "Mt Alpha",
+      "type": "mountain",
+      "lat": -40.98623,
+      "lon": 175.27021
+    },
+    {
+      "id": "w_45d58dfc",
+      "name": "Field Hut",
+      "type": "hut",
+      "lat": -40.90781,
+      "lon": 175.25621
+    },
+    {
+      "id": "w_4b2aa46c",
+      "name": "Parawai Lodge",
+      "type": "hut",
+      "lat": -40.873398,
+      "lon": 175.232104
+    },
+    {
+      "id": "w_4b993bec",
+      "name": "Kime Hut",
+      "type": "hut",
+      "lat": -40.94292,
+      "lon": 175.27158
+    },
+    {
+      "id": "w_66bbc55e",
+      "name": "Mt Hector",
+      "type": "mountain",
+      "lat": -40.95168,
+      "lon": 175.28157
+    },
+    {
+      "id": "w_6deedbee",
+      "name": "Table Top",
+      "type": "mountain",
+      "lat": -40.91114,
+      "lon": 175.26223
+    },
+    {
+      "id": "w_7554de1b",
+      "name": "Boielles Campsite",
+      "type": "campsite",
+      "lat": -40.871916,
+      "lon": 175.230424
+    },
+    {
+      "id": "w_76374a0d",
+      "name": "Bull Mound Track junction",
+      "type": "junction",
+      "lat": -40.9869,
+      "lon": 175.30475
+    },
+    {
+      "id": "w_7fc7e48a",
+      "name": "Ōtaki Forks",
+      "type": "trailhead",
+      "lat": -40.87135,
+      "lon": 175.23062
+    },
+    {
+      "id": "w_957f12c0",
+      "name": "Alpha Hut",
+      "type": "hut",
+      "lat": -40.985745,
+      "lon": 175.281913
+    },
+    {
+      "id": "w_9abf14f5",
+      "name": "Marchant",
+      "type": "mountain",
+      "lat": -41.02554,
+      "lon": 175.2663
+    },
+    {
+      "id": "w_a8f9e3b1",
+      "name": "Block XVI Track junction",
+      "type": "junction",
+      "lat": -41.00538,
+      "lon": 175.2924
+    },
+    {
+      "id": "w_ad520045",
+      "name": "Field Peak",
+      "type": "mountain",
+      "lat": -40.94435,
+      "lon": 175.27463
+    },
+    {
+      "id": "w_f1c7519c",
+      "name": "Ōtaki",
+      "type": "town",
+      "lat": -40.75854,
+      "lon": 175.14702
     }
   ],
   "te_araroa": [
@@ -19543,6 +22596,92 @@
       "lon": 173.226284
     }
   ],
+  "te_paki": [
+    {
+      "id": "w_041f5b40",
+      "name": "Te Paki Stream mouth",
+      "type": "poi",
+      "lat": -34.54959,
+      "lon": 172.75643
+    },
+    {
+      "id": "w_1c27584a",
+      "name": "Tapotupotu Road end",
+      "type": "trailhead",
+      "lat": -34.43725,
+      "lon": 172.71491
+    },
+    {
+      "id": "w_283e2f85",
+      "name": "Kapowairua (Spirits Bay) Campground",
+      "type": "campsite",
+      "lat": -34.428145,
+      "lon": 172.863379
+    },
+    {
+      "id": "w_2cbc312e",
+      "name": "Te Rerenga Wairua / Cape Reinga",
+      "type": "poi",
+      "lat": -34.42658,
+      "lon": 172.67747
+    },
+    {
+      "id": "w_4c1d3a3f",
+      "name": "Cape Reinga car park",
+      "type": "trailhead",
+      "lat": -34.43219,
+      "lon": 172.68283
+    },
+    {
+      "id": "w_6f34de96",
+      "name": "Pandora",
+      "type": "poi",
+      "lat": -34.45311,
+      "lon": 172.7805
+    },
+    {
+      "id": "w_77711fd1",
+      "name": "Kapowairua road end",
+      "type": "trailhead",
+      "lat": -34.42668,
+      "lon": 172.86222
+    },
+    {
+      "id": "w_8296159c",
+      "name": "Te Paki Stream car park",
+      "type": "trailhead",
+      "lat": -34.52492,
+      "lon": 172.77389
+    },
+    {
+      "id": "w_9b660c51",
+      "name": "Tapotupotu Campground",
+      "type": "campsite",
+      "lat": -34.437696,
+      "lon": 172.716452
+    },
+    {
+      "id": "w_a502b113",
+      "name": "Waitiki Landing",
+      "type": "town",
+      "lat": -34.5166,
+      "lon": 172.83971
+    },
+    {
+      "id": "w_e21c5868",
+      "name": "Ninety Mile Beach (Scott Point)",
+      "type": "beach",
+      "lat": -34.52642,
+      "lon": 172.72493
+    },
+    {
+      "id": "w_fa0128ef",
+      "name": "Twilight Campsite",
+      "type": "campsite",
+      "lat": -34.506654,
+      "lon": 172.703342
+    }
+  ],
   "thorsborne": [
     {
       "id": "w_14399866",
@@ -20234,6 +23373,639 @@
       "type": "gap",
       "lat": 27.9297,
       "lon": 86.83622
+    }
+  ],
+  "tongariro_northern_circuit": [
+    {
+      "id": "w_157710c4",
+      "name": "Waihohonu Hut",
+      "type": "hut",
+      "lat": -39.209485,
+      "lon": 175.679883
+    },
+    {
+      "id": "w_227bd2a8",
+      "name": "Ketetahi Road end",
+      "type": "trailhead",
+      "lat": -39.07382,
+      "lon": 175.66381
+    },
+    {
+      "id": "w_2bc65837",
+      "name": "Tama Saddle",
+      "type": "gap",
+      "lat": -39.19738,
+      "lon": 175.59396
+    },
+    {
+      "id": "w_33dc2913",
+      "name": "Whakapapa Village (Visitor Centre)",
+      "type": "town",
+      "lat": -39.20138,
+      "lon": 175.54027
+    },
+    {
+      "id": "w_383b33fe",
+      "name": "Desert Road car park",
+      "type": "trailhead",
+      "lat": -39.22687,
+      "lon": 175.73481
+    },
+    {
+      "id": "w_3a3ba618",
+      "name": "Whakapapa Holiday Park (WHP)",
+      "type": "campsite",
+      "lat": -39.202049,
+      "lon": 175.539415
+    },
+    {
+      "id": "w_4637abc4",
+      "name": "Oturere Campsite",
+      "type": "campsite",
+      "lat": -39.158789,
+      "lon": 175.689378
+    },
+    {
+      "id": "w_4cdad252",
+      "name": "Red Crater",
+      "type": "mountain",
+      "lat": -39.13547,
+      "lon": 175.65034
+    },
+    {
+      "id": "w_5fb48812",
+      "name": "Waihohonu Campsite",
+      "type": "campsite",
+      "lat": -39.208682,
+      "lon": 175.679168
+    },
+    {
+      "id": "w_88d25d4a",
+      "name": "Taranaki Falls",
+      "type": "poi",
+      "lat": -39.1975,
+      "lon": 175.56436
+    },
+    {
+      "id": "w_9a5b0879",
+      "name": "Soda Springs",
+      "type": "poi",
+      "lat": -39.13856,
+      "lon": 175.62733
+    },
+    {
+      "id": "w_9a901268",
+      "name": "Mangatepopo Campsite",
+      "type": "campsite",
+      "lat": -39.144763,
+      "lon": 175.596403
+    },
+    {
+      "id": "w_9c2d8e88",
+      "name": "Mangatepopo Road end",
+      "type": "trailhead",
+      "lat": -39.1445,
+      "lon": 175.581
+    },
+    {
+      "id": "w_9d382c28",
+      "name": "National Park Village",
+      "type": "town",
+      "lat": -39.17561,
+      "lon": 175.39457
+    },
+    {
+      "id": "w_d485b61d",
+      "name": "Mangatepopo Hut",
+      "type": "hut",
+      "lat": -39.144674,
+      "lon": 175.596689
+    },
+    {
+      "id": "w_d57971b4",
+      "name": "Ohinepango Springs",
+      "type": "poi",
+      "lat": -39.21616,
+      "lon": 175.67633
+    },
+    {
+      "id": "w_db6dade5",
+      "name": "Emerald Lakes",
+      "type": "poi",
+      "lat": -39.13421,
+      "lon": 175.65586
+    },
+    {
+      "id": "w_de861a5b",
+      "name": "Oturere Hut",
+      "type": "hut",
+      "lat": -39.15868,
+      "lon": 175.6892
+    },
+    {
+      "id": "w_fb33c9bf",
+      "name": "Whakapapa Village",
+      "type": "trailhead",
+      "lat": -39.19978,
+      "lon": 175.54177
+    }
+  ],
+  "travers_sabine": [
+    {
+      "id": "w_06e79823",
+      "name": "St Arnaud",
+      "type": "town",
+      "lat": -41.80136,
+      "lon": 172.84779
+    },
+    {
+      "id": "w_0d2dc14b",
+      "name": "Mt Robert car park",
+      "type": "trailhead",
+      "lat": -41.8207,
+      "lon": 172.80865
+    },
+    {
+      "id": "w_20bd058e",
+      "name": "Sabine Hut",
+      "type": "hut",
+      "lat": -41.901372,
+      "lon": 172.680706
+    },
+    {
+      "id": "w_30aa5f63",
+      "name": "Buller Campground",
+      "type": "campsite",
+      "lat": -41.800927,
+      "lon": 172.822282
+    },
+    {
+      "id": "w_4d3b42de",
+      "name": "Angelus Hut Campsite",
+      "type": "campsite",
+      "lat": -41.888246,
+      "lon": 172.748693
+    },
+    {
+      "id": "w_56d1db54",
+      "name": "Blue Lake Hut",
+      "type": "hut",
+      "lat": -42.057953,
+      "lon": 172.655727
+    },
+    {
+      "id": "w_67865d72",
+      "name": "John Tait Hut",
+      "type": "hut",
+      "lat": -41.974753,
+      "lon": 172.768679
+    },
+    {
+      "id": "w_703bb7d4",
+      "name": "Upper Travers Hut",
+      "type": "hut",
+      "lat": -42.020288,
+      "lon": 172.749853
+    },
+    {
+      "id": "w_9636c377",
+      "name": "Speargrass Hut",
+      "type": "hut",
+      "lat": -41.852235,
+      "lon": 172.751834
+    },
+    {
+      "id": "w_9a36b381",
+      "name": "Kerr Bay Campsite",
+      "type": "campsite",
+      "lat": -41.805773,
+      "lon": 172.847958
+    },
+    {
+      "id": "w_9d382aff",
+      "name": "Blue Lake Campsite",
+      "type": "campsite",
+      "lat": -42.058196,
+      "lon": 172.655418
+    },
+    {
+      "id": "w_abd3d233",
+      "name": "Angelus Hut",
+      "type": "hut",
+      "lat": -41.888246,
+      "lon": 172.748693
+    },
+    {
+      "id": "w_ae32d057",
+      "name": "Jetty Campground",
+      "type": "campsite",
+      "lat": -41.797836,
+      "lon": 172.827394
+    },
+    {
+      "id": "w_b447fb2b",
+      "name": "Travers Saddle",
+      "type": "gap",
+      "lat": -42.02619,
+      "lon": 172.73285
+    },
+    {
+      "id": "w_b6b96bfe",
+      "name": "Lakehead Track start",
+      "type": "trailhead",
+      "lat": -41.81751,
+      "lon": 172.84846
+    },
+    {
+      "id": "w_c0999e5f",
+      "name": "West Sabine Hut",
+      "type": "hut",
+      "lat": -42.007795,
+      "lon": 172.683954
+    },
+    {
+      "id": "w_ced45ba2",
+      "name": "Lakehead Hut",
+      "type": "hut",
+      "lat": -41.875648,
+      "lon": 172.821978
+    },
+    {
+      "id": "w_d457dc85",
+      "name": "Coldwater Hut",
+      "type": "hut",
+      "lat": -41.870353,
+      "lon": 172.81704
+    }
+  ],
+  "waikaremoana": [
+    {
+      "id": "w_0793b2d6",
+      "name": "Tapuaenui Campsite",
+      "type": "campsite",
+      "lat": -38.735919,
+      "lon": 177.051545
+    },
+    {
+      "id": "w_227d6582",
+      "name": "Waiopaoa Campsite",
+      "type": "campsite",
+      "lat": -38.808734,
+      "lon": 176.993663
+    },
+    {
+      "id": "w_36089e7e",
+      "name": "Waiopaoa Hut",
+      "type": "hut",
+      "lat": -38.808949,
+      "lon": 176.993951
+    },
+    {
+      "id": "w_37664ca7",
+      "name": "Hopuruahine Landing",
+      "type": "trailhead",
+      "lat": -38.70947,
+      "lon": 177.06308
+    },
+    {
+      "id": "w_69cbde5d",
+      "name": "Panekire Hut",
+      "type": "hut",
+      "lat": -38.812488,
+      "lon": 177.0518
+    },
+    {
+      "id": "w_6b07b843",
+      "name": "Korokoro Campsite",
+      "type": "campsite",
+      "lat": -38.793713,
+      "lon": 176.986526
+    },
+    {
+      "id": "w_823fb06e",
+      "name": "Maraunui Campsite",
+      "type": "campsite",
+      "lat": -38.768624,
+      "lon": 176.987992
+    },
+    {
+      "id": "w_8bf150f4",
+      "name": "Onepoto",
+      "type": "trailhead",
+      "lat": -38.80018,
+      "lon": 177.12063
+    },
+    {
+      "id": "w_951de9ae",
+      "name": "Waiharuru Campsite",
+      "type": "campsite",
+      "lat": -38.744277,
+      "lon": 177.03257
+    },
+    {
+      "id": "w_acbc74c5",
+      "name": "Wairoa",
+      "type": "town",
+      "lat": -39.03939,
+      "lon": 177.42714
+    },
+    {
+      "id": "w_bc742f54",
+      "name": "Marauiti Hut",
+      "type": "hut",
+      "lat": -38.767659,
+      "lon": 176.995923
+    },
+    {
+      "id": "w_bd14da7a",
+      "name": "Puketapu Trig",
+      "type": "mountain",
+      "lat": -38.81213,
+      "lon": 177.05233
+    },
+    {
+      "id": "w_c808813b",
+      "name": "Waiharuru Hut",
+      "type": "hut",
+      "lat": -38.743629,
+      "lon": 177.03335
+    },
+    {
+      "id": "w_eef9bd7b",
+      "name": "Korokoro Falls",
+      "type": "poi",
+      "lat": -38.79837,
+      "lon": 176.9765
+    }
+  ],
+  "wangapeka": [
+    {
+      "id": "w_0c625fc2",
+      "name": "Crow Hut",
+      "type": "hut",
+      "lat": -41.292578,
+      "lon": 172.468629
+    },
+    {
+      "id": "w_0e72618a",
+      "name": "Trevor Carter Hut",
+      "type": "hut",
+      "lat": -41.398053,
+      "lon": 172.390337
+    },
+    {
+      "id": "w_0fbbc4a6",
+      "name": "Flora car park",
+      "type": "trailhead",
+      "lat": -41.19008,
+      "lon": 172.74687
+    },
+    {
+      "id": "w_1171a93d",
+      "name": "Taipo Hut",
+      "type": "hut",
+      "lat": -41.397934,
+      "lon": 172.313671
+    },
+    {
+      "id": "w_1fc83307",
+      "name": "Splugeons Rock Shelter",
+      "type": "hut",
+      "lat": -41.205492,
+      "lon": 172.608277
+    },
+    {
+      "id": "w_20d3782a",
+      "name": "Kings Creek Hut",
+      "type": "hut",
+      "lat": -41.465578,
+      "lon": 172.481204
+    },
+    {
+      "id": "w_42803d72",
+      "name": "Tapawera",
+      "type": "town",
+      "lat": -41.3855,
+      "lon": 172.82523
+    },
+    {
+      "id": "w_45fd70e1",
+      "name": "Venus Hut",
+      "type": "hut",
+      "lat": -41.316617,
+      "lon": 172.439318
+    },
+    {
+      "id": "w_49d2264b",
+      "name": "Wangapeka Road car park",
+      "type": "trailhead",
+      "lat": -41.35286,
+      "lon": 172.14147
+    },
+    {
+      "id": "w_54561145",
+      "name": "Belltown Manunui Hut",
+      "type": "hut",
+      "lat": -41.347084,
+      "lon": 172.226994
+    },
+    {
+      "id": "w_5776eab5",
+      "name": "Little Wanganui Shelter",
+      "type": "poi",
+      "lat": -41.37982,
+      "lon": 172.27695
+    },
+    {
+      "id": "w_5dc6fee0",
+      "name": "Upper Gridiron Hut",
+      "type": "hut",
+      "lat": -41.170474,
+      "lon": 172.696344
+    },
+    {
+      "id": "w_6686568c",
+      "name": "Helicopter Flat Hut",
+      "type": "hut",
+      "lat": -41.416025,
+      "lon": 172.361307
+    },
+    {
+      "id": "w_6ceecf84",
+      "name": "Salisbury Lodge",
+      "type": "hut",
+      "lat": -41.185964,
+      "lon": 172.648799
+    },
+    {
+      "id": "w_717ef913",
+      "name": "Rolling River car park",
+      "type": "trailhead",
+      "lat": -41.44385,
+      "lon": 172.58164
+    },
+    {
+      "id": "w_7745f6e0",
+      "name": "Karamea",
+      "type": "town",
+      "lat": -41.24875,
+      "lon": 172.11802
+    },
+    {
+      "id": "w_856adfef",
+      "name": "Taipo swing bridge",
+      "type": "junction",
+      "lat": -41.38971,
+      "lon": 172.36045
+    },
+    {
+      "id": "w_86dbae75",
+      "name": "Cecil Kings Hut",
+      "type": "hut",
+      "lat": -41.467052,
+      "lon": 172.479371
+    },
+    {
+      "id": "w_8c59edbd",
+      "name": "Wangapeka Saddle",
+      "type": "gap",
+      "lat": -41.42492,
+      "lon": 172.42133
+    },
+    {
+      "id": "w_a9bc2f09",
+      "name": "Karamea Bend Hut",
+      "type": "hut",
+      "lat": -41.232846,
+      "lon": 172.510996
+    },
+    {
+      "id": "w_b6981be8",
+      "name": "Stone Hut",
+      "type": "hut",
+      "lat": -41.420798,
+      "lon": 172.4393
+    },
+    {
+      "id": "w_c1778163",
+      "name": "Siberia Flat Campsite",
+      "type": "campsite",
+      "lat": -41.442078,
+      "lon": 172.583803
+    },
+    {
+      "id": "w_c2360f55",
+      "name": "Flora Hut",
+      "type": "hut",
+      "lat": -41.182508,
+      "lon": 172.730124
+    },
+    {
+      "id": "w_e278735d",
+      "name": "Little Wanganui Saddle",
+      "type": "gap",
+      "lat": -41.39349,
+      "lon": 172.29207
+    },
+    {
+      "id": "w_eabb9a76",
+      "name": "Stag Flat Hut",
+      "type": "hut",
+      "lat": -41.396507,
+      "lon": 172.294973
+    },
+    {
+      "id": "w_f2443a7a",
+      "name": "Thor Hut",
+      "type": "hut",
+      "lat": -41.352984,
+      "lon": 172.43765
+    }
+  ],
+  "whirinaki": [
+    {
+      "id": "w_123dab84",
+      "name": "Upper Whirinaki Hut",
+      "type": "hut",
+      "lat": -38.812511,
+      "lon": 176.672964
+    },
+    {
+      "id": "w_6e0a8081",
+      "name": "Central Whirinaki Hut",
+      "type": "hut",
+      "lat": -38.770756,
+      "lon": 176.653029
+    },
+    {
+      "id": "w_6e2e95b3",
+      "name": "Moerangi saddle",
+      "type": "gap",
+      "lat": -38.723844,
+      "lon": 176.721098
+    },
+    {
+      "id": "w_70cc8f94",
+      "name": "Te Wairoa (Rogers) Hut",
+      "type": "hut",
+      "lat": -38.752797,
+      "lon": 176.789316
+    },
+    {
+      "id": "w_85a9216c",
+      "name": "River Road car park",
+      "type": "trailhead",
+      "lat": -38.67562,
+      "lon": 176.69908
+    },
+    {
+      "id": "w_8dc708a9",
+      "name": "Moerangi Track junction",
+      "type": "junction",
+      "lat": -38.68621,
+      "lon": 176.70114
+    },
+    {
+      "id": "w_94916aff",
+      "name": "Mangakahika Hut",
+      "type": "hut",
+      "lat": -38.806595,
+      "lon": 176.772775
+    },
+    {
+      "id": "w_96b5f313",
+      "name": "Moerangi Hut",
+      "type": "hut",
+      "lat": -38.747875,
+      "lon": 176.723634
+    },
+    {
+      "id": "w_cc696b78",
+      "name": "Minginui",
+      "type": "town",
+      "lat": -38.64077,
+      "lon": 176.73233
+    },
+    {
+      "id": "w_cffeb01f",
+      "name": "Upper Te Hoe Hut",
+      "type": "hut",
+      "lat": -38.839753,
+      "lon": 176.720056
+    },
+    {
+      "id": "w_fee4f790",
+      "name": "Central Te Hoe Hut",
+      "type": "hut",
+      "lat": -38.866886,
+      "lon": 176.766463
+    },
+    {
+      "id": "w_ff40bcae",
+      "name": "Vern's Camp",
+      "type": "campsite",
+      "lat": -38.722007,
+      "lon": 176.680172
     }
   ]
 }

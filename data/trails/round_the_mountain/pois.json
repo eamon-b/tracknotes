@@ -1,0 +1,1245 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:21:42.243Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 10310471789,
+      "type": "node",
+      "category": "water",
+      "lat": -39.189159,
+      "lon": 175.596552,
+      "name": "Nga Puna a Tama / The Springs of Tama",
+      "tags": {
+        "name": "Nga Puna a Tama / The Springs of Tama",
+        "name:mi": "Nga Puna a Tama",
+        "natural": "spring",
+        "ref:linz:place_id": "57103",
+        "wikidata": "Q125562997"
+      },
+      "distanceAlongTrail": 7.351923592031137,
+      "distanceFromTrail": 0.6777756509203191
+    },
+    {
+      "id": 170938566,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2093128,
+      "lon": 175.6726548,
+      "name": "Old Waihohonu Hut",
+      "tags": {
+        "building": "yes",
+        "fee": "no",
+        "fireplace": "yes",
+        "name": "Old Waihohonu Hut",
+        "operator": "DOC",
+        "ref:linz:topo50_id": "5422007",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 14.25,
+      "distanceFromTrail": 0.005333966583949484
+    },
+    {
+      "id": 454981632,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2094827,
+      "lon": 175.6798844,
+      "name": "Waihohonu Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "28",
+        "drinking_water": "untreated",
+        "ele": "1150",
+        "fee": "yes",
+        "fireplace": "yes",
+        "kitchen": "yes",
+        "mattress": "yes",
+        "name": "Waihohonu Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100081242",
+        "ref:linz:topo50_id": "5422008",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/8d2c9df7e97c4a178fcb02057bd891de"
+      },
+      "distanceAlongTrail": 14.934110377836316,
+      "distanceFromTrail": 0.019622973659128753
+    },
+    {
+      "id": 6169872785,
+      "type": "node",
+      "category": "camping",
+      "lat": -39.2086873,
+      "lon": 175.6792573,
+      "name": "Whaihohonu campsite",
+      "tags": {
+        "access": "permissive",
+        "charge": "16 NZD",
+        "fee": "yes",
+        "name": "Whaihohonu campsite",
+        "operator": "DOC",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 14.957650873501585,
+      "distanceFromTrail": 0.06584246979160789
+    },
+    {
+      "id": 1123052925,
+      "type": "node",
+      "category": "water",
+      "lat": -39.2161613,
+      "lon": 175.6763308,
+      "name": "Ohinepango Springs",
+      "tags": {
+        "name": "Ohinepango Springs",
+        "name:en": "Ohinepango Springs",
+        "name:mi": "Ohinepango",
+        "natural": "spring",
+        "ref:linz:place_id": "33106",
+        "source": "LINZ",
+        "temperature": "cold",
+        "wikidata": "Q32303270"
+      },
+      "distanceAlongTrail": 16.110997579894523,
+      "distanceFromTrail": 0.012726165010982494
+    },
+    {
+      "id": 813295314,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.3001081,
+      "lon": 175.6237812,
+      "name": "Rangipo Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "20",
+        "drinking_water": "untreated",
+        "ele": "1556",
+        "fee": "yes",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Rangipo Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100072706",
+        "ref:linz:topo50_id": "5421140",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/eee3692307b0468c91d966cdb1efe516"
+      },
+      "distanceAlongTrail": 27.775982867212125,
+      "distanceFromTrail": 0.03462617036199074
+    },
+    {
+      "id": 826425945,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.3431056,
+      "lon": 175.5500396,
+      "name": "Mangaehuehu Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "18",
+        "drinking_water": "untreated",
+        "ele": "1285",
+        "fee": "yes",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Mangaehuehu Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100056212",
+        "ref:linz:topo50_id": "5421128",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/cd5521b4fd8745d4b72c98459a28e09d"
+      },
+      "distanceAlongTrail": 38.20410404628767,
+      "distanceFromTrail": 0.007189860225448051
+    },
+    {
+      "id": 170938562,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.3327741,
+      "lon": 175.5221705,
+      "name": "Lupton Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "8",
+        "drinking_water": "untreated",
+        "ele": "1370",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Lupton Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100055595",
+        "ref:linz:topo50_id": "5421080",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/9ad6cf5485b3472796cafcf3504a4e37"
+      },
+      "distanceAlongTrail": 43.58782369731081,
+      "distanceFromTrail": 0.0019973353239561447
+    },
+    {
+      "id": 170938559,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.3317885,
+      "lon": 175.525041,
+      "name": "Blyth Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "20",
+        "drinking_water": "untreated",
+        "ele": "1380",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Blyth Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100072710",
+        "ref:linz:topo50_id": "5421081",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/0ca39d7f38e045778d4cbd32856e5e8e"
+      },
+      "distanceAlongTrail": 43.921150709707575,
+      "distanceFromTrail": 0.009549582069047905
+    },
+    {
+      "id": 800656424,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.3298876,
+      "lon": 175.4873647,
+      "name": "Mangaiti Hut",
+      "tags": {
+        "access": "private",
+        "building": "yes",
+        "fee": "yes",
+        "name": "Mangaiti Hut",
+        "operator": "Tongariro Tramping Club",
+        "reservation": "required",
+        "tourism": "wilderness_hut",
+        "wheelchair": "no"
+      },
+      "distanceAlongTrail": 44.875316558612624,
+      "distanceFromTrail": 0.705407381266802
+    },
+    {
+      "id": 435913563,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.3132849,
+      "lon": 175.5149244,
+      "name": "Muat Hut",
+      "tags": {
+        "building": "yes",
+        "name": "Muat Hut",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 47.81085833972656,
+      "distanceFromTrail": 0.11154296230396472
+    },
+    {
+      "id": 314038437,
+      "type": "node",
+      "category": "restaurant",
+      "lat": -39.3047175,
+      "lon": 175.5274841,
+      "name": "Alpine Bar & Cafe",
+      "tags": {
+        "amenity": "restaurant",
+        "indoor_seating": "yes",
+        "name": "Alpine Bar & Cafe",
+        "outdoor_seating": "yes"
+      },
+      "distanceAlongTrail": 48.79837806697491,
+      "distanceFromTrail": 0.6433853499232567
+    },
+    {
+      "id": 1231931216,
+      "type": "node",
+      "category": "restaurant",
+      "lat": -39.3040845,
+      "lon": 175.5354522,
+      "name": "Snowflake Cafe",
+      "tags": {
+        "amenity": "restaurant",
+        "name": "Snowflake Cafe"
+      },
+      "distanceAlongTrail": 49.01243077293573,
+      "distanceFromTrail": 1.3275525848732002
+    },
+    {
+      "id": 826425946,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.296918,
+      "lon": 175.5018063,
+      "name": "Mangaturuturu Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "10 - first come, first served",
+        "drinking_water": "untreated",
+        "ele": "1250",
+        "fee": "yes",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Mangaturuturu Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100072934",
+        "ref:linz:topo50_id": "5421085",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/7d07c815afab4174a4293e22866cdda4"
+      },
+      "distanceAlongTrail": 51.35376744621572,
+      "distanceFromTrail": 0.0015548190700261466
+    },
+    {
+      "id": 976520432,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2376675,
+      "lon": 175.5176364,
+      "name": "Whakapapaiti Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "18 - first come, first served",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Whakapapaiti Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100056292",
+        "ref:linz:topo50_id": "5421921",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/547fba0f237d4b04b58d64c05a1cc4ca"
+      },
+      "distanceAlongTrail": 62.59948353866735,
+      "distanceFromTrail": 0.006259513598389045
+    },
+    {
+      "id": 313946789,
+      "type": "node",
+      "category": "restaurant",
+      "lat": -39.2373971,
+      "lon": 175.5570885,
+      "name": "Lorentz's Bar and Café",
+      "tags": {
+        "amenity": "restaurant",
+        "indoor_seating": "yes",
+        "name": "Lorentz's Bar and Café",
+        "outdoor_seating": "yes"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.5237575520533033
+    },
+    {
+      "id": 1171058576,
+      "type": "way",
+      "category": "restaurant",
+      "lat": -39.2366938,
+      "lon": 175.5570444,
+      "name": "Happy Valley Bistro",
+      "tags": {
+        "amenity": "cafe",
+        "building": "yes",
+        "name": "Happy Valley Bistro"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.4867967715413402
+    },
+    {
+      "id": 1484805991,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2386897,
+      "lon": 175.5607736,
+      "name": "Skyline Lodge",
+      "tags": {
+        "building": "yes",
+        "name": "Skyline Lodge",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.8718979769537525
+    },
+    {
+      "id": 256162240,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2382932,
+      "lon": 175.5567626,
+      "name": "Tongariro Ski Club",
+      "tags": {
+        "building": "yes",
+        "name": "Tongariro Ski Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.5467881555325358
+    },
+    {
+      "id": 256162242,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2387669,
+      "lon": 175.5561568,
+      "name": "Takapuna Ski Club Lodge",
+      "tags": {
+        "building": "yes",
+        "name": "Takapuna Ski Club Lodge",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.530212767868653
+    },
+    {
+      "id": 256162253,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2377716,
+      "lon": 175.5560216,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.4624878185066366
+    },
+    {
+      "id": 256162254,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2383461,
+      "lon": 175.5561141,
+      "name": "Summit Ski Club",
+      "tags": {
+        "building": "yes",
+        "name": "Summit Ski Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.5020048015252978
+    },
+    {
+      "id": 290287639,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2395887,
+      "lon": 175.5560551,
+      "name": "Te Horonuku Mountain Sports Club",
+      "tags": {
+        "building": "yes",
+        "name": "Te Horonuku Mountain Sports Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.5749549266277239
+    },
+    {
+      "id": 290287640,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2383173,
+      "lon": 175.5543545,
+      "name": "Alpine Sports Ski Lodge A-Frame",
+      "tags": {
+        "building": "yes",
+        "building:levels": "2",
+        "ele": "1645",
+        "internet_access": "no",
+        "name": "Alpine Sports Ski Lodge A-Frame",
+        "operator": "Alpine Sports Club",
+        "tourism": "alpine_hut",
+        "website": "https://www.alpinesports.org.nz/"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.3736104132898808
+    },
+    {
+      "id": 290287641,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.236102,
+      "lon": 175.5537309,
+      "name": "Serac Ski Club (Whakapapa)",
+      "tags": {
+        "building": "yes",
+        "name": "Serac Ski Club (Whakapapa)",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.2007340664075412
+    },
+    {
+      "id": 290287642,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2349786,
+      "lon": 175.5523365,
+      "name": "Scout Lodge",
+      "tags": {
+        "building": "yes",
+        "name": "Scout Lodge",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.0388564189915361
+    },
+    {
+      "id": 290287644,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2386753,
+      "lon": 175.5595841,
+      "name": "Victoria Hut",
+      "tags": {
+        "building": "yes",
+        "name": "Victoria Hut",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.779868309707004
+    },
+    {
+      "id": 290287650,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2375914,
+      "lon": 175.5512025,
+      "name": "Manawatū Tramping and Skiing Club",
+      "tags": {
+        "building": "yes",
+        "name": "Manawatū Tramping and Skiing Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.1085005366137184
+    },
+    {
+      "id": 290287651,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2373411,
+      "lon": 175.5543969,
+      "name": "Levin Waiopehu Ski Lodge",
+      "tags": {
+        "building": "yes",
+        "name": "Levin Waiopehu Ski Lodge",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.317568999303681
+    },
+    {
+      "id": 290287653,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2397211,
+      "lon": 175.5609156,
+      "name": "Ski Racers Lodge",
+      "tags": {
+        "building": "yes",
+        "name": "Ski Racers Lodge",
+        "operator": "Ski Racers Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.9360545755378897
+    },
+    {
+      "id": 290287658,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2401467,
+      "lon": 175.5563223,
+      "name": "Waikato Ski Lodge",
+      "tags": {
+        "building": "yes",
+        "building:levels": "2",
+        "name": "Waikato Ski Lodge",
+        "tourism": "alpine_hut",
+        "website": "https://www.wtc.org.nz/index.php/about-the-lodge"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.6305213963305745
+    },
+    {
+      "id": 290287660,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2392768,
+      "lon": 175.5608745,
+      "name": "Otaihape Lodge",
+      "tags": {
+        "building": "yes",
+        "name": "Otaihape Lodge",
+        "operator": "Otaihape Alpine Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.9093546347667125
+    },
+    {
+      "id": 290287663,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2360236,
+      "lon": 175.5531194,
+      "name": "Graduates Ski Club (Whakapapa)",
+      "tags": {
+        "building": "yes",
+        "name": "Graduates Ski Club (Whakapapa)",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.1498965555272318
+    },
+    {
+      "id": 290287664,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2347858,
+      "lon": 175.5505392,
+      "name": "Auckland Tramping Club Hut",
+      "tags": {
+        "building": "yes",
+        "name": "Auckland Tramping Club Hut",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 0.8894297859419841
+    },
+    {
+      "id": 290287666,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2376782,
+      "lon": 175.5547795,
+      "name": "Ngauruhoe Ski Club (Whakapapa)",
+      "tags": {
+        "building": "yes",
+        "internet_access": "yes",
+        "name": "Ngauruhoe Ski Club (Whakapapa)",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.3651975963907321
+    },
+    {
+      "id": 290287668,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2368559,
+      "lon": 175.5536037,
+      "name": "Wellington Catholic Tramping Club",
+      "tags": {
+        "addr:street": "Bruce Road",
+        "building": "yes",
+        "name": "Wellington Catholic Tramping Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.231282387051291
+    },
+    {
+      "id": 290287669,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2377007,
+      "lon": 175.5554219,
+      "name": "Rotorua Tramping and Skiing Club",
+      "tags": {
+        "building": "yes",
+        "name": "Rotorua Tramping and Skiing Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.4138710824407559
+    },
+    {
+      "id": 290287670,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.23936,
+      "lon": 175.5604489,
+      "name": "Iwikau Lodge",
+      "tags": {
+        "building": "yes",
+        "name": "Iwikau Lodge",
+        "operator": "Iwikau Ski Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.8814642544593319
+    },
+    {
+      "id": 290287671,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2381302,
+      "lon": 175.5536832,
+      "name": "Alpine Sports Ski Lodge Ruapehu",
+      "tags": {
+        "building": "yes",
+        "building:levels": "1",
+        "ele": "1630",
+        "internet_access": "no",
+        "name": "Alpine Sports Ski Lodge Ruapehu",
+        "operator": "Alpine Sports Club",
+        "tourism": "alpine_hut",
+        "website": "https://www.alpinesports.org.nz/"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.3144079105507442
+    },
+    {
+      "id": 290287673,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2363787,
+      "lon": 175.5533764,
+      "name": "Wellington Tramping & Mountaineering Club (WTMC)",
+      "tags": {
+        "building": "yes",
+        "name": "Wellington Tramping & Mountaineering Club (WTMC)",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.188041480641795
+    },
+    {
+      "id": 290287676,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2370919,
+      "lon": 175.5539955,
+      "name": "Rangatira Alpine Sports Club",
+      "tags": {
+        "building": "yes",
+        "name": "Rangatira Alpine Sports Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.273682600065187
+    },
+    {
+      "id": 290287677,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2379813,
+      "lon": 175.5595887,
+      "name": "Christiania Hut",
+      "tags": {
+        "building": "yes",
+        "name": "Christiania Hut",
+        "operator": "Christiania Ski Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.7457276864805527
+    },
+    {
+      "id": 326877540,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.242318,
+      "lon": 175.5582578,
+      "name": "Hutt Valley Lodge",
+      "tags": {
+        "building": "yes",
+        "name": "Hutt Valley Lodge",
+        "operator": "Hutt Valley Tramping Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.9117035110103107
+    },
+    {
+      "id": 626366366,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2367018,
+      "lon": 175.555838,
+      "name": "Whakapapa Skifield Public Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "bench": "yes",
+        "bin": "no",
+        "building:part": "yes",
+        "name": "Whakapapa Skifield Public Shelter",
+        "toilet": "yes"
+      },
+      "distanceAlongTrail": 63.788286764066996,
+      "distanceFromTrail": 1.3929676893580045
+    },
+    {
+      "id": 290287643,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2349898,
+      "lon": 175.5529378,
+      "name": "Waitomo Ski Club",
+      "tags": {
+        "building": "yes",
+        "name": "Waitomo Ski Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.795179421783665,
+      "distanceFromTrail": 1.0869679024102887
+    },
+    {
+      "id": 290287636,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2350743,
+      "lon": 175.555621,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.80663811890909,
+      "distanceFromTrail": 1.3053414255522235
+    },
+    {
+      "id": 290287638,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2353521,
+      "lon": 175.555435,
+      "name": "University of Auckland Snowsports Club",
+      "tags": {
+        "building": "yes",
+        "name": "University of Auckland Snowsports Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.80663811890909,
+      "distanceFromTrail": 1.3012189999002535
+    },
+    {
+      "id": 290287645,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2337435,
+      "lon": 175.5523922,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.80663811890909,
+      "distanceFromTrail": 0.9945490952302843
+    },
+    {
+      "id": 290287654,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2343726,
+      "lon": 175.5539428,
+      "name": "Arlberg Ski Club",
+      "tags": {
+        "building": "yes",
+        "name": "Arlberg Ski Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.80663811890909,
+      "distanceFromTrail": 1.1431627585820765
+    },
+    {
+      "id": 290287655,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2344135,
+      "lon": 175.5524821,
+      "name": "Snowline Ski Club",
+      "tags": {
+        "building": "yes",
+        "name": "Snowline Ski Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.80663811890909,
+      "distanceFromTrail": 1.0263725206296244
+    },
+    {
+      "id": 290287657,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2369978,
+      "lon": 175.5607091,
+      "name": "Aorangi Ski Club",
+      "tags": {
+        "building": "yes",
+        "name": "Aorangi Ski Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.80663811890909,
+      "distanceFromTrail": 1.7908798918597488
+    },
+    {
+      "id": 290287659,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.234499,
+      "lon": 175.5553827,
+      "name": "Matamata Ski Club",
+      "tags": {
+        "building": "yes",
+        "name": "Matamata Ski Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.80663811890909,
+      "distanceFromTrail": 1.2654376626491368
+    },
+    {
+      "id": 290287662,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2338328,
+      "lon": 175.5535743,
+      "name": "Boomerang Ski Club",
+      "tags": {
+        "building": "yes",
+        "name": "Boomerang Ski Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.80663811890909,
+      "distanceFromTrail": 1.0949119859568988
+    },
+    {
+      "id": 290287665,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2354182,
+      "lon": 175.5549783,
+      "name": "Ngauruhoe Ski Lodge",
+      "tags": {
+        "building": "yes",
+        "name": "Ngauruhoe Ski Lodge",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.80663811890909,
+      "distanceFromTrail": 1.267445456321846
+    },
+    {
+      "id": 290287667,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.234426,
+      "lon": 175.5548998,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.80663811890909,
+      "distanceFromTrail": 1.223336573730296
+    },
+    {
+      "id": 290287672,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2348209,
+      "lon": 175.5549636,
+      "name": "Taupō Ski Club",
+      "tags": {
+        "building": "yes",
+        "name": "Taupō Ski Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.80663811890909,
+      "distanceFromTrail": 1.2425425282113192
+    },
+    {
+      "id": 290287674,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2355989,
+      "lon": 175.5557035,
+      "name": "Tahurangi Ski Club",
+      "tags": {
+        "building": "yes",
+        "name": "Tahurangi Ski Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.80663811890909,
+      "distanceFromTrail": 1.3328614864439103
+    },
+    {
+      "id": 290287675,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.23464,
+      "lon": 175.5544699,
+      "name": "Havelock Ski Club",
+      "tags": {
+        "building": "yes",
+        "name": "Havelock Ski Club",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 63.80663811890909,
+      "distanceFromTrail": 1.195756377069614
+    },
+    {
+      "id": 1123053215,
+      "type": "node",
+      "category": "water",
+      "lat": -39.221426,
+      "lon": 175.5313285,
+      "name": null,
+      "tags": {
+        "natural": "spring",
+        "source": "LINZ",
+        "temperature": "cold"
+      },
+      "distanceAlongTrail": 68.32871558096639,
+      "distanceFromTrail": 1.2622289471366264
+    },
+    {
+      "id": 257042152,
+      "type": "node",
+      "category": "water",
+      "lat": -39.2206226,
+      "lon": 175.5308973,
+      "name": "Silica Springs",
+      "tags": {
+        "name": "Silica Springs",
+        "natural": "spring"
+      },
+      "distanceAlongTrail": 68.32871558096639,
+      "distanceFromTrail": 1.1655463732069231
+    },
+    {
+      "id": 9488819953,
+      "type": "node",
+      "category": "camping",
+      "lat": -39.2019237,
+      "lon": 175.538869,
+      "name": "Whakapapa Holiday Park cabins and lodge",
+      "tags": {
+        "name": "Whakapapa Holiday Park cabins and lodge",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100072753",
+        "reservation": "yes",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/427f8114a1d44564be29bb9c40836b26"
+      },
+      "distanceAlongTrail": 70.27822985499908,
+      "distanceFromTrail": 0.06517544836788851
+    },
+    {
+      "id": 116789575,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2024749,
+      "lon": 175.5394769,
+      "name": "Whakapapa Holiday Park",
+      "tags": {
+        "backpacker": "yes",
+        "bbq": "yes",
+        "capacity:caravans": "44",
+        "capacity:tents": "15",
+        "caravans": "yes",
+        "description": "Camp in a mountain beech forest, beside a stream. It's a perfect base for exploring the national park with short walks close to the campsite. In winter, skiing is just up the road.",
+        "dog": "no",
+        "drinking_water": "yes",
+        "dryer": "yes",
+        "kitchen": "yes",
+        "name": "Whakapapa Holiday Park",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "payment:cash": "yes",
+        "payment:mastercard": "yes",
+        "payment:visa": "yes",
+        "power_supply": "yes",
+        "ref:doc": "100065591",
+        "reservation": "required",
+        "sanitary_dump_station": "yes",
+        "shower": "hot",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "washing_machine": "yes",
+        "website": "https://www.whakapapa.net.nz/"
+      },
+      "distanceAlongTrail": 70.37755984265574,
+      "distanceFromTrail": 0.042052616348606554
+    },
+    {
+      "id": 256162636,
+      "type": "way",
+      "category": "emergency",
+      "lat": -39.2033983,
+      "lon": 175.5410243,
+      "name": "Whakapapa Fire Station",
+      "tags": {
+        "addr:city": "Tongariro National Park",
+        "addr:street": "Bruce Road",
+        "amenity": "fire_station",
+        "building": "yes",
+        "check_date": "2024-10-12",
+        "name": "Whakapapa Fire Station",
+        "operator": "Fire and Emergency New Zealand",
+        "operator:wikidata": "Q28180518",
+        "operator:wikipedia": "en:Fire and Emergency New Zealand",
+        "phone": "+64 7 892 3555",
+        "website": "https://www.fireandemergency.nz/stations/show/whakapapa-volunteer-fire-brigade"
+      },
+      "distanceAlongTrail": 70.55472682743645,
+      "distanceFromTrail": 0.03560704457082408
+    },
+    {
+      "id": 256162635,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2024702,
+      "lon": 175.5407235,
+      "name": "Whakapapa Village Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "name": "Whakapapa Village Shelter",
+        "shelter_type": "weather_shelter"
+      },
+      "distanceAlongTrail": 70.66297138372576,
+      "distanceFromTrail": 0.02639181619553728
+    },
+    {
+      "id": 1757178843,
+      "type": "node",
+      "category": "resupply",
+      "lat": -39.2024239,
+      "lon": 175.5400247,
+      "name": "Whakapapa Camp Store",
+      "tags": {
+        "name": "Whakapapa Camp Store",
+        "opening_hours": "PH,Mo-Su 08:00-18:00",
+        "shop": "convenience",
+        "wheelchair": "no"
+      },
+      "distanceAlongTrail": 70.679098438092,
+      "distanceFromTrail": 0.03183064105201633
+    },
+    {
+      "id": 12483870817,
+      "type": "node",
+      "category": "water",
+      "lat": -39.2023842,
+      "lon": 175.5401047,
+      "name": null,
+      "tags": {
+        "amenity": "drinking_water"
+      },
+      "distanceAlongTrail": 70.68212123448042,
+      "distanceFromTrail": 0.02422353074258342
+    },
+    {
+      "id": 6167413234,
+      "type": "node",
+      "category": "transport",
+      "lat": -39.2011502,
+      "lon": 175.5398294,
+      "name": null,
+      "tags": {
+        "bench": "no",
+        "bin": "no",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "public_transport": "platform",
+        "shelter": "no",
+        "tactile_paving": "no"
+      },
+      "distanceAlongTrail": 70.82323789490519,
+      "distanceFromTrail": 0.006462843289799958
+    },
+    {
+      "id": 1377658440,
+      "type": "way",
+      "category": "restaurant",
+      "lat": -39.1985233,
+      "lon": 175.5376071,
+      "name": "Ma and Mels",
+      "tags": {
+        "amenity": "cafe",
+        "building": "yes",
+        "check_date": "2026-11-04",
+        "check_date:opening_hours": "2026-11-04",
+        "contact:facebook": "https://www.facebook.com/profile.php?id=61550259357368",
+        "cuisine": "coffee_shop;bakery",
+        "diet:vegan": "yes",
+        "diet:vegetarian": "yes",
+        "name": "Ma and Mels",
+        "opening_hours": "Mo-Sa 08:30-15:30",
+        "outdoor_seating": "yes",
+        "payment:credit_cards": "yes",
+        "payment:debit_cards": "yes",
+        "phone": "+64 210 272 2828",
+        "takeaway": "only",
+        "toilets": "no",
+        "wheelchair": "yes"
+      },
+      "distanceAlongTrail": 70.90247202301605,
+      "distanceFromTrail": 0.26985577059379673
+    },
+    {
+      "id": 270924556,
+      "type": "way",
+      "category": "restaurant",
+      "lat": -39.1987371,
+      "lon": 175.5374239,
+      "name": "Tussock Bar",
+      "tags": {
+        "amenity": "pub",
+        "building": "yes",
+        "name": "Tussock Bar",
+        "opening_hours": "We, Th 16:00-00:00; Tu, Fr-Su 12:00-00:00",
+        "outdoor_seating": "yes",
+        "phone": "+64 7 892 3809",
+        "wheelchair": "no"
+      },
+      "distanceAlongTrail": 70.90247202301605,
+      "distanceFromTrail": 0.25981051961438245
+    }
+  ]
+}

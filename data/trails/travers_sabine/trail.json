@@ -1,0 +1,64 @@
+{
+  "id": "travers_sabine",
+  "name": "Travers-Sabine Circuit",
+  "shortName": "Travers-Sabine",
+  "region": "Nelson Lakes National Park (Tasman)",
+  "country": "NZ",
+  "states": [
+    "SI"
+  ],
+  "lengthKm": 74.8,
+  "gpxFile": "Travers_Sabine_Circuit.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A circuit from St Arnaud along Lake Rotoiti and up the Travers Valley past Lakehead, John Tait and Upper Travers huts, over Poukirikiri/Travers Saddle (1,787 m), down to West Sabine Hut and out along the Sabine River and over to Speargrass Hut and the Mt Robert car park. DOC describes the circuit anticlockwise, as the saddle is easier to cross from the Travers side; in winter and well into spring it needs an ice axe and crampons, and more than 20 avalanche paths cross the route. Blue Lake (Rotomairewhenua) is a day's side trip up the West Sabine, and Robert Ridge past Angelus Hut is an exposed alpine alternative to the Speargrass Track. Water taxis on Lake Rotoiti can replace the walk along the lake, and the Rotoroa Route from Sabine Hut is permanently closed.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/nelson-lakes-national-park/things-to-do/tracks/travers-sabine-circuit/",
+    "linkText": "DOC: Travers-Sabine Circuit"
+  },
+  "direction": {
+    "default": "Anticlockwise",
+    "reversed": "Clockwise"
+  },
+  "climateLocations": [
+    {
+      "name": "St Arnaud",
+      "lat": -41.8014,
+      "lon": 172.8478
+    },
+    {
+      "name": "Upper Travers Hut",
+      "lat": -42.0203,
+      "lon": 172.7499,
+      "elevation": 1322
+    },
+    {
+      "name": "Travers Saddle",
+      "lat": -42.0262,
+      "lon": 172.7329,
+      "elevation": 1787
+    },
+    {
+      "name": "Sabine Hut",
+      "lat": -41.9014,
+      "lon": 172.6807,
+      "elevation": 455
+    }
+  ],
+  "climateFile": "climate.json"
+}

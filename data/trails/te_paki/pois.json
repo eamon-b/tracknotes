@@ -1,0 +1,307 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:53:09.887Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 1225217810,
+      "type": "node",
+      "category": "camping",
+      "lat": -34.4266441,
+      "lon": 172.8625658,
+      "name": "Kapowairua (Spirits Bay) Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "25",
+        "caravans": "yes",
+        "charge": "15 NZD/night",
+        "description": "This is a scenic campsite, with lush forests  and sandy beaches in close range. Kapowairua is a place to relax, enjoy and explore the great outdoors.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "hot_water": "no",
+        "internet_access": "no",
+        "name": "Kapowairua (Spirits Bay) Campsite",
+        "note": "Directions: Follow signposts from Waitiki landing, off SH1, for 16 km along Te Hapua Rd and then Spirits Bay Rd. Access: 16 km of gravel. Note: Pack your insect repellent.",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "payment:credit_cards": "yes",
+        "payment:eftpos": "yes",
+        "payment:electronic_transfer": "yes",
+        "power_supply": "no",
+        "ref:doc": "100065347",
+        "reservation": "required",
+        "sauna": "no",
+        "shower": "yes",
+        "swimming_pool": "no",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/e933f73e6bf447348c39246d2fdd72ac"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.03157543772482918
+    },
+    {
+      "id": 13277091999,
+      "type": "node",
+      "category": "water",
+      "lat": -34.4260235,
+      "lon": 172.8619991,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.07564396596474254
+    },
+    {
+      "id": 13278620193,
+      "type": "node",
+      "category": "water",
+      "lat": -34.428477,
+      "lon": 172.8634635,
+      "name": null,
+      "tags": {
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.23008650995792496
+    },
+    {
+      "id": 1381023225,
+      "type": "way",
+      "category": "camping",
+      "lat": -34.425466,
+      "lon": 172.8611624,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "building:colour": "brown",
+        "shelter_type": "sun_shelter"
+      },
+      "distanceAlongTrail": 0.09416949049566253,
+      "distanceFromTrail": 0.1571569525889235
+    },
+    {
+      "id": 4588665870,
+      "type": "node",
+      "category": "camping",
+      "lat": -34.4521732,
+      "lon": 172.7776275,
+      "name": "Pandora Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "30",
+        "drinking_water": "untreated",
+        "fee": "no",
+        "internet_access": "no",
+        "name": "Pandora Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100082533",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/0bed132cee8c48599e825bdb1690fc31"
+      },
+      "distanceAlongTrail": 9.357324064347823,
+      "distanceFromTrail": 0.03430904565072121
+    },
+    {
+      "id": 1241837534,
+      "type": "way",
+      "category": "camping",
+      "lat": -34.4521648,
+      "lon": 172.7776028,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes"
+      },
+      "distanceAlongTrail": 9.359016270640343,
+      "distanceFromTrail": 0.03608050040924418
+    },
+    {
+      "id": 11539077056,
+      "type": "node",
+      "category": "water",
+      "lat": -34.4521331,
+      "lon": 172.7774479,
+      "name": null,
+      "tags": {
+        "access": "yes",
+        "description": "Not potable water, boiling required",
+        "drinking_water": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 9.370573539520132,
+      "distanceFromTrail": 0.04505703111300278
+    },
+    {
+      "id": 1029222202,
+      "type": "way",
+      "category": "camping",
+      "lat": -34.4382918,
+      "lon": 172.7147008,
+      "name": "Tapotupotu Campsite",
+      "tags": {
+        "access": "no",
+        "capacity:caravans": "0",
+        "capacity:tents": "25",
+        "caravans": "yes",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Tapotupotu Campsite",
+        "name:en": "Tapotupotu Campsite",
+        "name:mk": "Кампувалиште „Тапотупоту“",
+        "note": "Closed due to slips on Tapotupotu Road",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "ref:doc": "100065348",
+        "reservation": "required",
+        "shower": "cold",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/4170df19f7ec4904bd7333f8da2f8fa1",
+        "wheelchair": "limited"
+      },
+      "distanceAlongTrail": 17.74606721191628,
+      "distanceFromTrail": 0.11734563917219981
+    },
+    {
+      "id": 4179773190,
+      "type": "node",
+      "category": "water",
+      "lat": -34.4302179,
+      "lon": 172.6820891,
+      "name": null,
+      "tags": {
+        "amenity": "drinking_water",
+        "fountain": "bubbler",
+        "opening_hours": "24/7"
+      },
+      "distanceAlongTrail": 22.044374293367063,
+      "distanceFromTrail": 0.02799516206247469
+    },
+    {
+      "id": 311397565,
+      "type": "way",
+      "category": "water",
+      "lat": -34.4303119,
+      "lon": 172.6823931,
+      "name": "Carpark 1",
+      "tags": {
+        "amenity": "parking",
+        "bus": "yes",
+        "drinking_water": "yes",
+        "fee": "no",
+        "name": "Carpark 1",
+        "opening_hours": "08:00-18:00",
+        "parking": "surface",
+        "supervised": "no",
+        "toilets": "yes"
+      },
+      "distanceAlongTrail": 22.071366744645918,
+      "distanceFromTrail": 0.04056609966991878
+    },
+    {
+      "id": 6839793979,
+      "type": "node",
+      "category": "water",
+      "lat": -34.5065683,
+      "lon": 172.7033685,
+      "name": null,
+      "tags": {
+        "amenity": "drinking_water"
+      },
+      "distanceAlongTrail": 33.766483814402754,
+      "distanceFromTrail": 0.07215530497499974
+    },
+    {
+      "id": 1460335505,
+      "type": "way",
+      "category": "camping",
+      "lat": -34.5066901,
+      "lon": 172.7033146,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes"
+      },
+      "distanceAlongTrail": 33.77975078767802,
+      "distanceFromTrail": 0.06651537185713136
+    },
+    {
+      "id": 6839793981,
+      "type": "node",
+      "category": "camping",
+      "lat": -34.5066911,
+      "lon": 172.7033126,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "shelter_type": "picnic_shelter"
+      },
+      "distanceAlongTrail": 33.77985225519982,
+      "distanceFromTrail": 0.06632654888611317
+    },
+    {
+      "id": 730120410,
+      "type": "way",
+      "category": "camping",
+      "lat": -34.5067912,
+      "lon": 172.7033967,
+      "name": "Twilight Campsite",
+      "tags": {
+        "access": "yes",
+        "capacity:caravans": "0",
+        "capacity:tents": "25",
+        "caravans": "no",
+        "description": "Camp overlooking Twilight beach. Only accessible on foot and with minimal facilities, this is the spot for a true wilderness experience.",
+        "drinking_water": "untreated",
+        "name": "Twilight Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100082534",
+        "reservation": "no",
+        "shower": "no",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/5d631de0e3a5405e944f863a7bdbd36e"
+      },
+      "distanceAlongTrail": 33.791145034562966,
+      "distanceFromTrail": 0.07346879326128317
+    },
+    {
+      "id": 333327756,
+      "type": "way",
+      "category": "camping",
+      "lat": -34.5248677,
+      "lon": 172.7742166,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "roof",
+        "roof:shape": "gabled"
+      },
+      "distanceAlongTrail": 44.87242784015725,
+      "distanceFromTrail": 0.04225444370894934
+    }
+  ]
+}

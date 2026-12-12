@@ -1,0 +1,319 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:37:59.427Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 5472243722,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.5105285,
+      "lon": 168.743066,
+      "name": "Overnight Staying for SC-Vehicles",
+      "tags": {
+        "name": "Overnight Staying for SC-Vehicles",
+        "tourism": "caravan_site"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.042356381151484865
+    },
+    {
+      "id": 749288890,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.5129872,
+      "lon": 168.7474958,
+      "name": "Raspberry Creek Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "name": "Raspberry Creek Shelter",
+        "ref:linz:topo50_id": "5392869"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.45050897307086113
+    },
+    {
+      "id": 749288891,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.510086,
+      "lon": 168.7435329,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "shelter_type": "picnic_shelter"
+      },
+      "distanceAlongTrail": 0.013488862766038497,
+      "distanceFromTrail": 0.014082511497388856
+    },
+    {
+      "id": 13915730949,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.4754309,
+      "lon": 168.727406,
+      "name": "Spot for a tent",
+      "tags": {
+        "name": "Spot for a tent",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 5.266939022639516,
+      "distanceFromTrail": 0.27391714651111804
+    },
+    {
+      "id": 749288844,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.4928527,
+      "lon": 168.6682707,
+      "name": "Cascade Hut",
+      "tags": {
+        "access": "private",
+        "building": "yes",
+        "fee": "yes",
+        "fireplace": "yes",
+        "name": "Cascade Hut",
+        "operator": "NZAC",
+        "ref:linz:topo50_id": "5392776",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 6.934440671293108,
+      "distanceFromTrail": 0.15830746484042965
+    },
+    {
+      "id": 749276323,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.4771365,
+      "lon": 168.6601311,
+      "name": "Aspiring Hut",
+      "tags": {
+        "building": "yes",
+        "building:levels": "1",
+        "capacity": "38",
+        "charge": "50 NZD",
+        "drinking_water": "untreated",
+        "ele": "411",
+        "fee": "yes",
+        "fireplace": "yes",
+        "kitchen": "yes",
+        "lit": "yes",
+        "mattress": "yes",
+        "name": "Aspiring Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100074848",
+        "ref:linz:topo50_id": "5392778",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/90e478fe482a4e429ea9bcd2969ee733"
+      },
+      "distanceAlongTrail": 9.017782741170297,
+      "distanceFromTrail": 0.010146855667914477
+    },
+    {
+      "id": 7006860876,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.4759361,
+      "lon": 168.6598101,
+      "name": "Aspiring Campsite",
+      "tags": {
+        "fee": "yes",
+        "internet_access": "no",
+        "name": "Aspiring Campsite",
+        "operator": "Department of Conservation",
+        "payment:cash": "yes",
+        "payment:credit_cards": "yes",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 9.022398822585233,
+      "distanceFromTrail": 0.14094256491027235
+    },
+    {
+      "id": 749276329,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.475823,
+      "lon": 168.6595868,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes"
+      },
+      "distanceAlongTrail": 9.022398822585233,
+      "distanceFromTrail": 0.15633125161979639
+    },
+    {
+      "id": 4710785589,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.4900266,
+      "lon": 168.650961,
+      "name": null,
+      "tags": {
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 11.240108042380854,
+      "distanceFromTrail": 0.005550379620587488
+    },
+    {
+      "id": 9587523717,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.4982003,
+      "lon": 168.6400174,
+      "name": null,
+      "tags": {
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 13.11938408784109,
+      "distanceFromTrail": 0.543359663580343
+    },
+    {
+      "id": 173439354,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.5216856,
+      "lon": 168.5544868,
+      "name": "Dart Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "32",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "internet_access": "no",
+        "mattress": "yes",
+        "name": "Dart Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100074858",
+        "ref:linz:topo50_id": "5383793",
+        "reservation": "no",
+        "source": "Bing;Zenbu;Department of Conservation",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "toilets:handwashing": "yes",
+        "toilets:number": "2",
+        "tourism": "wilderness_hut",
+        "water": "stream",
+        "website": "https://doc.govt.nz/link/47120c138c47446a923dc5a76dd8b806"
+      },
+      "distanceAlongTrail": 24.652575432450174,
+      "distanceFromTrail": 0.032933790334827656
+    },
+    {
+      "id": 173434184,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.5586631,
+      "lon": 168.5089367,
+      "name": "Shelter Rock Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "22",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "internet_access": "no",
+        "mattress": "yes",
+        "name": "Shelter Rock Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100059128",
+        "ref:linz:topo50_id": "5383784",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "wilderness_hut",
+        "water": "tank",
+        "website": "https://doc.govt.nz/link/a0e292d34190456f84bda1210fbe1ee6"
+      },
+      "distanceAlongTrail": 33.71391791440348,
+      "distanceFromTrail": 0.00962002165679931
+    },
+    {
+      "id": 1225158578,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.6189491,
+      "lon": 168.4434369,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "material": "rock",
+        "source": "LINZ"
+      },
+      "distanceAlongTrail": 42.03702705915352,
+      "distanceFromTrail": 1.6189227203187957
+    },
+    {
+      "id": 1225158691,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.6163745,
+      "lon": 168.4459094,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "material": "rock",
+        "source": "LINZ"
+      },
+      "distanceAlongTrail": 42.03702705915352,
+      "distanceFromTrail": 1.4023650050379093
+    },
+    {
+      "id": 6240817589,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.62208,
+      "lon": 168.44808,
+      "name": "Earnslaw Hut",
+      "tags": {
+        "drinking_water": "no",
+        "fireplace": "yes",
+        "mattress": "no",
+        "name": "Earnslaw Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100031573",
+        "ref:linz:topo50_id": "5383763",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/d91659f456844e6ea6073f1ec4e2a2cb"
+      },
+      "distanceAlongTrail": 42.03702705915352,
+      "distanceFromTrail": 1.372701873840123
+    },
+    {
+      "id": 1360316343,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.6406273,
+      "lon": 168.4702021,
+      "name": "Twenty Five Mile Hut (dismantled)",
+      "tags": {
+        "building": "yes",
+        "name": "Twenty Five Mile Hut (dismantled)",
+        "ref:linz:topo50_id": "5383557",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 44.937888334607145,
+      "distanceFromTrail": 0.14344087434285763
+    }
+  ]
+}

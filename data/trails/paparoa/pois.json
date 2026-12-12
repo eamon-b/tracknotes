@@ -1,0 +1,306 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:33:38.136Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 1347923450,
+      "type": "way",
+      "category": "camping",
+      "lat": -42.2903175,
+      "lon": 171.4069925,
+      "name": "Garden Gully Hut",
+      "tags": {
+        "building": "yes",
+        "description": "Historic Hut",
+        "fee": "no",
+        "name": "Garden Gully Hut",
+        "ref:linz:topo50_id": "5392382",
+        "source": "LINZ",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 6.643208163381332,
+      "distanceFromTrail": 0.2299158183893589
+    },
+    {
+      "id": 883644485,
+      "type": "way",
+      "category": "camping",
+      "lat": -42.2935074,
+      "lon": 171.3918238,
+      "name": "Croesus Top Hut",
+      "tags": {
+        "access": "yes",
+        "building": "hut",
+        "description": "You cannot stay overnight at the Croesus Top Hut but you can look inside it. The Croesus Top Hut has been kept as an example of miners' huts around the 1930s.\nThe hut was likely to have been built during the 1930s depression when gold prospectors worked o",
+        "disused": "yes",
+        "fee": "no",
+        "fireplace": "yes",
+        "name": "Croesus Top Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "ref:doc": "100062050",
+        "ref:linz:topo50_id": "6003717",
+        "source:zoomlevel": "13",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 9.77142565822367,
+      "distanceFromTrail": 0.0015590962902477937
+    },
+    {
+      "id": 769792647,
+      "type": "way",
+      "category": "camping",
+      "lat": -42.2937745,
+      "lon": 171.3918854,
+      "name": "Ces Clark Hut",
+      "tags": {
+        "building": "yes",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "kitchen": "yes",
+        "mattress": "yes",
+        "name": "Ces Clark Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100060940",
+        "ref:linz:topo50_id": "6003716",
+        "reservation": "required",
+        "source:zoomlevel": "11",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/65f0d53a84a94a68b887582f5930c6e9"
+      },
+      "distanceAlongTrail": 9.832813515133646,
+      "distanceFromTrail": 0.006161117985648231
+    },
+    {
+      "id": 789281287,
+      "type": "way",
+      "category": "camping",
+      "lat": -42.2415213,
+      "lon": 171.4054165,
+      "name": "Moonlight Tops Hut",
+      "tags": {
+        "building": "yes",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "kitchen": "yes",
+        "lit": "yes",
+        "mattress": "yes",
+        "name": "Moonlight Tops Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100128444",
+        "ref:linz:topo50_id": "7938459",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/f7728dfc218d4a87a8363a93ffa6d0ca"
+      },
+      "distanceAlongTrail": 18.869824906904377,
+      "distanceFromTrail": 0.011306707603902778
+    },
+    {
+      "id": 945945669,
+      "type": "way",
+      "category": "camping",
+      "lat": -42.1982402,
+      "lon": 171.4501359,
+      "name": "Emergency Shelter",
+      "tags": {
+        "building": "yes",
+        "name": "Emergency Shelter",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 28.219539117391697,
+      "distanceFromTrail": 0.005135837485116811
+    },
+    {
+      "id": 782496586,
+      "type": "way",
+      "category": "camping",
+      "lat": -42.1707448,
+      "lon": 171.4248197,
+      "name": "Pororari Hut",
+      "tags": {
+        "building": "yes",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "kitchen": "yes",
+        "lit": "yes",
+        "mattress": "yes",
+        "name": "Pororari Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100128448",
+        "ref:linz:topo50_id": "7938460",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/de782835cec24461ab377033af75de2f",
+        "wikidata": "Q113015040"
+      },
+      "distanceAlongTrail": 36.07405121401229,
+      "distanceFromTrail": 0.00637097423411031
+    },
+    {
+      "id": 12679485119,
+      "type": "node",
+      "category": "camping",
+      "lat": -42.1262449,
+      "lon": 171.3447102,
+      "name": null,
+      "tags": {
+        "amenity": "shelter"
+      },
+      "distanceAlongTrail": 49.72816930569852,
+      "distanceFromTrail": 1.4722627856734054
+    },
+    {
+      "id": 12588546003,
+      "type": "node",
+      "category": "restaurant",
+      "lat": -42.1156975,
+      "lon": 171.3300835,
+      "name": "Paparoa Cafe",
+      "tags": {
+        "amenity": "cafe",
+        "name": "Paparoa Cafe"
+      },
+      "distanceAlongTrail": 50.93138593357678,
+      "distanceFromTrail": 1.228613092860431
+    },
+    {
+      "id": 12805582014,
+      "type": "node",
+      "category": "water",
+      "lat": -42.1155005,
+      "lon": 171.3298849,
+      "name": null,
+      "tags": {
+        "amenity": "drinking_water",
+        "fountain": "bubbler"
+      },
+      "distanceAlongTrail": 50.93138593357678,
+      "distanceFromTrail": 1.229719757509262
+    },
+    {
+      "id": 9623865991,
+      "type": "node",
+      "category": "transport",
+      "lat": -42.1151217,
+      "lon": 171.329705,
+      "name": "Punakaiki/Pancake Rocks",
+      "tags": {
+        "bench": "no",
+        "bin": "no",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "lit": "no",
+        "name": "Punakaiki/Pancake Rocks",
+        "public_transport": "platform",
+        "shelter": "no",
+        "tactile_paving": "no"
+      },
+      "distanceAlongTrail": 50.93138593357678,
+      "distanceFromTrail": 1.2193616570119343
+    },
+    {
+      "id": 9623865992,
+      "type": "node",
+      "category": "transport",
+      "lat": -42.1149678,
+      "lon": 171.3298918,
+      "name": "Punakaiki/Pancake Rocks",
+      "tags": {
+        "bench": "no",
+        "bin": "no",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "lit": "no",
+        "name": "Punakaiki/Pancake Rocks",
+        "public_transport": "platform",
+        "shelter": "no",
+        "tactile_paving": "no"
+      },
+      "distanceAlongTrail": 50.93138593357678,
+      "distanceFromTrail": 1.1972672879751878
+    },
+    {
+      "id": 238950639,
+      "type": "way",
+      "category": "restaurant",
+      "lat": -42.1150449,
+      "lon": 171.3301248,
+      "name": "Pancake Rocks Cafe",
+      "tags": {
+        "amenity": "cafe",
+        "building": "yes",
+        "indoor_seating": "yes",
+        "name": "Pancake Rocks Cafe",
+        "outdoor_seating": "yes"
+      },
+      "distanceAlongTrail": 50.93138593357678,
+      "distanceFromTrail": 1.1854857355582635
+    },
+    {
+      "id": 1102594881,
+      "type": "node",
+      "category": "restaurant",
+      "lat": -42.1074522,
+      "lon": 171.3372643,
+      "name": "Punakaiki Rocks Garden Bar",
+      "tags": {
+        "amenity": "restaurant",
+        "name": "Punakaiki Rocks Garden Bar",
+        "opening_hours": "Mo-Su 08:00-00:00"
+      },
+      "distanceAlongTrail": 51.27819398110785,
+      "distanceFromTrail": 0.21931645517696804
+    },
+    {
+      "id": 116676655,
+      "type": "way",
+      "category": "camping",
+      "lat": -42.1064785,
+      "lon": 171.3366621,
+      "name": "Punakaiki Beach Camp",
+      "tags": {
+        "addr:city": "Punakaiki",
+        "addr:country": "NZ",
+        "addr:street": "Owen Street",
+        "cabins": "yes",
+        "capacity": "20",
+        "capacity:powered": "20",
+        "caravans": "yes",
+        "drinking_water": "yes",
+        "name": "Punakaiki Beach Camp",
+        "phone": "+64 3 731 1894",
+        "power_supply": "yes",
+        "sanitary_dump_station": "yes",
+        "shower": "yes",
+        "tents": "yes",
+        "toilets": "yes",
+        "tourism": "camp_site",
+        "website": "https://www.holidayparks.co.nz/punakaiki"
+      },
+      "distanceAlongTrail": 51.27819398110785,
+      "distanceFromTrail": 0.2696183705327033
+    }
+  ]
+}

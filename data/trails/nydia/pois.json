@@ -1,0 +1,58 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:43:23.810Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 13963857016,
+      "type": "node",
+      "category": "emergency",
+      "lat": -41.1209178,
+      "lon": 173.7599567,
+      "name": "Duncan Bay Fire Station",
+      "tags": {
+        "addr:city": "Duncan Bay",
+        "addr:housenumber": "29",
+        "addr:street": "Rata Street",
+        "amenity": "fire_station",
+        "name": "Duncan Bay Fire Station",
+        "operator": "Fire and Emergency New Zealand",
+        "operator:wikidata": "Q28180518",
+        "website": "https://www.fireandemergency.nz/stations/show/duncan-bay-volunteer-fire-brigade"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.8355451504438369
+    },
+    {
+      "id": 3531617346,
+      "type": "node",
+      "category": "camping",
+      "lat": -41.1497613,
+      "lon": 173.7830177,
+      "name": "Nydia Campsite",
+      "tags": {
+        "backcountry": "yes",
+        "capacity:caravans": "0",
+        "capacity:tents": "8",
+        "description": "Located in a sheltered, scenic bay with opportunities for walking, biking and boating.",
+        "dog": "permit",
+        "drinking_water": "untreated",
+        "name": "Nydia Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100066484",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/0de7c22ae59a4e499b1c7b8b8e51e641"
+      },
+      "distanceAlongTrail": 9.337665881177184,
+      "distanceFromTrail": 0.07728402505702557
+    }
+  ]
+}

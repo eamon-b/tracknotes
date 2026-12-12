@@ -1,0 +1,65 @@
+{
+  "id": "taranaki_around_the_mountain",
+  "name": "Around the Mountain Circuit",
+  "shortName": "Around the Mountain (Taranaki)",
+  "region": "Te Papa-Kura-o-Taranaki (Taranaki)",
+  "country": "NZ",
+  "states": [
+    "NI"
+  ],
+  "lengthKm": 53.2,
+  "gpxFile": "Around_the_Mountain_Circuit.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A circuit of Taranaki Maunga from North Egmont, in the order DOC describes it: west past Holly Hut and across the Stony River to Waiaua Gorge Hut, round the southern slopes to Lake Dive, then by Dawson Falls, Waingongoro Hut, East Egmont and Maketawa Hut back to North Egmont. The main route takes DOC's low option at each split (about 52 km); high options climb to Kahui Hut, take the Brames Falls Track to Lake Dive, or finish from Lake Dive over Fanthams Peak's flanks, Dawson Falls, Stratford Plateau and Tahurangi Lodge (about 46 km in all). The western side is prone to slips, treefalls and flooded unbridged streams, Lake Dive has camping only since its hut burnt down in 2020, and DOC's track data listed the Oaonui Track, on both the low and Kahui options, as closed in December 2026 while its circuit page carried no alert for it.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/taranaki/places/egmont-national-park/things-to-do/tracks/around-the-mountain-circuit/",
+    "linkText": "DOC: Around the Mountain Circuit"
+  },
+  "direction": {
+    "default": "Anticlockwise",
+    "reversed": "Clockwise"
+  },
+  "climateLocations": [
+    {
+      "name": "North Egmont",
+      "lat": -39.2703,
+      "lon": 174.09642,
+      "elevation": 941
+    },
+    {
+      "name": "Waiaua Gorge Hut",
+      "lat": -39.3252,
+      "lon": 174.0037,
+      "elevation": 607
+    },
+    {
+      "name": "Lake Dive",
+      "lat": -39.33598,
+      "lon": 174.06058,
+      "elevation": 913
+    },
+    {
+      "name": "Waingongoro Hut",
+      "lat": -39.31874,
+      "lon": 174.1104,
+      "elevation": 859
+    }
+  ],
+  "climateFile": "climate.json"
+}

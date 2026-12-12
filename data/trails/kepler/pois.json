@@ -1,0 +1,348 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:10:27.480Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 1347917431,
+      "type": "way",
+      "category": "camping",
+      "lat": -45.4041773,
+      "lon": 167.6744642,
+      "name": "Brod Bay Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "name": "Brod Bay Shelter",
+        "ref:linz:topo50_id": "5380848"
+      },
+      "distanceAlongTrail": 4.907208489723087,
+      "distanceFromTrail": 0.007942794582053027
+    },
+    {
+      "id": 1751642264,
+      "type": "node",
+      "category": "camping",
+      "lat": -45.4038261,
+      "lon": 167.6740126,
+      "name": "Brod Bay Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "15",
+        "caravans": "no",
+        "description": "This is a walk-in, Great Walk campsite beside Lake Te Anau, on the Kepler Track in Fiordland National Park. Bookings required in the Great Walks season.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Brod Bay Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "power_supply": "no",
+        "ref:doc": "100065044",
+        "reservation": "required",
+        "shelter": "yes",
+        "shower": "no",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/ef2281c8f2234381893f0bda7da30ef4"
+      },
+      "distanceAlongTrail": 4.9632162214727416,
+      "distanceFromTrail": 0.01752923151587046
+    },
+    {
+      "id": 244431389,
+      "type": "way",
+      "category": "camping",
+      "lat": -45.3852613,
+      "lon": 167.6191928,
+      "name": "Luxmore Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "54",
+        "ele": "1085",
+        "name": "Luxmore Hut",
+        "operator": "Department of Conservation",
+        "ref:doc": "100033374",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 12.87262029856717,
+      "distanceFromTrail": 0.010385418147354487
+    },
+    {
+      "id": 10917467871,
+      "type": "node",
+      "category": "camping",
+      "lat": -45.3934453,
+      "lon": 167.614406,
+      "name": "Luxmore Hut Wild Camping",
+      "tags": {
+        "access": "yes",
+        "backcountry": "yes",
+        "description": "legal wild tent camping spot",
+        "name": "Luxmore Hut Wild Camping",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 13.300515682933952,
+      "distanceFromTrail": 0.513404105674959
+    },
+    {
+      "id": 362144223,
+      "type": "way",
+      "category": "camping",
+      "lat": -45.3895224,
+      "lon": 167.5718574,
+      "name": "Forest Burn Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "name": "Forest Burn Shelter",
+        "ref:linz:topo50_id": "5380827",
+        "shelter_type": "basic_hut"
+      },
+      "distanceAlongTrail": 17.905313171779042,
+      "distanceFromTrail": 0.0075712827023322335
+    },
+    {
+      "id": 411547718,
+      "type": "way",
+      "category": "camping",
+      "lat": -45.3828822,
+      "lon": 167.5362156,
+      "name": "Hanging Valley Emergency Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "name": "Hanging Valley Emergency Shelter",
+        "operator": "Department of Conservation",
+        "ref:linz:topo50_id": "5380826",
+        "shelter_type": "basic_hut"
+      },
+      "distanceAlongTrail": 21.51059801363336,
+      "distanceFromTrail": 0.010334413513266116
+    },
+    {
+      "id": 244431388,
+      "type": "way",
+      "category": "camping",
+      "lat": -45.3990211,
+      "lon": 167.5094878,
+      "name": "Iris Burn Hut",
+      "tags": {
+        "addr:street": "Kepler Track",
+        "building": "yes",
+        "capacity": "50",
+        "drinking_water": "untreated",
+        "ele": "450",
+        "fireplace": "yes",
+        "kitchen": "yes",
+        "lit": "yes",
+        "mattress": "yes",
+        "name": "Iris Burn Hut",
+        "name:de": "Iris Burn Hütte",
+        "name:en": "Iris Burn Hut",
+        "operator": "Department of Conservation",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100055189",
+        "ref:linz:topo50_id": "5380820",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "alpine_hut",
+        "website": "https://doc.govt.nz/link/59306afc10ef4acb9e3592232f4111a1"
+      },
+      "distanceAlongTrail": 26.631299185966807,
+      "distanceFromTrail": 0.008431776618403216
+    },
+    {
+      "id": 2966421679,
+      "type": "node",
+      "category": "camping",
+      "lat": -45.3990299,
+      "lon": 167.5084712,
+      "name": "Iris Burn Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "15",
+        "description": "This is a walk-in, Great Walk campsite in the Iris Burn valley, on the Kepler Track in Fiordland National Park. Bookings required in the Great Walks season.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Iris Burn Campsite",
+        "name:en": "Iris Burn Campsite",
+        "name:zh": "艾莉丝伯恩小屋",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "ref:doc": "100064957",
+        "reservation": "required",
+        "shelter": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/d89e85a5fa37484783f259117f24fc91"
+      },
+      "distanceAlongTrail": 26.6440109626615,
+      "distanceFromTrail": 0.06579706024141879
+    },
+    {
+      "id": 2966421680,
+      "type": "node",
+      "category": "water",
+      "lat": -45.3989417,
+      "lon": 167.509556,
+      "name": null,
+      "tags": {
+        "amenity": "drinking_water"
+      },
+      "distanceAlongTrail": 26.653737201989774,
+      "distanceFromTrail": 0.014250243220358476
+    },
+    {
+      "id": 244431387,
+      "type": "way",
+      "category": "camping",
+      "lat": -45.3988827,
+      "lon": 167.5097904,
+      "name": null,
+      "tags": {
+        "amenity": "shelter"
+      },
+      "distanceAlongTrail": 26.668111791545762,
+      "distanceFromTrail": 0.027283947671032257
+    },
+    {
+      "id": 3406762893,
+      "type": "node",
+      "category": "camping",
+      "lat": -45.4484878,
+      "lon": 167.567326,
+      "name": "Rocky Point Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "name": "Rocky Point Shelter",
+        "shelter_type": "picnic_shelter"
+      },
+      "distanceAlongTrail": 34.87499226791498,
+      "distanceFromTrail": 0.00008865981213173065
+    },
+    {
+      "id": 244431386,
+      "type": "way",
+      "category": "camping",
+      "lat": -45.4817159,
+      "lon": 167.6107136,
+      "name": "Moturau Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "40",
+        "drinking_water": "untreated",
+        "ele": "200",
+        "fireplace": "yes",
+        "kitchen": "yes",
+        "lit": "yes",
+        "mattress": "yes",
+        "name": "Moturau Hut",
+        "operator": "Department of Conservation",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100055524",
+        "ref:linz:topo50_id": "5380727",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "alpine_hut",
+        "website": "https://doc.govt.nz/link/62e02f6c0f384e6982a51bb1f54170c3",
+        "wheelchair": "no"
+      },
+      "distanceAlongTrail": 42.33095891455259,
+      "distanceFromTrail": 0.009795000627486295
+    },
+    {
+      "id": 412375342,
+      "type": "way",
+      "category": "camping",
+      "lat": -45.4934273,
+      "lon": 167.6129279,
+      "name": "Shallow Bay Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "6",
+        "drinking_water": "no",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Shallow Bay Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100054155",
+        "ref:linz:topo50_id": "5380723",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/3d372033a3f24130bb756e9e12c7a57d"
+      },
+      "distanceAlongTrail": 44.0995292695597,
+      "distanceFromTrail": 0.8054257466446304
+    },
+    {
+      "id": 1172156489,
+      "type": "way",
+      "category": "camping",
+      "lat": -45.4916486,
+      "lon": 167.663499,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes"
+      },
+      "distanceAlongTrail": 48.23724120696005,
+      "distanceFromTrail": 0.000028516798105546867
+    },
+    {
+      "id": 1751520523,
+      "type": "node",
+      "category": "water",
+      "lat": -45.4916252,
+      "lon": 167.6635248,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 48.23931243503973,
+      "distanceFromTrail": 0.0025828642171021677
+    },
+    {
+      "id": 4127297398,
+      "type": "node",
+      "category": "camping",
+      "lat": -45.4423027,
+      "lon": 167.688953,
+      "name": "Kepler Track Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "name": "Kepler Track Shelter",
+        "shelter_type": "weather_shelter",
+        "shelter_type_1": "information panels"
+      },
+      "distanceAlongTrail": 57.3257342891954,
+      "distanceFromTrail": 0.40653573380692964
+    },
+    {
+      "id": 411155887,
+      "type": "way",
+      "category": "camping",
+      "lat": -45.4422872,
+      "lon": 167.6889159,
+      "name": null,
+      "tags": {
+        "amenity": "shelter"
+      },
+      "distanceAlongTrail": 57.3257342891954,
+      "distanceFromTrail": 0.4032321526358382
+    }
+  ]
+}

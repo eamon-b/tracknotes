@@ -1,0 +1,64 @@
+{
+  "name": "Copland Track",
+  "gpxFile": "Copland_Track.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -43.5749,
+        169.81181
+      ],
+      "segments": [
+        {
+          "flocId": "COPLNDKA-TK01",
+          "parts": [
+            3,
+            1,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Alternate: Rough Creek flood bridge",
+      "segments": [
+        "COPLNDKA-TK02"
+      ]
+    },
+    {
+      "name": "Side trip: Douglas Rock Hut",
+      "segments": [
+        "COPLNDKA-TK03"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400,
+    "include": [
+      "Douglas Rock Hut"
+    ]
+  },
+  "waypoints": [
+    {
+      "name": "Copland Track car park",
+      "lat": -43.5749,
+      "lon": 169.81181,
+      "type": "trailhead",
+      "desc": "Car park beside Rough Creek, 150 m off SH6 at the northern end of the Karangarua River bridge, 26 km south of Fox Glacier; no camping at the road end."
+    },
+    {
+      "name": "Welcome Flat hot pools",
+      "lat": -43.629523,
+      "lon": 169.9463795,
+      "type": "poi",
+      "desc": "Natural hot pools a short stroll from Welcome Flat Hut, found when the track was built. DOC asks bathers not to use soap or dig new pools, and to keep their heads above water because of the risk of amoebic meningitis."
+    },
+    {
+      "name": "Fox Glacier",
+      "lat": -43.4644665,
+      "lon": 170.0177191,
+      "type": "town",
+      "desc": "Village on SH6, 26 km north of the Copland Track car park."
+    }
+  ]
+}

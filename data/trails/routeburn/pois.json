@@ -1,0 +1,398 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:28:37.183Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 244432430,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7188348,
+      "lon": 168.2786793,
+      "name": "Routeburn Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "name": "Routeburn Shelter",
+        "ref:linz:topo50_id": "5383419"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.039612480120315464
+    },
+    {
+      "id": 324047451,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7255891,
+      "lon": 168.2153427,
+      "name": "Routeburn Flats Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "20",
+        "drinking_water": "untreated",
+        "ele": "700",
+        "fireplace": "yes",
+        "kitchen": "yes",
+        "lit": "yes",
+        "mattress": "yes",
+        "name": "Routeburn Flats Hut",
+        "note": "bunkhouse",
+        "opening_hours": "24/7",
+        "operator": "Department of Conservation",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100059056",
+        "ref:linz:topo50_id": "5383357",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "alpine_hut",
+        "website": "https://doc.govt.nz/link/e69181c9097d42fe9265a93be8fd9bd4"
+      },
+      "distanceAlongTrail": 7.077304703503,
+      "distanceFromTrail": 0.0075454706454161444
+    },
+    {
+      "id": 6451269387,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.7248564,
+      "lon": 168.213308,
+      "name": "Routeburn Flats Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "15",
+        "description": "This is a walk-in, Great Walk campsite in the Route Burn valley, on the Routeburn Track in Mt Aspiring National Park. Bookings required in the Great Walks season.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Routeburn Flats Campsite",
+        "opening_hours": "24/7",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100042528",
+        "reservation": "required",
+        "shelter": "yes",
+        "toilets": "yes",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/8effd736a4104c9a9e6a4f1c8633f1b4"
+      },
+      "distanceAlongTrail": 7.251040694325939,
+      "distanceFromTrail": 0.01593843932640199
+    },
+    {
+      "id": 7212941,
+      "type": "relation",
+      "category": "camping",
+      "lat": -44.7263284,
+      "lon": 168.1989476,
+      "name": "Routeburn Falls Lodge",
+      "tags": {
+        "access": "private",
+        "building": "yes",
+        "name": "Routeburn Falls Lodge",
+        "ref:linz:topo50_id": "5383353",
+        "tourism": "alpine_hut",
+        "type": "multipolygon"
+      },
+      "distanceAlongTrail": 9.077306319771882,
+      "distanceFromTrail": 0.020044413450953757
+    },
+    {
+      "id": 115655448,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7259702,
+      "lon": 168.1993399,
+      "name": "Routeburn Falls Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "48",
+        "drinking_water": "untreated",
+        "ele": "1000",
+        "fireplace": "yes",
+        "kitchen": "yes",
+        "lit": "yes",
+        "mattress": "yes",
+        "name": "Routeburn Falls Hut",
+        "note": "bunkhouse",
+        "opening_hours": "24/7",
+        "operator": "Department of Conservation",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100065316",
+        "ref:linz:topo50_id": "5383354",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "alpine_hut",
+        "website": "https://doc.govt.nz/link/4fbe11d0013f41e588d9bba8edf42fa4"
+      },
+      "distanceAlongTrail": 9.114365269810687,
+      "distanceFromTrail": 0.010295643938368283
+    },
+    {
+      "id": 115655590,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7269539,
+      "lon": 168.1703829,
+      "name": "Harris Saddle Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "hut",
+        "ele": "1277",
+        "name": "Harris Saddle Shelter",
+        "operator": "Department of Conservation",
+        "source": "bing"
+      },
+      "distanceAlongTrail": 12.554870672752763,
+      "distanceFromTrail": 0.004295687908026826
+    },
+    {
+      "id": 115655499,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7676381,
+      "lon": 168.1735635,
+      "name": "Lake Mackenzie Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "50",
+        "drinking_water": "untreated",
+        "fireplace": "yes",
+        "kitchen": "yes",
+        "lit": "yes",
+        "mattress": "yes",
+        "name": "Lake Mackenzie Hut",
+        "note": "main bunkhouse",
+        "opening_hours": "24/7",
+        "operator": "Department of Conservation",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100058875",
+        "ref:linz:topo50_id": "5383339",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "alpine_hut",
+        "website": "https://doc.govt.nz/link/c19f6d024f754aba83004008fa0364e8"
+      },
+      "distanceAlongTrail": 19.49986807832963,
+      "distanceFromTrail": 0.027396360790900843
+    },
+    {
+      "id": 115655401,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7675577,
+      "lon": 168.1738201,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 19.521612304414376,
+      "distanceFromTrail": 0.03183017622565631
+    },
+    {
+      "id": 324045235,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7684659,
+      "lon": 168.1735137,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 19.5290904927501,
+      "distanceFromTrail": 0.05891562690078815
+    },
+    {
+      "id": 324045229,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7686192,
+      "lon": 168.1736576,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 19.53739614907261,
+      "distanceFromTrail": 0.07751172499421459
+    },
+    {
+      "id": 324045234,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7685068,
+      "lon": 168.1733353,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 19.54006619673976,
+      "distanceFromTrail": 0.0492903409778976
+    },
+    {
+      "id": 324045232,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7688763,
+      "lon": 168.1735127,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 19.567948085253533,
+      "distanceFromTrail": 0.08270462978325795
+    },
+    {
+      "id": 324045230,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7687871,
+      "lon": 168.1730802,
+      "name": "Lake Mackenzie Lodge",
+      "tags": {
+        "building": "yes",
+        "name": "Lake Mackenzie Lodge",
+        "ref:linz:topo50_id": "5383336",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 19.592784447239442,
+      "distanceFromTrail": 0.04824566632640432
+    },
+    {
+      "id": 324045233,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7688477,
+      "lon": 168.1733023,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 19.59534077933248,
+      "distanceFromTrail": 0.06685443313438086
+    },
+    {
+      "id": 920663233,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.7689729,
+      "lon": 168.173338,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 19.608250973305736,
+      "distanceFromTrail": 0.07277733084039059
+    },
+    {
+      "id": 2881830821,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.764073,
+      "lon": 168.17615,
+      "name": "Lake Mackenzie Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "9",
+        "description": "This is a walk-in, Great Walk campsite on the Routeburn Track, Fiordland National Park. Bookings required in the Great Walks season.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Lake Mackenzie Campsite",
+        "opening_hours": "24/7",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100030221",
+        "reservation": "required",
+        "shelter": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/566d563d09094f05802ef3714a758157"
+      },
+      "distanceAlongTrail": 19.9364860278984,
+      "distanceFromTrail": 0.04236914939163597
+    },
+    {
+      "id": 1225158895,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.7600462,
+      "lon": 168.2024631,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "material": "rock",
+        "source": "LINZ"
+      },
+      "distanceAlongTrail": 20.551084482264795,
+      "distanceFromTrail": 1.6539664930042663
+    },
+    {
+      "id": 1409649953,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.8154954,
+      "lon": 168.1365057,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "shelter_type": "picnic_shelter"
+      },
+      "distanceAlongTrail": 27.29825015124902,
+      "distanceFromTrail": 0.016238140707848077
+    },
+    {
+      "id": 293102248,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.8276343,
+      "lon": 168.1372543,
+      "name": "Greenstone Saddle Campsite",
+      "tags": {
+        "access": "yes",
+        "caravans": "no",
+        "drinking_water": "no",
+        "fee": "no",
+        "name": "Greenstone Saddle Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "power_supply": "no",
+        "shower": "no",
+        "tents": "yes",
+        "toilets": "yes",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 27.377718363031885,
+      "distanceFromTrail": 1.3464902931336666
+    },
+    {
+      "id": 115655414,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.8248582,
+      "lon": 168.1175707,
+      "name": "The Divide Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "shelter",
+        "name": "The Divide Shelter",
+        "ref:linz:topo50_id": "5383314"
+      },
+      "distanceAlongTrail": 30.540604698876788,
+      "distanceFromTrail": 0.010499621496322532
+    }
+  ]
+}

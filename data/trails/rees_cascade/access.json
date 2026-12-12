@@ -1,0 +1,26 @@
+{
+  "source": "OpenStreetMap ways via Overpass; heights from Copernicus GLO-30",
+  "attribution": "© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR e.V. 2010-2014 and © Airbus 2014-2018",
+  "fetchedAt": "2026-12-12T07:38:08.911Z",
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "minDistanceM": 150,
+  "places": {
+    "w_0e2a8484": {
+      "name": "Aspiring Campsite",
+      "method": "osm",
+      "junction": [-44.476982, 168.659801],
+      "junctionKm": 9.02,
+      "offTrailKm": 0.14,
+      "ascentM": 0,
+      "descentM": 0,
+      "crossCountryM": 55,
+      "straightLineM": 156,
+      "nearestKm": 9.02,
+      "path": [
+        [-44.476982, 168.659801],
+        [-44.476269, 168.659412],
+        [-44.475815, 168.659675]
+      ]
+    }
+  }
+}

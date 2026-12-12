@@ -1,0 +1,238 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:36:14.807Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 5357436923,
+      "type": "node",
+      "category": "water",
+      "lat": -39.2816632,
+      "lon": 174.0989414,
+      "name": null,
+      "tags": {
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 0.43877761468666243,
+      "distanceFromTrail": 0.9829611864624974
+    },
+    {
+      "id": 974921861,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2816269,
+      "lon": 174.099034,
+      "name": "Maketawa Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "16",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Maketawa Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100063534",
+        "ref:linz:topo50_id": "5414623",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/af6353d23b154dd2ba0a0974efd8c959"
+      },
+      "distanceAlongTrail": 0.43877761468666243,
+      "distanceFromTrail": 0.9857218594764197
+    },
+    {
+      "id": 362332712,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2893126,
+      "lon": 174.0825446,
+      "name": "Tahurangi Lodge",
+      "tags": {
+        "access": "private",
+        "building": "yes",
+        "capacity": "26",
+        "ele": "1500",
+        "fee": "yes",
+        "fireplace": "no",
+        "name": "Tahurangi Lodge",
+        "operator": "Taranaki Alpine Club",
+        "tourism": "wilderness_hut",
+        "website": "https://taranakialpineclub.co.nz/tahurangi-lodge/"
+      },
+      "distanceAlongTrail": 1.5242875897796928,
+      "distanceFromTrail": 0.9078122423917317
+    },
+    {
+      "id": 5357431922,
+      "type": "node",
+      "category": "water",
+      "lat": -39.2648502,
+      "lon": 174.0475039,
+      "name": null,
+      "tags": {
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 7.608448955986456,
+      "distanceFromTrail": 0.009307563892041886
+    },
+    {
+      "id": 443593581,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2649173,
+      "lon": 174.0474887,
+      "name": "Holly Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "32",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "lit": "yes",
+        "mattress": "yes",
+        "name": "Holly Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100075837",
+        "ref:linz:topo50_id": "5414598",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/3ad19baad1444c95a1b3d4ccdd6e1b49"
+      },
+      "distanceAlongTrail": 7.614063003412723,
+      "distanceFromTrail": 0.014393242804943732
+    },
+    {
+      "id": 8411368943,
+      "type": "node",
+      "category": "water",
+      "lat": -39.2351496,
+      "lon": 174.0376037,
+      "name": null,
+      "tags": {
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 12.51447901599186,
+      "distanceFromTrail": 0.023995167653825897
+    },
+    {
+      "id": 905756399,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2351686,
+      "lon": 174.0374418,
+      "name": "Pouākai Hut",
+      "tags": {
+        "access": "yes",
+        "building": "yes",
+        "capacity": "16",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Pouākai Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100061641",
+        "ref:linz:topo50_id": "5415018",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/ee481cec97854a39b0188ad7587a4f06",
+        "wikidata": "Q125498111"
+      },
+      "distanceAlongTrail": 12.521283559600828,
+      "distanceFromTrail": 0.01164224332761323
+    },
+    {
+      "id": 1360330797,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2394779,
+      "lon": 174.0849285,
+      "name": "Kaiauai Shelter",
+      "tags": {
+        "building": "yes",
+        "name": "Kaiauai Shelter",
+        "ref:linz:topo50_id": "5415028",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 17.298191121640208,
+      "distanceFromTrail": 0.0008999824258983187
+    },
+    {
+      "id": 459457706,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2709569,
+      "lon": 174.0945646,
+      "name": "The Camphouse",
+      "tags": {
+        "building": "yes",
+        "description": "The historic Camphouse is nestled on the slopes of the mighty Mount Taranaki. It's an ideal base for exploring the stunning walks of Egmont National Park. The Camphouse must be booked in advanced.",
+        "name": "The Camphouse",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "ref:doc": "100060017",
+        "ref:linz:topo50_id": "7891241",
+        "ref:nz:heritage": "7233",
+        "start_date": "1891",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/d4abc5e431154e3082374df29bd13470",
+        "wikidata": "Q76928292"
+      },
+      "distanceAlongTrail": 22.922596140939973,
+      "distanceFromTrail": 0.012207915384527392
+    },
+    {
+      "id": 5357436922,
+      "type": "node",
+      "category": "water",
+      "lat": -39.2701919,
+      "lon": 174.0959384,
+      "name": null,
+      "tags": {
+        "amenity": "drinking_water",
+        "drinking_fountain": "yes",
+        "man_made": "water_tap",
+        "opening_hours": "24/7"
+      },
+      "distanceAlongTrail": 22.933008902033887,
+      "distanceFromTrail": 0.13199416974582084
+    },
+    {
+      "id": 5636535705,
+      "type": "node",
+      "category": "water",
+      "lat": -39.2702311,
+      "lon": 174.096026,
+      "name": null,
+      "tags": {
+        "amenity": "toilets",
+        "changing_table": "no",
+        "drinking_water": "yes",
+        "fee": "no",
+        "opening_hours": "24/7",
+        "supervised": "no",
+        "toilets:disposal": "flush",
+        "unisex": "yes",
+        "wheelchair": "yes"
+      },
+      "distanceAlongTrail": 22.933008902033887,
+      "distanceFromTrail": 0.13532959103494246
+    }
+  ]
+}

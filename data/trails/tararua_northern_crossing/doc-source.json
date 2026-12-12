@@ -1,0 +1,179 @@
+{
+  "name": "Tararua Northern Crossing",
+  "gpxFile": "Tararua_Northern_Crossing.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -40.66041,
+        175.35891
+      ],
+      "segments": [
+        "TARARUAK-TK08",
+        "TARARUAK-TK07",
+        "TARARUAK-TK10",
+        {
+          "flocId": "TARARUAK-TK13",
+          "from": [
+            -40.72683,
+            175.37174
+          ],
+          "to": [
+            -40.73754,
+            175.39871
+          ]
+        },
+        {
+          "flocId": "TARARUAK-TK39",
+          "from": [
+            -40.73754,
+            175.39871
+          ],
+          "to": [
+            -40.74607,
+            175.42437
+          ]
+        },
+        "TARARUAW-TK38",
+        "TARARUAW-TK41",
+        "TARARUAW-TK51",
+        "TARARUAW-TK02",
+        "HOLDSWTH-TK01",
+        {
+          "flocId": "HOLDSWTH-TK03",
+          "parts": [
+            1
+          ],
+          "from": [
+            -40.89972,
+            175.46592
+          ],
+          "to": [
+            -40.90285,
+            175.46921
+          ]
+        },
+        {
+          "flocId": "HOLDSWTH-TK03",
+          "parts": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Terminus: The Pines (Barra Track)",
+      "segments": [
+        "TARARUAW-TK50",
+        "TARARUAW-TK49"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400,
+    "exclude": [
+      "T3: Arete Hut",
+      "T3: Tarn Ridge Hut"
+    ]
+  },
+  "waypoints": [
+    {
+      "name": "Poads Road end",
+      "lat": -40.66041,
+      "lon": 175.35891,
+      "type": "trailhead",
+      "desc": "Road end at the top of Poads Road, reached from Levin by Tararua Road and Gladstone Road; start of the Ōhau side."
+    },
+    {
+      "name": "Levin",
+      "lat": -40.62182,
+      "lon": 175.28659,
+      "type": "town",
+      "desc": "Town on State Highway 1 west of the Poads Road end."
+    },
+    {
+      "name": "Gable End",
+      "lat": -40.71033,
+      "lon": 175.37428,
+      "type": "mountain",
+      "desc": "Knob (903 m) on Gable End Ridge, the route DOC gives for avoiding the Ōhau River when it is high."
+    },
+    {
+      "name": "Richards Knob",
+      "lat": -40.72676,
+      "lon": 175.37156,
+      "type": "mountain",
+      "desc": "Knob (985 m) where the Gable End Ridge track meets the Waiopehu–Te Matawai track."
+    },
+    {
+      "name": "Pukematawai",
+      "lat": -40.74524,
+      "lon": 175.42523,
+      "type": "mountain",
+      "desc": "Peak (1,432 m) on the main range where the unmarked tops section to Mitre begins."
+    },
+    {
+      "name": "Arete",
+      "lat": -40.74655,
+      "lon": 175.43383,
+      "type": "mountain",
+      "desc": "Peak (1,505 m) on the main range above Arete Hut."
+    },
+    {
+      "name": "Arete Hut",
+      "lat": -40.74864,
+      "lon": 175.43711,
+      "type": "hut",
+      "desc": "DOC alpine bivvy below Arete, 2 bunks. Facilities: non-flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Waiohine Pinnacles",
+      "lat": -40.76439,
+      "lon": 175.43176,
+      "type": "mountain",
+      "desc": "Rocky peaks (1,470 m) on the unmarked tops between Arete and Tarn Ridge."
+    },
+    {
+      "name": "Tarn Ridge Hut",
+      "lat": -40.79064,
+      "lon": 175.43594,
+      "type": "hut",
+      "desc": "DOC alpine hut on Tarn Ridge, 16 bunks. Facilities: heating, mattresses, non-flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Girdlestone",
+      "lat": -40.79653,
+      "lon": 175.44346,
+      "type": "mountain",
+      "desc": "Peak (1,546 m) on the unmarked tops east of Tarn Ridge Hut."
+    },
+    {
+      "name": "Mitre",
+      "lat": -40.79813,
+      "lon": 175.45773,
+      "type": "mountain",
+      "desc": "Pukeamoamo / Mitre, at 1,571 m the highest peak in the Tararua Range."
+    },
+    {
+      "name": "Peggys Peak",
+      "lat": -40.80027,
+      "lon": 175.45771,
+      "type": "mountain",
+      "desc": "Peak (1,545 m) where the route leaves the tops for the Mitre Peak Track down to Mitre Flats."
+    },
+    {
+      "name": "Holdsworth road end",
+      "lat": -40.90667,
+      "lon": 175.4795,
+      "type": "trailhead",
+      "desc": "Road end and car park with Holdsworth Lodge and the DOC Holdsworth campsite; start of the Atiwhakatu and Gentle Annie tracks."
+    },
+    {
+      "name": "The Pines car park",
+      "lat": -40.88322,
+      "lon": 175.49873,
+      "type": "trailhead",
+      "desc": "Car park at the end of the Barra Track, DOC's other eastern end point."
+    }
+  ]
+}

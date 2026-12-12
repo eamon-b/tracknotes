@@ -1,0 +1,66 @@
+{
+  "id": "holdsworth_jumbo",
+  "name": "Mt Holdsworth–Jumbo Circuit",
+  "shortName": "Holdsworth–Jumbo",
+  "region": "Tararua Forest Park (Wellington)",
+  "country": "NZ",
+  "states": [
+    "NI"
+  ],
+  "lengthKm": 21.9,
+  "gpxFile": "Holdsworth_Jumbo_Circuit.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "knownRetraces": [
+    {
+      "turnaroundKm": 11.8,
+      "lengthKm": 9.6,
+      "note": "The loop leaves and returns along the same track for about 1 km between the Holdsworth road end and the Gentle Annie junction; the detector merges that shared stem across the whole loop"
+    }
+  ],
+  "description": "A loop from the Holdsworth road end in the eastern Tararua: up the Gentle Annie track past Mountain House Shelter to Powell Hut on the bush edge, over the open tops by Mt Holdsworth (1,470 m) and Jumbo to Jumbo Hut, then down Raingauge Spur to Atiwhakatu Hut and out along the Atiwhakatu Stream. Powell Hut is booked all year; Jumbo and Atiwhakatu huts are on the way. The tops are marked with poles but exposed to strong wind, mist, freezing temperatures and snow at any time of year, and DOC warns that the re-routed track between Jumbo and Atiwhakatu huts is subsiding.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/wellington-kapiti/places/tararua-forest-park/things-to-do/tracks/mt-holdsworth-jumbo-circuit/",
+    "linkText": "DOC: Mt Holdsworth–Jumbo Circuit"
+  },
+  "direction": {
+    "default": "Clockwise",
+    "reversed": "Anticlockwise"
+  },
+  "climateLocations": [
+    {
+      "name": "Holdsworth road end",
+      "lat": -40.90667,
+      "lon": 175.4795,
+      "elevation": 318
+    },
+    {
+      "name": "Powell Hut",
+      "lat": -40.88484,
+      "lon": 175.42421,
+      "elevation": 1210
+    },
+    {
+      "name": "Mt Holdsworth",
+      "lat": -40.87351,
+      "lon": 175.41682,
+      "elevation": 1470
+    }
+  ],
+  "climateFile": "climate.json"
+}

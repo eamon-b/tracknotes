@@ -1,0 +1,59 @@
+{
+  "id": "aotea",
+  "name": "Aotea Track",
+  "shortName": "Aotea",
+  "region": "Aotea Conservation Park, Great Barrier Island (Auckland)",
+  "country": "NZ",
+  "states": [
+    "NI"
+  ],
+  "lengthKm": 26.6,
+  "gpxFile": "Aotea_Track.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A loop through the forested centre of Aotea/Great Barrier Island: from Whangaparapara Road past the Kaitoke hot springs and along the historic tramline and Peach Tree tracks to Mt Heale Hut below Hirakimata (Mt Hobson, 627 m), then down the South Fork Track to Forest Road and Kaiaraara Hut, and south on Forest Road back to Whangaparapara Road. Both huts are booked in advance. DOC's track data lists the lower Kaiaraara Track, between the old kauri dams and Kaiaraara Hut, as closed, so the main route here takes the South Fork Track and the Kaiaraara Track over Hirakimata is an alternate; South Fork streams can be dangerous to cross after heavy rain. The island is reached by air or ferry from Auckland, and the track ends are linked by road.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/auckland/places/great-barrier-island-aotea/things-to-do/tracks/aotea-track/",
+    "linkText": "DOC: Aotea Track"
+  },
+  "direction": {
+    "default": "Anticlockwise",
+    "reversed": "Clockwise"
+  },
+  "climateLocations": [
+    {
+      "name": "Kaitoke Hot Springs Track road end",
+      "lat": -36.23032,
+      "lon": 175.4244,
+      "elevation": 23
+    },
+    {
+      "name": "Mt Heale Hut",
+      "lat": -36.19332,
+      "lon": 175.41295,
+      "elevation": 410
+    },
+    {
+      "name": "Kaiaraara Hut",
+      "lat": -36.18333,
+      "lon": 175.37773,
+      "elevation": 20
+    }
+  ],
+  "climateFile": "climate.json"
+}

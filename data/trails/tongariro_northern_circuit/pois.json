@@ -1,0 +1,489 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:23:33.051Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 12483870817,
+      "type": "node",
+      "category": "water",
+      "lat": -39.2023842,
+      "lon": 175.5401047,
+      "name": null,
+      "tags": {
+        "amenity": "drinking_water"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.30998012339016595
+    },
+    {
+      "id": 1757178843,
+      "type": "node",
+      "category": "resupply",
+      "lat": -39.2024239,
+      "lon": 175.5400247,
+      "name": "Whakapapa Camp Store",
+      "tags": {
+        "name": "Whakapapa Camp Store",
+        "opening_hours": "PH,Mo-Su 08:00-18:00",
+        "shop": "convenience",
+        "wheelchair": "no"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.3170624428014113
+    },
+    {
+      "id": 6167413234,
+      "type": "node",
+      "category": "transport",
+      "lat": -39.2011502,
+      "lon": 175.5398294,
+      "name": null,
+      "tags": {
+        "bench": "no",
+        "bin": "no",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "public_transport": "platform",
+        "shelter": "no",
+        "tactile_paving": "no"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.21509297500079133
+    },
+    {
+      "id": 9488819953,
+      "type": "node",
+      "category": "camping",
+      "lat": -39.2019237,
+      "lon": 175.538869,
+      "name": "Whakapapa Holiday Park cabins and lodge",
+      "tags": {
+        "name": "Whakapapa Holiday Park cabins and lodge",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100072753",
+        "reservation": "yes",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/427f8114a1d44564be29bb9c40836b26"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.3340601708739089
+    },
+    {
+      "id": 116789575,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2024749,
+      "lon": 175.5394769,
+      "name": "Whakapapa Holiday Park",
+      "tags": {
+        "backpacker": "yes",
+        "bbq": "yes",
+        "capacity:caravans": "44",
+        "capacity:tents": "15",
+        "caravans": "yes",
+        "description": "Camp in a mountain beech forest, beside a stream. It's a perfect base for exploring the national park with short walks close to the campsite. In winter, skiing is just up the road.",
+        "dog": "no",
+        "drinking_water": "yes",
+        "dryer": "yes",
+        "kitchen": "yes",
+        "name": "Whakapapa Holiday Park",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "payment:cash": "yes",
+        "payment:mastercard": "yes",
+        "payment:visa": "yes",
+        "power_supply": "yes",
+        "ref:doc": "100065591",
+        "reservation": "required",
+        "sanitary_dump_station": "yes",
+        "shower": "hot",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "washing_machine": "yes",
+        "website": "https://www.whakapapa.net.nz/"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.34621152279016293
+    },
+    {
+      "id": 256162635,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2024702,
+      "lon": 175.5407235,
+      "name": "Whakapapa Village Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "name": "Whakapapa Village Shelter",
+        "shelter_type": "weather_shelter"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.29892541452775884
+    },
+    {
+      "id": 256162636,
+      "type": "way",
+      "category": "emergency",
+      "lat": -39.2033983,
+      "lon": 175.5410243,
+      "name": "Whakapapa Fire Station",
+      "tags": {
+        "addr:city": "Tongariro National Park",
+        "addr:street": "Bruce Road",
+        "amenity": "fire_station",
+        "building": "yes",
+        "check_date": "2024-10-12",
+        "name": "Whakapapa Fire Station",
+        "operator": "Fire and Emergency New Zealand",
+        "operator:wikidata": "Q28180518",
+        "operator:wikipedia": "en:Fire and Emergency New Zealand",
+        "phone": "+64 7 892 3555",
+        "website": "https://www.fireandemergency.nz/stations/show/whakapapa-volunteer-fire-brigade"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.3939635544475182
+    },
+    {
+      "id": 1377658440,
+      "type": "way",
+      "category": "restaurant",
+      "lat": -39.1985233,
+      "lon": 175.5376071,
+      "name": "Ma and Mels",
+      "tags": {
+        "amenity": "cafe",
+        "building": "yes",
+        "check_date": "2026-11-04",
+        "check_date:opening_hours": "2026-11-04",
+        "contact:facebook": "https://www.facebook.com/profile.php?id=61550259357368",
+        "cuisine": "coffee_shop;bakery",
+        "diet:vegan": "yes",
+        "diet:vegetarian": "yes",
+        "name": "Ma and Mels",
+        "opening_hours": "Mo-Sa 08:30-15:30",
+        "outdoor_seating": "yes",
+        "payment:credit_cards": "yes",
+        "payment:debit_cards": "yes",
+        "phone": "+64 210 272 2828",
+        "takeaway": "only",
+        "toilets": "no",
+        "wheelchair": "yes"
+      },
+      "distanceAlongTrail": 0.06361238803483282,
+      "distanceFromTrail": 0.3739506144714074
+    },
+    {
+      "id": 270924556,
+      "type": "way",
+      "category": "restaurant",
+      "lat": -39.1987371,
+      "lon": 175.5374239,
+      "name": "Tussock Bar",
+      "tags": {
+        "amenity": "pub",
+        "building": "yes",
+        "name": "Tussock Bar",
+        "opening_hours": "We, Th 16:00-00:00; Tu, Fr-Su 12:00-00:00",
+        "outdoor_seating": "yes",
+        "phone": "+64 7 892 3809",
+        "wheelchair": "no"
+      },
+      "distanceAlongTrail": 0.06361238803483282,
+      "distanceFromTrail": 0.38451232313283806
+    },
+    {
+      "id": 6406876462,
+      "type": "node",
+      "category": "camping",
+      "lat": -39.1447151,
+      "lon": 175.5964626,
+      "name": null,
+      "tags": {
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 8.666324862861677,
+      "distanceFromTrail": 0.1343785996241007
+    },
+    {
+      "id": 170938564,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.1446661,
+      "lon": 175.5966798,
+      "name": "Mangatepopo Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "20",
+        "drinking_water": "untreated",
+        "ele": "1190",
+        "fee": "yes",
+        "fireplace": "yes",
+        "kitchen": "yes",
+        "mattress": "yes",
+        "name": "Mangatepopo Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100000537",
+        "ref:linz:topo50_id": "5421997",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/3aad802a585e496ba8fdd614ddf1b377"
+      },
+      "distanceAlongTrail": 8.683011108466605,
+      "distanceFromTrail": 0.13496327005987535
+    },
+    {
+      "id": 765285134,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.1444876,
+      "lon": 175.581181,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "roof",
+        "ele": "1120",
+        "layer": "1",
+        "shelter_type": "weather_shelter"
+      },
+      "distanceAlongTrail": 9.720912955894509,
+      "distanceFromTrail": 0.0000804945565777421
+    },
+    {
+      "id": 1123053137,
+      "type": "node",
+      "category": "water",
+      "lat": -39.1385564,
+      "lon": 175.6273343,
+      "name": "Soda Springs",
+      "tags": {
+        "name": "Soda Springs",
+        "natural": "spring",
+        "ref:linz:place_id": "40224",
+        "source": "LINZ",
+        "temperature": "cold",
+        "wikidata": "Q35517690"
+      },
+      "distanceAlongTrail": 11.610037694021138,
+      "distanceFromTrail": 0.04181566467949725
+    },
+    {
+      "id": 1093946116,
+      "type": "node",
+      "category": "water",
+      "lat": -39.1333437,
+      "lon": 175.6571761,
+      "name": null,
+      "tags": {
+        "natural": "spring"
+      },
+      "distanceAlongTrail": 15.878044800067558,
+      "distanceFromTrail": 0.03064697131781044
+    },
+    {
+      "id": 170938568,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.1586804,
+      "lon": 175.6892012,
+      "name": "Oturere Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "26",
+        "drinking_water": "untreated",
+        "ele": "1360",
+        "fee": "yes",
+        "fireplace": "yes",
+        "kitchen": "yes",
+        "mattress": "yes",
+        "name": "Oturere Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "power_supply": "no",
+        "ref:doc": "100073019",
+        "ref:linz:topo50_id": "5422021",
+        "reservation": "required",
+        "shower": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/4983a48533d54889bc6afcad50003564"
+      },
+      "distanceAlongTrail": 20.15093906610541,
+      "distanceFromTrail": 0.007784235160081289
+    },
+    {
+      "id": 1123053098,
+      "type": "node",
+      "category": "water",
+      "lat": -39.1875496,
+      "lon": 175.6653495,
+      "name": "Waihōhonu Springs",
+      "tags": {
+        "name": "Waihōhonu Springs",
+        "name:en": "Waihōhonu Springs",
+        "name:mi": "Waihōhonu",
+        "natural": "spring",
+        "ref:linz:place_id": "45715",
+        "source": "LINZ",
+        "source:name:mi": "NZ History",
+        "temperature": "cold",
+        "wikidata": "Q35528635"
+      },
+      "distanceAlongTrail": 23.821893993511416,
+      "distanceFromTrail": 0.6621597704692326
+    },
+    {
+      "id": 1572092167,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.0740204,
+      "lon": 175.6637455,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "roof",
+        "layer": "1",
+        "shelter_type": "lean_to"
+      },
+      "distanceAlongTrail": 25.850080664714877,
+      "distanceFromTrail": 0.002125647915934316
+    },
+    {
+      "id": 6277279385,
+      "type": "node",
+      "category": "transport",
+      "lat": -39.065157,
+      "lon": 175.6687068,
+      "name": "Tongariro Shuttle",
+      "tags": {
+        "highway": "bus_stop",
+        "name": "Tongariro Shuttle",
+        "opening_hours": "Mo-Su 05:30-09:00",
+        "operator": "Tongariro Transport Hub",
+        "shelter": "no"
+      },
+      "distanceAlongTrail": 25.872547179782234,
+      "distanceFromTrail": 1.052343242534535
+    },
+    {
+      "id": 6169872785,
+      "type": "node",
+      "category": "camping",
+      "lat": -39.2086873,
+      "lon": 175.6792573,
+      "name": "Whaihohonu campsite",
+      "tags": {
+        "access": "permissive",
+        "charge": "16 NZD",
+        "fee": "yes",
+        "name": "Whaihohonu campsite",
+        "operator": "DOC",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 27.96456275564278,
+      "distanceFromTrail": 0.010791178720304674
+    },
+    {
+      "id": 454981632,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2094827,
+      "lon": 175.6798844,
+      "name": "Waihohonu Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "28",
+        "drinking_water": "untreated",
+        "ele": "1150",
+        "fee": "yes",
+        "fireplace": "yes",
+        "kitchen": "yes",
+        "mattress": "yes",
+        "name": "Waihohonu Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100081242",
+        "ref:linz:topo50_id": "5422008",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/8d2c9df7e97c4a178fcb02057bd891de"
+      },
+      "distanceAlongTrail": 28.053036209440062,
+      "distanceFromTrail": 0.019622973659128753
+    },
+    {
+      "id": 170938566,
+      "type": "way",
+      "category": "camping",
+      "lat": -39.2093128,
+      "lon": 175.6726548,
+      "name": "Old Waihohonu Hut",
+      "tags": {
+        "building": "yes",
+        "fee": "no",
+        "fireplace": "yes",
+        "name": "Old Waihohonu Hut",
+        "operator": "DOC",
+        "ref:linz:topo50_id": "5422007",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 28.74,
+      "distanceFromTrail": 0.005333966583949484
+    },
+    {
+      "id": 1123052925,
+      "type": "node",
+      "category": "water",
+      "lat": -39.2161613,
+      "lon": 175.6763308,
+      "name": "Ohinepango Springs",
+      "tags": {
+        "name": "Ohinepango Springs",
+        "name:en": "Ohinepango Springs",
+        "name:mi": "Ohinepango",
+        "natural": "spring",
+        "ref:linz:place_id": "33106",
+        "source": "LINZ",
+        "temperature": "cold",
+        "wikidata": "Q32303270"
+      },
+      "distanceAlongTrail": 29.189375788230766,
+      "distanceFromTrail": 0.012726165010982494
+    },
+    {
+      "id": 10310471789,
+      "type": "node",
+      "category": "water",
+      "lat": -39.189159,
+      "lon": 175.596552,
+      "name": "Nga Puna a Tama / The Springs of Tama",
+      "tags": {
+        "name": "Nga Puna a Tama / The Springs of Tama",
+        "name:mi": "Nga Puna a Tama",
+        "natural": "spring",
+        "ref:linz:place_id": "57103",
+        "wikidata": "Q125562997"
+      },
+      "distanceAlongTrail": 37.381923592031136,
+      "distanceFromTrail": 0.6777756509203191
+    }
+  ]
+}

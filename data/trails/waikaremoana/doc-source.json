@@ -1,0 +1,90 @@
+{
+  "name": "Lake Waikaremoana Great Walk",
+  "gpxFile": "Lake_Waikaremoana_Great_Walk.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -38.80018,
+        177.12063
+      ],
+      "segments": [
+        "WAIKARTK-TK01",
+        "WAIKARTK-TK02",
+        "WAIKARTK-TK05",
+        "WAIKARTK-TK04",
+        {
+          "flocId": "WAIKARTK-TK08",
+          "parts": [
+            0
+          ]
+        },
+        {
+          "flocId": "WAIKARTK-TK08",
+          "parts": [
+            2
+          ]
+        },
+        {
+          "flocId": "WAIKARTK-TK07",
+          "to": [
+            -38.74367,
+            177.03244
+          ],
+          "from": [
+            -38.76671,
+            176.99383
+          ]
+        },
+        "WAIKARTK-TK06",
+        "WAIKARTK-TK03"
+      ]
+    },
+    {
+      "name": "Side trip: Korokoro Falls",
+      "segments": [
+        "WAIKARTK-TK09"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400
+  },
+  "waypoints": [
+    {
+      "name": "Onepoto",
+      "lat": -38.80018,
+      "lon": 177.12063,
+      "type": "trailhead",
+      "desc": "Southern end of the Great Walk at Onepoto Bay, off State Highway 38, with a car park."
+    },
+    {
+      "name": "Hopuruahine Landing",
+      "lat": -38.70947,
+      "lon": 177.06308,
+      "type": "trailhead",
+      "desc": "Northern end of the Great Walk at Hopuruahine, off State Highway 38; the Hopuruahine road has been reported unsuitable for 2WD vehicles."
+    },
+    {
+      "name": "Puketapu Trig",
+      "lat": -38.81213,
+      "lon": 177.05233,
+      "type": "mountain",
+      "desc": "Puketapu, 1180 m, the high point of the Panekire Bluff beside Panekire Hut."
+    },
+    {
+      "name": "Korokoro Falls",
+      "lat": -38.79837,
+      "lon": 176.9765,
+      "type": "poi",
+      "desc": "Waterfall up the Korokoro Stream, about 1 hr return from the Korokoro Campsite by a turn-off just before the Korokoro suspension bridge."
+    },
+    {
+      "name": "Wairoa",
+      "lat": -39.03939,
+      "lon": 177.42714,
+      "type": "town",
+      "desc": "Town on the Wairoa River, the nearest town to Onepoto by State Highway 38."
+    }
+  ]
+}

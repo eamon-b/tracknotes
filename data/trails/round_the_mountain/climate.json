@@ -1,0 +1,285 @@
+{
+  "generatedAt": "2026-12-12T07:21:25.610Z",
+  "dataYears": {
+    "start": 1994,
+    "end": 2023
+  },
+  "locations": [
+    {
+      "name": "Whakapapa Village",
+      "lat": -39.19954,
+      "lon": 175.54298,
+      "elevation": 1139,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 8.5,
+          "avgTempMax": 16.9,
+          "avgPrecipitation": 156.6,
+          "avgRainyDays": 15.8
+        },
+        {
+          "month": 2,
+          "avgTempMin": 9.1,
+          "avgTempMax": 17.1,
+          "avgPrecipitation": 143.4,
+          "avgRainyDays": 13.4
+        },
+        {
+          "month": 3,
+          "avgTempMin": 7.4,
+          "avgTempMax": 15.1,
+          "avgPrecipitation": 127.8,
+          "avgRainyDays": 13
+        },
+        {
+          "month": 4,
+          "avgTempMin": 5.3,
+          "avgTempMax": 12.3,
+          "avgPrecipitation": 148.4,
+          "avgRainyDays": 13.6
+        },
+        {
+          "month": 5,
+          "avgTempMin": 3.3,
+          "avgTempMax": 9.4,
+          "avgPrecipitation": 195,
+          "avgRainyDays": 15.5
+        },
+        {
+          "month": 6,
+          "avgTempMin": 1.3,
+          "avgTempMax": 6.7,
+          "avgPrecipitation": 176.5,
+          "avgRainyDays": 15.6
+        },
+        {
+          "month": 7,
+          "avgTempMin": 0.2,
+          "avgTempMax": 5.8,
+          "avgPrecipitation": 197.5,
+          "avgRainyDays": 17.2
+        },
+        {
+          "month": 8,
+          "avgTempMin": 0.1,
+          "avgTempMax": 6.3,
+          "avgPrecipitation": 189.2,
+          "avgRainyDays": 17.6
+        },
+        {
+          "month": 9,
+          "avgTempMin": 1.5,
+          "avgTempMax": 8.4,
+          "avgPrecipitation": 215,
+          "avgRainyDays": 17.9
+        },
+        {
+          "month": 10,
+          "avgTempMin": 2.9,
+          "avgTempMax": 10.3,
+          "avgPrecipitation": 228.8,
+          "avgRainyDays": 19.9
+        },
+        {
+          "month": 11,
+          "avgTempMin": 4.5,
+          "avgTempMax": 12.5,
+          "avgPrecipitation": 212,
+          "avgRainyDays": 17.4
+        },
+        {
+          "month": 12,
+          "avgTempMin": 7.2,
+          "avgTempMax": 14.9,
+          "avgPrecipitation": 221.1,
+          "avgRainyDays": 18.6
+        }
+      ]
+    },
+    {
+      "name": "Rangipo Hut",
+      "lat": -39.30011,
+      "lon": 175.62378,
+      "elevation": 1551,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 6.1,
+          "avgTempMax": 14.8,
+          "avgPrecipitation": 138.6,
+          "avgRainyDays": 14.6
+        },
+        {
+          "month": 2,
+          "avgTempMin": 6.6,
+          "avgTempMax": 15,
+          "avgPrecipitation": 128.8,
+          "avgRainyDays": 12.9
+        },
+        {
+          "month": 3,
+          "avgTempMin": 4.8,
+          "avgTempMax": 12.9,
+          "avgPrecipitation": 116.3,
+          "avgRainyDays": 12.4
+        },
+        {
+          "month": 4,
+          "avgTempMin": 2.8,
+          "avgTempMax": 10.1,
+          "avgPrecipitation": 128.7,
+          "avgRainyDays": 12.8
+        },
+        {
+          "month": 5,
+          "avgTempMin": 0.7,
+          "avgTempMax": 7.2,
+          "avgPrecipitation": 170.9,
+          "avgRainyDays": 15
+        },
+        {
+          "month": 6,
+          "avgTempMin": -1.3,
+          "avgTempMax": 4.3,
+          "avgPrecipitation": 166.3,
+          "avgRainyDays": 15.3
+        },
+        {
+          "month": 7,
+          "avgTempMin": -2.4,
+          "avgTempMax": 3.4,
+          "avgPrecipitation": 180.5,
+          "avgRainyDays": 16.7
+        },
+        {
+          "month": 8,
+          "avgTempMin": -2.4,
+          "avgTempMax": 4,
+          "avgPrecipitation": 167.5,
+          "avgRainyDays": 17.1
+        },
+        {
+          "month": 9,
+          "avgTempMin": -1,
+          "avgTempMax": 6.1,
+          "avgPrecipitation": 196.2,
+          "avgRainyDays": 17.5
+        },
+        {
+          "month": 10,
+          "avgTempMin": 0.5,
+          "avgTempMax": 8.1,
+          "avgPrecipitation": 210.2,
+          "avgRainyDays": 19.2
+        },
+        {
+          "month": 11,
+          "avgTempMin": 2.1,
+          "avgTempMax": 10.3,
+          "avgPrecipitation": 191,
+          "avgRainyDays": 17
+        },
+        {
+          "month": 12,
+          "avgTempMin": 4.8,
+          "avgTempMax": 12.8,
+          "avgPrecipitation": 200.9,
+          "avgRainyDays": 18
+        }
+      ]
+    },
+    {
+      "name": "Mangaturuturu Hut",
+      "lat": -39.29733,
+      "lon": 175.50203,
+      "elevation": 1252,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 7.9,
+          "avgTempMax": 16.4,
+          "avgPrecipitation": 142.7,
+          "avgRainyDays": 15
+        },
+        {
+          "month": 2,
+          "avgTempMin": 8.5,
+          "avgTempMax": 16.7,
+          "avgPrecipitation": 123.9,
+          "avgRainyDays": 12.8
+        },
+        {
+          "month": 3,
+          "avgTempMin": 6.7,
+          "avgTempMax": 14.7,
+          "avgPrecipitation": 116.7,
+          "avgRainyDays": 12.7
+        },
+        {
+          "month": 4,
+          "avgTempMin": 4.7,
+          "avgTempMax": 11.9,
+          "avgPrecipitation": 126.1,
+          "avgRainyDays": 13.1
+        },
+        {
+          "month": 5,
+          "avgTempMin": 2.7,
+          "avgTempMax": 9,
+          "avgPrecipitation": 160.3,
+          "avgRainyDays": 15
+        },
+        {
+          "month": 6,
+          "avgTempMin": 0.7,
+          "avgTempMax": 6.3,
+          "avgPrecipitation": 162.2,
+          "avgRainyDays": 15.2
+        },
+        {
+          "month": 7,
+          "avgTempMin": -0.4,
+          "avgTempMax": 5.4,
+          "avgPrecipitation": 177.3,
+          "avgRainyDays": 16.9
+        },
+        {
+          "month": 8,
+          "avgTempMin": -0.4,
+          "avgTempMax": 6,
+          "avgPrecipitation": 162,
+          "avgRainyDays": 17.4
+        },
+        {
+          "month": 9,
+          "avgTempMin": 1,
+          "avgTempMax": 8,
+          "avgPrecipitation": 193.1,
+          "avgRainyDays": 17.6
+        },
+        {
+          "month": 10,
+          "avgTempMin": 2.4,
+          "avgTempMax": 9.8,
+          "avgPrecipitation": 207.7,
+          "avgRainyDays": 19.6
+        },
+        {
+          "month": 11,
+          "avgTempMin": 4,
+          "avgTempMax": 12.1,
+          "avgPrecipitation": 188.8,
+          "avgRainyDays": 17.2
+        },
+        {
+          "month": 12,
+          "avgTempMin": 6.7,
+          "avgTempMax": 14.5,
+          "avgPrecipitation": 195.7,
+          "avgRainyDays": 18.1
+        }
+      ]
+    }
+  ]
+}

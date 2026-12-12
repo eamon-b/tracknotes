@@ -1,0 +1,345 @@
+{
+  "name": "Dusky Track",
+  "gpxFile": "Dusky_Track.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -45.83098,
+        167.14524
+      ],
+      "segments": [
+        "DUSKYTRK-TK01",
+        "DUSKYTRK-TK02",
+        "DUSKYTRK-TK03",
+        "DUSKYTRK-TK07",
+        {
+          "flocId": "DUSKYTRK-TK05",
+          "allowGap": 120
+        },
+        "DUSKYTRK-TK06",
+        {
+          "points": [
+            [
+              -45.53099,
+              167.23159
+            ],
+            [
+              -45.53011,
+              167.23273
+            ],
+            [
+              -45.52942,
+              167.23355
+            ],
+            [
+              -45.5289,
+              167.23394
+            ],
+            [
+              -45.52853,
+              167.2345
+            ],
+            [
+              -45.52839,
+              167.23492
+            ],
+            [
+              -45.52834,
+              167.23542
+            ],
+            [
+              -45.52836,
+              167.23672
+            ],
+            [
+              -45.52825,
+              167.23745
+            ],
+            [
+              -45.52793,
+              167.23831
+            ],
+            [
+              -45.5277,
+              167.23877
+            ],
+            [
+              -45.52747,
+              167.23915
+            ],
+            [
+              -45.52724,
+              167.23933
+            ],
+            [
+              -45.52677,
+              167.23941
+            ],
+            [
+              -45.526,
+              167.23951
+            ],
+            [
+              -45.5255,
+              167.2396
+            ],
+            [
+              -45.52485,
+              167.23999
+            ],
+            [
+              -45.52452,
+              167.24027
+            ],
+            [
+              -45.52419,
+              167.24019
+            ],
+            [
+              -45.52392,
+              167.24012
+            ],
+            [
+              -45.5237,
+              167.2401
+            ],
+            [
+              -45.52351,
+              167.24026
+            ],
+            [
+              -45.52329,
+              167.24064
+            ],
+            [
+              -45.52303,
+              167.24285
+            ],
+            [
+              -45.52271,
+              167.24557
+            ],
+            [
+              -45.52264,
+              167.24637
+            ],
+            [
+              -45.52281,
+              167.24747
+            ],
+            [
+              -45.52273,
+              167.24771
+            ],
+            [
+              -45.52252,
+              167.24793
+            ],
+            [
+              -45.52226,
+              167.24821
+            ],
+            [
+              -45.52213,
+              167.24849
+            ],
+            [
+              -45.52204,
+              167.2488
+            ],
+            [
+              -45.52211,
+              167.24933
+            ],
+            [
+              -45.52255,
+              167.25122
+            ],
+            [
+              -45.52307,
+              167.25425
+            ],
+            [
+              -45.52334,
+              167.25579
+            ],
+            [
+              -45.52362,
+              167.25728
+            ],
+            [
+              -45.52441,
+              167.26175
+            ],
+            [
+              -45.52482,
+              167.26416
+            ],
+            [
+              -45.52495,
+              167.26512
+            ],
+            [
+              -45.52498,
+              167.26612
+            ],
+            [
+              -45.52526,
+              167.26744
+            ],
+            [
+              -45.52571,
+              167.26985
+            ],
+            [
+              -45.5257,
+              167.27005
+            ],
+            [
+              -45.52562,
+              167.27016
+            ],
+            [
+              -45.52543,
+              167.27031
+            ],
+            [
+              -45.52512,
+              167.27048
+            ],
+            [
+              -45.52471,
+              167.2706
+            ],
+            [
+              -45.52395,
+              167.2706
+            ],
+            [
+              -45.52347,
+              167.27076
+            ],
+            [
+              -45.52314,
+              167.27096
+            ],
+            [
+              -45.52278,
+              167.27129
+            ],
+            [
+              -45.52278,
+              167.27129
+            ],
+            [
+              -45.52339,
+              167.27161
+            ],
+            [
+              -45.5235,
+              167.27177
+            ],
+            [
+              -45.52357,
+              167.27195
+            ],
+            [
+              -45.52362,
+              167.27221
+            ],
+            [
+              -45.52363,
+              167.27244
+            ],
+            [
+              -45.52357,
+              167.27283
+            ],
+            [
+              -45.52348,
+              167.27326
+            ],
+            [
+              -45.52342,
+              167.2737
+            ],
+            [
+              -45.52368,
+              167.27395
+            ],
+            [
+              -45.52404,
+              167.27423
+            ],
+            [
+              -45.52408,
+              167.27446
+            ]
+          ],
+          "note": "Wilmot Pass Road from the track end to West Arm (OpenStreetMap)"
+        }
+      ]
+    },
+    {
+      "name": "Side trip: Supper Cove",
+      "segments": [
+        "DUSKYTRK-TK04"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400
+  },
+  "waypoints": [
+    {
+      "name": "Head of Lake Hauroko",
+      "lat": -45.83098,
+      "lon": 167.14524,
+      "type": "trailhead",
+      "desc": "Start of the track at the mouth of the Hauroko Burn, reached by a scheduled boat service up Lake Hauroko (or by floatplane or helicopter); Hauroko Burn Hut is beside the landing."
+    },
+    {
+      "name": "Pleasant Range",
+      "lat": -45.69242,
+      "lon": 167.10601,
+      "type": "mountain",
+      "desc": "High point of the open tops between Lake Roe and Loch Maree huts, with views over Tamatea/Dusky Sound; exposed in bad weather."
+    },
+    {
+      "name": "Centre Pass",
+      "lat": -45.59952,
+      "lon": 167.14373,
+      "type": "mountain",
+      "desc": "Pass at 1051 m between Kintail and Upper Spey huts, looking over Gair Loch, Tripod Hill and the Seaforth valley; Mt Memphis is a 2-hour return side trip from here in fine weather."
+    },
+    {
+      "name": "Wilmot Pass Road",
+      "lat": -45.53099,
+      "lon": 167.23159,
+      "type": "trailhead",
+      "desc": "Track end on the Wilmot Pass Road, about 20 minutes past the Mica Burn; the road leads about 45 minutes on to West Arm."
+    },
+    {
+      "name": "West Arm",
+      "lat": -45.52408,
+      "lon": 167.27446,
+      "type": "trailhead",
+      "desc": "West Arm of Lake Manapōuri, by the Manapōuri power station, where a daily boat service crosses the lake to Manapōuri; West Arm Hut is on the road shortly before."
+    },
+    {
+      "name": "Tūātapere",
+      "lat": -46.13164,
+      "lon": 167.68985,
+      "type": "town",
+      "desc": "Small town on State Highway 99, the nearest town to the Lake Hauroko road end."
+    },
+    {
+      "name": "Manapōuri",
+      "lat": -45.56515,
+      "lon": 167.6134,
+      "type": "town",
+      "desc": "Village on Lake Manapōuri where the boat from West Arm lands, about 20 km from Te Anau."
+    }
+  ]
+}

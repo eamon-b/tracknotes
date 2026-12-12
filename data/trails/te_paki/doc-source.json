@@ -1,0 +1,553 @@
+{
+  "name": "Te Paki Coastal Track",
+  "gpxFile": "Te_Paki_Coastal_Track.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -34.42668,
+        172.86222
+      ],
+      "segments": [
+        "TEPAKICT-TK04",
+        {
+          "points": [
+            [
+              -34.437585,
+              172.716768
+            ],
+            [
+              -34.437502,
+              172.71648
+            ],
+            [
+              -34.437498,
+              172.716299
+            ],
+            [
+              -34.437474,
+              172.716034
+            ],
+            [
+              -34.437426,
+              172.715866
+            ],
+            [
+              -34.43737,
+              172.715649
+            ],
+            [
+              -34.437321,
+              172.715418
+            ],
+            [
+              -34.437261,
+              172.714975
+            ],
+            [
+              -34.437199,
+              172.714826
+            ],
+            [
+              -34.437198,
+              172.714332
+            ],
+            [
+              -34.437218,
+              172.714099
+            ],
+            [
+              -34.43722,
+              172.713839
+            ],
+            [
+              -34.437297,
+              172.713173
+            ],
+            [
+              -34.43712,
+              172.713108
+            ],
+            [
+              -34.436922,
+              172.713084
+            ],
+            [
+              -34.436759,
+              172.71307
+            ],
+            [
+              -34.436598,
+              172.712956
+            ],
+            [
+              -34.436417,
+              172.712802
+            ],
+            [
+              -34.436128,
+              172.712513
+            ],
+            [
+              -34.435891,
+              172.712303
+            ],
+            [
+              -34.435676,
+              172.712049
+            ],
+            [
+              -34.435358,
+              172.711825
+            ],
+            [
+              -34.43508,
+              172.711761
+            ],
+            [
+              -34.434888,
+              172.711576
+            ],
+            [
+              -34.434821,
+              172.711535
+            ]
+          ],
+          "note": "Tapotupotu Bay: Tapotupotu Road and the campground paths between the two DOC tracks (OpenStreetMap ways 218042272, 1125519050, 464490357, 464490356, 464490355)"
+        },
+        "TEPAKICT-TK05",
+        {
+          "points": [
+            [
+              -34.42887,
+              172.682017
+            ],
+            [
+              -34.429042,
+              172.681734
+            ],
+            [
+              -34.429188,
+              172.681583
+            ],
+            [
+              -34.429087,
+              172.681138
+            ],
+            [
+              -34.429014,
+              172.680932
+            ],
+            [
+              -34.428956,
+              172.680683
+            ],
+            [
+              -34.42889,
+              172.680387
+            ],
+            [
+              -34.428814,
+              172.680178
+            ]
+          ],
+          "note": "Cape Reinga: the path between the Tapotupotu track and the Te Werahi Beach Track (OpenStreetMap way 203060321)"
+        },
+        "TEPAKICT-TK01",
+        "TEPAKICT-TK03",
+        {
+          "points": [
+            [
+              -34.526284,
+              172.72482
+            ],
+            [
+              -34.526619,
+              172.725745
+            ],
+            [
+              -34.527076,
+              172.726831
+            ],
+            [
+              -34.528188,
+              172.728774
+            ],
+            [
+              -34.529097,
+              172.730166
+            ],
+            [
+              -34.533383,
+              172.736171
+            ],
+            [
+              -34.535904,
+              172.73954
+            ],
+            [
+              -34.537172,
+              172.741104
+            ],
+            [
+              -34.539871,
+              172.744021
+            ],
+            [
+              -34.544017,
+              172.749076
+            ],
+            [
+              -34.545282,
+              172.750775
+            ],
+            [
+              -34.547826,
+              172.753831
+            ],
+            [
+              -34.548915,
+              172.755476
+            ],
+            [
+              -34.549585,
+              172.75643
+            ],
+            [
+              -34.548612,
+              172.757645
+            ],
+            [
+              -34.548082,
+              172.75837
+            ],
+            [
+              -34.547725,
+              172.75864
+            ],
+            [
+              -34.547308,
+              172.758861
+            ],
+            [
+              -34.545964,
+              172.759625
+            ],
+            [
+              -34.545684,
+              172.759907
+            ],
+            [
+              -34.54481,
+              172.760854
+            ],
+            [
+              -34.544164,
+              172.761355
+            ],
+            [
+              -34.543437,
+              172.761736
+            ],
+            [
+              -34.542991,
+              172.761994
+            ],
+            [
+              -34.542465,
+              172.762514
+            ],
+            [
+              -34.542096,
+              172.763029
+            ],
+            [
+              -34.541517,
+              172.764276
+            ],
+            [
+              -34.540881,
+              172.76543
+            ],
+            [
+              -34.54054,
+              172.766277
+            ],
+            [
+              -34.540428,
+              172.766768
+            ],
+            [
+              -34.540145,
+              172.767229
+            ],
+            [
+              -34.539889,
+              172.767648
+            ],
+            [
+              -34.539502,
+              172.768246
+            ],
+            [
+              -34.539442,
+              172.768836
+            ],
+            [
+              -34.539237,
+              172.769316
+            ],
+            [
+              -34.53887,
+              172.769635
+            ],
+            [
+              -34.537953,
+              172.770161
+            ],
+            [
+              -34.537149,
+              172.770204
+            ],
+            [
+              -34.536305,
+              172.77007
+            ],
+            [
+              -34.535989,
+              172.769802
+            ],
+            [
+              -34.53539,
+              172.769552
+            ],
+            [
+              -34.535021,
+              172.769654
+            ],
+            [
+              -34.534562,
+              172.769989
+            ],
+            [
+              -34.534039,
+              172.770634
+            ],
+            [
+              -34.533631,
+              172.771186
+            ],
+            [
+              -34.533181,
+              172.771371
+            ],
+            [
+              -34.532668,
+              172.771373
+            ],
+            [
+              -34.532259,
+              172.771553
+            ],
+            [
+              -34.531557,
+              172.772116
+            ],
+            [
+              -34.530677,
+              172.772374
+            ],
+            [
+              -34.530069,
+              172.772441
+            ],
+            [
+              -34.529661,
+              172.77243
+            ],
+            [
+              -34.529225,
+              172.772481
+            ],
+            [
+              -34.528708,
+              172.772991
+            ],
+            [
+              -34.528527,
+              172.773479
+            ],
+            [
+              -34.528109,
+              172.773651
+            ],
+            [
+              -34.527745,
+              172.773723
+            ],
+            [
+              -34.527318,
+              172.773956
+            ],
+            [
+              -34.527027,
+              172.774257
+            ],
+            [
+              -34.526565,
+              172.774375
+            ],
+            [
+              -34.52603,
+              172.774477
+            ],
+            [
+              -34.525654,
+              172.774623
+            ],
+            [
+              -34.52524,
+              172.774309
+            ]
+          ],
+          "note": "Ninety Mile Beach (Te Oneroa-a-Tōhē) from Scott Point to the Te Paki Stream mouth, then up the stream bed to the car park (OpenStreetMap ways 243681737, 243681736)"
+        }
+      ]
+    },
+    {
+      "name": "Side trip: Cape Reinga lighthouse",
+      "segments": [
+        {
+          "flocId": "TERERENG-TK01",
+          "parts": [
+            2
+          ],
+          "from": [
+            -34.42879,
+            172.68015
+          ],
+          "to": [
+            -34.4267,
+            172.67756
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Terminus: Cape Reinga car park",
+      "segments": [
+        {
+          "points": [
+            [
+              -34.42889,
+              172.68202
+            ],
+            [
+              -34.4295,
+              172.68164
+            ],
+            [
+              -34.4302,
+              172.68164
+            ],
+            [
+              -34.43104,
+              172.68264
+            ],
+            [
+              -34.43219,
+              172.68283
+            ]
+          ],
+          "note": "DOC Lighthouse Track (TERERENG-TK01) vertices from the Tapotupotu track end to the car park; given as points because a trimmed two-part segment came out doubled back"
+        }
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400,
+    "exclude": [
+      "Tapotupotu Campground (Icon)",
+      "Twilight Basic Campsite (Icon)"
+    ]
+  },
+  "waypoints": [
+    {
+      "name": "Kapowairua road end",
+      "lat": -34.42668,
+      "lon": 172.86222,
+      "type": "trailhead",
+      "desc": "East end of the track at the end of Spirits Bay Road, about 16 km from State Highway 1 at Waitiki Landing by Te Hapua and Spirits Bay roads."
+    },
+    {
+      "name": "Pandora",
+      "lat": -34.45311,
+      "lon": 172.7805,
+      "type": "poi",
+      "desc": "Whangākea/Pandora, a bay on the east section between Kapowairua and Tapotupotu; DOC lists its campsite as closed."
+    },
+    {
+      "name": "Tapotupotu Road end",
+      "lat": -34.43725,
+      "lon": 172.71491,
+      "type": "trailhead",
+      "desc": "End of Tapotupotu Road at the Tapotupotu Bay campground, about 3 km of gravel road from State Highway 1."
+    },
+    {
+      "name": "Te Rerenga Wairua / Cape Reinga",
+      "lat": -34.42658,
+      "lon": 172.67747,
+      "type": "poi",
+      "desc": "The lighthouse at the end of the lighthouse walk, at a place sacred to Māori as the departing place of spirits; DOC notes that eating here is not culturally appropriate."
+    },
+    {
+      "name": "Cape Reinga car park",
+      "lat": -34.43219,
+      "lon": 172.68283,
+      "type": "trailhead",
+      "desc": "Car park at the end of State Highway 1, with toilets and visitor information; Te Araroa starts at the lighthouse above."
+    },
+    {
+      "name": "Ninety Mile Beach (Scott Point)",
+      "lat": -34.52642,
+      "lon": 172.72493,
+      "type": "beach",
+      "desc": "Where the track comes down off the dunes south of Scott Point onto Ninety Mile Beach (Te Oneroa-a-Tōhē), about 1 hr 30 min of beach walking north of Te Paki Stream."
+    },
+    {
+      "name": "Te Paki Stream mouth",
+      "lat": -34.54959,
+      "lon": 172.75643,
+      "type": "poi",
+      "desc": "Where Te Paki Stream (Kauaeparaoa Stream) meets Ninety Mile Beach; the track follows the stream bed inland, which tour buses also drive."
+    },
+    {
+      "name": "Te Paki Stream car park",
+      "lat": -34.52492,
+      "lon": 172.77389,
+      "type": "trailhead",
+      "desc": "Car park and toilets at the end of Te Paki Stream Road, about 4 km of gravel from State Highway 1, beside the Te Paki sand dunes; west end of the track."
+    },
+    {
+      "name": "Waitiki Landing",
+      "lat": -34.5166,
+      "lon": 172.83971,
+      "type": "town",
+      "desc": "Settlement on State Highway 1 at the Te Hapua Road turn-off for Kapowairua; about 9 km by road from Te Paki Stream."
+    },
+    {
+      "name": "Tapotupotu Campground",
+      "lat": -34.437696,
+      "lon": 172.716452,
+      "type": "campsite",
+      "desc": "DOC standard campsite, 25 sites. Facilities: boat launching, tent sites, shower - cold, non-flush toilets, untreated tap water, wheelchair access (assistance) (DOC advises boiling the water)."
+    },
+    {
+      "name": "Twilight Campsite",
+      "lat": -34.506654,
+      "lon": 172.703342,
+      "type": "campsite",
+      "desc": "DOC basic campsite, 25 sites. Facilities: tent sites, non-flush toilets, untreated tap water (DOC advises boiling the water)."
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "name": "Mingha–Deception Route (Goat Pass)",
+  "gpxFile": "Goat_Pass.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [-42.98429, 171.59035],
+      "segments": [
+        {
+          "points": [
+            [-42.98429, 171.59035], [-42.98396, 171.59107], [-42.98398, 171.59135], [-42.984, 171.59142],
+            [-42.98391, 171.59178], [-42.9838, 171.5921], [-42.98383, 171.59241], [-42.984, 171.59256],
+            [-42.9841, 171.59268], [-42.98236, 171.59304], [-42.98145, 171.59327], [-42.98064, 171.59348],
+            [-42.9803, 171.59347], [-42.97998, 171.59342]
+          ],
+          "note": "OpenStreetMap paths from Greyneys Shelter to the start of DOC's Mingha Track"
+        },
+        "ARTHRPCB-TK08",
+        "ARTHRPCB-TK09"
+      ]
+    }
+  ],
+  "docPlaces": { "bufferM": 400 },
+  "waypoints": [
+    {
+      "name": "Greyneys Shelter",
+      "lat": -42.98429,
+      "lon": 171.59035,
+      "type": "trailhead",
+      "desc": "Shelter on SH73 5 km south of Arthur's Pass village, the southern end of the route; the Bealey River has to be forded to reach the Mingha, and DOC advises postponing the trip if it is too high."
+    },
+    {
+      "name": "Goat Pass",
+      "lat": -42.902021,
+      "lon": 171.6252296,
+      "type": "gap",
+      "desc": "Pass at 1,070 m on the Main Divide between the Mingha and the Deception; Goat Pass Hut sits in a hollow just north of it, with a radio link to the Arthur's Pass visitor centre."
+    },
+    {
+      "name": "Morrisons footbridge",
+      "lat": -42.78811,
+      "lon": 171.6031,
+      "type": "trailhead",
+      "desc": "Footbridge over the Ōtira River beside SH73, about 5 km west of Otira, at the northern end of the route. Parking is limited. The Deception valley below Goat Pass is mostly riverbed travel with up to 30 compulsory crossings of the Deception River."
+    },
+    {
+      "name": "Arthur's Pass",
+      "lat": -42.9409528,
+      "lon": 171.5628387,
+      "type": "town",
+      "desc": "Village on SH73 and the Midland Line with the DOC Arthur's Pass National Park visitor centre."
+    }
+  ]
+}

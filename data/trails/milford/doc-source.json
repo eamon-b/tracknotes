@@ -1,0 +1,126 @@
+{
+  "name": "Milford Track",
+  "gpxFile": "Milford_Track.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -44.93204,
+        167.92984
+      ],
+      "segments": [
+        "MILFRDTK-TK10",
+        "MILFRDTK-TK01",
+        {
+          "flocId": "MILFRDTK-TK02",
+          "to": [
+            -44.80888,
+            167.77368
+          ]
+        },
+        "MILFRDTK-TK04",
+        "MILFRDTK-TK05",
+        "MILFRDTK-TK07",
+        "MILFRDTK-TK08",
+        {
+          "flocId": "MILFRDTK-TK09",
+          "parts": [
+            0,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Side trip: Sutherland Falls",
+      "segments": [
+        "MILFRDTK-TK06"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400,
+    "exclude": [
+      "Mintaro Hut (2021)"
+    ]
+  },
+  "waypoints": [
+    {
+      "name": "Glade Wharf",
+      "lat": -44.93204,
+      "lon": 167.92984,
+      "type": "trailhead",
+      "desc": "Start of the track at the head of Lake Te Anau, reached only by boat from Te Anau Downs (about 1 hr 15 min). There is no road access."
+    },
+    {
+      "name": "Mintaro Hut",
+      "lat": -44.809258,
+      "lon": 167.770189,
+      "type": "hut",
+      "desc": "DOC great walk hut, 48 bunks. Facilities: cooking, heating, mattresses, lighting, flush toilets, untreated tap water (DOC advises boiling the water). About 270 m off the track at the foot of the Mackinnon Pass climb."
+    },
+    {
+      "name": "Mackinnon Pass",
+      "lat": -44.80249,
+      "lon": 167.76567,
+      "type": "mountain",
+      "desc": "Mackinnon Memorial, at the top of the zigzag climb from the Clinton valley; the track crosses the open pass from here past the Mackinnon Pass Shelter before descending to the Arthur valley."
+    },
+    {
+      "name": "Mackinnon Pass Shelter",
+      "lat": -44.80244,
+      "lon": 167.7754,
+      "type": "poi",
+      "desc": "Day shelter on Mackinnon Pass."
+    },
+    {
+      "name": "Bus Stop Shelter",
+      "lat": -44.84047,
+      "lon": 167.80408,
+      "type": "poi",
+      "desc": "Day shelter in the upper Clinton valley."
+    },
+    {
+      "name": "Hirere Shelter",
+      "lat": -44.86987,
+      "lon": 167.84076,
+      "type": "poi",
+      "desc": "Day shelter near Hirere Falls in the Clinton valley."
+    },
+    {
+      "name": "Boatshed Shelter",
+      "lat": -44.73785,
+      "lon": 167.8016,
+      "type": "poi",
+      "desc": "Day shelter at the Arthur River crossing, near the Mackay Falls and Bell Rock side walks."
+    },
+    {
+      "name": "Giant Gate Shelter",
+      "lat": -44.70625,
+      "lon": 167.8514,
+      "type": "poi",
+      "desc": "Day shelter at Giant Gate Falls, beside Lake Ada."
+    },
+    {
+      "name": "Sutherland Falls",
+      "lat": -44.79815,
+      "lon": 167.7328,
+      "type": "poi",
+      "desc": "Foot of Sutherland Falls, at the end of the side track from the Quintin junction, about 1 hr 30 min return."
+    },
+    {
+      "name": "Sandfly Point",
+      "lat": -44.68361,
+      "lon": 167.90251,
+      "type": "trailhead",
+      "desc": "End of the track on Milford Sound/Piopiotahi, with a shelter; walkers leave by a booked boat (about 20 min) to Milford Sound, where buses run to Te Anau and Queenstown."
+    },
+    {
+      "name": "Te Anau",
+      "lat": -45.4144,
+      "lon": 167.718,
+      "type": "town",
+      "desc": "Town on Lake Te Anau with supermarket, outdoor shops, accommodation and the DOC Fiordland National Park Visitor Centre; buses run from here to the Te Anau Downs boat for Glade Wharf."
+    }
+  ]
+}

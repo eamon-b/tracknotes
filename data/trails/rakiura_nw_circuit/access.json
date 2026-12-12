@@ -1,0 +1,63 @@
+{
+  "source": "OpenStreetMap ways via Overpass; heights from Copernicus GLO-30",
+  "attribution": "© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR e.V. 2010-2014 and © Airbus 2014-2018",
+  "fetchedAt": "2026-12-12T07:37:19.344Z",
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "minDistanceM": 150,
+  "places": {
+    "w_4db8cb4f": {
+      "name": "Christmas Village Hut",
+      "method": "osm",
+      "junction": [-46.745737, 167.977276],
+      "junctionKm": 27.7,
+      "offTrailKm": 0.31,
+      "ascentM": 7,
+      "descentM": 21,
+      "crossCountryM": 40,
+      "straightLineM": 280,
+      "nearestKm": 27.7,
+      "path": [
+        [-46.745737, 167.977276],
+        [-46.744978, 167.979303],
+        [-46.744609, 167.979701],
+        [-46.744178, 167.979769],
+        [-46.743917, 167.979415]
+      ]
+    },
+    "w_69e05c58": {
+      "name": "Port William Hut",
+      "method": "osm",
+      "junction": [-46.836544, 168.084238],
+      "junctionKm": 12.38,
+      "offTrailKm": 0.24,
+      "ascentM": 10,
+      "descentM": 7,
+      "crossCountryM": 7,
+      "straightLineM": 263,
+      "nearestKm": 12.38,
+      "path": [
+        [-46.836544, 168.084238],
+        [-46.836381, 168.084908],
+        [-46.836056, 168.085665],
+        [-46.835797, 168.087087]
+      ]
+    },
+    "w_fad11cb4": {
+      "name": "Doughboy Bay Hut",
+      "method": "osm",
+      "variant": "Alternate: Southern Circuit",
+      "junction": [-47.030281, 167.704274],
+      "junctionKm": 17.57,
+      "offTrailKm": 0.18,
+      "ascentM": 18,
+      "descentM": 0,
+      "crossCountryM": 175,
+      "straightLineM": 153,
+      "nearestKm": 17.76,
+      "path": [
+        [-47.030281, 167.704274],
+        [-47.031288, 167.706051]
+      ]
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "source": "OpenStreetMap ways via Overpass; heights from Copernicus GLO-30",
+  "attribution": "© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR e.V. 2010-2014 and © Airbus 2014-2018",
+  "fetchedAt": "2026-12-12T09:27:02.860Z",
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "minDistanceM": 150,
+  "places": {
+    "w_94916aff": {
+      "name": "Mangakahika Hut",
+      "method": "osm",
+      "junction": [-38.805967, 176.770694],
+      "junctionKm": 46.58,
+      "offTrailKm": 0.2,
+      "ascentM": 10,
+      "descentM": 3,
+      "crossCountryM": 40,
+      "straightLineM": 171,
+      "nearestKm": 46.51,
+      "path": [
+        [-38.805967, 176.770694],
+        [-38.805955, 176.771135],
+        [-38.806595, 176.772775]
+      ]
+    },
+    "w_96b5f313": {
+      "name": "Moerangi Hut",
+      "method": "osm",
+      "junction": [-38.746406, 176.726668],
+      "junctionKm": 62.49,
+      "offTrailKm": 0.56,
+      "ascentM": 53,
+      "descentM": 59,
+      "crossCountryM": 24,
+      "straightLineM": 330,
+      "nearestKm": 62.49,
+      "path": [
+        [-38.746406, 176.726668],
+        [-38.7465, 176.726489],
+        [-38.746487, 176.726181],
+        [-38.746235, 176.725978],
+        [-38.745868, 176.725883],
+        [-38.745723, 176.725548],
+        [-38.745702, 176.725287],
+        [-38.745874, 176.724995],
+        [-38.746155, 176.724807],
+        [-38.746264, 176.725144],
+        [-38.7464, 176.72528],
+        [-38.746516, 176.725122],
+        [-38.746591, 176.725285],
+        [-38.746935, 176.725131],
+        [-38.747097, 176.724936],
+        [-38.747018, 176.724861],
+        [-38.747029, 176.724551],
+        [-38.747875, 176.723634]
+      ]
+    }
+  }
+}

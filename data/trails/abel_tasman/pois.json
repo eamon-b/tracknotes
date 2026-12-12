@@ -1,0 +1,1664 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:41:25.716Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 319844215,
+      "type": "node",
+      "category": "restaurant",
+      "lat": -40.996189,
+      "lon": 173.0052343,
+      "name": "Park Cafe",
+      "tags": {
+        "addr:housenumber": "350",
+        "addr:postcode": "7198",
+        "addr:street": "Sandy Bay - Marahau Road",
+        "amenity": "restaurant",
+        "changing_table": "no",
+        "diet:vegetarian": "no",
+        "email": "info@parkcafe.co.nz",
+        "name": "Park Cafe",
+        "opening_hours": "We-Su 09:00-20:00",
+        "phone": "+64 3 527 8270",
+        "website": "https://www.parkcafe.co.nz/"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.026976536110141232
+    },
+    {
+      "id": 3222102735,
+      "type": "node",
+      "category": "transport",
+      "lat": -41.0082294,
+      "lon": 173.0092518,
+      "name": null,
+      "tags": {
+        "amenity": "ferry_terminal",
+        "ferry": "yes",
+        "public_transport": "station",
+        "website": "https://aquataxi.co.nz/"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 1.4048188901736065
+    },
+    {
+      "id": 3436609900,
+      "type": "node",
+      "category": "restaurant",
+      "lat": -41.0050954,
+      "lon": 173.0096792,
+      "name": "Hooked",
+      "tags": {
+        "addr:city": "Marahau",
+        "addr:housenumber": "229",
+        "addr:postcode": "7197",
+        "addr:street": "Sandy Bay - Marahau Road",
+        "amenity": "restaurant",
+        "contact:facebook": "https://facebook.com/HookedOnMarahau/",
+        "contact:instagram": "https://instagram.com/hooked_on_marahau/",
+        "email": "info@hookedonmarahau.com",
+        "name": "Hooked",
+        "outdoor_seating": "yes",
+        "phone": "+64 3 527 8576",
+        "website": "https://www.hookedonmarahau.com/"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 1.08098570441922
+    },
+    {
+      "id": 4798846090,
+      "type": "node",
+      "category": "emergency",
+      "lat": -41.0029403,
+      "lon": 173.0065573,
+      "name": "Marahau Fire Station",
+      "tags": {
+        "addr:city": "Marahau",
+        "addr:housenumber": "269",
+        "addr:street": "Sandy Bay-Marahau Road",
+        "amenity": "fire_station",
+        "name": "Marahau Fire Station",
+        "operator": "Fire and Emergency New Zealand",
+        "operator:wikidata": "Q28180518",
+        "phone": "+64 3 527 8363",
+        "website": "https://www.fireandemergency.nz/stations/show/marahau-volunteer-fire-brigade"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.7841597533525482
+    },
+    {
+      "id": 5235867365,
+      "type": "node",
+      "category": "resupply",
+      "lat": -41.0051807,
+      "lon": 173.0096615,
+      "name": null,
+      "tags": {
+        "opening_hours": "Mo-Su 08:00-20:00",
+        "shop": "convenience"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 1.0894116380942072
+    },
+    {
+      "id": 29077900,
+      "type": "way",
+      "category": "camping",
+      "lat": -41.0053803,
+      "lon": 173.0085168,
+      "name": "Marahau Beach Camp",
+      "tags": {
+        "addr:city": "Motueka",
+        "addr:housenumber": "9",
+        "addr:street": "Franklin Street",
+        "addr:suburb": "Mārahau",
+        "area": "yes",
+        "cabins": "yes",
+        "capacity": "50",
+        "capacity:powered": "50",
+        "caravans": "yes",
+        "contact:email": "info@abeltasmancentre.co.nz",
+        "drinking_water": "yes",
+        "email": "office@abeltasmancentre.co.nz",
+        "fax": "+64 3 527 8176",
+        "fee": "yes",
+        "name": "Marahau Beach Camp",
+        "phone": "+64 3 527 8176",
+        "phone:NZ": "0800 808 018",
+        "power_supply": "yes",
+        "ref:linz:address_id": "66225",
+        "sanitary_dump_station": "yes",
+        "shower": "yes",
+        "tents": "yes",
+        "toilets": "yes",
+        "tourism": "camp_site",
+        "website": "https://marahaubeachcamp.co.nz/"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 1.0825090875254755
+    },
+    {
+      "id": 770103476,
+      "type": "way",
+      "category": "restaurant",
+      "lat": -41.0024785,
+      "lon": 173.0067895,
+      "name": "The Pie Cart",
+      "tags": {
+        "addr:city": "Marahau",
+        "addr:housenumber": "273",
+        "addr:postcode": "7197",
+        "addr:street": "Sandy Bay - Marahau Road",
+        "air_conditioning": "no",
+        "amenity": "cafe",
+        "bar": "no",
+        "building": "yes",
+        "cuisine": "coffee_shop;pies",
+        "diet:dairy_free": "yes",
+        "diet:gluten_free": "yes",
+        "diet:vegan": "yes",
+        "diet:vegetarian": "yes",
+        "internet_access": "yes",
+        "internet_access:fee": "no",
+        "internet_access:ssid": "atk_guest",
+        "name": "The Pie Cart",
+        "opening_hours": "Mo-Su 08:00-17:00",
+        "outdoor_seating": "yes",
+        "smoking": "no"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.7363565548021377
+    },
+    {
+      "id": 996233469,
+      "type": "way",
+      "category": "camping",
+      "lat": -41.0044156,
+      "lon": 173.0091665,
+      "name": "Mārahau Outdoor Education Camp",
+      "tags": {
+        "group_only": "yes",
+        "name": "Mārahau Outdoor Education Camp",
+        "tourism": "camp_site",
+        "website": "https://marahau.wixsite.com/camp"
+      },
+      "distanceAlongTrail": 0,
+      "distanceFromTrail": 0.9953864934914493
+    },
+    {
+      "id": 8440219399,
+      "type": "node",
+      "category": "transport",
+      "lat": -40.9959922,
+      "lon": 173.0050751,
+      "name": "The Heaphy Bus",
+      "tags": {
+        "bus": "yes",
+        "highway": "bus_stop",
+        "name": "The Heaphy Bus",
+        "public_transport": "platform"
+      },
+      "distanceAlongTrail": 0.0011855018215390703,
+      "distanceFromTrail": 0.019606093810174904
+    },
+    {
+      "id": 320156350,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.9910807,
+      "lon": 172.9952291,
+      "name": "Old MacDonalds Farm",
+      "tags": {
+        "fee": "yes",
+        "name": "Old MacDonalds Farm",
+        "tents": "yes",
+        "tourism": "caravan_site"
+      },
+      "distanceAlongTrail": 0.030044822006350586,
+      "distanceFromTrail": 0.981591359717452
+    },
+    {
+      "id": 435590698,
+      "type": "way",
+      "category": "camping",
+      "lat": -40.9941367,
+      "lon": 173.0032474,
+      "name": "The Barn",
+      "tags": {
+        "access": "customers",
+        "addr:city": "Marahau",
+        "addr:street": "Harvey Road",
+        "backcountry": "no",
+        "cabins": "yes",
+        "camp_site": "serviced",
+        "caravans": "yes",
+        "check_date": "2026-03-29",
+        "description": "Backpacker Accommodation and Camping",
+        "drinking_water": "yes",
+        "email": "info@barn.co.nz",
+        "fee": "yes",
+        "group_only": "no",
+        "internet_access": "wlan",
+        "internet_access:fee": "no",
+        "internet_access:ssid": "IKS@The Barn Hotspot",
+        "name": "The Barn",
+        "openfire": "no",
+        "payment:cash": "yes",
+        "payment:credit_cards": "yes",
+        "payment:debit_cards": "yes",
+        "phone": "+64 3 527 8043",
+        "picnic_table": "yes",
+        "power_supply": "yes",
+        "reservation": "yes",
+        "sanitary_dump_station": "no",
+        "shower": "yes",
+        "tents": "yes",
+        "toilets": "yes",
+        "tourism": "camp_site",
+        "website": "https://www.barn.co.nz/",
+        "wheelchair": "yes"
+      },
+      "distanceAlongTrail": 0.08477830019014895,
+      "distanceFromTrail": 0.23208357000578775
+    },
+    {
+      "id": 5636535533,
+      "type": "node",
+      "category": "water",
+      "lat": -40.9885097,
+      "lon": 173.0247933,
+      "name": null,
+      "tags": {
+        "access": "yes",
+        "amenity": "water_point",
+        "description": "filter, treat or boil water for 3 mins before drinking",
+        "fee": "no"
+      },
+      "distanceAlongTrail": 2.3450725129765955,
+      "distanceFromTrail": 0.0245787018018206
+    },
+    {
+      "id": 287215150,
+      "type": "way",
+      "category": "camping",
+      "lat": -40.9886113,
+      "lon": 173.0249416,
+      "name": "Tinline Campsite",
+      "tags": {
+        "cabins": "no",
+        "capacity:caravans": "0",
+        "capacity:tents": "15",
+        "caravans": "no",
+        "description": "Walk-in or boat-in to this inland campsite on the Tinline to Anchorage section of the Abel Tasman Coast Track. There is no drive on access.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "name": "Tinline Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "power_supply": "no",
+        "ref:doc": "100043773",
+        "reservation": "required",
+        "shower": "no",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/d813cbade3224f9d9e1af0b77cd0c3bc"
+      },
+      "distanceAlongTrail": 2.348497846173966,
+      "distanceFromTrail": 0.008121528016439112
+    },
+    {
+      "id": 9485695315,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.9893192,
+      "lon": 173.0293828,
+      "name": "Coquille Bay Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "6",
+        "caravans": "no",
+        "description": "Walk-in or boat-in to this beachside campsite on the Tinline to Anchorage section of the Abel Tasman Coast Track. There is no drive on access.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Coquille Bay Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100031214",
+        "reservation": "required",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/30a7b16358324ff0b3f9e5d7f8ea8dce"
+      },
+      "distanceAlongTrail": 2.9858409252383398,
+      "distanceFromTrail": 0.08945097880372885
+    },
+    {
+      "id": 9485695316,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.9822921,
+      "lon": 173.0376706,
+      "name": "Apple Tree Bay Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "15",
+        "caravans": "no",
+        "description": "Walk-in or boat-in to this beachside campsite on the Tinline to Anchorage section of the Abel Tasman Coast Track. There is no drive on access.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Apple Tree Bay Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "power_supply": "no",
+        "ref:doc": "100043769",
+        "reservation": "required",
+        "shower": "no",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/6b08da36a6d54dcab4e2f958e3005a32"
+      },
+      "distanceAlongTrail": 4.932829001583347,
+      "distanceFromTrail": 0.07639923642111988
+    },
+    {
+      "id": 5636535646,
+      "type": "node",
+      "category": "water",
+      "lat": -40.9823,
+      "lon": 173.0378091,
+      "name": null,
+      "tags": {
+        "amenity": "water_point",
+        "description": "filter, treat or boil water for 3 mins before drinking"
+      },
+      "distanceAlongTrail": 4.94259793345933,
+      "distanceFromTrail": 0.08276360613228496
+    },
+    {
+      "id": 4647820338,
+      "type": "node",
+      "category": "water",
+      "lat": -40.9817114,
+      "lon": 173.0381347,
+      "name": null,
+      "tags": {
+        "amenity": "water_point",
+        "description": "filter, treat or boil water for 3 mins before drinking"
+      },
+      "distanceAlongTrail": 5.01388782955184,
+      "distanceFromTrail": 0.035894118759476866
+    },
+    {
+      "id": 5636533010,
+      "type": "node",
+      "category": "water",
+      "lat": -40.9722405,
+      "lon": 173.0474691,
+      "name": null,
+      "tags": {
+        "amenity": "water_point",
+        "description": "filter, treat or boil water for 3 mins before drinking"
+      },
+      "distanceAlongTrail": 6.967154844917016,
+      "distanceFromTrail": 0.06603102482973744
+    },
+    {
+      "id": 4965112371,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.971939,
+      "lon": 173.0474482,
+      "name": "Akersten Bay Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "3",
+        "description": "Walk-in or boat-in to this beachside campsite on the Tinline to Anchorage section of the Abel Tasman Coast Track. There is no drive on access.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Akersten Bay Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100043767",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/2124d532be3841019f92e15047243c9f"
+      },
+      "distanceAlongTrail": 7.064112632008635,
+      "distanceFromTrail": 0.07868130794055292
+    },
+    {
+      "id": 1118440600,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.9653875,
+      "lon": 173.0519194,
+      "name": "Observation Beach Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "6",
+        "description": "Visit this beachside campsite on the Tinline to Anchorage section of the Abel Tasman Coast Track.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Observation Beach Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100065888",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/fc754e4f72204a1688a6f7422e947fd8"
+      },
+      "distanceAlongTrail": 9.881377436458218,
+      "distanceFromTrail": 0.3209101497115232
+    },
+    {
+      "id": 10653949067,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.9639439,
+      "lon": 173.0561954,
+      "name": "Watering Cove Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "5",
+        "description": "Walk-in or boat-in to this beachside campsite on the Tinline to Anchorage section of the Abel Tasman Coast Track. There is no drive on access.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Watering Cove Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100043774",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/bfa15e9cfa194ecab6f28ee4548f3869"
+      },
+      "distanceAlongTrail": 10.13752769274673,
+      "distanceFromTrail": 0.3260284152064523
+    },
+    {
+      "id": 4154994327,
+      "type": "node",
+      "category": "water",
+      "lat": -40.9639015,
+      "lon": 173.0562398,
+      "name": null,
+      "tags": {
+        "amenity": "drinking_water",
+        "description": "filter or boil water for 3 mins before drinking"
+      },
+      "distanceAlongTrail": 10.13752769274673,
+      "distanceFromTrail": 0.3238242550721388
+    },
+    {
+      "id": 11664012571,
+      "type": "node",
+      "category": "water",
+      "lat": -40.9572085,
+      "lon": 173.0592874,
+      "name": null,
+      "tags": {
+        "description": "water needs to be boiled or filtered",
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 10.532794810319299,
+      "distanceFromTrail": 0.3057646204021877
+    },
+    {
+      "id": 972317432,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.9567691,
+      "lon": 173.0584732,
+      "name": "Anchorage Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "50",
+        "caravans": "no",
+        "description": "Walk-in or boat-in to this beachside campsite on the Tinline to Anchorage section of the Abel Tasman Coast Track. There is no drive on access.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Anchorage Campsite",
+        "openfire": "yes",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100043768",
+        "reservation": "required",
+        "shelter": "yes",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/2d0a262fa4584d1bb3dcb3cf3dd13229"
+      },
+      "distanceAlongTrail": 10.652590409118304,
+      "distanceFromTrail": 0.2948211233318503
+    },
+    {
+      "id": 3437027058,
+      "type": "node",
+      "category": "water",
+      "lat": -40.9568763,
+      "lon": 173.0579847,
+      "name": "water_point",
+      "tags": {
+        "description": "water needs to be boiled or filtered",
+        "drinking_water": "no",
+        "man_made": "water_tap",
+        "name": "water_point"
+      },
+      "distanceAlongTrail": 10.664783883528385,
+      "distanceFromTrail": 0.25387943479598146
+    },
+    {
+      "id": 723277823,
+      "type": "way",
+      "category": "camping",
+      "lat": -40.9569269,
+      "lon": 173.0576466,
+      "name": "Anchorage Hut",
+      "tags": {
+        "building": "yes",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Anchorage Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100094828",
+        "ref:linz:topo50_id": "5419567",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/70231cabc76c4a13aee27ae26d622912"
+      },
+      "distanceAlongTrail": 10.674920466339447,
+      "distanceFromTrail": 0.22697975995978875
+    },
+    {
+      "id": 3222102689,
+      "type": "node",
+      "category": "transport",
+      "lat": -40.9564237,
+      "lon": 173.0578006,
+      "name": null,
+      "tags": {
+        "amenity": "ferry_terminal",
+        "ferry": "yes",
+        "public_transport": "stop_position"
+      },
+      "distanceAlongTrail": 10.694939860695662,
+      "distanceFromTrail": 0.26898136909209264
+    },
+    {
+      "id": 6544827555,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.9532782,
+      "lon": 173.0638374,
+      "name": "Te Pukatea Bay Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "7",
+        "description": "Walk-in or boat-in to this beachside campsite on the Tinline to Anchorage section of the Abel Tasman Coast Track. There is no drive on access.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Te Pukatea Bay Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100043772",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/989e154c82cf439c87a3924c7cae9fa7"
+      },
+      "distanceAlongTrail": 10.93,
+      "distanceFromTrail": 0.838319345315672
+    },
+    {
+      "id": 2569393214,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.9475272,
+      "lon": 173.0459658,
+      "name": "Torrent Bay Village Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "10",
+        "description": "Walk-in or boat-in to this campsite on the Torrent Bay Estuary to Bark Bay section of the Abel Tasman Coast Track. There is no drive on access.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Torrent Bay Village Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100066092",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/483976e3bb2f4afd8039d3ed900e7933"
+      },
+      "distanceAlongTrail": 12.295060177655028,
+      "distanceFromTrail": 0.009165269128368693
+    },
+    {
+      "id": 972317580,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.9168796,
+      "lon": 173.0505345,
+      "name": "Bark Bay Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "40",
+        "description": "Walk-in or boat-in to this beachside campsite on the Torrent Bay Estuary to Bark Bay section of the Abel Tasman Coast Track. There is no drive on access.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Bark Bay Campsite",
+        "openfire": "yes",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100065885",
+        "reservation": "required",
+        "shelter": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/89a8c2240c8f4005a2722b12314ea423"
+      },
+      "distanceAlongTrail": 21.802456826763354,
+      "distanceFromTrail": 0.11410616947071327
+    },
+    {
+      "id": 5209610021,
+      "type": "node",
+      "category": "water",
+      "lat": -40.9167638,
+      "lon": 173.0505986,
+      "name": null,
+      "tags": {
+        "description": "Boil or filter water before use",
+        "drinking_water": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 21.878167878862346,
+      "distanceFromTrail": 0.1258306254790466
+    },
+    {
+      "id": 436483202,
+      "type": "way",
+      "category": "camping",
+      "lat": -40.9161017,
+      "lon": 173.0485822,
+      "name": "Bark Bay Hut",
+      "tags": {
+        "beds": "34",
+        "building": "yes",
+        "check_date": "2024-04-16",
+        "drinking_water": "untreated",
+        "fireplace": "yes",
+        "internet_access": "no",
+        "mattress": "yes",
+        "name": "Bark Bay Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100075680",
+        "ref:linz:topo50_id": "5419591",
+        "reservation": "required",
+        "shelter_type": "weather_shelter",
+        "smoking": "no",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/832ade20d9634a57839035c7a860113d"
+      },
+      "distanceAlongTrail": 22.00437573793224,
+      "distanceFromTrail": 0.044996396381722446
+    },
+    {
+      "id": 4385411510,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.9116762,
+      "lon": 173.0592661,
+      "name": "Mosquito Bay Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "20",
+        "description": "Reach this beachside campsite on the Abel Tasman Coast Track by private boat. There is no drive-in or walk-in access.",
+        "dog": "no",
+        "name": "Mosquito Bay Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100065887",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/a0a434c1370f4fcbbf8df066e9f317e8"
+      },
+      "distanceAlongTrail": 23.192628277725106,
+      "distanceFromTrail": 0.7466900169010172
+    },
+    {
+      "id": 11851501204,
+      "type": "node",
+      "category": "water",
+      "lat": -40.894784,
+      "lon": 173.0507131,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 25.68024552372278,
+      "distanceFromTrail": 0.004996891555437342
+    },
+    {
+      "id": 11851475051,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8945983,
+      "lon": 173.0505935,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 25.690366563111695,
+      "distanceFromTrail": 0.01575281785634029
+    },
+    {
+      "id": 11851504787,
+      "type": "node",
+      "category": "water",
+      "lat": -40.894273,
+      "lon": 173.0505167,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 25.7443990629411,
+      "distanceFromTrail": 0.03553342154052487
+    },
+    {
+      "id": 11851501138,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8889405,
+      "lon": 173.046328,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 27.284469841750195,
+      "distanceFromTrail": 0.034064948524250495
+    },
+    {
+      "id": 11851507121,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8888441,
+      "lon": 173.0462348,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 27.295412892676527,
+      "distanceFromTrail": 0.04173667138116246
+    },
+    {
+      "id": 323377614,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.8887382,
+      "lon": 173.0464314,
+      "name": "Onetahuti Bay Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "20",
+        "caravans": "no",
+        "description": "Walk-in or boat-in to this beachside campsite on the Mosquito Bay to Awaroa section of the Abel Tasman Coast Track. There is no drive on access.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Onetahuti Bay Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100065889",
+        "reservation": "required",
+        "shelter": "yes",
+        "static_caravans": "no",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/9a75450d21744942b755a470d29ca5fc"
+      },
+      "distanceAlongTrail": 27.306931036736927,
+      "distanceFromTrail": 0.025029855460638902
+    },
+    {
+      "id": 11851479577,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8887023,
+      "lon": 173.0463632,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 27.311011257747715,
+      "distanceFromTrail": 0.03070033758153373
+    },
+    {
+      "id": 11851501050,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8885868,
+      "lon": 173.0462701,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 27.32397639916498,
+      "distanceFromTrail": 0.03832595272838728
+    },
+    {
+      "id": 11851501139,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.8885712,
+      "lon": 173.0462597,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "shop": "kitchen"
+      },
+      "distanceAlongTrail": 27.325724427844012,
+      "distanceFromTrail": 0.03917311709445247
+    },
+    {
+      "id": 972317450,
+      "type": "node",
+      "category": "restaurant",
+      "lat": -40.8626938,
+      "lon": 173.0427452,
+      "name": "Awaroa Lodge Resteraunt",
+      "tags": {
+        "amenity": "restaurant",
+        "delivery": "no",
+        "name": "Awaroa Lodge Resteraunt",
+        "tourism": "hotel"
+      },
+      "distanceAlongTrail": 31.42938435811558,
+      "distanceFromTrail": 0.4033372356618616
+    },
+    {
+      "id": 5240944031,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.8643621,
+      "lon": 173.0356238,
+      "name": "Awaroa Glamping",
+      "tags": {
+        "addr:street": "53 Awaroa Bay, Abel Tasman, Takaka 7183, Neuseeland",
+        "description": "Very beautiful place to stay in big tents which can be rented. The pizza oven is one more highlight. The owners are extremely friendly.",
+        "name": "Awaroa Glamping",
+        "phone": "+64 3 548 8727",
+        "tourism": "camp_site",
+        "website": "https://awaroaglamping.com/"
+      },
+      "distanceAlongTrail": 31.61816310786087,
+      "distanceFromTrail": 0.21830320981579404
+    },
+    {
+      "id": 11851494197,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8647763,
+      "lon": 173.0187927,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 34.71324988602813,
+      "distanceFromTrail": 0.029855944713782986
+    },
+    {
+      "id": 11851509639,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.8647814,
+      "lon": 173.0187733,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "shelter_type": "picnic_shelter"
+      },
+      "distanceAlongTrail": 34.714406000933984,
+      "distanceFromTrail": 0.02864960254167845
+    },
+    {
+      "id": 972317528,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.8648315,
+      "lon": 173.0185978,
+      "name": "Awaroa Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "18",
+        "description": "Walk-in or boat-in to this campsite on the Mosquito Bay to Awaroa section of the Abel Tasman Coast Track. There is no drive on access.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Awaroa Campsite",
+        "openfire": "yes",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100043764",
+        "reservation": "required",
+        "shelter": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/a940d9d198584655acc4ad70d45913a8"
+      },
+      "distanceAlongTrail": 34.72599531502122,
+      "distanceFromTrail": 0.017947980847025716
+    },
+    {
+      "id": 11851489245,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8652072,
+      "lon": 173.0177359,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 34.800631941129865,
+      "distanceFromTrail": 0.015641417576982525
+    },
+    {
+      "id": 265896590,
+      "type": "way",
+      "category": "camping",
+      "lat": -40.8652637,
+      "lon": 173.0175737,
+      "name": "Awaroa Hut",
+      "tags": {
+        "building": "hut",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "layer": "1",
+        "mattress": "yes",
+        "name": "Awaroa Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100042865",
+        "ref:linz:building_id": "3649995",
+        "ref:linz:topo50_id": "5419627",
+        "reservation": "required",
+        "shower": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/fa959cd412db43108f99eb3a55b6e25a",
+        "wikidata": "Q124295903"
+      },
+      "distanceAlongTrail": 34.81131596505294,
+      "distanceFromTrail": 0.017096026923202647
+    },
+    {
+      "id": 12805623902,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8494487,
+      "lon": 173.0155482,
+      "name": null,
+      "tags": {
+        "amenity": "drinking_water",
+        "drinking_water": "boil"
+      },
+      "distanceAlongTrail": 37.32811807433397,
+      "distanceFromTrail": 0.17492114090611
+    },
+    {
+      "id": 12805623901,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8494889,
+      "lon": 173.0156004,
+      "name": null,
+      "tags": {
+        "amenity": "drinking_water",
+        "drinking_water": "boil"
+      },
+      "distanceAlongTrail": 37.32837070884638,
+      "distanceFromTrail": 0.18118166531836502
+    },
+    {
+      "id": 12805583300,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8495332,
+      "lon": 173.0156845,
+      "name": null,
+      "tags": {
+        "amenity": "drinking_water",
+        "drinking_water": "boil"
+      },
+      "distanceAlongTrail": 37.330305739278124,
+      "distanceFromTrail": 0.18958149373502278
+    },
+    {
+      "id": 1383198017,
+      "type": "way",
+      "category": "camping",
+      "lat": -40.8494696,
+      "lon": 173.0156791,
+      "name": "Waiharakeke Bay Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "10",
+        "description": "Walk-in or boat-in to this campsite on the Waiharakeke to Whariwharangi section of the Abel Tasman Coast Track. There is no drive on access.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Waiharakeke Bay Campsite",
+        "openfire": "yes",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100065882",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/0ba5c29cd30347c5a53ff5494bf0bb82"
+      },
+      "distanceAlongTrail": 37.33471744244451,
+      "distanceFromTrail": 0.18403555735193597
+    },
+    {
+      "id": 11851480809,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8258979,
+      "lon": 173.0046658,
+      "name": null,
+      "tags": {
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 40.96154949464056,
+      "distanceFromTrail": 0.027871182137021323
+    },
+    {
+      "id": 11851500488,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8259346,
+      "lon": 173.0042739,
+      "name": null,
+      "tags": {
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 40.96154949464056,
+      "distanceFromTrail": 0.06102531750946073
+    },
+    {
+      "id": 11851488131,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8253304,
+      "lon": 173.004459,
+      "name": null,
+      "tags": {
+        "drinking_water": "yes",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 41.03660793976947,
+      "distanceFromTrail": 0.033256093593840755
+    },
+    {
+      "id": 11851500489,
+      "type": "node",
+      "category": "water",
+      "lat": -40.825037,
+      "lon": 173.0043064,
+      "name": null,
+      "tags": {
+        "drinking_water": "yes",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 41.07097275360426,
+      "distanceFromTrail": 0.03955458052672133
+    },
+    {
+      "id": 11851510612,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8247255,
+      "lon": 173.0042208,
+      "name": null,
+      "tags": {
+        "drinking_water": "yes",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 41.1065213911886,
+      "distanceFromTrail": 0.03995975744322413
+    },
+    {
+      "id": 11851505075,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8241852,
+      "lon": 173.0038471,
+      "name": null,
+      "tags": {
+        "drinking_water": "yes",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 41.16764797828573,
+      "distanceFromTrail": 0.06292890370451655
+    },
+    {
+      "id": 11851489247,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8238635,
+      "lon": 173.0039227,
+      "name": null,
+      "tags": {
+        "drinking_water": "yes",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 41.20163333129348,
+      "distanceFromTrail": 0.05209479066617551
+    },
+    {
+      "id": 11851501051,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8236743,
+      "lon": 173.0035364,
+      "name": null,
+      "tags": {
+        "drinking_water": "yes",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 41.23167781402071,
+      "distanceFromTrail": 0.08064945621839525
+    },
+    {
+      "id": 11851460429,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8233763,
+      "lon": 173.0039573,
+      "name": null,
+      "tags": {
+        "drinking_water": "yes",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 41.25778434095905,
+      "distanceFromTrail": 0.03977469230560472
+    },
+    {
+      "id": 12732214583,
+      "type": "node",
+      "category": "transport",
+      "lat": -40.8225828,
+      "lon": 173.0050706,
+      "name": "Totaranui (Water Taxi)",
+      "tags": {
+        "bench": "no",
+        "bin": "no",
+        "bus": "yes",
+        "highway": "bus_stop",
+        "lit": "no",
+        "name": "Totaranui (Water Taxi)",
+        "public_transport": "platform",
+        "ref:signed": "no",
+        "shelter": "no",
+        "tactile_paving": "no"
+      },
+      "distanceAlongTrail": 41.289740115138635,
+      "distanceFromTrail": 0.08107821522303209
+    },
+    {
+      "id": 12502465511,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8227033,
+      "lon": 173.0043805,
+      "name": null,
+      "tags": {
+        "amenity": "drinking_water",
+        "description": "All water supplied to Totaranui camp has been filtered to 1 micron to remove sediment and then UV treated to kill micro-organisms."
+      },
+      "distanceAlongTrail": 41.30925806942266,
+      "distanceFromTrail": 0.030323582617762815
+    },
+    {
+      "id": 4343626936,
+      "type": "node",
+      "category": "water",
+      "lat": -40.822595,
+      "lon": 173.0045396,
+      "name": null,
+      "tags": {
+        "amenity": "drinking_water",
+        "description": "All water supplied to Totaranui camp has been filtered to 1 micron to remove sediment and then UV treated to kill micro-organisms."
+      },
+      "distanceAlongTrail": 41.30925806942266,
+      "distanceFromTrail": 0.04814789920782269
+    },
+    {
+      "id": 11851423835,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8223217,
+      "lon": 173.0044677,
+      "name": null,
+      "tags": {
+        "drinking_water": "yes",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 41.362637949604995,
+      "distanceFromTrail": 0.05435356961793032
+    },
+    {
+      "id": 346585745,
+      "type": "way",
+      "category": "water",
+      "lat": -40.8220174,
+      "lon": 173.0042639,
+      "name": null,
+      "tags": {
+        "drinking_water": "yes",
+        "man_made": "water_well"
+      },
+      "distanceAlongTrail": 41.37326810793406,
+      "distanceFromTrail": 0.05831348700089948
+    },
+    {
+      "id": 149082204,
+      "type": "way",
+      "category": "camping",
+      "lat": -40.8218888,
+      "lon": 173.0036786,
+      "name": "Tōtaranui Campground",
+      "tags": {
+        "bar": "no",
+        "capacity:caravans": "0",
+        "capacity:tents": "269",
+        "caravans": "yes",
+        "description": "Camp next to the clear waters and golden sands of Tōtaranui beach at the northern end of the Abel Tasman National Park. It's a great place to relax on the beach, swim, kayak, fish or explore native bush on one of the nearby tracks.",
+        "dog": "no",
+        "drinking_water": "yes",
+        "internet_access": "no",
+        "name": "Tōtaranui Campground",
+        "nudism": "no",
+        "openfire": "yes",
+        "opening_hours": "24/7",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100043766",
+        "reservation": "required",
+        "sanitary_dump_station": "customers",
+        "shower": "cold",
+        "swimming_pool": "no",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/46ec985c84aa4df993cec51b96d8f6e3",
+        "wheelchair": "limited"
+      },
+      "distanceAlongTrail": 41.38886886054022,
+      "distanceFromTrail": 0.058476098841710296
+    },
+    {
+      "id": 1028903637,
+      "type": "way",
+      "category": "camping",
+      "lat": -40.823416,
+      "lon": 173.0023144,
+      "name": "Tōtaranui Great Walk Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "20",
+        "caravans": "yes",
+        "description": "Walk-in or boat-in to this beachside campsite on the Waiharakeke to Whariwharangi section of the Abel Tasman Coast Track. It is only available for booking for people walking the Coastal Track.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "internet_access": "no",
+        "name": "Tōtaranui Great Walk Campsite",
+        "openfire": "yes",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100088343",
+        "reservation": "required",
+        "sanitary_dump_station": "yes",
+        "shower": "yes",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/ca1d349524a74430b13cdd9619f2ed8a"
+      },
+      "distanceAlongTrail": 41.4935219465134,
+      "distanceFromTrail": 0.11754294099627635
+    },
+    {
+      "id": 10711407279,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8184729,
+      "lon": 173.0048469,
+      "name": null,
+      "tags": {
+        "amenity": "water_point"
+      },
+      "distanceAlongTrail": 42.19654884594979,
+      "distanceFromTrail": 0.378598760181622
+    },
+    {
+      "id": 11851495768,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8029155,
+      "lon": 173.003755,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 44.72361844600758,
+      "distanceFromTrail": 0.06115384034187517
+    },
+    {
+      "id": 11851461105,
+      "type": "node",
+      "category": "water",
+      "lat": -40.8027109,
+      "lon": 173.0039939,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 44.72818870181628,
+      "distanceFromTrail": 0.031136545597459146
+    },
+    {
+      "id": 323350063,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.8027914,
+      "lon": 173.0037238,
+      "name": "Anapai Bay Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "6",
+        "caravans": "no",
+        "description": "Walk-in or boat-in to this beachside campsite on the Waiharakeke to Whariwharangi section of the Abel Tasman Coast Track. There is no drive-in access.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Anapai Bay Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "power_supply": "no",
+        "ref:doc": "100043757",
+        "reservation": "required",
+        "shower": "no",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/6b8984ad28c74b25b54780661cf0676a"
+      },
+      "distanceAlongTrail": 44.73577925141403,
+      "distanceFromTrail": 0.054323358056153154
+    },
+    {
+      "id": 4080380891,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.7912008,
+      "lon": 172.9941308,
+      "name": "Mutton Cove Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "20",
+        "description": "Walk-in or boat-in to this beachside campsite on the Waiharakeke to Whariwharangi section of the Abel Tasman Coast Track. There is no drive on access.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "internet_access": "no",
+        "name": "Mutton Cove Campsite",
+        "openfire": "yes",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100043765",
+        "reservation": "required",
+        "sanitary_dump_station": "no",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/179f12e72cbe47b5b8f05ae94e6187cc",
+        "wheelchair": "no"
+      },
+      "distanceAlongTrail": 47.35328200531494,
+      "distanceFromTrail": 0.0107541835268039
+    },
+    {
+      "id": 11851432605,
+      "type": "node",
+      "category": "water",
+      "lat": -40.7911337,
+      "lon": 172.9939049,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 47.37664632988105,
+      "distanceFromTrail": 0.00016053168549570477
+    },
+    {
+      "id": 9231584863,
+      "type": "node",
+      "category": "water",
+      "lat": -40.7805259,
+      "lon": 172.9782482,
+      "name": null,
+      "tags": {
+        "natural": "spring",
+        "ref:linz:hydrographic_id": "352171",
+        "seamark:type": "spring",
+        "source": "LINZ;Abel Tasman Chart"
+      },
+      "distanceAlongTrail": 50.01446000847015,
+      "distanceFromTrail": 0.5411423532068359
+    },
+    {
+      "id": 11851432606,
+      "type": "node",
+      "category": "water",
+      "lat": -40.7883068,
+      "lon": 172.9750705,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 50.66460780957152,
+      "distanceFromTrail": 0.0391008893606712
+    },
+    {
+      "id": 11851472539,
+      "type": "node",
+      "category": "water",
+      "lat": -40.7884472,
+      "lon": 172.9747167,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 50.68921112720275,
+      "distanceFromTrail": 0.016097323681223095
+    },
+    {
+      "id": 259579232,
+      "type": "way",
+      "category": "camping",
+      "lat": -40.7887553,
+      "lon": 172.9744199,
+      "name": "Whariwharangi Bay Campsite",
+      "tags": {
+        "capacity:caravans": "0",
+        "capacity:tents": "20",
+        "caravans": "no",
+        "description": "Walk-in or boat-in to this campsite on the Waiharakeke to Whariwharangi section of the Abel Tasman Coast Track. There is no drive-in access.",
+        "dog": "no",
+        "drinking_water": "untreated",
+        "name": "Whariwharangi Bay Campsite",
+        "openfire": "yes",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100065883",
+        "reservation": "required",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/e39ee1f445914004a4666fcff60980e8"
+      },
+      "distanceAlongTrail": 50.72976332228655,
+      "distanceFromTrail": 0.003661568530670035
+    },
+    {
+      "id": 259579231,
+      "type": "way",
+      "category": "camping",
+      "lat": -40.7890291,
+      "lon": 172.9743492,
+      "name": "Whariwharangi Hut",
+      "tags": {
+        "building": "yes",
+        "check_date": "2024-04-17",
+        "drinking_water": "untreated",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Whariwharangi Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100061135",
+        "ref:linz:building_id": "1908023",
+        "ref:linz:topo50_id": "5419532",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/e159d6234b5a44e9a671d19bb58623fb"
+      },
+      "distanceAlongTrail": 50.760476156319285,
+      "distanceFromTrail": 0.007986657707383833
+    },
+    {
+      "id": 11851510299,
+      "type": "node",
+      "category": "water",
+      "lat": -40.7892756,
+      "lon": 172.9744105,
+      "name": null,
+      "tags": {
+        "drinking_water": "no",
+        "drinking_water:legal": "no",
+        "man_made": "water_tap"
+      },
+      "distanceAlongTrail": 50.79169769868865,
+      "distanceFromTrail": 0.012394044555254405
+    },
+    {
+      "id": 11742270469,
+      "type": "node",
+      "category": "camping",
+      "lat": -40.8169383,
+      "lon": 172.9589467,
+      "name": "Rata Camp",
+      "tags": {
+        "name": "Rata Camp",
+        "payment:cash": "only",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 56.15637430485589,
+      "distanceFromTrail": 0.8550764251383547
+    }
+  ]
+}

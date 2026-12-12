@@ -1,0 +1,111 @@
+{
+  "name": "Mt Holdsworth–Jumbo Circuit",
+  "gpxFile": "Holdsworth_Jumbo_Circuit.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -40.90667,
+        175.4795
+      ],
+      "segments": [
+        {
+          "flocId": "HOLDSWTH-TK03",
+          "parts": [
+            0
+          ]
+        },
+        {
+          "flocId": "HOLDSWTH-TK03",
+          "parts": [
+            1
+          ],
+          "from": [
+            -40.90285,
+            175.46921
+          ],
+          "to": [
+            -40.90368,
+            175.46773
+          ]
+        },
+        "HOLDSWTH-TK04",
+        "HOLDSWTH-TK05",
+        "TARARUAW-TK04",
+        "TARARUAW-TK05",
+        "TARARUAW-TK03",
+        "HOLDSWTH-TK01",
+        {
+          "flocId": "HOLDSWTH-TK03",
+          "parts": [
+            1
+          ],
+          "from": [
+            -40.89972,
+            175.46592
+          ],
+          "to": [
+            -40.90285,
+            175.46921
+          ]
+        },
+        {
+          "flocId": "HOLDSWTH-TK03",
+          "parts": [
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400,
+    "exclude": [
+      "Powell Hut 2019"
+    ]
+  },
+  "waypoints": [
+    {
+      "name": "Holdsworth road end",
+      "lat": -40.90667,
+      "lon": 175.4795,
+      "type": "trailhead",
+      "desc": "Road end and large car park with Holdsworth Lodge and the DOC campsite, 15 km up Norfolk Road from State Highway 2 south of Masterton."
+    },
+    {
+      "name": "Masterton",
+      "lat": -40.94955,
+      "lon": 175.65944,
+      "type": "town",
+      "desc": "Town on State Highway 2 with train and bus services from Wellington; taxis or pre-booked buses run to the Holdsworth road end."
+    },
+    {
+      "name": "Mountain House Shelter",
+      "lat": -40.8945,
+      "lon": 175.43168,
+      "type": "poi",
+      "desc": "Shelter at the top of the Gentle Annie track, below the steep climb to Powell Hut."
+    },
+    {
+      "name": "Powell Hut",
+      "lat": -40.88484,
+      "lon": 175.42421,
+      "type": "hut",
+      "desc": "DOC serviced hut on the bush edge below Mt Holdsworth, 32 bunks, booked all year. Facilities: cooking, heating, mattresses, lighting, non-flush toilets, untreated tap water (DOC advises boiling the water)."
+    },
+    {
+      "name": "Mt Holdsworth",
+      "lat": -40.87351,
+      "lon": 175.41682,
+      "type": "mountain",
+      "desc": "Trig at 1,470 m; the exposed ridge runs north from here to Jumbo."
+    },
+    {
+      "name": "Jumbo",
+      "lat": -40.85289,
+      "lon": 175.42976,
+      "type": "mountain",
+      "desc": "Pukeahurangi / Jumbo (1,405 m), above the spur down to Jumbo Hut."
+    }
+  ]
+}

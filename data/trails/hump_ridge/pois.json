@@ -1,0 +1,173 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:40:27.887Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 1225266855,
+      "type": "node",
+      "category": "camping",
+      "lat": -46.1489178,
+      "lon": 167.4214278,
+      "name": null,
+      "tags": {
+        "source": "LINZ",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 4.647570227931684,
+      "distanceFromTrail": 0.022370171810487668
+    },
+    {
+      "id": 976025285,
+      "type": "way",
+      "category": "camping",
+      "lat": -46.1563013,
+      "lon": 167.3985656,
+      "name": "Track Burn Hut",
+      "tags": {
+        "building": "yes",
+        "name": "Track Burn Hut",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 6.893641086520343,
+      "distanceFromTrail": 0.010704661348625497
+    },
+    {
+      "id": 13644227934,
+      "type": "node",
+      "category": "camping",
+      "lat": -46.1535149,
+      "lon": 167.3596273,
+      "name": "Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "name": "Shelter"
+      },
+      "distanceAlongTrail": 13.542218462088615,
+      "distanceFromTrail": 0.014675832725566018
+    },
+    {
+      "id": 872186632,
+      "type": "way",
+      "category": "camping",
+      "lat": -46.1592287,
+      "lon": 167.3102335,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 18.31328617717335,
+      "distanceFromTrail": 0.12126538164910063
+    },
+    {
+      "id": 872186631,
+      "type": "way",
+      "category": "camping",
+      "lat": -46.1590567,
+      "lon": 167.309918,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 18.343151103819725,
+      "distanceFromTrail": 0.12661567060088744
+    },
+    {
+      "id": 846940830,
+      "type": "way",
+      "category": "camping",
+      "lat": -46.1590727,
+      "lon": 167.3103461,
+      "name": "Okaka Lodge",
+      "tags": {
+        "building": "yes",
+        "name": "Okaka Lodge",
+        "ref:linz:topo50_id": "5377638",
+        "tourism": "alpine_hut",
+        "wheelchair": "limited"
+      },
+      "distanceAlongTrail": 18.46624490411487,
+      "distanceFromTrail": 0.14064976158429654
+    },
+    {
+      "id": 13644194912,
+      "type": "node",
+      "category": "camping",
+      "lat": -46.1960916,
+      "lon": 167.3082676,
+      "name": "Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "name": "Shelter"
+      },
+      "distanceAlongTrail": 23.137206666629297,
+      "distanceFromTrail": 0.07410472232142146
+    },
+    {
+      "id": 1231839164,
+      "type": "way",
+      "category": "camping",
+      "lat": -46.2414053,
+      "lon": 167.3050806,
+      "name": "Percy Burn Hut",
+      "tags": {
+        "building": "yes",
+        "name": "Percy Burn Hut",
+        "ref:linz:topo50_id": "5395159",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 29.777587373295923,
+      "distanceFromTrail": 0.011149775570057974
+    },
+    {
+      "id": 746775754,
+      "type": "way",
+      "category": "camping",
+      "lat": -46.2225548,
+      "lon": 167.3614117,
+      "name": "Port Craig School Hut",
+      "tags": {
+        "alt_name": "Port Craig Lodge",
+        "drinking_water": "untreated",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Port Craig School Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "ref:doc": "100058615",
+        "ref:linz:topo50_id": "5379086;5379087",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/fiordland/places/fiordland-national-park/things-to-do/huts/port-craig-school-hut/"
+      },
+      "distanceAlongTrail": 36.69103340176935,
+      "distanceFromTrail": 0.000991636807526907
+    },
+    {
+      "id": 13691050046,
+      "type": "node",
+      "category": "camping",
+      "lat": -46.2218854,
+      "lon": 167.3616924,
+      "name": "Port Craig Village Lodge",
+      "tags": {
+        "access": "permit",
+        "fee": "yes",
+        "name": "Port Craig Village Lodge",
+        "note": "https://hutbagger.co.nz/huts/port-craig-village",
+        "reservation": "required",
+        "tourism": "wilderness_hut",
+        "website": "https://www.humpridgetrack.co.nz/"
+      },
+      "distanceAlongTrail": 36.76032073538046,
+      "distanceFromTrail": 0.03386743107598062
+    }
+  ]
+}

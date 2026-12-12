@@ -1,0 +1,45 @@
+{
+  "name": "Mt Somers Track",
+  "gpxFile": "Mt_Somers_Track.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [-43.62782, 171.41769],
+      "segments": ["MTSOMERS-TK01", "MTSOMERS-TK02", { "flocId": "MHUTTSOM-TK06", "allowGap": 100 }, "MHUTTSOM-TK05", "MHUTTSOM-TK08"]
+    },
+    { "name": "Terminus: Woolshed Creek car park", "segments": ["MTSOMERS-TK03"] },
+    { "name": "Side trip: Mt Somers summit", "segments": ["MHUTTSOM-TK04"] },
+    { "name": "Side trip: Tāhekerua / Sharplin Falls", "segments": ["MHUTTSOM-TK27"] }
+  ],
+  "docPlaces": { "bufferM": 400 },
+  "waypoints": [
+    {
+      "name": "Sharplin Falls car park",
+      "lat": -43.62782,
+      "lon": 171.41769,
+      "type": "trailhead",
+      "desc": "Car park at the end of Flynns Road, Staveley; start and finish of the circuit."
+    },
+    {
+      "name": "Woolshed Creek car park",
+      "lat": -43.63079,
+      "lon": 171.30072,
+      "type": "endpoint",
+      "desc": "Car park at the end of Jig Road, off Ashburton Gorge Road about 10 km from Mount Somers township; the usual finish of the two-day Mt Somers Track, 5.1 km from Woolshed Creek Hut past trig R and the old Blackburn Mine."
+    },
+    {
+      "name": "Te Kiekie / Mount Somers",
+      "lat": -43.61951,
+      "lon": 171.37518,
+      "type": "mountain",
+      "desc": "Summit 1,688 m, reached by the Mt Somers Summit Track from the South Face Track; DOC advises an ice axe, crampons and mountaineering experience from May to October."
+    },
+    {
+      "name": "Mount Somers",
+      "lat": -43.7055797,
+      "lon": 171.4024346,
+      "type": "town",
+      "desc": "Village on the Inland Scenic Route (SH72), the nearest township to both car parks."
+    }
+  ]
+}

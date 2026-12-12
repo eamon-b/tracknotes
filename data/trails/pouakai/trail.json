@@ -1,0 +1,59 @@
+{
+  "id": "pouakai",
+  "name": "Pouākai Circuit",
+  "shortName": "Pouākai",
+  "region": "Te Papa-Kura-o-Taranaki (Taranaki)",
+  "country": "NZ",
+  "states": [
+    "NI"
+  ],
+  "lengthKm": 23.1,
+  "gpxFile": "Pouakai_Circuit.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A circuit from North Egmont: round the northern slopes of Taranaki past Boomerang Slip to Holly Hut, across the Ahukawakawa Swamp boardwalk to the Pouākai Range and Pouākai Hut, then past the Pouākai Tarns and over Maude and Henry peaks down through forest to North Egmont. Both huts are serviced and booked. The Minarapa Stream just before Holly Hut is unbridged and can be impassable after heavy rain, and in winter the upper section needs alpine equipment; the Mangorei Track gives a shorter exit to Mangorei Road from the Pouākai Range.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/taranaki/places/egmont-national-park/things-to-do/tracks/pouakai-circuit/",
+    "linkText": "DOC: Pouākai Circuit"
+  },
+  "direction": {
+    "default": "Clockwise",
+    "reversed": "Anticlockwise"
+  },
+  "climateLocations": [
+    {
+      "name": "North Egmont",
+      "lat": -39.27214,
+      "lon": 174.09376,
+      "elevation": 975
+    },
+    {
+      "name": "Holly Hut",
+      "lat": -39.26541,
+      "lon": 174.04593,
+      "elevation": 978
+    },
+    {
+      "name": "Pouākai Hut",
+      "lat": -39.23517,
+      "lon": 174.03744,
+      "elevation": 1190
+    }
+  ],
+  "climateFile": "climate.json"
+}

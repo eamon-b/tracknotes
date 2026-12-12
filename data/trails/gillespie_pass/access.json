@@ -1,0 +1,33 @@
+{
+  "source": "OpenStreetMap ways via Overpass; heights from Copernicus GLO-30",
+  "attribution": "© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR e.V. 2010-2014 and © Airbus 2014-2018",
+  "fetchedAt": "2026-12-12T07:37:05.241Z",
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "minDistanceM": 150,
+  "places": {
+    "w_4761d02b": {
+      "name": "Kerin Forks Hut",
+      "straightLineM": 450,
+      "nearestKm": 34.26,
+      "method": "none",
+      "reason": "no mapped way reaches the route within 3.0 km"
+    },
+    "w_aa6ff5f8": {
+      "name": "Young Forks Campsite",
+      "method": "osm",
+      "junction": [-44.172762, 169.143955],
+      "junctionKm": 11.66,
+      "offTrailKm": 0.14,
+      "ascentM": 0,
+      "descentM": 10,
+      "crossCountryM": 68,
+      "straightLineM": 157,
+      "nearestKm": 11.64,
+      "path": [
+        [-44.172762, 169.143955],
+        [-44.172127, 169.143622],
+        [-44.17165, 169.143083]
+      ]
+    }
+  }
+}

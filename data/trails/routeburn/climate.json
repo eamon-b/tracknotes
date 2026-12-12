@@ -1,0 +1,377 @@
+{
+  "generatedAt": "2026-12-12T07:28:21.372Z",
+  "dataYears": {
+    "start": 1994,
+    "end": 2023
+  },
+  "locations": [
+    {
+      "name": "Glenorchy",
+      "lat": -44.84975,
+      "lon": 168.3852,
+      "elevation": 313,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 10.9,
+          "avgTempMax": 19.5,
+          "avgPrecipitation": 184.6,
+          "avgRainyDays": 13.2
+        },
+        {
+          "month": 2,
+          "avgTempMin": 11.3,
+          "avgTempMax": 19.6,
+          "avgPrecipitation": 140.7,
+          "avgRainyDays": 11.7
+        },
+        {
+          "month": 3,
+          "avgTempMin": 9.4,
+          "avgTempMax": 17.3,
+          "avgPrecipitation": 167.4,
+          "avgRainyDays": 12.9
+        },
+        {
+          "month": 4,
+          "avgTempMin": 6.9,
+          "avgTempMax": 13.9,
+          "avgPrecipitation": 159.4,
+          "avgRainyDays": 12.6
+        },
+        {
+          "month": 5,
+          "avgTempMin": 4.3,
+          "avgTempMax": 10.1,
+          "avgPrecipitation": 206.5,
+          "avgRainyDays": 15.3
+        },
+        {
+          "month": 6,
+          "avgTempMin": 1.3,
+          "avgTempMax": 6.2,
+          "avgPrecipitation": 164.2,
+          "avgRainyDays": 14
+        },
+        {
+          "month": 7,
+          "avgTempMin": 0.3,
+          "avgTempMax": 5,
+          "avgPrecipitation": 157.2,
+          "avgRainyDays": 13.3
+        },
+        {
+          "month": 8,
+          "avgTempMin": 1.3,
+          "avgTempMax": 6.1,
+          "avgPrecipitation": 160.3,
+          "avgRainyDays": 14.1
+        },
+        {
+          "month": 9,
+          "avgTempMin": 2.5,
+          "avgTempMax": 8.3,
+          "avgPrecipitation": 217.3,
+          "avgRainyDays": 15.5
+        },
+        {
+          "month": 10,
+          "avgTempMin": 4.1,
+          "avgTempMax": 10.9,
+          "avgPrecipitation": 208.4,
+          "avgRainyDays": 16.5
+        },
+        {
+          "month": 11,
+          "avgTempMin": 6.4,
+          "avgTempMax": 14.3,
+          "avgPrecipitation": 196.9,
+          "avgRainyDays": 15.4
+        },
+        {
+          "month": 12,
+          "avgTempMin": 9.3,
+          "avgTempMax": 17.5,
+          "avgPrecipitation": 211.2,
+          "avgRainyDays": 16.9
+        }
+      ]
+    },
+    {
+      "name": "Routeburn Falls Hut",
+      "lat": -44.726,
+      "lon": 168.1994,
+      "elevation": 971,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 6.6,
+          "avgTempMax": 14.8,
+          "avgPrecipitation": 234.5,
+          "avgRainyDays": 15
+        },
+        {
+          "month": 2,
+          "avgTempMin": 7,
+          "avgTempMax": 14.9,
+          "avgPrecipitation": 189.2,
+          "avgRainyDays": 13.1
+        },
+        {
+          "month": 3,
+          "avgTempMin": 5.2,
+          "avgTempMax": 12.9,
+          "avgPrecipitation": 223.9,
+          "avgRainyDays": 14.2
+        },
+        {
+          "month": 4,
+          "avgTempMin": 2.7,
+          "avgTempMax": 9.8,
+          "avgPrecipitation": 212.6,
+          "avgRainyDays": 14
+        },
+        {
+          "month": 5,
+          "avgTempMin": 0.3,
+          "avgTempMax": 6.3,
+          "avgPrecipitation": 272.8,
+          "avgRainyDays": 16.8
+        },
+        {
+          "month": 6,
+          "avgTempMin": -2.8,
+          "avgTempMax": 2.6,
+          "avgPrecipitation": 214.7,
+          "avgRainyDays": 15.4
+        },
+        {
+          "month": 7,
+          "avgTempMin": -3.6,
+          "avgTempMax": 1.5,
+          "avgPrecipitation": 214.5,
+          "avgRainyDays": 14.7
+        },
+        {
+          "month": 8,
+          "avgTempMin": -2.5,
+          "avgTempMax": 2.6,
+          "avgPrecipitation": 218.4,
+          "avgRainyDays": 15.9
+        },
+        {
+          "month": 9,
+          "avgTempMin": -1.3,
+          "avgTempMax": 4.5,
+          "avgPrecipitation": 283.4,
+          "avgRainyDays": 17
+        },
+        {
+          "month": 10,
+          "avgTempMin": 0.1,
+          "avgTempMax": 6.8,
+          "avgPrecipitation": 275.8,
+          "avgRainyDays": 18.7
+        },
+        {
+          "month": 11,
+          "avgTempMin": 2.2,
+          "avgTempMax": 9.9,
+          "avgPrecipitation": 262.7,
+          "avgRainyDays": 17
+        },
+        {
+          "month": 12,
+          "avgTempMin": 5.1,
+          "avgTempMax": 12.9,
+          "avgPrecipitation": 277.2,
+          "avgRainyDays": 18.4
+        }
+      ]
+    },
+    {
+      "name": "Harris Saddle",
+      "lat": -44.7258,
+      "lon": 168.1727,
+      "elevation": 1261,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 4.8,
+          "avgTempMax": 12.9,
+          "avgPrecipitation": 234.5,
+          "avgRainyDays": 15
+        },
+        {
+          "month": 2,
+          "avgTempMin": 5.1,
+          "avgTempMax": 13.1,
+          "avgPrecipitation": 189.2,
+          "avgRainyDays": 13.1
+        },
+        {
+          "month": 3,
+          "avgTempMin": 3.3,
+          "avgTempMax": 11,
+          "avgPrecipitation": 223.9,
+          "avgRainyDays": 14.2
+        },
+        {
+          "month": 4,
+          "avgTempMin": 0.8,
+          "avgTempMax": 7.9,
+          "avgPrecipitation": 212.6,
+          "avgRainyDays": 14
+        },
+        {
+          "month": 5,
+          "avgTempMin": -1.6,
+          "avgTempMax": 4.4,
+          "avgPrecipitation": 272.8,
+          "avgRainyDays": 16.8
+        },
+        {
+          "month": 6,
+          "avgTempMin": -4.7,
+          "avgTempMax": 0.7,
+          "avgPrecipitation": 214.7,
+          "avgRainyDays": 15.4
+        },
+        {
+          "month": 7,
+          "avgTempMin": -5.4,
+          "avgTempMax": -0.3,
+          "avgPrecipitation": 214.5,
+          "avgRainyDays": 14.7
+        },
+        {
+          "month": 8,
+          "avgTempMin": -4.4,
+          "avgTempMax": 0.8,
+          "avgPrecipitation": 218.4,
+          "avgRainyDays": 15.9
+        },
+        {
+          "month": 9,
+          "avgTempMin": -3.2,
+          "avgTempMax": 2.6,
+          "avgPrecipitation": 283.4,
+          "avgRainyDays": 17
+        },
+        {
+          "month": 10,
+          "avgTempMin": -1.7,
+          "avgTempMax": 4.9,
+          "avgPrecipitation": 275.8,
+          "avgRainyDays": 18.7
+        },
+        {
+          "month": 11,
+          "avgTempMin": 0.3,
+          "avgTempMax": 8.1,
+          "avgPrecipitation": 262.7,
+          "avgRainyDays": 17
+        },
+        {
+          "month": 12,
+          "avgTempMin": 3.2,
+          "avgTempMax": 11,
+          "avgPrecipitation": 277.2,
+          "avgRainyDays": 18.4
+        }
+      ]
+    },
+    {
+      "name": "Lake Mackenzie Hut",
+      "lat": -44.7676,
+      "lon": 168.1735,
+      "elevation": 896,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 6.8,
+          "avgTempMax": 15.2,
+          "avgPrecipitation": 234.5,
+          "avgRainyDays": 15
+        },
+        {
+          "month": 2,
+          "avgTempMin": 7.2,
+          "avgTempMax": 15.4,
+          "avgPrecipitation": 189.2,
+          "avgRainyDays": 13.1
+        },
+        {
+          "month": 3,
+          "avgTempMin": 5.4,
+          "avgTempMax": 13.3,
+          "avgPrecipitation": 223.9,
+          "avgRainyDays": 14.2
+        },
+        {
+          "month": 4,
+          "avgTempMin": 2.9,
+          "avgTempMax": 10,
+          "avgPrecipitation": 212.6,
+          "avgRainyDays": 14
+        },
+        {
+          "month": 5,
+          "avgTempMin": 0.5,
+          "avgTempMax": 6.5,
+          "avgPrecipitation": 272.8,
+          "avgRainyDays": 16.8
+        },
+        {
+          "month": 6,
+          "avgTempMin": -2.5,
+          "avgTempMax": 2.7,
+          "avgPrecipitation": 214.7,
+          "avgRainyDays": 15.4
+        },
+        {
+          "month": 7,
+          "avgTempMin": -3.4,
+          "avgTempMax": 1.6,
+          "avgPrecipitation": 214.5,
+          "avgRainyDays": 14.7
+        },
+        {
+          "month": 8,
+          "avgTempMin": -2.4,
+          "avgTempMax": 2.7,
+          "avgPrecipitation": 218.4,
+          "avgRainyDays": 15.9
+        },
+        {
+          "month": 9,
+          "avgTempMin": -1.3,
+          "avgTempMax": 4.7,
+          "avgPrecipitation": 283.4,
+          "avgRainyDays": 17
+        },
+        {
+          "month": 10,
+          "avgTempMin": 0.2,
+          "avgTempMax": 7.1,
+          "avgPrecipitation": 275.8,
+          "avgRainyDays": 18.7
+        },
+        {
+          "month": 11,
+          "avgTempMin": 2.4,
+          "avgTempMax": 10.4,
+          "avgPrecipitation": 262.7,
+          "avgRainyDays": 17
+        },
+        {
+          "month": 12,
+          "avgTempMin": 5.3,
+          "avgTempMax": 13.3,
+          "avgPrecipitation": 277.2,
+          "avgRainyDays": 18.4
+        }
+      ]
+    }
+  ]
+}

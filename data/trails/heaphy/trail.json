@@ -1,0 +1,65 @@
+{
+  "id": "heaphy",
+  "name": "Heaphy Track",
+  "shortName": "Heaphy",
+  "region": "Kahurangi National Park (Tasman and West Coast)",
+  "country": "NZ",
+  "states": [
+    "SI"
+  ],
+  "lengthKm": 72.3,
+  "gpxFile": "Heaphy_Track.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A Great Walk across Kahurangi National Park from Brown Hut at the head of the Aorere Valley in Golden Bay to Kohaihai north of Karamea: a long climb to Perry Saddle, the open tussock of the Gouland and Mackay Downs, down the Heaphy River through forest to its mouth, then south along the nīkau-lined coast. Six huts (Brown, Perry Saddle, Gouland Downs, Saxon, James Mackay and Heaphy) and nine Great Walk campsites are booked in advance year round. High tides and big seas can wash over the coastal section, and the Heaphy valley below Lewis Shelter floods after heavy rain. The two road ends are a long drive apart, so walkers arrange transport between them.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/kahurangi-national-park/things-to-do/tracks/heaphy-track/",
+    "linkText": "DOC: Heaphy Track"
+  },
+  "direction": {
+    "default": "Brown Hut to Kohaihai",
+    "reversed": "Kohaihai to Brown Hut"
+  },
+  "climateLocations": [
+    {
+      "name": "Brown Hut",
+      "lat": -40.8504,
+      "lon": 172.4472,
+      "elevation": 139
+    },
+    {
+      "name": "Perry Saddle Hut",
+      "lat": -40.9009,
+      "lon": 172.4029,
+      "elevation": 888
+    },
+    {
+      "name": "James Mackay Hut",
+      "lat": -40.8861,
+      "lon": 172.2169,
+      "elevation": 703
+    },
+    {
+      "name": "Heaphy Hut",
+      "lat": -40.9866,
+      "lon": 172.1107,
+      "elevation": 16
+    }
+  ],
+  "climateFile": "climate.json"
+}

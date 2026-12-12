@@ -1,0 +1,59 @@
+{
+  "id": "waikaremoana",
+  "name": "Lake Waikaremoana Great Walk",
+  "shortName": "Waikaremoana",
+  "region": "Te Urewera (Hawke's Bay)",
+  "country": "NZ",
+  "states": [
+    "NI"
+  ],
+  "lengthKm": 44.9,
+  "gpxFile": "Lake_Waikaremoana_Great_Walk.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A Great Walk along the western arms of Lake Waikaremoana in Te Urewera: from Onepoto up over the Panekire Bluff to Panekire Hut beside Puketapu (1180 m), then down to the lake shore and past Waiopaoa, Korokoro, Maraunui, Marauiti, Waiharuru and Tapuaenui to Hopuruahine Landing, with a side track to Korokoro Falls. Te Urewera is the homeland of Ngāi Tūhoe and has been a legal entity in its own right since 2014; Te Uru Taumatua, Tūhoe's operational entity, cares for the track and its facilities. The four huts and five campsites are booked in advance through DOC's booking system, camping is only at the campsites, and Whanganui Hut is closed. The two ends are about 30 km apart by road, and water taxis and shuttles run between them.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/east-coast/places/te-urewera/things-to-do/tracks/lake-waikaremoana-great-walk/",
+    "linkText": "DOC: Lake Waikaremoana Great Walk"
+  },
+  "direction": {
+    "default": "Onepoto to Hopuruahine",
+    "reversed": "Hopuruahine to Onepoto"
+  },
+  "climateLocations": [
+    {
+      "name": "Onepoto",
+      "lat": -38.80018,
+      "lon": 177.12063,
+      "elevation": 597
+    },
+    {
+      "name": "Panekire Hut",
+      "lat": -38.81249,
+      "lon": 177.0518,
+      "elevation": 1156
+    },
+    {
+      "name": "Marauiti Hut",
+      "lat": -38.76766,
+      "lon": 176.99592,
+      "elevation": 600
+    }
+  ],
+  "climateFile": "climate.json"
+}

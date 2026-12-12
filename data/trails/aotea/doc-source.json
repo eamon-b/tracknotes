@@ -1,0 +1,293 @@
+{
+  "name": "Aotea Track",
+  "gpxFile": "Aotea_Track.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -36.23032,
+        175.4244
+      ],
+      "segments": [
+        "AOTEATRK-TK09",
+        "AOTEATRK-TK08",
+        {
+          "flocId": "AOTEATRK-TK07",
+          "from": [
+            -36.21581,
+            175.42527
+          ],
+          "to": [
+            -36.21076,
+            175.43465
+          ]
+        },
+        "AOTEATRK-TK06",
+        {
+          "flocId": "AOTEATRK-TK03",
+          "from": [
+            -36.19452,
+            175.41466
+          ],
+          "to": [
+            -36.18733,
+            175.38223
+          ]
+        },
+        {
+          "flocId": "AOTEATRK-TK02",
+          "parts": [
+            2
+          ],
+          "from": [
+            -36.18726,
+            175.38218
+          ],
+          "to": [
+            -36.18313,
+            175.37732
+          ]
+        },
+        {
+          "flocId": "AOTEATRK-TK02",
+          "parts": [
+            2
+          ],
+          "from": [
+            -36.18313,
+            175.37732
+          ],
+          "to": [
+            -36.21734,
+            175.39414
+          ]
+        },
+        {
+          "flocId": "AOTEATRK-TK02",
+          "parts": [
+            1
+          ]
+        },
+        {
+          "points": [
+            [
+              -36.23077,
+              175.411257
+            ],
+            [
+              -36.230816,
+              175.411369
+            ],
+            [
+              -36.231432,
+              175.411683
+            ],
+            [
+              -36.231777,
+              175.412227
+            ],
+            [
+              -36.231922,
+              175.412922
+            ],
+            [
+              -36.231705,
+              175.413637
+            ],
+            [
+              -36.231626,
+              175.414399
+            ],
+            [
+              -36.231548,
+              175.415175
+            ],
+            [
+              -36.232092,
+              175.415304
+            ],
+            [
+              -36.232958,
+              175.415221
+            ],
+            [
+              -36.232381,
+              175.415784
+            ],
+            [
+              -36.231759,
+              175.416239
+            ],
+            [
+              -36.231164,
+              175.41659
+            ],
+            [
+              -36.230593,
+              175.416971
+            ],
+            [
+              -36.23043,
+              175.417688
+            ],
+            [
+              -36.230428,
+              175.418377
+            ],
+            [
+              -36.231147,
+              175.418327
+            ],
+            [
+              -36.23177,
+              175.418722
+            ],
+            [
+              -36.232202,
+              175.419213
+            ],
+            [
+              -36.232831,
+              175.419394
+            ],
+            [
+              -36.232417,
+              175.419848
+            ],
+            [
+              -36.232051,
+              175.420567
+            ],
+            [
+              -36.232377,
+              175.421189
+            ],
+            [
+              -36.231642,
+              175.421775
+            ],
+            [
+              -36.231561,
+              175.422437
+            ],
+            [
+              -36.231439,
+              175.423122
+            ],
+            [
+              -36.231142,
+              175.424035
+            ],
+            [
+              -36.230745,
+              175.424566
+            ]
+          ],
+          "note": "Whangaparapara Road from the Forest Road end back to the Kaitoke Hot Springs Track (OpenStreetMap way 143521184)"
+        }
+      ]
+    },
+    {
+      "name": "Alternate: Kaiaraara Track via Hirakimata",
+      "segments": [
+        {
+          "flocId": "AOTEATRK-TK03",
+          "from": [
+            -36.19452,
+            175.41466
+          ],
+          "to": [
+            -36.18572,
+            175.41293
+          ]
+        },
+        "AOTEATRK-TK04",
+        {
+          "flocId": "AOTEATRK-TK11",
+          "parts": [
+            2,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Terminus: Windy Canyon",
+      "segments": [
+        "GTBARRCS-TK05",
+        "GTBARRBC-TK08",
+        {
+          "flocId": "AOTEATRK-TK03",
+          "from": [
+            -36.18572,
+            175.41293
+          ],
+          "to": [
+            -36.19452,
+            175.41466
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Terminus: The Green",
+      "segments": [
+        "AOTEATRK-TK05"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400
+  },
+  "waypoints": [
+    {
+      "name": "Kaitoke Hot Springs Track road end",
+      "lat": -36.23032,
+      "lon": 175.4244,
+      "type": "trailhead",
+      "desc": "Start of the Kaitoke Hot Springs Track on Whangaparapara Road, west of Claris; start and finish of the loop."
+    },
+    {
+      "name": "Forest Road road end",
+      "lat": -36.23078,
+      "lon": 175.4113,
+      "type": "trailhead",
+      "desc": "South end of Forest Road on Whangaparapara Road; the loop follows the road about 1.9 km east from here back to the Kaitoke Hot Springs Track."
+    },
+    {
+      "name": "Aotea Road (Windy Canyon)",
+      "lat": -36.16998,
+      "lon": 175.43639,
+      "type": "trailhead",
+      "desc": "Track end on Aotea Road at the top of Whangapoua Hill; DOC gives Windy Canyon and Palmers Track from here to Mt Heale Hut as the shortest, fully bridged first day (3 hr to 3 hr 30 min)."
+    },
+    {
+      "name": "Kaitoke Hot Springs",
+      "lat": -36.22157,
+      "lon": 175.42647,
+      "type": "poi",
+      "desc": "Natural hot pools in the Kaitoke Stream at the end of the Kaitoke Hot Springs Track."
+    },
+    {
+      "name": "Hirakimata (Mt Hobson)",
+      "lat": -36.18606,
+      "lon": 175.41292,
+      "type": "mountain",
+      "desc": "Summit 627 m, the island's high point and maunga tapu (sacred mountain), reached by boardwalk and steps; about half an hour from Mt Heale Hut."
+    },
+    {
+      "name": "Port Fitzroy",
+      "lat": -36.16385,
+      "lon": 175.36374,
+      "type": "town",
+      "desc": "Village on Port Fitzroy harbour with a general store and information centre, about 3 km from Kaiaraara Hut."
+    },
+    {
+      "name": "Claris",
+      "lat": -36.24402,
+      "lon": 175.46457,
+      "type": "town",
+      "desc": "Village beside Claris airfield, where flights from Auckland land, with a store."
+    }
+  ]
+}

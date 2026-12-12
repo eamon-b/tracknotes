@@ -1,0 +1,80 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:54:13.643Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 1225189966,
+      "type": "node",
+      "category": "camping",
+      "lat": -35.2369749,
+      "lon": 174.2610974,
+      "name": null,
+      "tags": {
+        "source": "LINZ",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 1.0860193652714607,
+      "distanceFromTrail": 0.5522661425531221
+    },
+    {
+      "id": 2215423848,
+      "type": "node",
+      "category": "water",
+      "lat": -35.2381535,
+      "lon": 174.276166,
+      "name": "water and lookout",
+      "tags": {
+        "amenity": "drinking_water",
+        "name": "water and lookout"
+      },
+      "distanceAlongTrail": 2.591169438853537,
+      "distanceFromTrail": 0.0020463837158810967
+    },
+    {
+      "id": 5549380534,
+      "type": "node",
+      "category": "camping",
+      "lat": -35.2055955,
+      "lon": 174.3040801,
+      "name": null,
+      "tags": {
+        "amenity": "shelter"
+      },
+      "distanceAlongTrail": 7.828138420057348,
+      "distanceFromTrail": 0.0021400861208712503
+    },
+    {
+      "id": 103777118,
+      "type": "way",
+      "category": "camping",
+      "lat": -35.172636,
+      "lon": 174.3309773,
+      "name": "Cape Brett Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "32",
+        "drinking_water": "untreated",
+        "fireplace": "no",
+        "kitchen": "yes",
+        "mattress": "yes",
+        "name": "Cape Brett Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100073818",
+        "ref:linz:topo50_id": "5434398",
+        "reservation": "required",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/8f047c469bd64185a73cbdeef023a2c2"
+      },
+      "distanceAlongTrail": 14.62979345204268,
+      "distanceFromTrail": 0.0065816150928704464
+    }
+  ]
+}

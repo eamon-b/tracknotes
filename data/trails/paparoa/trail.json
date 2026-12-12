@@ -1,0 +1,57 @@
+{
+  "id": "paparoa",
+  "name": "Paparoa Track",
+  "shortName": "Paparoa",
+  "region": "Paparoa National Park (West Coast)",
+  "country": "NZ",
+  "states": [
+    "SI"
+  ],
+  "lengthKm": 51.3,
+  "gpxFile": "Paparoa_Track.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A Great Walk, shared with mountain bikers, from the Smoke-ho car park above Blackball over the Paparoa Range to Punakaiki: up past the Croesus gold-mining relics to Ces Clark Hut, along the open tops and escarpment to Moonlight Tops Hut, then down through forest and the Pororari River gorge past Pororari Hut to the coast. The three huts are booked in advance and there are no campsites. The Pike29 Memorial Track joins the main range between Moonlight Tops and Pororari huts. The Pororari Valley sections can be impassable in very heavy rain.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/west-coast/places/paparoa-national-park/things-to-do/tracks/paparoa-track/",
+    "linkText": "DOC: Paparoa Track"
+  },
+  "direction": {
+    "default": "Blackball to Punakaiki",
+    "reversed": "Punakaiki to Blackball"
+  },
+  "climateLocations": [
+    {
+      "name": "Blackball",
+      "lat": -42.36403,
+      "lon": 171.41195
+    },
+    {
+      "name": "Moonlight Tops Hut",
+      "lat": -42.24154,
+      "lon": 171.40549,
+      "elevation": 1012
+    },
+    {
+      "name": "Punakaiki",
+      "lat": -42.10855,
+      "lon": 171.33531
+    }
+  ],
+  "climateFile": "climate.json"
+}

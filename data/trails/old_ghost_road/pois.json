@@ -1,0 +1,355 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:33:30.809Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 5481900221,
+      "type": "node",
+      "category": "water",
+      "lat": -41.7964536,
+      "lon": 172.0495122,
+      "name": null,
+      "tags": {
+        "amenity": "drinking_water"
+      },
+      "distanceAlongTrail": 0.08211284655583131,
+      "distanceFromTrail": 0.06666792630795633
+    },
+    {
+      "id": 116676982,
+      "type": "way",
+      "category": "camping",
+      "lat": -41.796569,
+      "lon": 172.0491573,
+      "name": "Lyell Campsite",
+      "tags": {
+        "addr:postcode": "7895",
+        "addr:street": "Upper Buller Gorge Road",
+        "bbq": "yes",
+        "capacity:caravans": "0",
+        "capacity:tents": "18",
+        "caravans": "yes",
+        "description": "The site of the historic gold-rush town of Lyell, this large, grassed campsite is easily accessible. Explore the gold workings at settlements of Gibbstown (2 hr return), Zalatown and 8 Mile, plus the Alpine Battery site.",
+        "dog": "leashed",
+        "drinking_water": "untreated",
+        "name": "Lyell Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "payment:cash": "yes",
+        "ref:doc": "100043484",
+        "reservation": "required",
+        "tents": "yes",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "camp_site",
+        "website": "https://doc.govt.nz/link/18af6f4c747049988b450066d4bc061e",
+        "wheelchair": "limited"
+      },
+      "distanceAlongTrail": 0.08211284655583131,
+      "distanceFromTrail": 0.09788779747736567
+    },
+    {
+      "id": 617327945,
+      "type": "way",
+      "category": "camping",
+      "lat": -41.7238124,
+      "lon": 172.0992091,
+      "name": "Lyell Saddle Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "11",
+        "drinking_water": "yes",
+        "fee": "yes",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Lyell Saddle Hut",
+        "operator": "Mokihinui Lyell Back Country Trust",
+        "ref:doc": "100097401",
+        "ref:linz:topo50_id": "5397333",
+        "reservation": "required",
+        "shower": "no",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 15.884993573748053,
+      "distanceFromTrail": 0.05755362948082304
+    },
+    {
+      "id": 872822598,
+      "type": "way",
+      "category": "camping",
+      "lat": -41.7239575,
+      "lon": 172.099522,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "capacity": "4",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 15.889143712377495,
+      "distanceFromTrail": 0.046115407432225065
+    },
+    {
+      "id": 872822599,
+      "type": "way",
+      "category": "camping",
+      "lat": -41.7240636,
+      "lon": 172.0996882,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "capacity": "4",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 15.889143712377495,
+      "distanceFromTrail": 0.04524211235784932
+    },
+    {
+      "id": 8127760888,
+      "type": "node",
+      "category": "water",
+      "lat": -41.7191073,
+      "lon": 172.1260275,
+      "name": null,
+      "tags": {
+        "amenity": "drinking_water"
+      },
+      "distanceAlongTrail": 22.122815651398035,
+      "distanceFromTrail": 0.007284462794188003
+    },
+    {
+      "id": 810405200,
+      "type": "way",
+      "category": "camping",
+      "lat": -41.7190741,
+      "lon": 172.1260727,
+      "name": "Top Camp Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "name": "Top Camp Shelter"
+      },
+      "distanceAlongTrail": 22.127582911843053,
+      "distanceFromTrail": 0.005053909967083289
+    },
+    {
+      "id": 872823395,
+      "type": "way",
+      "category": "camping",
+      "lat": -41.7002717,
+      "lon": 172.1590119,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 26.191771474976964,
+      "distanceFromTrail": 0.01731636722568668
+    },
+    {
+      "id": 872823396,
+      "type": "way",
+      "category": "camping",
+      "lat": -41.7002865,
+      "lon": 172.1588237,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 26.193539627177287,
+      "distanceFromTrail": 0.001705005945292179
+    },
+    {
+      "id": 715332582,
+      "type": "way",
+      "category": "camping",
+      "lat": -41.6999898,
+      "lon": 172.1590044,
+      "name": "Ghost Lake Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "18",
+        "drinking_water": "yes",
+        "fee": "yes",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Ghost Lake Hut",
+        "operator": "Mokihinui Lyell Back Country Trust",
+        "ref:doc": "100097391",
+        "ref:linz:topo50_id": "5397426",
+        "reservation": "required",
+        "shower": "no",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 26.208197069837993,
+      "distanceFromTrail": 0.030258914322836
+    },
+    {
+      "id": 715332583,
+      "type": "way",
+      "category": "camping",
+      "lat": -41.6636888,
+      "lon": 172.1989133,
+      "name": "Stern Valley Hut",
+      "tags": {
+        "building": "yes",
+        "drinking_water": "yes",
+        "fee": "yes",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Stern Valley Hut",
+        "operator": "Mokihinui Lyell Back Country Trust",
+        "ref:doc": "100097388",
+        "ref:linz:topo50_id": "5397430",
+        "reservation": "required",
+        "shower": "no",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 37.33261181988055,
+      "distanceFromTrail": 0.030049651482667396
+    },
+    {
+      "id": 715332584,
+      "type": "way",
+      "category": "camping",
+      "lat": -41.6058773,
+      "lon": 172.1986544,
+      "name": "Goat Creek Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "4",
+        "drinking_water": "no",
+        "fee": "no",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Goat Creek Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100060545",
+        "ref:linz:topo50_id": "5398747",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/fdc57b25bf3d4f41b27de77ab8d41526"
+      },
+      "distanceAlongTrail": 49.67039710298713,
+      "distanceFromTrail": 0.07745250296255812
+    },
+    {
+      "id": 1123053111,
+      "type": "node",
+      "category": "water",
+      "lat": -41.5626458,
+      "lon": 172.1809191,
+      "name": null,
+      "tags": {
+        "natural": "spring",
+        "source": "LINZ",
+        "temperature": "cold"
+      },
+      "distanceAlongTrail": 55.80393292095314,
+      "distanceFromTrail": 0.024460148963014162
+    },
+    {
+      "id": 715332585,
+      "type": "way",
+      "category": "camping",
+      "lat": -41.5481641,
+      "lon": 172.1786007,
+      "name": "Mokihinui Forks Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "10",
+        "drinking_water": "untreated",
+        "fee": "no",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Mokihinui Forks Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100060751",
+        "ref:linz:topo50_id": "5399564",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/b9da46ab811d4a059b63f08c0c04536b"
+      },
+      "distanceAlongTrail": 57.45804896718198,
+      "distanceFromTrail": 0.014294421085955102
+    },
+    {
+      "id": 715332899,
+      "type": "way",
+      "category": "camping",
+      "lat": -41.5446454,
+      "lon": 172.1522234,
+      "name": "Specimen Point Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "14",
+        "fee": "yes",
+        "name": "Specimen Point Hut",
+        "ref:doc": "100097382",
+        "ref:linz:topo50_id": "5399562",
+        "reservation": "required",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 60.481015824097874,
+      "distanceFromTrail": 0.012548617205851455
+    },
+    {
+      "id": 1528127117,
+      "type": "way",
+      "category": "camping",
+      "lat": -41.544948,
+      "lon": 172.1523701,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 60.508424227179866,
+      "distanceFromTrail": 0.019682521890421086
+    },
+    {
+      "id": 1528127116,
+      "type": "way",
+      "category": "camping",
+      "lat": -41.545045,
+      "lon": 172.1522404,
+      "name": null,
+      "tags": {
+        "building": "yes",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 60.518795702452245,
+      "distanceFromTrail": 0.008489782834749774
+    },
+    {
+      "id": 912180978,
+      "type": "way",
+      "category": "restaurant",
+      "lat": -41.5531264,
+      "lon": 172.0183617,
+      "name": "Rough and Tumble",
+      "tags": {
+        "amenity": "restaurant",
+        "building": "yes",
+        "name": "Rough and Tumble",
+        "opening_hours": "Oct-Apr: Mo-Su 10:00-17:00",
+        "phone": "+64 3 782 1337"
+      },
+      "distanceAlongTrail": 76.78543064541388,
+      "distanceFromTrail": 0.09095978688608836
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "name": "Heaphy Track",
+  "gpxFile": "Heaphy_Track.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -40.84834,
+        172.44957
+      ],
+      "segments": [
+        "HEAPHYTK-TK01",
+        "HEAPHYTK-TK02",
+        "HEAPHYTK-TK03",
+        "HEAPHYTK-TK09",
+        "HEAPHYTK-TK08",
+        "HEAPHYTK-TK07",
+        "HEAPHYTK-TK06",
+        "HEAPHYTK-TK05",
+        {
+          "flocId": "HEAPHYTK-TK04",
+          "parts": [
+            1
+          ]
+        }
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400
+  },
+  "waypoints": [
+    {
+      "name": "Brown Hut road end",
+      "lat": -40.84834,
+      "lon": 172.44957,
+      "type": "trailhead",
+      "desc": "Heaphy Track car park at the end of Aorere Valley Road, 156 km by road from Nelson; the Golden Bay end of the track, beside Brown Hut."
+    },
+    {
+      "name": "Kohaihai",
+      "lat": -41.10901,
+      "lon": 172.10296,
+      "type": "trailhead",
+      "desc": "Heaphy Track car park at the end of Kohaihai Road, 110 km by road from Westport and about 15 km from Karamea; shelter and phone at the car park, and the DOC Kohaihai campsite beside it. The West Coast end of the track."
+    },
+    {
+      "name": "Karamea",
+      "lat": -41.24875,
+      "lon": 172.11802,
+      "type": "town",
+      "desc": "West Coast village about 15 km south of the Kohaihai road end."
+    },
+    {
+      "name": "Flanagans Corner",
+      "lat": -40.90398,
+      "lon": 172.42058,
+      "type": "poi",
+      "desc": "Lookout near the highest point of the track (about 915 m), between Aorere Shelter and Perry Saddle Hut."
+    },
+    {
+      "name": "Perry Saddle",
+      "lat": -40.90057,
+      "lon": 172.40152,
+      "type": "gap",
+      "desc": "Saddle (878 m) at the top of the climb from Brown Hut, beside Perry Saddle Hut."
+    },
+    {
+      "name": "Lewis Shelter",
+      "lat": -40.94002,
+      "lon": 172.14792,
+      "type": "poi",
+      "desc": "Emergency shelter near the Lewis and Heaphy river confluence; DOC does not allow overnight stays. The track between here and Heaphy Hut floods, and DOC advises waiting here or at Heaphy Hut until it recedes."
+    }
+  ]
+}

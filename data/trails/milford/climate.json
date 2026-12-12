@@ -1,0 +1,377 @@
+{
+  "generatedAt": "2026-12-12T07:24:28.633Z",
+  "dataYears": {
+    "start": 1994,
+    "end": 2023
+  },
+  "locations": [
+    {
+      "name": "Te Anau",
+      "lat": -45.4144,
+      "lon": 167.718,
+      "elevation": 215,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 9.8,
+          "avgTempMax": 17.9,
+          "avgPrecipitation": 142.3,
+          "avgRainyDays": 13.7
+        },
+        {
+          "month": 2,
+          "avgTempMin": 10,
+          "avgTempMax": 17.9,
+          "avgPrecipitation": 124.2,
+          "avgRainyDays": 12
+        },
+        {
+          "month": 3,
+          "avgTempMin": 8.6,
+          "avgTempMax": 15.9,
+          "avgPrecipitation": 137,
+          "avgRainyDays": 13.1
+        },
+        {
+          "month": 4,
+          "avgTempMin": 6.6,
+          "avgTempMax": 13.3,
+          "avgPrecipitation": 135.9,
+          "avgRainyDays": 13.3
+        },
+        {
+          "month": 5,
+          "avgTempMin": 4.9,
+          "avgTempMax": 10.6,
+          "avgPrecipitation": 162.6,
+          "avgRainyDays": 16
+        },
+        {
+          "month": 6,
+          "avgTempMin": 2.5,
+          "avgTempMax": 7.6,
+          "avgPrecipitation": 122,
+          "avgRainyDays": 14.8
+        },
+        {
+          "month": 7,
+          "avgTempMin": 1.7,
+          "avgTempMax": 6.9,
+          "avgPrecipitation": 121.3,
+          "avgRainyDays": 14.5
+        },
+        {
+          "month": 8,
+          "avgTempMin": 2.3,
+          "avgTempMax": 8.3,
+          "avgPrecipitation": 127.3,
+          "avgRainyDays": 14.7
+        },
+        {
+          "month": 9,
+          "avgTempMin": 3.4,
+          "avgTempMax": 10.4,
+          "avgPrecipitation": 166.3,
+          "avgRainyDays": 15.9
+        },
+        {
+          "month": 10,
+          "avgTempMin": 4.7,
+          "avgTempMax": 12.1,
+          "avgPrecipitation": 177.4,
+          "avgRainyDays": 17.7
+        },
+        {
+          "month": 11,
+          "avgTempMin": 6.3,
+          "avgTempMax": 14,
+          "avgPrecipitation": 168.4,
+          "avgRainyDays": 16.3
+        },
+        {
+          "month": 12,
+          "avgTempMin": 8.5,
+          "avgTempMax": 16.4,
+          "avgPrecipitation": 156.7,
+          "avgRainyDays": 16.6
+        }
+      ]
+    },
+    {
+      "name": "Clinton Hut",
+      "lat": -44.9057,
+      "lon": 167.9083,
+      "elevation": 220,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 11.1,
+          "avgTempMax": 19.1,
+          "avgPrecipitation": 206.5,
+          "avgRainyDays": 15.4
+        },
+        {
+          "month": 2,
+          "avgTempMin": 11.5,
+          "avgTempMax": 19.2,
+          "avgPrecipitation": 174.1,
+          "avgRainyDays": 12.8
+        },
+        {
+          "month": 3,
+          "avgTempMin": 9.9,
+          "avgTempMax": 17.2,
+          "avgPrecipitation": 201.5,
+          "avgRainyDays": 14.3
+        },
+        {
+          "month": 4,
+          "avgTempMin": 7.7,
+          "avgTempMax": 14.4,
+          "avgPrecipitation": 191.9,
+          "avgRainyDays": 14.2
+        },
+        {
+          "month": 5,
+          "avgTempMin": 5.7,
+          "avgTempMax": 11.4,
+          "avgPrecipitation": 243.4,
+          "avgRainyDays": 17
+        },
+        {
+          "month": 6,
+          "avgTempMin": 2.9,
+          "avgTempMax": 8.2,
+          "avgPrecipitation": 188.4,
+          "avgRainyDays": 15.7
+        },
+        {
+          "month": 7,
+          "avgTempMin": 1.8,
+          "avgTempMax": 7.1,
+          "avgPrecipitation": 190.2,
+          "avgRainyDays": 15.1
+        },
+        {
+          "month": 8,
+          "avgTempMin": 2.6,
+          "avgTempMax": 8.4,
+          "avgPrecipitation": 192,
+          "avgRainyDays": 15.7
+        },
+        {
+          "month": 9,
+          "avgTempMin": 3.8,
+          "avgTempMax": 10.4,
+          "avgPrecipitation": 250.8,
+          "avgRainyDays": 17.4
+        },
+        {
+          "month": 10,
+          "avgTempMin": 5.2,
+          "avgTempMax": 12.3,
+          "avgPrecipitation": 256,
+          "avgRainyDays": 19.2
+        },
+        {
+          "month": 11,
+          "avgTempMin": 7,
+          "avgTempMax": 14.8,
+          "avgPrecipitation": 238.5,
+          "avgRainyDays": 17.4
+        },
+        {
+          "month": 12,
+          "avgTempMin": 9.6,
+          "avgTempMax": 17.3,
+          "avgPrecipitation": 244.1,
+          "avgRainyDays": 18
+        }
+      ]
+    },
+    {
+      "name": "Mackinnon Pass",
+      "lat": -44.8024,
+      "lon": 167.7754,
+      "elevation": 1104,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 5.5,
+          "avgTempMax": 12.5,
+          "avgPrecipitation": 376.2,
+          "avgRainyDays": 17.7
+        },
+        {
+          "month": 2,
+          "avgTempMin": 5.9,
+          "avgTempMax": 12.8,
+          "avgPrecipitation": 324.6,
+          "avgRainyDays": 15.6
+        },
+        {
+          "month": 3,
+          "avgTempMin": 4.4,
+          "avgTempMax": 11.1,
+          "avgPrecipitation": 366.6,
+          "avgRainyDays": 16.6
+        },
+        {
+          "month": 4,
+          "avgTempMin": 2.3,
+          "avgTempMax": 8.5,
+          "avgPrecipitation": 337.7,
+          "avgRainyDays": 17
+        },
+        {
+          "month": 5,
+          "avgTempMin": 0.3,
+          "avgTempMax": 5.8,
+          "avgPrecipitation": 422.1,
+          "avgRainyDays": 18.7
+        },
+        {
+          "month": 6,
+          "avgTempMin": -2.5,
+          "avgTempMax": 2.9,
+          "avgPrecipitation": 308.6,
+          "avgRainyDays": 16.9
+        },
+        {
+          "month": 7,
+          "avgTempMin": -3.5,
+          "avgTempMax": 1.8,
+          "avgPrecipitation": 303.3,
+          "avgRainyDays": 16.9
+        },
+        {
+          "month": 8,
+          "avgTempMin": -2.8,
+          "avgTempMax": 2.8,
+          "avgPrecipitation": 317,
+          "avgRainyDays": 17.6
+        },
+        {
+          "month": 9,
+          "avgTempMin": -1.6,
+          "avgTempMax": 4.6,
+          "avgPrecipitation": 404.4,
+          "avgRainyDays": 19.5
+        },
+        {
+          "month": 10,
+          "avgTempMin": -0.3,
+          "avgTempMax": 6.3,
+          "avgPrecipitation": 414.1,
+          "avgRainyDays": 21
+        },
+        {
+          "month": 11,
+          "avgTempMin": 1.5,
+          "avgTempMax": 8.5,
+          "avgPrecipitation": 393.7,
+          "avgRainyDays": 18.7
+        },
+        {
+          "month": 12,
+          "avgTempMin": 4,
+          "avgTempMax": 10.8,
+          "avgPrecipitation": 411.7,
+          "avgRainyDays": 20
+        }
+      ]
+    },
+    {
+      "name": "Dumpling Hut",
+      "lat": -44.7685,
+      "lon": 167.7651,
+      "elevation": 120,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 11.9,
+          "avgTempMax": 17.4,
+          "avgPrecipitation": 398.4,
+          "avgRainyDays": 17.6
+        },
+        {
+          "month": 2,
+          "avgTempMin": 12.3,
+          "avgTempMax": 17.8,
+          "avgPrecipitation": 335.2,
+          "avgRainyDays": 15.6
+        },
+        {
+          "month": 3,
+          "avgTempMin": 11.1,
+          "avgTempMax": 16.4,
+          "avgPrecipitation": 389.5,
+          "avgRainyDays": 17
+        },
+        {
+          "month": 4,
+          "avgTempMin": 9.4,
+          "avgTempMax": 14.4,
+          "avgPrecipitation": 365.1,
+          "avgRainyDays": 17.1
+        },
+        {
+          "month": 5,
+          "avgTempMin": 7.7,
+          "avgTempMax": 12.2,
+          "avgPrecipitation": 437.2,
+          "avgRainyDays": 18.7
+        },
+        {
+          "month": 6,
+          "avgTempMin": 5.4,
+          "avgTempMax": 10,
+          "avgPrecipitation": 324.6,
+          "avgRainyDays": 17.1
+        },
+        {
+          "month": 7,
+          "avgTempMin": 4.5,
+          "avgTempMax": 9.1,
+          "avgPrecipitation": 318.2,
+          "avgRainyDays": 16.8
+        },
+        {
+          "month": 8,
+          "avgTempMin": 4.9,
+          "avgTempMax": 9.9,
+          "avgPrecipitation": 339,
+          "avgRainyDays": 17.8
+        },
+        {
+          "month": 9,
+          "avgTempMin": 5.8,
+          "avgTempMax": 11.1,
+          "avgPrecipitation": 417.3,
+          "avgRainyDays": 19.7
+        },
+        {
+          "month": 10,
+          "avgTempMin": 6.9,
+          "avgTempMax": 12.3,
+          "avgPrecipitation": 420,
+          "avgRainyDays": 20.9
+        },
+        {
+          "month": 11,
+          "avgTempMin": 8.3,
+          "avgTempMax": 13.9,
+          "avgPrecipitation": 398.4,
+          "avgRainyDays": 18.6
+        },
+        {
+          "month": 12,
+          "avgTempMin": 10.4,
+          "avgTempMax": 15.8,
+          "avgPrecipitation": 423.8,
+          "avgRainyDays": 19.9
+        }
+      ]
+    }
+  ]
+}

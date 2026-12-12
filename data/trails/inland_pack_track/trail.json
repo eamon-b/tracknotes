@@ -1,0 +1,51 @@
+{
+  "id": "inland_pack_track",
+  "name": "Inland Pack Track",
+  "shortName": "Inland Pack Track",
+  "region": "Paparoa National Park (West Coast)",
+  "country": "NZ",
+  "states": [
+    "SI"
+  ],
+  "lengthKm": 24.1,
+  "gpxFile": "Inland_Pack_Track.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "An 1867 gold-rush pack track through the limestone country inland of Punakaiki, from the Waikori Road car park to the Fox River mouth: over to the Pororari River, past Bullock Creek farm, then down Fossil and Dilemma creeks, which have no formed track, to the Fox River. There are no huts; the Ballroom Overhang, a short side track up the Fox River, is the only sheltered camping. Bullock Creek, Fossil and Dilemma creeks and the Fox River are crossed unbridged many times and rise quickly in rain.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/west-coast/places/paparoa-national-park/things-to-do/tracks/inland-pack-track/",
+    "linkText": "DOC: Inland Pack Track"
+  },
+  "direction": {
+    "default": "Punakaiki to Fox River",
+    "reversed": "Fox River to Punakaiki"
+  },
+  "climateLocations": [
+    {
+      "name": "Punakaiki",
+      "lat": -42.10855,
+      "lon": 171.33531
+    },
+    {
+      "name": "Fox River",
+      "lat": -42.03134,
+      "lon": 171.38528
+    }
+  ],
+  "climateFile": "climate.json"
+}

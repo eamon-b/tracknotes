@@ -1,0 +1,65 @@
+{
+  "id": "harper_pass",
+  "name": "Harper Pass",
+  "shortName": "Harper Pass",
+  "region": "Arthur's Pass National Park and Lake Sumner Forest Park (Canterbury)",
+  "country": "NZ",
+  "states": [
+    "SI"
+  ],
+  "lengthKm": 76.7,
+  "gpxFile": "Harper_Pass.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A historic crossing of the Main Divide from Aickens on SH73 up the Taramakau past Kiwi and Locke Stream huts, over Noti Taramakau / Harper Pass (962 m) and down the Hurunui past Camerons, Hurunui No. 3 and Hurunui huts and a hot spring, then over Kiwi Saddle to Hope Kiwi Lodge and out past Hope Halfway Hut to Windy Point on SH7. DOC describes it west to east because the unbridged Ōtira, Otehake and Taramakau need fine weather while the eastern rivers are bridged; below Kiwi Hut the Taramakau has changed course and most of the old track has washed away. Te Araroa follows much of the route, and Hope Kiwi Lodge is booked. The Hurunui swing bridge below Hurunui Hut can also be reached on foot by a 9 km 4WD track across Lakes Station from Loch Katrine, off Lake Sumner Road.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/canterbury/places/arthurs-pass-national-park/things-to-do/tracks/harper-pass-route/",
+    "linkText": "DOC: Harper Pass Route"
+  },
+  "direction": {
+    "default": "West to east",
+    "reversed": "East to west"
+  },
+  "climateLocations": [
+    {
+      "name": "Aickens",
+      "lat": -42.76687,
+      "lon": 171.62362,
+      "elevation": 260
+    },
+    {
+      "name": "Locke Stream Hut",
+      "lat": -42.739865,
+      "lon": 171.830212,
+      "elevation": 500
+    },
+    {
+      "name": "Harper Pass",
+      "lat": -42.72802,
+      "lon": 171.88279,
+      "elevation": 962
+    },
+    {
+      "name": "Hope Kiwi Lodge",
+      "lat": -42.642031,
+      "lon": 172.237401,
+      "elevation": 640
+    }
+  ],
+  "climateFile": "climate.json"
+}

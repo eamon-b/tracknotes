@@ -1,0 +1,29 @@
+{
+  "source": "OpenStreetMap ways via Overpass; heights from Copernicus GLO-30",
+  "attribution": "© OpenStreetMap contributors (ODbL); Copernicus DEM © DLR e.V. 2010-2014 and © Airbus 2014-2018",
+  "fetchedAt": "2026-12-12T07:53:21.028Z",
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "minDistanceM": 150,
+  "places": {
+    "w_283e2f85": {
+      "name": "Kapowairua (Spirits Bay) Campground",
+      "method": "osm",
+      "junction": [-34.426947, 172.862249],
+      "junctionKm": 0.01,
+      "offTrailKm": 0.29,
+      "ascentM": 7,
+      "descentM": 6,
+      "crossCountryM": 109,
+      "straightLineM": 195,
+      "nearestKm": 0,
+      "path": [
+        [-34.426947, 172.862249],
+        [-34.427367, 172.862258],
+        [-34.428231, 172.862074],
+        [-34.428437, 172.862168],
+        [-34.428506, 172.86227],
+        [-34.428145, 172.863379]
+      ]
+    }
+  }
+}

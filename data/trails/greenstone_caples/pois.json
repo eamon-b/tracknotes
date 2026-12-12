@@ -1,0 +1,290 @@
+{
+  "source": "OpenStreetMap",
+  "attribution": "© OpenStreetMap contributors (ODbL)",
+  "fetchedAt": "2026-12-12T07:37:26.266Z",
+  "searchRadiusKm": 2,
+  "endpoint": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "rejected": [],
+  "pois": [
+    {
+      "id": 974980140,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.8919085,
+      "lon": 168.2731735,
+      "name": "Mid Caples Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "24",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Mid Caples Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100096404",
+        "ref:linz:topo50_id": "5382787",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/07b112c997d14a13ae8b426a61c7708f"
+      },
+      "distanceAlongTrail": 8.875932125652955,
+      "distanceFromTrail": 0.011822083599263759
+    },
+    {
+      "id": 6193938985,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.8784346,
+      "lon": 168.2575999,
+      "name": "Perfect camping spot",
+      "tags": {
+        "name": "Perfect camping spot",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 10.90619444998812,
+      "distanceFromTrail": 0.028497966803302303
+    },
+    {
+      "id": 166249788,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.8440211,
+      "lon": 168.2222456,
+      "name": "Upper Caples Hut",
+      "tags": {
+        "access": "private",
+        "building": "yes",
+        "capacity": "12",
+        "ele": "460",
+        "name": "Upper Caples Hut",
+        "operator": "Southern Lakes New Zealand Deerstalkers Association",
+        "ref:linz:topo50_id": "5382781",
+        "reservation": "no",
+        "shower": "no",
+        "tourism": "wilderness_hut",
+        "website": "https://southernlakesnzda.org.nz/upper-caples-hut"
+      },
+      "distanceAlongTrail": 16.038179061165515,
+      "distanceFromTrail": 0.12022936095198646
+    },
+    {
+      "id": 293102248,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.8276343,
+      "lon": 168.1372543,
+      "name": "Greenstone Saddle Campsite",
+      "tags": {
+        "access": "yes",
+        "caravans": "no",
+        "drinking_water": "no",
+        "fee": "no",
+        "name": "Greenstone Saddle Campsite",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "power_supply": "no",
+        "shower": "no",
+        "tents": "yes",
+        "toilets": "yes",
+        "tourism": "camp_site"
+      },
+      "distanceAlongTrail": 27.774994832737494,
+      "distanceFromTrail": 0.05887001420640786
+    },
+    {
+      "id": 1409649953,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.8154954,
+      "lon": 168.1365057,
+      "name": null,
+      "tags": {
+        "amenity": "shelter",
+        "building": "yes",
+        "shelter_type": "picnic_shelter"
+      },
+      "distanceAlongTrail": 29.156633774063927,
+      "distanceFromTrail": 0.07660260781457086
+    },
+    {
+      "id": 1029544847,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.8697688,
+      "lon": 168.1445805,
+      "name": "McKellar Lodge",
+      "tags": {
+        "building": "yes",
+        "name": "McKellar Lodge",
+        "ref:linz:topo50_id": "5382772",
+        "tourism": "alpine_hut"
+      },
+      "distanceAlongTrail": 29.985413501044178,
+      "distanceFromTrail": 0.11960609262291613
+    },
+    {
+      "id": 974926486,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.8718118,
+      "lon": 168.145157,
+      "name": "McKellar Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "24",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "McKellar Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "power_supply": "no",
+        "ref:doc": "100090255",
+        "ref:linz:topo50_id": "5382771",
+        "reservation": "no",
+        "shower": "no",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/78a4a280343641c7b5b2d7f87b649c3a"
+      },
+      "distanceAlongTrail": 30.149998239579723,
+      "distanceFromTrail": 0.0035110753125773392
+    },
+    {
+      "id": 115655414,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.8248582,
+      "lon": 168.1175707,
+      "name": "The Divide Shelter",
+      "tags": {
+        "amenity": "shelter",
+        "building": "shelter",
+        "name": "The Divide Shelter",
+        "ref:linz:topo50_id": "5383314"
+      },
+      "distanceAlongTrail": 32.31952010990883,
+      "distanceFromTrail": 0.010499621496322532
+    },
+    {
+      "id": 975225695,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.9451042,
+      "lon": 168.1858656,
+      "name": "Rats Nest Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "8",
+        "name": "Rats Nest Hut",
+        "ref:linz:topo50_id": "5382742",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 40.116741704184314,
+      "distanceFromTrail": 0.378158745542594
+    },
+    {
+      "id": 293101280,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.9617425,
+      "lon": 168.2135222,
+      "name": "Steele Creek Lodge",
+      "tags": {
+        "building": "yes",
+        "name": "Steele Creek Lodge",
+        "operator:type": "private",
+        "ref:linz:topo50_id": "5382743",
+        "tourism": "alpine_hut",
+        "website": "https://www.ultimatehikes.co.nz/"
+      },
+      "distanceAlongTrail": 43.21410095483437,
+      "distanceFromTrail": 0.05843444584853825
+    },
+    {
+      "id": 975155218,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.9851491,
+      "lon": 168.2450769,
+      "name": "Passburn Hut",
+      "tags": {
+        "building": "yes",
+        "name": "Passburn Hut",
+        "operator": "Elfin Bay Station",
+        "tourism": "wilderness_hut"
+      },
+      "distanceAlongTrail": 46.90995748124787,
+      "distanceFromTrail": 0.35966441616737205
+    },
+    {
+      "id": 785272238,
+      "type": "way",
+      "category": "camping",
+      "lat": -44.9792793,
+      "lon": 168.2625474,
+      "name": "Greenstone Hut",
+      "tags": {
+        "building": "yes",
+        "capacity": "20",
+        "drinking_water": "untreated",
+        "fee": "yes",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Greenstone Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "payment:prepaid_cards": "yes",
+        "payment:prepaid_ticket": "yes",
+        "power_supply": "no",
+        "ref:doc": "100074854",
+        "ref:linz:topo50_id": "5382754",
+        "reservation": "no",
+        "shower": "no",
+        "toilets": "yes",
+        "toilets:disposal": "flush",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/6046aa0f0dbc46438ad03f376b189eee"
+      },
+      "distanceAlongTrail": 48.393934803889316,
+      "distanceFromTrail": 0.2553192504825794
+    },
+    {
+      "id": 6240909324,
+      "type": "node",
+      "category": "camping",
+      "lat": -44.9563228,
+      "lon": 168.2742996,
+      "name": "Slip Flat Hut",
+      "tags": {
+        "capacity": "3",
+        "drinking_water": "no",
+        "fee": "no",
+        "fireplace": "yes",
+        "mattress": "yes",
+        "name": "Slip Flat Hut",
+        "operator": "Department of Conservation",
+        "operator:wikidata": "Q1191417",
+        "operator:wikipedia": "en:Department of Conservation (New Zealand)",
+        "ref:doc": "100059208",
+        "ref:linz:topo50_id": "5382758",
+        "reservation": "no",
+        "toilets": "yes",
+        "toilets:disposal": "pitlatrine",
+        "tourism": "wilderness_hut",
+        "website": "https://doc.govt.nz/link/e29a887c9d0a46a5ad6d52f2e5f5f8fc"
+      },
+      "distanceAlongTrail": 51.345506792846514,
+      "distanceFromTrail": 0.16982735429924684
+    }
+  ]
+}

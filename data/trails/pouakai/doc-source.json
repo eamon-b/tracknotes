@@ -1,0 +1,214 @@
+{
+  "name": "Pouākai Circuit",
+  "gpxFile": "Pouakai_Circuit.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [
+        -39.27214,
+        174.09376
+      ],
+      "segments": [
+        {
+          "flocId": "EGMONTNH-TK02",
+          "from": [
+            -39.27214,
+            174.09376
+          ],
+          "to": [
+            -39.27685,
+            174.08821
+          ]
+        },
+        "EGMONTBC-TK15",
+        {
+          "flocId": "EGMONTBC-TK18",
+          "from": [
+            -39.26351,
+            174.04811
+          ],
+          "to": [
+            -39.26498,
+            174.04595
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK18",
+          "from": [
+            -39.26498,
+            174.04595
+          ],
+          "to": [
+            -39.26351,
+            174.04811
+          ]
+        },
+        "EGMONTBC-TK17",
+        {
+          "flocId": "EGMONTBC-TK20",
+          "from": [
+            -39.24022,
+            174.03093
+          ],
+          "allowGap": 120,
+          "to": [
+            -39.235814,
+            174.053316
+          ]
+        },
+        {
+          "flocId": "EGMONTBC-TK07",
+          "to": [
+            -39.25608,
+            174.09826
+          ]
+        },
+        "EGMONTBC-TK09",
+        {
+          "flocId": "EGMONTNH-TK02",
+          "from": [
+            -39.26966,
+            174.08952
+          ],
+          "to": [
+            -39.27094,
+            174.09475
+          ]
+        },
+        {
+          "points": [
+            [
+              -39.27214,
+              174.09376
+            ]
+          ],
+          "note": "end vertex of the Veronica Loop (DOC)",
+          "allowGap": 200
+        }
+      ]
+    },
+    {
+      "name": "Side trip: Bells Falls",
+      "segments": [
+        {
+          "flocId": "EGMONTBC-TK18",
+          "from": [
+            -39.26498,
+            174.04595
+          ],
+          "to": [
+            -39.26057,
+            174.037559
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Side trip: Pouākai trig",
+      "segments": [
+        {
+          "flocId": "EGMONTBC-TK20",
+          "from": [
+            -39.24022,
+            174.03093
+          ],
+          "to": [
+            -39.23793,
+            174.01441
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Terminus: Mangorei Road end",
+      "segments": [
+        "EGMONTBC-TK05"
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400,
+    "exclude": [
+      "Pouakai Hut (404823) 2025"
+    ]
+  },
+  "waypoints": [
+    {
+      "name": "North Egmont",
+      "lat": -39.27214,
+      "lon": 174.09376,
+      "type": "trailhead",
+      "desc": "Start of the Veronica Loop and Holly Hut Track beside the North Taranaki Visitor Centre at the top of Egmont Road; parking there is limited until December 2026 during visitor centre construction, and freedom camping is prohibited."
+    },
+    {
+      "name": "New Plymouth",
+      "lat": -39.05799,
+      "lon": 174.08065,
+      "type": "town",
+      "desc": "City about 30 min drive from North Egmont via State Highway 3, Egmont Village and Egmont Road."
+    },
+    {
+      "name": "Boomerang Slip",
+      "lat": -39.27599,
+      "lon": 174.06964,
+      "type": "poi",
+      "desc": "Rockfall zone on the Holly Hut Track; DOC advises crossing without stopping, one person at a time."
+    },
+    {
+      "name": "Te Rere-o-Tahurangi (Bells Falls)",
+      "lat": -39.26057,
+      "lon": 174.03981,
+      "type": "poi",
+      "desc": "31 m waterfall on the Stony River, about 30 min one way from Holly Hut."
+    },
+    {
+      "name": "Ahukawakawa Swamp",
+      "lat": -39.25411,
+      "lon": 174.04316,
+      "type": "poi",
+      "desc": "Wetland between Holly Hut and the Pouākai Range, crossed on a boardwalk with water and mud in places."
+    },
+    {
+      "name": "Pouākai trig",
+      "lat": -39.23767,
+      "lon": 174.01438,
+      "type": "mountain",
+      "desc": "Summit of the Pouākai Range, a 1 hr 30 min return detour from the Pouākai Track junction."
+    },
+    {
+      "name": "Pouākai Tarns",
+      "lat": -39.23395,
+      "lon": 174.04723,
+      "type": "poi",
+      "desc": "Alpine tarns just off the track east of Pouākai Hut, near the Mangorei Track junction."
+    },
+    {
+      "name": "Maude Peak",
+      "lat": -39.23593,
+      "lon": 174.05513,
+      "type": "mountain",
+      "desc": "Peak on the Pouākai Range where the circuit turns down the Kaiauai Track."
+    },
+    {
+      "name": "Henry Peak",
+      "lat": -39.24209,
+      "lon": 174.06057,
+      "type": "mountain",
+      "desc": "Peak (1,220 m by DOC) on the descent from the Pouākai Range to lowland forest."
+    },
+    {
+      "name": "Mangorei Road end",
+      "lat": -39.20477,
+      "lon": 174.05315,
+      "type": "trailhead",
+      "desc": "Car park at the end of Mangorei Road, about 2 hr from the Pouākai Range by the Mangorei Track; DOC lists the track as a bad-weather exit."
+    },
+    {
+      "name": "Pouākai Hut",
+      "lat": -39.23517,
+      "lon": 174.03744,
+      "type": "hut",
+      "desc": "DOC serviced hut on the Pouākai Range, rebuilt and opened in August 2025 with 34 public bunks; booking required."
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "id": "round_the_mountain",
+  "name": "Round the Mountain Track",
+  "shortName": "Round the Mountain",
+  "region": "Tongariro National Park (Manawatū-Whanganui)",
+  "country": "NZ",
+  "states": [
+    "NI"
+  ],
+  "lengthKm": 71.2,
+  "gpxFile": "Round_the_Mountain_Track.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A circuit of Mt Ruapehu from Whakapapa Village, described by DOC clockwise: past Taranaki Falls and over Tama Saddle to Waihohonu Hut, across the Rangipo Desert and the Whangaehu River to Rangipo Hut, then through beech forest and gorges by Mangaehuehu, Mangaturuturu and Whakapapaiti huts back to the village. Waihohonu Hut and campsite are Great Walk facilities booked in peak season; the other huts are serviced backcountry huts. The Whangaehu, Mangaturuturu and Whakapapaiti rivers are unbridged or lahar paths, and the route follows Ohakune Mountain Road for about 3 km between the Waitonga Falls car park and the Mangaturuturu Hut track. Road ends at Whakapapa Village, Bruce Road, the Desert Road, Tukino Road and Ohakune Mountain Road give shorter sections.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/central-north-island/places/tongariro-national-park/things-to-do/tracks/round-the-mountain-track/",
+    "linkText": "DOC: Round the Mountain Track"
+  },
+  "direction": {
+    "default": "Clockwise",
+    "reversed": "Anticlockwise"
+  },
+  "climateLocations": [
+    {
+      "name": "Whakapapa Village",
+      "lat": -39.19954,
+      "lon": 175.54298,
+      "elevation": 1139
+    },
+    {
+      "name": "Rangipo Hut",
+      "lat": -39.30011,
+      "lon": 175.62378,
+      "elevation": 1551
+    },
+    {
+      "name": "Mangaturuturu Hut",
+      "lat": -39.29733,
+      "lon": 175.50203,
+      "elevation": 1252
+    }
+  ],
+  "climateFile": "climate.json"
+}

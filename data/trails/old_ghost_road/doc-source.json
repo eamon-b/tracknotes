@@ -1,0 +1,36 @@
+{
+  "name": "Old Ghost Road",
+  "gpxFile": "Old_Ghost_Road.gpx",
+  "routes": [
+    {
+      "name": "Main route",
+      "start": [-41.79586, 172.04997],
+      "segments": [
+        "OLDGHOST-TK06",
+        "OLDGHOST-TK05",
+        "OLDGHOST-TK04",
+        "OLDGHOST-TK03",
+        "OLDGHOST-TK02",
+        "OLDGHOST-TK01",
+        {
+          "points": [[-41.555449, 172.032949], [-41.554895, 172.031757], [-41.55463, 172.030792], [-41.554456, 172.02967], [-41.554146, 172.02848], [-41.553979, 172.027756], [-41.553894, 172.026989], [-41.553945, 172.02615], [-41.553887, 172.025163], [-41.553872, 172.024368], [-41.553969, 172.02342], [-41.553872, 172.022555], [-41.553578, 172.021935], [-41.553417, 172.021026], [-41.553496, 172.020284], [-41.553758, 172.019368], [-41.554326, 172.019503], [-41.554391, 172.018522], [-41.554064, 172.017728], [-41.553618, 172.017488]],
+          "note": "DOC's line stops 1.6 km short of the Mokihinui trailhead car park: the rest from the OpenStreetMap Old Ghost Road relation 14305597"
+        }
+      ]
+    }
+  ],
+  "docPlaces": {
+    "bufferM": 400,
+    "exclude": ["Lyell Saddle Hut 3PO", "Ghost Lake Hut 3PO", "Stern Valley Hut 3PO", "Specimen Point Hut 3PO", "Mokihinui Forks Hut 3PM"]
+  },
+  "waypoints": [
+    { "name": "Lyell trailhead", "lat": -41.79586, "lon": 172.04997, "type": "trailhead", "desc": "Southern end of the Old Ghost Road beside the Lyell Campsite on State Highway 6 in the Upper Buller Gorge, about 50 minutes' drive from Westport." },
+    { "name": "Lyell Saddle Hut", "lat": -41.72382, "lon": 172.09921, "type": "hut", "desc": "Hut at Lyell Saddle (875 m), 11 bunks, run by the Mokihinui-Lyell Backcountry Trust and booked through the Old Ghost Road website." },
+    { "name": "Ghost Lake Hut", "lat": -41.69998, "lon": 172.15901, "type": "hut", "desc": "Hut at about 1,200 m above Ghost Lake, 18 bunks, run by the Mokihinui-Lyell Backcountry Trust and booked through the Old Ghost Road website. The descent north to Stern Valley, almost 800 m, includes the Skyline Steps." },
+    { "name": "Stern Valley Hut", "lat": -41.6637, "lon": 172.19892, "type": "hut", "desc": "Hut in the Stern Valley, 10 bunks, run by the Mokihinui-Lyell Backcountry Trust and booked through the Old Ghost Road website." },
+    { "name": "Mōkihinui Forks Hut", "lat": -41.54817, "lon": 172.1786, "type": "hut", "desc": "DOC hut at the forks of the Mōkihinui River, 10 bunks, first come first served (no booking). Facilities: heating, mattresses, non-flush toilets, untreated tap water (DOC advises boiling the water)." },
+    { "name": "Specimen Point Hut", "lat": -41.54464, "lon": 172.15222, "type": "hut", "desc": "Hut above the Mōkihinui River gorge, 14 bunks, run by the Mokihinui-Lyell Backcountry Trust and booked through the Old Ghost Road website." },
+    { "name": "Mōkihinui trailhead", "lat": -41.553618, "lon": 172.017488, "type": "trailhead", "desc": "Northern end of the Old Ghost Road, the car park at the end of Mokihinui Road, east of Seddonville." },
+    { "name": "Seddonville", "lat": -41.54978, "lon": 171.98849, "type": "town", "desc": "Small settlement on State Highway 67, 50 km north of Westport, near the northern end of the Old Ghost Road." }
+  ]
+}

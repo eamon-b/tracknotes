@@ -1,0 +1,285 @@
+{
+  "generatedAt": "2026-12-12T07:20:00.776Z",
+  "dataYears": {
+    "start": 1994,
+    "end": 2023
+  },
+  "locations": [
+    {
+      "name": "Kaitoke Hot Springs Track road end",
+      "lat": -36.23032,
+      "lon": 175.4244,
+      "elevation": 23,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 18,
+          "avgTempMax": 21,
+          "avgPrecipitation": 64.2,
+          "avgRainyDays": 7.6
+        },
+        {
+          "month": 2,
+          "avgTempMin": 18.8,
+          "avgTempMax": 21.6,
+          "avgPrecipitation": 81.3,
+          "avgRainyDays": 7.7
+        },
+        {
+          "month": 3,
+          "avgTempMin": 18,
+          "avgTempMax": 20.6,
+          "avgPrecipitation": 80.1,
+          "avgRainyDays": 9.1
+        },
+        {
+          "month": 4,
+          "avgTempMin": 16.6,
+          "avgTempMax": 19,
+          "avgPrecipitation": 83.9,
+          "avgRainyDays": 10.6
+        },
+        {
+          "month": 5,
+          "avgTempMin": 14.9,
+          "avgTempMax": 17.1,
+          "avgPrecipitation": 100.4,
+          "avgRainyDays": 11.4
+        },
+        {
+          "month": 6,
+          "avgTempMin": 13.1,
+          "avgTempMax": 15.3,
+          "avgPrecipitation": 115.4,
+          "avgRainyDays": 12.1
+        },
+        {
+          "month": 7,
+          "avgTempMin": 12.2,
+          "avgTempMax": 14.4,
+          "avgPrecipitation": 130.1,
+          "avgRainyDays": 13.9
+        },
+        {
+          "month": 8,
+          "avgTempMin": 11.8,
+          "avgTempMax": 14.2,
+          "avgPrecipitation": 107.2,
+          "avgRainyDays": 13.2
+        },
+        {
+          "month": 9,
+          "avgTempMin": 12.4,
+          "avgTempMax": 15,
+          "avgPrecipitation": 91.7,
+          "avgRainyDays": 11.7
+        },
+        {
+          "month": 10,
+          "avgTempMin": 13.3,
+          "avgTempMax": 16.2,
+          "avgPrecipitation": 69.1,
+          "avgRainyDays": 10.8
+        },
+        {
+          "month": 11,
+          "avgTempMin": 14.6,
+          "avgTempMax": 17.7,
+          "avgPrecipitation": 71.8,
+          "avgRainyDays": 9.2
+        },
+        {
+          "month": 12,
+          "avgTempMin": 16.7,
+          "avgTempMax": 19.7,
+          "avgPrecipitation": 87.6,
+          "avgRainyDays": 8.9
+        }
+      ]
+    },
+    {
+      "name": "Mt Heale Hut",
+      "lat": -36.19332,
+      "lon": 175.41295,
+      "elevation": 410,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 15.6,
+          "avgTempMax": 18.6,
+          "avgPrecipitation": 65.9,
+          "avgRainyDays": 7.6
+        },
+        {
+          "month": 2,
+          "avgTempMin": 16.3,
+          "avgTempMax": 19.1,
+          "avgPrecipitation": 82.3,
+          "avgRainyDays": 8.1
+        },
+        {
+          "month": 3,
+          "avgTempMin": 15.5,
+          "avgTempMax": 18.1,
+          "avgPrecipitation": 81,
+          "avgRainyDays": 9
+        },
+        {
+          "month": 4,
+          "avgTempMin": 14.1,
+          "avgTempMax": 16.5,
+          "avgPrecipitation": 83.3,
+          "avgRainyDays": 10.7
+        },
+        {
+          "month": 5,
+          "avgTempMin": 12.4,
+          "avgTempMax": 14.7,
+          "avgPrecipitation": 100.7,
+          "avgRainyDays": 11.6
+        },
+        {
+          "month": 6,
+          "avgTempMin": 10.6,
+          "avgTempMax": 12.8,
+          "avgPrecipitation": 115.9,
+          "avgRainyDays": 12.1
+        },
+        {
+          "month": 7,
+          "avgTempMin": 9.7,
+          "avgTempMax": 11.9,
+          "avgPrecipitation": 131.1,
+          "avgRainyDays": 13.9
+        },
+        {
+          "month": 8,
+          "avgTempMin": 9.4,
+          "avgTempMax": 11.7,
+          "avgPrecipitation": 107.4,
+          "avgRainyDays": 13.3
+        },
+        {
+          "month": 9,
+          "avgTempMin": 9.9,
+          "avgTempMax": 12.6,
+          "avgPrecipitation": 90.9,
+          "avgRainyDays": 11.6
+        },
+        {
+          "month": 10,
+          "avgTempMin": 10.8,
+          "avgTempMax": 13.7,
+          "avgPrecipitation": 71,
+          "avgRainyDays": 10.9
+        },
+        {
+          "month": 11,
+          "avgTempMin": 12.1,
+          "avgTempMax": 15.2,
+          "avgPrecipitation": 73.9,
+          "avgRainyDays": 9.7
+        },
+        {
+          "month": 12,
+          "avgTempMin": 14.2,
+          "avgTempMax": 17.2,
+          "avgPrecipitation": 88.4,
+          "avgRainyDays": 9.1
+        }
+      ]
+    },
+    {
+      "name": "Kaiaraara Hut",
+      "lat": -36.18333,
+      "lon": 175.37773,
+      "elevation": 20,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 18.1,
+          "avgTempMax": 21.1,
+          "avgPrecipitation": 65.9,
+          "avgRainyDays": 7.6
+        },
+        {
+          "month": 2,
+          "avgTempMin": 18.9,
+          "avgTempMax": 21.6,
+          "avgPrecipitation": 82.3,
+          "avgRainyDays": 8.1
+        },
+        {
+          "month": 3,
+          "avgTempMin": 18.1,
+          "avgTempMax": 20.6,
+          "avgPrecipitation": 81,
+          "avgRainyDays": 9
+        },
+        {
+          "month": 4,
+          "avgTempMin": 16.7,
+          "avgTempMax": 19,
+          "avgPrecipitation": 83.3,
+          "avgRainyDays": 10.7
+        },
+        {
+          "month": 5,
+          "avgTempMin": 14.9,
+          "avgTempMax": 17.2,
+          "avgPrecipitation": 100.7,
+          "avgRainyDays": 11.6
+        },
+        {
+          "month": 6,
+          "avgTempMin": 13.1,
+          "avgTempMax": 15.4,
+          "avgPrecipitation": 115.9,
+          "avgRainyDays": 12.1
+        },
+        {
+          "month": 7,
+          "avgTempMin": 12.2,
+          "avgTempMax": 14.4,
+          "avgPrecipitation": 131.1,
+          "avgRainyDays": 13.9
+        },
+        {
+          "month": 8,
+          "avgTempMin": 11.9,
+          "avgTempMax": 14.2,
+          "avgPrecipitation": 107.4,
+          "avgRainyDays": 13.3
+        },
+        {
+          "month": 9,
+          "avgTempMin": 12.5,
+          "avgTempMax": 15.1,
+          "avgPrecipitation": 90.9,
+          "avgRainyDays": 11.6
+        },
+        {
+          "month": 10,
+          "avgTempMin": 13.4,
+          "avgTempMax": 16.2,
+          "avgPrecipitation": 71,
+          "avgRainyDays": 10.9
+        },
+        {
+          "month": 11,
+          "avgTempMin": 14.7,
+          "avgTempMax": 17.7,
+          "avgPrecipitation": 73.9,
+          "avgRainyDays": 9.7
+        },
+        {
+          "month": 12,
+          "avgTempMin": 16.8,
+          "avgTempMax": 19.7,
+          "avgPrecipitation": 88.4,
+          "avgRainyDays": 9.1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "id": "mt_somers",
+  "name": "Mt Somers Track",
+  "shortName": "Mt Somers",
+  "region": "Mount Somers area (Canterbury)",
+  "country": "NZ",
+  "states": [
+    "SI"
+  ],
+  "lengthKm": 24.7,
+  "gpxFile": "Mt_Somers_Track.gpx",
+  "dedupeWaypoints": true,
+  "trackClassification": {
+    "mainRoutePatterns": [
+      "^Main route$"
+    ],
+    "alternatePatterns": [
+      "^Alternate: "
+    ],
+    "sideTripPatterns": [
+      "^Side trip: "
+    ],
+    "terminusPatterns": [
+      "^Terminus: "
+    ],
+    "fallbackToLongest": false
+  },
+  "description": "A circuit of Te Kiekie / Mount Somers from the Sharplin Falls car park near Staveley: north over Dukes Knob to Pinnacles Hut, over the Mount Somers saddle (1,170 m) to Woolshed Creek Hut, then back along the mountain's south face by the Bus Stop and South Face tracks. The two-day Mt Somers Track itself ends at the Woolshed Creek car park, 5.1 km below Woolshed Creek Hut; the circuit's return by the Bus Stop and South Face tracks is rated advanced. Both huts are booked, and Pony Stream, Morgan Stream and Woolshed Creek are unbridged and can become impassable after heavy rain.",
+  "dataSource": {
+    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/canterbury/places/mount-somers-area/things-to-do/tracks/mount-somers-track/",
+    "linkText": "DOC: Mount Somers Track"
+  },
+  "direction": {
+    "default": "Anticlockwise",
+    "reversed": "Clockwise"
+  },
+  "climateLocations": [
+    {
+      "name": "Sharplin Falls car park",
+      "lat": -43.62782,
+      "lon": 171.41769,
+      "elevation": 465
+    },
+    {
+      "name": "Pinnacles Hut",
+      "lat": -43.609838,
+      "lon": 171.382442,
+      "elevation": 900
+    },
+    {
+      "name": "Woolshed Creek Hut",
+      "lat": -43.601114,
+      "lon": 171.325817,
+      "elevation": 815
+    }
+  ],
+  "climateFile": "climate.json"
+}
