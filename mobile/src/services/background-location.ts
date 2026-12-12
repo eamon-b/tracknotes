@@ -17,6 +17,8 @@
 
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 import {
   getActiveTrackingProfile,
   toLocationUpdate,
@@ -85,6 +87,23 @@ export async function requestBackgroundPermission(): Promise<PermissionStatus> {
   return toStatus(status);
 }
 
+/**
+ * On Android 13+ a foreground service's notification is hidden unless the app
+ * may post notifications, and that notification is how the hiker sees the
+ * recording with the app closed. So before the updates start, ask for it if it
+ * has not been answered (never again once refused: the in-app banner remains).
+ */
+export async function ensureRecordingNoticeAllowed(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  try {
+    const current = await Notifications.getPermissionsAsync();
+    if (current.granted || current.canAskAgain === false) return;
+    await Notifications.requestPermissionsAsync();
+  } catch {
+    // No notification support: the recording still runs, the banner says so.
+  }
+}
+
 /** What the Android notification says while the updates run. */
 export interface BackgroundNotice {
   title: string;
@@ -96,6 +115,7 @@ export interface BackgroundNotice {
  * the current battery profile's cadence.
  */
 export async function startBackgroundLocation(notice: BackgroundNotice): Promise<void> {
+  await ensureRecordingNoticeAllowed();
   const profile = TRACKING_PROFILES[getActiveTrackingProfile()];
   await Location.startLocationUpdatesAsync(BREADCRUMB_LOCATION_TASK, {
     accuracy: profile.accuracy,
