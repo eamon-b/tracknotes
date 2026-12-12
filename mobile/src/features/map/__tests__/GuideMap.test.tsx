@@ -256,6 +256,32 @@ describe('layers that come and go', () => {
     expect(feature.accuracy).toBe(8);
   });
 
+  it('turns the puck between dot and arrow as the compass comes and goes', async () => {
+    getOnline.mockResolvedValue(ONLINE_STYLE);
+    const position = { lat: -35, lon: 138 };
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(render({ currentPosition: position, accuracy: 5 }));
+    });
+    await flush();
+
+    for (const heading of [90, null, 200]) {
+      act(() => tree.update(render({ currentPosition: position, accuracy: 5, heading })));
+    }
+
+    // Both layers stay mounted; the feature's `heading` picks which draws.
+    const dot = nodeById(tree, 'circle', 'guide-user-dot');
+    expect(dot.props.filter).toEqual(['!', ['has', 'heading']]);
+    const arrow = nodeById(tree, 'symbol', 'guide-user-arrow');
+    expect(arrow.props.filter).toEqual(['has', 'heading']);
+    const style = arrow.props.style as { iconRotate: unknown; iconRotationAlignment: string };
+    expect(style.iconRotate).toEqual(['get', 'heading']);
+    expect(style.iconRotationAlignment).toBe('map');
+    const source = sourceById(tree, 'guide-user-location');
+    const feature = (source.props.data as { properties: { heading?: number } }).properties;
+    expect(feature.heading).toBe(200);
+  });
+
   it('survives a plan arriving and being cleared while the map is up', async () => {
     getOnline.mockResolvedValue(ONLINE_STYLE);
     let tree!: ReactTestRenderer;
