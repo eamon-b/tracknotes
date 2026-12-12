@@ -22,6 +22,15 @@
 #   PMTILES_FILE   local archive path         (default public/data/tiles/world.pmtiles)
 #   OBJECT_KEY     remote key                 (default contours/world.pmtiles)
 #   CONTOUR_WORKER_URL  worker base URL for the /health check
+#   UPLOAD_CHUNK_SIZE   multipart part size  (default 256M; at least ~64M for the
+#                       world, R2 allows 10,000 parts)
+#   UPLOAD_CONCURRENCY  parts in flight      (default 32; rclone buffers
+#                       chunk x concurrency in RAM)
+#   UPLOAD_BWLIMIT      rclone --bwlimit, e.g. "08:00,1M 23:00,off" (default none)
+#
+# On a home uplink (~4 MB/s) use few, smaller parts, so a dropped connection
+# costs minutes rather than a half-hour part each:
+#   UPLOAD_CHUNK_SIZE=128M UPLOAD_CONCURRENCY=8 ./contours/scripts/remote/upload-world.sh
 #
 # ---------------------------------------------------------------------------
 # rclone remote setup (do this once, on the build box)
@@ -66,6 +75,9 @@ OBJECT_KEY="${OBJECT_KEY:-contours/world.pmtiles}"
 # The custom domain (the Worker's only hostname): it goes through the edge
 # cache, so the check sees what phones and the web viewer see.
 CONTOUR_WORKER_URL="${CONTOUR_WORKER_URL:-https://tiles.contour-map-tiles.net}"
+UPLOAD_CHUNK_SIZE="${UPLOAD_CHUNK_SIZE:-256M}"
+UPLOAD_CONCURRENCY="${UPLOAD_CONCURRENCY:-32}"
+UPLOAD_BWLIMIT="${UPLOAD_BWLIMIT:-}"
 WORLD_SOURCE="${WORLD_SOURCE:-world}"
 
 DRY_RUN=false
@@ -192,6 +204,19 @@ if command -v pmtiles > /dev/null 2>&1; then
 fi
 
 local_bytes="$(wc -c < "$PMTILES_FILE")"
+
+# R2 (like S3) takes at most 10,000 parts; rclone would otherwise fail at the
+# end of a day-long upload. Refuse a part size that cannot cover the file.
+chunk_bytes="$(numfmt --from=iec "${UPLOAD_CHUNK_SIZE%i}" 2>/dev/null || echo 0)"
+if [ "$chunk_bytes" -le 0 ]; then
+  echo "Error: UPLOAD_CHUNK_SIZE=$UPLOAD_CHUNK_SIZE is not a size like 128M." >&2
+  exit 1
+fi
+if [ $(( (local_bytes + chunk_bytes - 1) / chunk_bytes )) -gt 10000 ]; then
+  echo "Error: $UPLOAD_CHUNK_SIZE parts would need more than R2's 10,000 for $local_bytes bytes;" >&2
+  echo "raise UPLOAD_CHUNK_SIZE to at least $(( local_bytes / 10000 / 1048576 + 1 ))M." >&2
+  exit 1
+fi
 echo ""
 echo "Uploading:"
 echo "  from: $PMTILES_FILE ($(du -h "$PMTILES_FILE" | cut -f1), $local_bytes bytes)"
@@ -202,14 +227,15 @@ rclone_args=(
   copyto
   --progress
   --s3-no-check-bucket
-  --s3-chunk-size 256M
+  --s3-chunk-size "$UPLOAD_CHUNK_SIZE"
   --s3-upload-cutoff 128M
-  --s3-upload-concurrency 32
+  --s3-upload-concurrency "$UPLOAD_CONCURRENCY"
   --header-upload "Content-Type: application/octet-stream"
   --header-upload "Cache-Control: public, max-age=2592000"
   --retries 5
   --low-level-retries 20
 )
+if [ -n "$UPLOAD_BWLIMIT" ]; then rclone_args+=(--bwlimit "$UPLOAD_BWLIMIT"); fi
 if [ "$DRY_RUN" = true ]; then rclone_args+=(--dry-run); fi
 
 rclone "${rclone_args[@]}" "$PMTILES_FILE" "${RCLONE_REMOTE}:${R2_BUCKET}/${OBJECT_KEY}"

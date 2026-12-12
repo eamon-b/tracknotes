@@ -99,6 +99,22 @@ describe('parseArgs', () => {
     });
   });
 
+  describe('--count-batches', () => {
+    it('implies --merge-only and builds nothing', () => {
+      const args = parseArgs(['--shard', 'asia-east', '--count-batches']);
+      expect(args.countBatches).toBe(true);
+      expect(args.mergeOnly).toBe(true);
+    });
+
+    it('rejects every flag that would build or join', () => {
+      for (const flag of ['--cells-only', '--batches-only', '--join-batches']) {
+        expect(() => parseArgs(['--shard', 'oceania', '--count-batches', flag])).toThrow(
+          /--count-batches only reads the staged tiers|opposites|never merges/
+        );
+      }
+    });
+  });
+
   describe('--batch', () => {
     it('parses a sorted, de-duplicated list of 0-based indexes', () => {
       const args = parseArgs(['--shard', 'oceania', '--merge-only', '--batches-only', '--batch', '3, 1,3,0']);
@@ -131,6 +147,7 @@ describe('mergeModeFor', () => {
     expect(mergeModeFor(parseArgs(['--shard', 'oceania', '--merge-only']))).toBe('full');
     expect(mergeModeFor(parseArgs(['--shard', 'oceania', '--merge-only', '--batches-only']))).toBe('batches-only');
     expect(mergeModeFor(parseArgs(['--shard', 'oceania', '--join-batches']))).toBe('join-batches');
+    expect(mergeModeFor(parseArgs(['--shard', 'oceania', '--count-batches']))).toBe('count-batches');
   });
 });
 

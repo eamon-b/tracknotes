@@ -141,6 +141,8 @@ export interface CliArgs {
   cellsOnly: boolean;
   /** Stop after the batch mbtiles are written; keep them for --join-batches (or another machine). */
   batchesOnly: boolean;
+  /** Print the shard's batch count (`batch-count: N`) and stop: what a scheduler fans out over. */
+  countBatches: boolean;
   /**
    * With --batches-only: tile only these batch indexes (0-based), so separate
    * processes can tile one shard's batches in parallel. null = every batch.
@@ -174,6 +176,7 @@ export function parseArgs(argv: string[]): CliArgs {
     mergeOnly: false,
     cellsOnly: false,
     batchesOnly: false,
+    countBatches: false,
     batches: null,
     joinBatches: false,
     skipSmooth: false,
@@ -232,6 +235,9 @@ export function parseArgs(argv: string[]): CliArgs {
         break;
       case '--batches-only':
         args.batchesOnly = true;
+        break;
+      case '--count-batches':
+        args.countBatches = true;
         break;
       case '--batch': {
         const value = requireValue('--batch', argv[++i]);
@@ -305,8 +311,15 @@ export function parseArgs(argv: string[]): CliArgs {
   if (args.cellsOnly && (args.batchesOnly || args.joinBatches)) {
     throw new Error('--cells-only never merges, so --batches-only/--join-batches make no sense with it');
   }
+  // Counting reads the staged tiers and nothing else; any other merge flag
+  // would mean the caller expected work to be done.
+  if (args.countBatches && (args.cellsOnly || args.batchesOnly || args.joinBatches)) {
+    throw new Error(
+      '--count-batches only reads the staged tiers; pass it without --cells-only/--batches-only/--join-batches'
+    );
+  }
   // Joining needs no cells, and the tiers are usually gone (--clean-work) by then.
-  if (args.joinBatches) args.mergeOnly = true;
+  if (args.joinBatches || args.countBatches) args.mergeOnly = true;
 
   return args;
 }
@@ -835,10 +848,11 @@ export function batchCellsByBytes(cellIds: string[], bytesByCell: Map<string, nu
   return batches;
 }
 
-export type MergeMode = 'full' | 'batches-only' | 'join-batches';
+export type MergeMode = 'full' | 'batches-only' | 'join-batches' | 'count-batches';
 
 /** Which half (or both) of a shard merge the flags ask for. */
-export function mergeModeFor(args: { joinBatches: boolean; batchesOnly: boolean }): MergeMode {
+export function mergeModeFor(args: { joinBatches: boolean; batchesOnly: boolean; countBatches?: boolean }): MergeMode {
+  if (args.countBatches) return 'count-batches';
   return args.joinBatches ? 'join-batches' : args.batchesOnly ? 'batches-only' : 'full';
 }
 
@@ -916,6 +930,14 @@ function mergeToMbtiles(
       (skipped ? ` (${skipped} skipped)` : '') +
       (batches.length > 1 ? ` in ${batches.length} batches of ≤${formatBytes(MERGE_BATCH_BYTES)}` : '')
   );
+
+  // The scheduler's question (contours/scripts/remote/drive-world.sh): how many
+  // --batch processes can this shard's merge be split into? A one-batch shard
+  // never is (its merge takes the single-run path below and ignores batch-00).
+  if (mode === 'count-batches') {
+    console.log(`batch-count: ${batches.length}`);
+    return;
+  }
 
   // tippecanoe spills tens of GB of temporary sort files to /tmp by default;
   // on tmpfs that exhausts the quota mid-merge. Keep temps next to the data.
@@ -1482,9 +1504,13 @@ async function main(): Promise<void> {
     console.log(
       mergeMode === 'join-batches'
         ? '\nStep 3: Joining kept batches into the shard MBTiles...'
-        : '\nStep 3: Merging shard into MBTiles with tippecanoe...'
+        : mergeMode === 'count-batches'
+          ? '\nStep 3: Counting merge batches (nothing is tiled)...'
+          : '\nStep 3: Merging shard into MBTiles with tippecanoe...'
     );
     mergeToMbtiles(workDir, outputPath, args.verbose, mergeMode, args.batches);
+
+    if (mergeMode === 'count-batches') return;
 
     if (mergeMode === 'batches-only') {
       if (args.cleanWork) cleanTierFiles(workDir);
