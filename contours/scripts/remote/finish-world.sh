@@ -19,12 +19,21 @@
 # exist. So the DEM and every merged shard's tiers and batches (2.3 TB of
 # tiers on the 2026-10 run) are deleted first; set KEEP_DEM=1 while anything
 # else (an offline-pack build) still reads data/dem-glo30.
+#
+# The world `pmtiles convert` writes a temp file about the size of
+# world.mbtiles to $TMPDIR (default /tmp, a small tmpfs on Fedora). On a box
+# with two disks point TMPDIR at the one that does not hold public/data/tiles
+# (the home-box layout in the runbook). The script refuses a RAM-backed
+# TMPDIR at start, and checks free space before the join rather than hours
+# into it (SKIP_DISK_CHECK=1 to override).
 
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR/../../.."
-# shellcheck disable=SC1091
-[ -f /etc/profile.d/geo.sh ] && . /etc/profile.d/geo.sh
+# The cloud bootstraps write /etc/profile.d/geo.sh, bootstrap-fedora.sh the
+# per-user one (TMPDIR on a real disk).
+# shellcheck disable=SC1090,SC1091
+for geo in /etc/profile.d/geo.sh "$HOME/.config/tracknotes/geo.sh"; do [ -f "$geo" ] && . "$geo"; done
 
 read -r -a SHARDS <<< "${SHARDS:-oceania asia-east north-america asia-west africa europe south-america central-america rest iceland}"
 EV=logs/drive-events.log
@@ -35,6 +44,26 @@ fail() { ev "VALIDATE-FAILED $*"; exit 1; }
 T=public/data/tiles
 PS=$T/pmtiles-shards
 mkdir -p "$PS"
+
+TMP_ROOT="${TMPDIR:-/tmp}"
+mkdir -p "$TMP_ROOT"
+case "$(df -PT "$TMP_ROOT" | awk 'NR==2 {print $2}')" in
+  tmpfs|ramfs)
+    ev "FINAL-ABORT TMPDIR=$TMP_ROOT is RAM-backed; the world convert spills ~the size of world.mbtiles there"
+    echo "TMPDIR=$TMP_ROOT is RAM-backed: export TMPDIR=<a directory on a real disk> and re-run." >&2
+    exit 1 ;;
+esac
+
+# After a reboot or a kill: a conversion that never finished left a marker
+# (and maybe a .tmp); clear both so it is started again.
+for s in "${SHARDS[@]}"; do
+  if [ -f "$MARK/convert-$s.started" ] && [ ! -f "$PS/world_$s.pmtiles" ]; then
+    rm -f "$MARK/convert-$s.started" "$PS/world_$s.pmtiles.tmp"
+  fi
+done
+
+fs_of() { df -P "$1" | awk 'NR==2 {print $1}'; }
+free_gb_of() { echo $(( $(df -Pk "$1" | awk 'NR==2 {print $4}') / 1024 / 1024 )); }
 
 # Same paths and temp-name convention as build-contours-world.ts --join.
 convert_shard() {
@@ -70,6 +99,28 @@ before=$(df -B1G --output=avail . | tail -1)
 for s in "${SHARDS[@]}"; do rm -rf "data/tiles/contours-world/$s"; done
 after=$(df -B1G --output=avail . | tail -1)
 ev "FINAL-CLEANUP freed $((after - before)) GB, $after GB free"
+
+# What the join still has to write, from the shard total S (2026-10: S ~700 GB):
+# the shard conversions not yet made (~0.9 S), world.mbtiles (~S) and
+# world.pmtiles (~0.9 S) beside the tiles, and the convert's temp (~0.9 S)
+# in TMPDIR — the same disk, unless TMPDIR is elsewhere.
+shards_gb=0; pending_conv_gb=0
+for s in "${SHARDS[@]}"; do
+  g=$(( $(stat -c %s "$T/world_$s.mbtiles") / 1024 / 1024 / 1024 ))
+  shards_gb=$(( shards_gb + g ))
+  [ -f "$PS/world_$s.pmtiles" ] || pending_conv_gb=$(( pending_conv_gb + g * 9 / 10 ))
+done
+need_tiles_gb=$(( pending_conv_gb + shards_gb + shards_gb * 9 / 10 ))
+need_tmp_gb=$(( shards_gb * 9 / 10 ))
+if [ "$(fs_of "$TMP_ROOT")" = "$(fs_of "$T")" ]; then
+  need_tiles_gb=$(( need_tiles_gb + need_tmp_gb )); need_tmp_gb=0
+fi
+tiles_free_gb="$(free_gb_of "$T")"; tmp_free_gb="$(free_gb_of "$TMP_ROOT")"
+ev "JOIN-DISK shards ${shards_gb} GB; tiles disk needs ~${need_tiles_gb} GB (${tiles_free_gb} free), TMPDIR needs ~${need_tmp_gb} GB (${tmp_free_gb} free)"
+if [ "${SKIP_DISK_CHECK:-0}" != 1 ] && { [ "$tiles_free_gb" -lt "$need_tiles_gb" ] || [ "$tmp_free_gb" -lt "$need_tmp_gb" ]; }; then
+  ev "FINAL-ABORT not enough disk for the join (free space, or set TMPDIR to the other disk; SKIP_DISK_CHECK=1 to try anyway)"
+  exit 1
+fi
 
 ev "JOIN-START"
 if ! npx tsx contours/scripts/build-contours-world.ts --join > logs/world-join.log 2>&1; then
