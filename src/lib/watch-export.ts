@@ -309,8 +309,10 @@ export function exportForWatch(input: WatchExportInput): WatchExportFile[] {
       trailName: trail.config.name,
       trailShortName: trail.config.shortName,
       day: range.day,
-      from: range.fromName,
-      to: range.toName,
+      // A part of a range cut by a break is named by its own ends: the range's names fit only
+      // where the range itself starts and ends, and the landings name the rest.
+      from: part ? (s === 0 ? (range.fromName ?? stretch.startName) : stretch.startName) : range.fromName,
+      to: part ? (s === count - 1 ? (range.toName ?? stretch.endName) : stretch.endName) : range.toName,
       part,
     };
     const name = courseName(nameParts, { maxLength: courseNameChars, ascii: input.asciiNames, ...courseBytes });
