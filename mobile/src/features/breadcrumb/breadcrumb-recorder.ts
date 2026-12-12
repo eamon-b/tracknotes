@@ -7,11 +7,13 @@
  * background, and it is exactly:
  *  1. a recording is running (started by "Record from here", or by one of the
  *     two automatic triggers below), until it stops; or
- *  2. the hiker turned on "Record when I leave the trail", and a guide has
- *     their location on: the app watches for the trigger; or
- *  3. the hiker turned on "Record in marked off-track sections", and a guide
- *     whose trail marks such sections has their location on.
- * Anything else disarms it, and disarming stops the background updates. While
+ *  2. the hiker turned on "Record when I leave the trail" FOR THIS TRAIL, and
+ *     its guide has their location on: the app watches for the trigger; or
+ *  3. the hiker turned on "Record in marked off-track sections" FOR THIS
+ *     TRAIL, the trail marks such sections, and its guide has location on.
+ * The triggers are off on every trail until the hiker turns them on for that
+ * trail (`autoRecordByTrail`); on any other trail nothing is armed and nothing
+ * runs in the background. Anything else disarms it, and disarming stops the background updates. While
  * armed but not recording (2 and 3), fixes only pass through a short in-memory
  * ring buffer; nothing is written until a trigger fires, and then the
  * recording begins at the buffered point where the hiker left the trail.
@@ -45,7 +47,7 @@ import {
   stopLocationTracking,
   type LocationUpdate,
 } from '../../services/location-service';
-import { useBreadcrumbSettingsStore } from '../../state/breadcrumb-settings-store';
+import { autoRecordFor, useBreadcrumbSettingsStore } from '../../state/breadcrumb-settings-store';
 import {
   autoTriggerFor,
   FixRingBuffer,
@@ -93,7 +95,7 @@ export type BackgroundMode = 'on' | 'foreground-only' | 'off';
 export interface BreadcrumbStatus {
   armed: boolean;
   /** Armed for an automatic trigger with nothing recording yet. */
-  watching: { offTrail: boolean; offTrackSections: boolean } | null;
+  watching: { trailId: string; offTrail: boolean; offTrackSections: boolean } | null;
   recording: ActiveRecording | null;
   background: BackgroundMode;
   /** The live recording's kept points as [lat, lon], for the map. */
@@ -159,10 +161,13 @@ function appActive(): boolean {
 /** The automatic triggers the open guide can arm, or null for none. */
 function watchableTriggers(): BreadcrumbStatus['watching'] {
   if (!guide || !guide.gpsOn) return null;
-  const s = settings();
-  const offTrail = s.autoRecordOffTrail;
-  const offTrackSections = s.autoRecordOffTrackSections && guide.sections.length > 0;
-  return offTrail || offTrackSections ? { offTrail, offTrackSections } : null;
+  // Only the triggers the hiker turned on for THIS trail.
+  const on = autoRecordFor(settings(), guide.trailId);
+  const offTrail = on.offTrail;
+  const offTrackSections = on.offTrackSections && guide.sections.length > 0;
+  return offTrail || offTrackSections
+    ? { trailId: guide.trailId, offTrail, offTrackSections }
+    : null;
 }
 
 function noticeFor(): BackgroundNotice {
@@ -181,7 +186,7 @@ function noticeFor(): BackgroundNotice {
         : 'leave the trail';
   return {
     title: 'Breadcrumb auto-record is on',
-    body: `Tracknotes will record a breadcrumb if you ${what}. To stop, open Tracknotes and turn auto-record off.`,
+    body: `Tracknotes will record a breadcrumb if you ${what} on ${guide?.trailName ?? 'this trail'}. To stop, open Tracknotes and turn auto-record off for this trail.`,
   };
 }
 

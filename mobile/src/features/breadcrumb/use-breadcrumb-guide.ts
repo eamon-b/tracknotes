@@ -14,7 +14,7 @@ import { useEffect, useMemo } from 'react';
 import { AppState } from 'react-native';
 import { routeBreakStarts } from '@lib/route-breaks';
 import type { GuidePosition } from '../../hooks/useGuidePosition';
-import { useBreadcrumbSettingsStore } from '../../state/breadcrumb-settings-store';
+import { autoRecordFor, useBreadcrumbSettingsStore } from '../../state/breadcrumb-settings-store';
 import { useGuide } from '../guide/GuideContext';
 import { readOffTrackSections } from './breadcrumb-logic';
 import {
@@ -46,9 +46,11 @@ export function useBreadcrumbGuide(position: GuidePosition): void {
     [],
   );
 
-  // A trigger switched on or off in the settings re-arms (or disarms) now.
-  const autoOffTrail = useBreadcrumbSettingsStore((s) => s.autoRecordOffTrail);
-  const autoSections = useBreadcrumbSettingsStore((s) => s.autoRecordOffTrackSections);
+  // A trigger switched on or off for this trail re-arms (or disarms) now.
+  const autoOffTrail = useBreadcrumbSettingsStore((s) => autoRecordFor(s, trailId).offTrail);
+  const autoSections = useBreadcrumbSettingsStore(
+    (s) => autoRecordFor(s, trailId).offTrackSections,
+  );
   useEffect(() => {
     refreshBreadcrumbArming().catch(() => undefined);
   }, [autoOffTrail, autoSections]);
