@@ -440,6 +440,12 @@ describe('topo50NotDownloadedHere', () => {
     expect(topo50NotDownloadedHere({ ...base, position: shipCove })).toBe(true);
   });
 
+  it('goes by the island the map is showing before the one the hiker is on', () => {
+    expect(topo50NotDownloadedHere({ ...base, position: wellington, view: shipCove })).toBe(true);
+    expect(topo50NotDownloadedHere({ ...base, position: shipCove, view: wellington })).toBe(false);
+    expect(topo50NotDownloadedHere({ ...base, view: shipCove })).toBe(true);
+  });
+
   it('without a fix, speaks up only when no section is downloaded', () => {
     expect(topo50NotDownloadedHere({ ...base, position: null })).toBe(false);
     expect(topo50NotDownloadedHere({ ...base, readyPackIds: [], position: null })).toBe(true);

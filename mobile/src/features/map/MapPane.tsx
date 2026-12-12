@@ -32,7 +32,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { isNewZealandTrail, nzTopo50Packs } from '@lib/nz-topo50';
+import { isNewZealandTrail, nzIsland, nzTopo50Packs } from '@lib/nz-topo50';
 import { routeBreakStarts } from '@lib/route-breaks';
 import { useTheme } from '../../theme';
 import { glyphSizes, radii, spacing, touchTarget, typography } from '../../tokens';
@@ -276,6 +276,10 @@ export function MapPane() {
   // island the hiker is on: say so, or the standard map under it reads as
   // Topo50 failing. Dismissed per guide, like the degraded-map banner.
   const [topo50NoticeDismissed, setTopo50NoticeDismissed] = useState(false);
+  // The centre of the map's settled view, kept only as far as the island it
+  // falls on changes (`onVisibleBoundsChange` below), so panning re-renders
+  // the pane only when it crosses Cook Strait or leaves New Zealand.
+  const [viewCentre, setViewCentre] = useState<{ lat: number; lon: number } | null>(null);
   const showTopo50Notice =
     !topo50NoticeDismissed &&
     topo50NotDownloadedHere({
@@ -286,6 +290,7 @@ export function MapPane() {
       sections: topo50Sections,
       readyPackIds: basePlan.topo50PackIds,
       position,
+      view: viewCentre,
     });
   const openOfflineMaps = useCallback(
     () => router.push({ pathname: '/guide/[trailId]/downloads', params: { trailId } }),
@@ -612,6 +617,10 @@ export function MapPane() {
   const visibleBoundsRef = useRef<ViewportBounds | null>(null);
   const onVisibleBoundsChange = useCallback((box: ViewportBounds) => {
     visibleBoundsRef.current = box;
+    const centre = { lat: (box.ne[1] + box.sw[1]) / 2, lon: (box.ne[0] + box.sw[0]) / 2 };
+    setViewCentre((prev) =>
+      prev && nzIsland(prev.lat, prev.lon) === nzIsland(centre.lat, centre.lon) ? prev : centre,
+    );
   }, []);
 
   // The scale bar re-renders itself from the camera; the pane only relays.

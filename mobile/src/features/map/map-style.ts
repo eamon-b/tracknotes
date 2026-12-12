@@ -126,11 +126,14 @@ export function planBaseMap(
 }
 
 /**
- * Whether to tell the hiker NZ Topo50 is not on the phone for where they are:
- * Topo50 picked on a trail that has section packs, no signal, and no
- * downloaded section on the island they are on (by their GPS fix; with no
- * fix, none downloaded at all). The map then shows the vector pack, or
- * nothing, which would otherwise look like Topo50 failing.
+ * Whether to tell the hiker NZ Topo50 is not on the phone for what they are
+ * looking at: Topo50 picked on a trail that has section packs, no signal, and
+ * no downloaded section on the island under the middle of the map (`view`;
+ * before the map has settled, the island of their GPS fix; with neither, none
+ * downloaded at all). The map then shows the vector pack, or nothing, which
+ * would otherwise look like Topo50 failing.
+ * The view comes first because the notice explains the map on screen: a hiker
+ * in the North Island looking ahead at the South sees the standard map there.
  */
 export function topo50NotDownloadedHere(input: {
   basemap: MapBasemap;
@@ -139,12 +142,15 @@ export function topo50NotDownloadedHere(input: {
   /** Pack ids the map draws (`BaseMapPlan.topo50PackIds`). */
   readyPackIds: readonly string[];
   position?: { lat: number; lon: number } | null;
+  /** The centre of the map's last settled view. */
+  view?: { lat: number; lon: number } | null;
 }): boolean {
-  const { basemap, online, sections, readyPackIds, position } = input;
+  const { basemap, online, sections, readyPackIds } = input;
   if (basemap !== 'nz-topo50' || online || sections.length === 0) return false;
   const ready = sections.filter((s) => readyPackIds.includes(s.packId));
-  if (!position) return ready.length === 0;
-  const island = nzIsland(position.lat, position.lon);
+  const point = input.view ?? input.position;
+  if (!point) return ready.length === 0;
+  const island = nzIsland(point.lat, point.lon);
   // Out of New Zealand there is no Topo50 to miss.
   if (island == null) return false;
   return !ready.some((s) => s.section === island);
