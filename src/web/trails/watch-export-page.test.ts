@@ -222,7 +222,7 @@ describe('For your watch, on the plan page', () => {
 
     // A figure the file cannot be made with is said, not replaced, and not stored.
     type('watch-track-points', '');
-    expect(resultText()).toContain('Track points must be a whole number of at least 2.');
+    expect(resultText()).toContain('Track points must be a whole number from 2 to 100000.');
     expect(fileButtons()).toHaveLength(0);
     expect(storedWatch()?.budget.maxTrackPoints).toBe(preset.maxTrackPoints);
 
@@ -398,7 +398,7 @@ describe('For your watch, on the plan page', () => {
     expect(fileButtons()).toHaveLength(0);
     // A figure under the field's floor is refused where it is typed, not written as a course of years.
     type('watch-pace', '0.0001');
-    expect(resultText()).toContain('Enter your pace, from 0.5 to 15 km/h');
+    expect(resultText()).toContain('Enter your pace, from 0.1 to 200 km/h');
     expect(el('watch-pace').getAttribute('aria-invalid')).toBe('true');
     expect(fileButtons()).toHaveLength(0);
     type('watch-pace', '5');
