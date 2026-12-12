@@ -226,6 +226,24 @@ describe('For your watch, on the plan page', () => {
     expect(fileButtons()).toHaveLength(0);
     expect(storedWatch()?.budget.maxTrackPoints).toBe(preset.maxTrackPoints);
 
+    // Nor is it stored by the next change to another control: the last good figure is kept.
+    type('watch-track-points', '5000');
+    type('watch-track-points', '999999');
+    expect(resultText()).toContain('Track points must be a whole number from 2 to 100000.');
+    const box = dialog().querySelector('[data-watch-type]') as HTMLInputElement;
+    box.click();
+    expect(storedWatch()?.budget.maxTrackPoints).toBe(5000);
+    expect(el<HTMLInputElement>('watch-track-points').value).toBe('999999');
+    expect(fileButtons()).toHaveLength(0);
+    box.click();
+    type('watch-track-points', '');
+    box.click();
+    expect(storedWatch()?.budget.maxTrackPoints).toBe(5000);
+    box.click();
+    (dialog().querySelector('[data-watch-budget="preset"]') as HTMLButtonElement).click();
+    expect(el<HTMLInputElement>('watch-track-points').value).toBe(String(preset.maxTrackPoints));
+    expect(fileButtons().length).toBeGreaterThan(0);
+
     // Reopened, the dialog is as it was left.
     el('watch-close').click();
     expect(isOpen()).toBe(false);
@@ -435,20 +453,30 @@ describe('For your watch, on the plan page', () => {
     expect(document.querySelector('#days-list img')).toBeNull();
   });
 
-  it('closes on a click on the backdrop, but not on a drag that ends there', async () => {
+  it('closes on a click on the backdrop, but not on a drag that ends or begins there', async () => {
     await bootPlanPage();
     el('export-watch').click();
     choose('watch-brand', 'garmin');
     const press = (target: HTMLElement): boolean =>
       target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    const release = (target: HTMLElement): boolean =>
+      target.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
     const click = (target: HTMLElement): boolean => target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
     // Selecting a figure and letting go outside the dialog: the click lands on the dialog element.
     press(el('watch-track-points'));
+    release(dialog());
+    click(dialog());
+    expect(isOpen()).toBe(true);
+
+    // The reverse drag, from the backdrop into the dialog: the click lands on the dialog element too.
+    press(dialog());
+    release(el('watch-track-points'));
     click(dialog());
     expect(isOpen()).toBe(true);
 
     press(dialog());
+    release(dialog());
     click(dialog());
     expect(isOpen()).toBe(false);
   });

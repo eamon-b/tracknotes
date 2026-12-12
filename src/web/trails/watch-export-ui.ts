@@ -454,6 +454,13 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
   const asciiInForce = (current: WebWatchPrefs): boolean =>
     current.asciiNames ?? WATCH_FORMATS[current.format].asciiNames;
 
+  /**
+   * The limit fields holding a figure the dialog has refused. The figure stays in the field, where
+   * the hiker can see and mend it, and never enters `prefs`: every handler saves `prefs` whole,
+   * so one there would be stored by the next unrelated change, over the last good figure.
+   */
+  const refusedBudget = new Set<string>();
+
   /** Put every brand-dependent control in step with `prefs`. */
   const showPrefs = (): void => {
     brandSelect.value = prefs?.brand ?? '';
@@ -463,7 +470,9 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
     const brand = WATCH_BRANDS[prefs.brand];
     const preset = WATCH_PRESETS[brand.preset];
 
-    for (const field of BUDGET_FIELDS) byId<HTMLInputElement>(field.id).value = String(prefs.budget[field.key]);
+    for (const field of BUDGET_FIELDS) {
+      if (!refusedBudget.has(field.key)) byId<HTMLInputElement>(field.id).value = String(prefs.budget[field.key]);
+    }
     budgetNote.textContent = [
       `These start from what is known about ${brand.label} watches. Change them to suit yours.`,
       ...(preset.note ? [preset.note] : []),
@@ -545,7 +554,7 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
     showTypes(waypointTypesInRange(trail, picked.range, planStops), prefs);
 
     for (const field of BUDGET_FIELDS) {
-      if (!usableWatchBudget(field.key, prefs.budget[field.key])) {
+      if (refusedBudget.has(field.key) || !usableWatchBudget(field.key, prefs.budget[field.key])) {
         return fail(
           `${field.label} must be a whole number from ${WATCH_BUDGET_MIN[field.key]} to ${WATCH_BUDGET_MAX[field.key]}.`
         );
@@ -622,6 +631,7 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
       brandSelect.value = prefs?.brand ?? '';
       return;
     }
+    refusedBudget.clear();
     save(webWatchPrefsForBrand(brandSelect.value, prefs));
     showPrefs();
     compute();
@@ -637,11 +647,12 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
       if (!prefs) return;
       const raw = (event.target as HTMLInputElement).value;
       const value = raw.trim() === '' ? NaN : Number(raw);
-      // An unusable entry is not stored: the message says what the field needs.
+      // An unusable entry is not kept, here or in storage: the message says what the field needs.
       if (usableWatchBudget(field.key, value)) {
+        refusedBudget.delete(field.key);
         save({ ...prefs, budget: { ...prefs.budget, [field.key]: value } });
       } else {
-        prefs = { ...prefs, budget: { ...prefs.budget, [field.key]: value } };
+        refusedBudget.add(field.key);
       }
       compute();
     });
@@ -653,6 +664,7 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
     const budget = watchBudgetFor(prefs.brand);
     const older = WATCH_PRESETS[WATCH_BRANDS[prefs.brand].preset].olderModels;
     if (action === 'older' && older) budget.maxTrackPoints = older.maxTrackPoints;
+    refusedBudget.clear();
     save({ ...prefs, budget });
     showPrefs();
     compute();
@@ -706,15 +718,22 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
     }
   };
   byId<HTMLButtonElement>('watch-close').addEventListener('click', close);
-  // A click on the backdrop lands on the dialog element itself. Only one that also began there
-  // closes it: dragging a selection out of a field ends on the backdrop too.
+  // A click on the backdrop lands on the dialog element itself, and so does one dragged across
+  // its edge either way (the click goes to the common ancestor of press and release). Only a
+  // press and a release that are both on the backdrop close it.
   let pressedOnBackdrop = false;
+  let releasedOnBackdrop = false;
   dialog.addEventListener('mousedown', event => {
     pressedOnBackdrop = event.target === dialog;
+    releasedOnBackdrop = false;
+  });
+  dialog.addEventListener('mouseup', event => {
+    releasedOnBackdrop = event.target === dialog;
   });
   dialog.addEventListener('click', event => {
-    if (event.target === dialog && pressedOnBackdrop) close();
+    if (event.target === dialog && pressedOnBackdrop && releasedOnBackdrop) close();
     pressedOnBackdrop = false;
+    releasedOnBackdrop = false;
   });
   // `showModal` closes on Esc itself; this covers a browser without it.
   dialog.addEventListener('keydown', event => {
@@ -733,6 +752,7 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
     trail = host.trail();
     plan = host.plan?.() ?? null;
     prefs = host.prefs();
+    refusedBudget.clear();
     typesKey = '';
     fillRangeControls(options.dayIndex);
     const pagePace = host.paceKmh?.();
