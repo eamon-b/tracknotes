@@ -96,15 +96,17 @@ Raising the floor is a deliberate change to that list, not a side effect of a Vi
   `initWatchExport(host)` appends one `<dialog>` to the page and returns `open({ dayIndex?, returnFocus? })`; the pages carry only the buttons.
   It opens from the plan page's Export menu, from each day card (`.day-card-watch` in `renderDayList`, on that day, without selecting the card) and from the trail pages' export row.
   The host hands over the trail as the page shows it (`activeTrail()` on the plan page: direction applied, the plan's alternates spliced in; `trailState.currentTrail` on the trail page), and the dialog never reverses, splices or reads a stored km.
-  `watchTrailFrom` fits the pages' loosely typed waypoints to the library's shape: one with no position or route km is left out, and one with no type counts as unclassified.
+  The pages' loosely filled waypoints go to the library as they are, which tidies them itself (`placedWaypoints`, also what fills the two waypoint selects).
   Nothing is made until the hiker picks a brand (never guessed), whose `WATCH_PRESETS` row then fills four editable fields (track points, waypoints, route and waypoint name length); "Reset to the … figures" and Polar's older-models button refill them.
-  Ranges: one plan day, several consecutive days, between two waypoints, and the whole trail, which carries a note and its measured error; the day ranges exist only where the plan has stops (`WatchExportHost.plan`), so the trail page offers the last two.
-  The waypoint checklist lists the types in the range with their counts (`stats.waypointsInRangeByType`), with `DEFAULT_EXCLUDED_WAYPOINT_TYPES` unticked at first, and the plan's night and resupply stops go in whatever is ticked (`planStopsForExport`).
+  Ranges: one plan day, several consecutive days, one resupply leg (`rangeOfResupplyLegs` over the legs between the stops the hiker ticked, so only once one is ticked), between two waypoints, and the whole trail, which carries a note and its measured error; the plan's ranges exist only where the plan has stops (`WatchExportHost.plan`), so the trail page offers the last two.
+  The waypoint checklist lists the types in the range with their counts (`waypointTypesInRange`, so it shows even when the fields cannot make a file), with `DEFAULT_EXCLUDED_WAYPOINT_TYPES` unticked at first, and the plan's night and resupply stops go in whatever is ticked (`planStopsForExport`).
   FIT is offered under Garmin only and needs a pace and a start time: the pace field starts from the plan page's own pace input (`baseKmh()`), and on the trail page it starts empty and is required.
+  How the pace is applied is the library's rule (`watchPaceModelFor`: over the climb for plan days, flat otherwise), and the dialog says which.
+  The whole-trail range is named by the waypoints within `END_NAME_KM` of the trail's two ends.
   Each file (one per continuous stretch, so several when the range crosses a route break) shows `watchStatsText`'s lines and its own download button, with "Download all" beside several.
   The brand's steps, fallback, model note and `watchBrandTestedNote` follow, then `UNSUPPORTED_WATCHES`.
   Every name goes through `escapeHtml`.
-  The brand and its fields are kept once per browser under `tracknotes:watch-export` (`loadWatchPrefs`/`saveWatchPrefs`, guarded by `usableWatchPrefs`), not per trail and not in `PlanUiPrefs`, so the watch is picked once; a read-only shared plan's reader keeps theirs too.
+  The brand and its fields are kept once per browser under `tracknotes:watch-export` (`loadWatchPrefs`/`saveWatchPrefs`: `@lib/watch-prefs`' shape and `sanitiseWatchExportPrefs`, plus the web's own "plain letters" tick and trail-page pace), not per trail and not in `PlanUiPrefs`, so the watch is picked once; a read-only shared plan's reader keeps theirs too.
   The stretch is not kept: it is chosen each time the dialog opens.
   A native modal `<dialog>` (focus trap and Esc from the browser, a click on the backdrop closes it), with focus returned to the opener.
   Tested in `watch-export-page.test.ts`; device results and the re-test steps are in `docs/watch-export.md`

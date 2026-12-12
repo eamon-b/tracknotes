@@ -28,11 +28,14 @@ import {
   watchBrandTestedNote,
 } from '@lib/watch-brands';
 import {
+  WATCH_BUDGET_MIN,
   WATCH_FORMATS,
   WATCH_OFF_ROUTE_NOTE,
   WATCH_PACE_NOTE,
   WATCH_WAYPOINTS_NOTE,
   exportForWatch,
+  usableWatchBudget,
+  watchPaceModelFor,
   watchStatsText,
   type WatchBudget,
   type WatchExportFile,
@@ -41,11 +44,29 @@ import {
   type WatchFormat,
   type WatchPace,
 } from '@lib/watch-export';
-import { WATCH_PRESETS, rangeBetweenWaypoints, rangeOfDays, type PlanStopInput } from '@lib/watch-route';
-import { waypointTypeLabel } from '@lib/waypoint-taxonomy';
+import {
+  WATCH_PRESETS,
+  placedWaypoints,
+  rangeBetweenWaypoints,
+  rangeOfDays,
+  rangeOfResupplyLegs,
+  waypointTypesInRange,
+  type PlanStopInput,
+  type WaypointTypeCount,
+} from '@lib/watch-route';
 import { escapeHtml } from '../web-utils';
 import { downloadBytes, downloadText } from './plan-export-ui';
-import { presetBudget, watchPrefsForBrand, type WatchExportPrefs } from './watch-export-prefs';
+import { watchBudgetFor } from '@lib/watch-prefs';
+import { END_NAME_KM } from '@lib/day-calculator';
+import { webWatchPrefsForBrand, type WebWatchPrefs } from './watch-export-prefs';
+
+/** A resupply leg as the dialog needs it: where it runs on the route, and the stops at its ends. */
+export interface WatchExportLeg {
+  fromKm: number;
+  toKm: number;
+  fromName?: string;
+  toName?: string;
+}
 
 /** The hiker's plan, where the page has one with days in it. */
 export interface WatchExportPlanContext {
@@ -53,46 +74,17 @@ export interface WatchExportPlanContext {
   days: readonly ComputedDay[];
   /** The plan's night and resupply stops for an export of these days (`planStopsForExport`). */
   planStops(days: readonly ComputedDay[]): PlanStopInput[];
-}
-
-/**
- * A page's trail, whose waypoint fields are all optional in the web's types
- * (`PlanWaypoint`, the viewer's `Waypoint`), where `WatchExportTrail` requires
- * a name, a type, a position and a route km.
- */
-export interface WatchPageTrail {
-  config: WatchExportTrail['config'];
-  track: WatchExportTrail['track'];
-  waypoints?: readonly {
-    id?: string;
-    name?: string;
-    type?: string;
-    lat?: number;
-    lon?: number;
-    totalDistance?: number;
-    trackIndex?: number;
-  }[];
-}
-
-/**
- * The page's trail in the shape `exportForWatch` takes. A waypoint with no
- * position or route km cannot be placed on the route and is left out; one with
- * no name or type keeps an empty name and counts as an unclassified waypoint,
- * as the pages themselves list it.
- */
-export function watchTrailFrom(trail: WatchPageTrail): WatchExportTrail {
-  const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
-  return {
-    ...trail,
-    waypoints: (trail.waypoints ?? [])
-      .filter(wp => finite(wp.lat) && finite(wp.lon) && finite(wp.totalDistance))
-      .map(wp => ({ ...wp, name: wp.name ?? '', type: wp.type || 'waypoint' })) as WatchExportTrail['waypoints'],
-  };
+  /**
+   * The resupply legs between the stops the hiker ticked (`computeResupplyLegs`:
+   * active route km, turn-off to turn-off), the run to the trail end included.
+   * Absent or empty when no stop is ticked, and then no leg range is offered.
+   */
+  resupplyLegs?: readonly WatchExportLeg[];
 }
 
 export interface WatchExportHost {
   /** The route as the page shows it now: direction applied, the plan's alternates spliced in. */
-  trail(): WatchPageTrail;
+  trail(): WatchExportTrail;
   /** The plan's days; absent or null where there is no plan, and then no per-day range is offered. */
   plan?(): WatchExportPlanContext | null;
   /** The page's own pace input (km/h), where it has one: the FIT pace field starts from it. */
@@ -100,8 +92,8 @@ export interface WatchExportHost {
   /** The trail's public page, for the GPX's link. */
   link?(): string | undefined;
   /** The dialog's fields as this device last left them. */
-  prefs(): WatchExportPrefs | undefined;
-  savePrefs(prefs: WatchExportPrefs): void;
+  prefs(): WebWatchPrefs | undefined;
+  savePrefs(prefs: WebWatchPrefs): void;
   /** The clock the FIT start time starts from. Injected for tests. */
   now?(): Date;
 }
@@ -117,11 +109,12 @@ export interface WatchExportController {
   open(options?: WatchExportOpenOptions): void;
 }
 
-type RangeMode = 'day' | 'days' | 'waypoints' | 'whole';
+type RangeMode = 'day' | 'days' | 'leg' | 'waypoints' | 'whole';
 
 const RANGE_LABELS: Record<RangeMode, string> = {
   day: 'One day of your plan',
   days: 'Several days of your plan',
+  leg: 'One resupply leg',
   waypoints: 'Between two waypoints',
   whole: 'The whole trail',
 };
@@ -129,13 +122,16 @@ const RANGE_LABELS: Record<RangeMode, string> = {
 export const WATCH_WHOLE_TRAIL_NOTE =
   'One file for the whole trail. On a long trail the line is thinned a long way to fit, and the figures below say how far it strays from the track. A day or a section follows the trail more closely.';
 
+export const WATCH_LEG_NOTE =
+  'The course runs from turn-off to turn-off: a walk off the route to a resupply stop is not on the watch.';
+
 export const WATCH_NO_BRAND_NOTE = 'Choose your watch to see what it can hold and how to load the file.';
 
-const BUDGET_FIELDS: readonly { key: keyof WatchBudget; id: string; label: string; min: number }[] = [
-  { key: 'maxTrackPoints', id: 'watch-track-points', label: 'Track points', min: 2 },
-  { key: 'maxCoursePoints', id: 'watch-waypoints', label: 'Waypoints', min: 0 },
-  { key: 'courseNameChars', id: 'watch-course-name', label: 'Route name length', min: 1 },
-  { key: 'pointNameChars', id: 'watch-point-name', label: 'Waypoint name length', min: 1 },
+const BUDGET_FIELDS: readonly { key: keyof WatchBudget; id: string; label: string }[] = [
+  { key: 'maxTrackPoints', id: 'watch-track-points', label: 'Track points' },
+  { key: 'maxCoursePoints', id: 'watch-waypoints', label: 'Waypoints' },
+  { key: 'courseNameChars', id: 'watch-course-name', label: 'Route name length' },
+  { key: 'pointNameChars', id: 'watch-point-name', label: 'Waypoint name length' },
 ];
 
 const DIALOG_HTML = `<dialog id="watch-dialog" class="watch-dialog" aria-labelledby="watch-title">
@@ -178,6 +174,10 @@ const DIALOG_HTML = `<dialog id="watch-dialog" class="watch-dialog" aria-labelle
               <select id="watch-day-to" class="watch-input"></select>
             </div>
           </div>
+          <div id="watch-range-leg" class="watch-row" hidden>
+            <label class="watch-label" for="watch-leg">Leg</label>
+            <select id="watch-leg" class="watch-input"></select>
+          </div>
           <div id="watch-range-waypoints" hidden>
             <div class="watch-row">
               <label class="watch-label" for="watch-wp-from">From</label>
@@ -197,7 +197,7 @@ const DIALOG_HTML = `<dialog id="watch-dialog" class="watch-dialog" aria-labelle
             ${BUDGET_FIELDS.map(
               f => `<div class="watch-budget-field">
               <label class="watch-label" for="${f.id}">${escapeHtml(f.label)}</label>
-              <input type="number" id="${f.id}" class="watch-input" min="${f.min}" step="1" inputmode="numeric" />
+              <input type="number" id="${f.id}" class="watch-input" min="${WATCH_BUDGET_MIN[f.key]}" step="1" inputmode="numeric" />
             </div>`
             ).join('')}
           </div>
@@ -224,17 +224,10 @@ const DIALOG_HTML = `<dialog id="watch-dialog" class="watch-dialog" aria-labelle
               <input type="number" id="watch-pace" class="watch-input" min="0.1" step="0.1" inputmode="decimal" required />
             </div>
             <div class="watch-row">
-              <label class="watch-label" for="watch-pace-model">On climbs</label>
-              <select id="watch-pace-model" class="watch-input">
-                <option value="climb">Slower uphill, as the plan's day times</option>
-                <option value="flat">The same pace on any ground</option>
-              </select>
-            </div>
-            <div class="watch-row">
               <label class="watch-label" for="watch-start">Start time</label>
               <input type="datetime-local" id="watch-start" class="watch-input" required />
             </div>
-            <p class="watch-note">${escapeHtml(WATCH_PACE_NOTE)}</p>
+            <p class="watch-note"><span id="watch-pace-model"></span> ${escapeHtml(WATCH_PACE_NOTE)}</p>
           </div>
         </fieldset>
 
@@ -324,6 +317,7 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
   const daySelect = byId<HTMLSelectElement>('watch-day');
   const dayFromSelect = byId<HTMLSelectElement>('watch-day-from');
   const dayToSelect = byId<HTMLSelectElement>('watch-day-to');
+  const legSelect = byId<HTMLSelectElement>('watch-leg');
   const wpFromSelect = byId<HTMLSelectElement>('watch-wp-from');
   const wpToSelect = byId<HTMLSelectElement>('watch-wp-to');
   const rangeNote = byId<HTMLElement>('watch-range-note');
@@ -334,20 +328,20 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
   const asciiBox = byId<HTMLInputElement>('watch-ascii');
   const fitBox = byId<HTMLElement>('watch-fit');
   const paceInput = byId<HTMLInputElement>('watch-pace');
-  const paceModel = byId<HTMLSelectElement>('watch-pace-model');
+  const paceModel = byId<HTMLElement>('watch-pace-model');
   const startInput = byId<HTMLInputElement>('watch-start');
   const result = byId<HTMLElement>('watch-result');
   const steps = byId<HTMLElement>('watch-steps');
 
-  let prefs: WatchExportPrefs | undefined;
-  let trail: WatchExportTrail = watchTrailFrom(host.trail());
+  let prefs: WebWatchPrefs | undefined;
+  let trail: WatchExportTrail = host.trail();
   let plan: WatchExportPlanContext | null = null;
   let files: WatchExportFile[] = [];
   /** The checklist as last drawn, so ticking a box does not redraw it under the pointer. */
   let typesKey = '';
   let returnFocus: HTMLElement | null = null;
 
-  const save = (next: WatchExportPrefs): void => {
+  const save = (next: WebWatchPrefs): void => {
     prefs = next;
     host.savePrefs(next);
   };
@@ -357,7 +351,8 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
   const waypointRows = (): { value: string; label: string; km: number; name: string }[] => {
     const seen = new Set<string>();
     const rows: { value: string; label: string; km: number; name: string }[] = [];
-    for (const wp of trail.waypoints ?? []) {
+    // The library's own tidying: a waypoint it cannot place is not offered as an end.
+    for (const wp of placedWaypoints(trail)) {
       if (!wp.id || seen.has(wp.id)) continue;
       seen.add(wp.id);
       rows.push({
@@ -376,6 +371,8 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
     const modes: RangeMode[] = [];
     if (days.length > 0) modes.push('day');
     if (days.length > 1) modes.push('days');
+    const legs = plan?.resupplyLegs ?? [];
+    if (legs.length > 0) modes.push('leg');
     if (rows.length > 1) modes.push('waypoints');
     modes.push('whole');
     rangeSelect.innerHTML = options(
@@ -391,6 +388,13 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
     daySelect.innerHTML = options(dayRows, String(first));
     dayFromSelect.innerHTML = options(dayRows, String(first));
     dayToSelect.innerHTML = options(dayRows, String(Math.min(first + 1, Math.max(0, days.length - 1))));
+    legSelect.innerHTML = options(
+      legs.map((leg, i) => ({
+        value: String(i),
+        label: `${leg.fromName ?? `${leg.fromKm.toFixed(1)} km`} → ${leg.toName ?? `${leg.toKm.toFixed(1)} km`} (${(leg.toKm - leg.fromKm).toFixed(1)} km)`,
+      })),
+      '0'
+    );
     wpFromSelect.innerHTML = options(rows, rows[0]?.value ?? '');
     wpToSelect.innerHTML = options(rows, rows[rows.length - 1]?.value ?? '');
   };
@@ -423,6 +427,11 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
         note: picked.some(day => (day.offTrailKm ?? 0) > 0) ? WATCH_OFF_ROUTE_NOTE : '',
       };
     }
+    if (mode === 'leg') {
+      const leg = plan?.resupplyLegs?.[Number(legSelect.value)];
+      const span = leg ? rangeOfResupplyLegs([leg]) : null;
+      return span ? { range: span, days, note: WATCH_LEG_NOTE } : null;
+    }
     if (mode === 'waypoints') {
       const span = rangeBetweenWaypoints(trail, wpFromSelect.value, wpToSelect.value);
       if (!span) return null;
@@ -432,12 +441,26 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
       const [start, end] = a && b && a.km > b.km ? [b, a] : [a, b];
       return { range: { ...span, fromName: start?.name, toName: end?.name }, days, note: '' };
     }
-    return { range: { fromKm: 0, toKm: trail.track.totalDistance }, days, note: WATCH_WHOLE_TRAIL_NOTE };
+    // Named by the places at the trail's two ends, where a waypoint sits at each.
+    const total = trail.track.totalDistance;
+    const rows = waypointRows();
+    const first = rows[0];
+    const last = rows[rows.length - 1];
+    return {
+      range: {
+        fromKm: 0,
+        toKm: total,
+        ...(first && first.km <= END_NAME_KM ? { fromName: first.name } : {}),
+        ...(last && total - last.km <= END_NAME_KM ? { toName: last.name } : {}),
+      },
+      days,
+      note: WATCH_WHOLE_TRAIL_NOTE,
+    };
   };
 
   // --- Fields ------------------------------------------------------------
 
-  const asciiInForce = (current: WatchExportPrefs): boolean =>
+  const asciiInForce = (current: WebWatchPrefs): boolean =>
     current.asciiNames ?? WATCH_FORMATS[current.format].asciiNames;
 
   /** Put every brand-dependent control in step with `prefs`. */
@@ -447,10 +470,7 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
     noBrand.hidden = !!prefs;
     if (!prefs) return;
     const brand = WATCH_BRANDS[prefs.brand];
-    const preset = WATCH_PRESETS[brand.preset] as (typeof WATCH_PRESETS)[keyof typeof WATCH_PRESETS] & {
-      note?: string;
-      olderModels?: { label: string; maxTrackPoints: number };
-    };
+    const preset = WATCH_PRESETS[brand.preset];
 
     for (const field of BUDGET_FIELDS) byId<HTMLInputElement>(field.id).value = String(prefs.budget[field.key]);
     budgetNote.textContent = [
@@ -479,7 +499,6 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
         : `<p class="watch-note">The file is a ${escapeHtml(WATCH_FORMATS[brand.formats[0]].label)}.</p>`;
     asciiBox.checked = asciiInForce(prefs);
     fitBox.hidden = !WATCH_FORMATS[prefs.format].needsPace;
-    if (prefs.paceModel) paceModel.value = prefs.paceModel;
 
     const stepList = prefs.format === 'fit' && brand.fitSteps ? brand.fitSteps : brand.steps;
     const tested = watchBrandTestedNote(brand);
@@ -494,14 +513,14 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
     const mode = rangeSelect.value as RangeMode;
     byId<HTMLElement>('watch-range-day').hidden = mode !== 'day';
     byId<HTMLElement>('watch-range-days').hidden = mode !== 'days';
+    byId<HTMLElement>('watch-range-leg').hidden = mode !== 'leg';
     byId<HTMLElement>('watch-range-waypoints').hidden = mode !== 'waypoints';
   };
 
-  const showTypes = (inRange: Record<string, number>, current: WatchExportPrefs): void => {
+  const showTypes = (types: readonly WaypointTypeCount[], current: WebWatchPrefs): void => {
     const excluded = new Set(current.excludeTypes);
-    const types = Object.keys(inRange).sort((a, b) => waypointTypeLabel(a).localeCompare(waypointTypeLabel(b)));
     // Not keyed on the ticks: a box the hiker just changed already shows its state.
-    const key = JSON.stringify(types.map(type => [type, inRange[type]]));
+    const key = JSON.stringify(types.map(row => [row.type, row.count]));
     if (key === typesKey) return;
     typesKey = key;
     typesBox.innerHTML =
@@ -509,9 +528,9 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
         ? '<p class="watch-note">No waypoints on this stretch.</p>'
         : types
             .map(
-              type => `<label class="watch-check">
-            <input type="checkbox" data-watch-type="${escapeHtml(type)}"${excluded.has(type) ? '' : ' checked'} />
-            <span>${escapeHtml(waypointTypeLabel(type))} <span class="watch-count">${inRange[type]}</span></span>
+              row => `<label class="watch-check">
+            <input type="checkbox" data-watch-type="${escapeHtml(row.type)}"${excluded.has(row.type) ? '' : ' checked'} />
+            <span>${escapeHtml(row.label)} <span class="watch-count">${row.count}</span></span>
           </label>`
             )
             .join('');
@@ -531,15 +550,21 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
     rangeNote.textContent = picked?.note ?? '';
     rangeNote.hidden = !picked?.note;
     if (!picked) return fail('Choose where the stretch starts and ends.');
+    const planStops = plan ? plan.planStops(picked.days) : undefined;
+    showTypes(waypointTypesInRange(trail, picked.range, planStops), prefs);
 
     for (const field of BUDGET_FIELDS) {
-      const value = prefs.budget[field.key];
-      if (!Number.isInteger(value) || value < field.min) {
-        return fail(`${field.label} must be a whole number of at least ${field.min}.`);
+      if (!usableWatchBudget(field.key, prefs.budget[field.key])) {
+        return fail(`${field.label} must be a whole number of at least ${WATCH_BUDGET_MIN[field.key]}.`);
       }
     }
 
     const info = WATCH_FORMATS[prefs.format];
+    // Which the library decides by the stretch; the dialog says which it is.
+    paceModel.textContent =
+      watchPaceModelFor(picked.range) === 'climb'
+        ? 'Timed slower uphill, as your plan’s day times are, so the course ends at the day card’s hours.'
+        : 'Timed at this pace over every kilometre, whatever the climb.';
     let pace: WatchPace | undefined;
     let startTime: number | undefined;
     if (info.needsPace) {
@@ -549,7 +574,7 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
       }
       const start = new Date(startInput.value).getTime();
       if (!Number.isFinite(start)) return fail('Set the start time.');
-      pace = { baseKmh, model: paceModel.value === 'flat' ? 'flat' : 'climb' };
+      pace = { baseKmh, model: watchPaceModelFor(picked.range) };
       startTime = Math.floor(start / 1000);
     }
 
@@ -561,7 +586,7 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
         format: prefs.format,
         excludeTypes: prefs.excludeTypes,
         asciiNames: asciiInForce(prefs),
-        planStops: plan ? plan.planStops(picked.days) : undefined,
+        planStops,
         pace,
         startTime,
         link: host.link?.(),
@@ -574,14 +599,6 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
       console.error('Watch export failed', err);
       return fail('The file could not be made for this stretch.');
     }
-
-    const inRange: Record<string, number> = {};
-    for (const file of files) {
-      for (const [type, n] of Object.entries(file.stats.waypointsInRangeByType)) {
-        inRange[type] = (inRange[type] ?? 0) + n;
-      }
-    }
-    showTypes(inRange, prefs);
 
     if (files.length === 0) {
       result.innerHTML = '<p class="watch-error">There is no route in this stretch.</p>';
@@ -606,12 +623,12 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
       brandSelect.value = prefs?.brand ?? '';
       return;
     }
-    save(watchPrefsForBrand(brandSelect.value, prefs));
+    save(webWatchPrefsForBrand(brandSelect.value, prefs));
     showPrefs();
     compute();
   });
 
-  for (const select of [rangeSelect, daySelect, dayFromSelect, dayToSelect, wpFromSelect, wpToSelect]) {
+  for (const select of [rangeSelect, daySelect, dayFromSelect, dayToSelect, legSelect, wpFromSelect, wpToSelect]) {
     select.addEventListener('change', compute);
   }
   startInput.addEventListener('change', compute);
@@ -622,7 +639,7 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
       const raw = (event.target as HTMLInputElement).value;
       const value = raw.trim() === '' ? NaN : Number(raw);
       // An unusable entry is not stored: the message says what the field needs.
-      if (Number.isInteger(value) && value >= field.min) {
+      if (usableWatchBudget(field.key, value)) {
         save({ ...prefs, budget: { ...prefs.budget, [field.key]: value } });
       } else {
         prefs = { ...prefs, budget: { ...prefs.budget, [field.key]: value } };
@@ -634,9 +651,8 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
   budgetActions.addEventListener('click', event => {
     const action = (event.target as HTMLElement).closest<HTMLElement>('[data-watch-budget]')?.dataset.watchBudget;
     if (!prefs || !action) return;
-    const budget = presetBudget(prefs.brand);
-    const older = (WATCH_PRESETS[WATCH_BRANDS[prefs.brand].preset] as { olderModels?: { maxTrackPoints: number } })
-      .olderModels;
+    const budget = watchBudgetFor(prefs.brand);
+    const older = WATCH_PRESETS[WATCH_BRANDS[prefs.brand].preset].olderModels;
     if (action === 'older' && older) budget.maxTrackPoints = older.maxTrackPoints;
     save({ ...prefs, budget });
     showPrefs();
@@ -675,10 +691,6 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
     if (prefs && !host.paceKmh && Number.isFinite(value) && value > 0) save({ ...prefs, paceKmh: value });
     compute();
   });
-  paceModel.addEventListener('change', () => {
-    if (prefs) save({ ...prefs, paceModel: paceModel.value === 'flat' ? 'flat' : 'climb' });
-    compute();
-  });
 
   result.addEventListener('click', event => {
     const which = (event.target as HTMLElement).closest<HTMLElement>('[data-watch-file]')?.dataset.watchFile;
@@ -713,7 +725,7 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
 
   const open = (options: WatchExportOpenOptions = {}): void => {
     returnFocus = options.returnFocus ?? (document.activeElement as HTMLElement | null);
-    trail = watchTrailFrom(host.trail());
+    trail = host.trail();
     plan = host.plan?.() ?? null;
     prefs = host.prefs();
     typesKey = '';
