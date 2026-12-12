@@ -113,6 +113,8 @@ export default function GuideLayout() {
           <Stack.Screen name="today" options={{ title: 'Today' }} />
           {/* A Plan screen day card's waypoints; titled "Day N" from within. */}
           <Stack.Screen name="day" options={{ title: 'Day' }} />
+          {/* A stretch of the route as a file for a GPS watch (Plan, Day, Today). */}
+          <Stack.Screen name="watch-export" options={{ title: 'For your watch' }} />
           {/* The resupply planner: a place in the guide of its own (from the
             Plan screen's Resupply row and a resupply waypoint's detail), not a
             task over the plan, so a regular screen rather than a modal. */}

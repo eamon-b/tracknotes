@@ -13,7 +13,8 @@
  *
  * Read-only: stops are made and changed on the Plan screen, the map and the
  * waypoint screen. The list itself is `DayWaypointList`, which the Day screen
- * (any day tapped on the Plan screen) shares.
+ * (any day tapped on the Plan screen) shares. "For your watch" opens the watch
+ * export on today's day.
  */
 
 import React from 'react';
@@ -24,6 +25,7 @@ import { radii, spacing, touchTarget, typography } from '../../../src/tokens';
 import { emptyMessage } from '../../../src/features/plan/today-plan';
 import { useTodayPlan } from '../../../src/features/plan/use-today-plan';
 import { DayWaypointList } from '../../../src/features/plan/DayWaypointList';
+import { watchExportRouteParams } from '../../../src/features/watch-export/watch-export-model';
 
 export default function TodayScreen() {
   const { trailId } = useLocalSearchParams<{ trailId: string }>();
@@ -67,6 +69,12 @@ export default function TodayScreen() {
       endLead="Tonight"
       entries={entries}
       pois={pois}
+      onForWatch={() =>
+        router.push({
+          pathname: '/guide/[trailId]/watch-export',
+          params: { trailId, ...watchExportRouteParams(undefined, day) },
+        })
+      }
     />
   );
 }

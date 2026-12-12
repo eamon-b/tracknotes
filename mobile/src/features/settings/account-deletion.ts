@@ -29,6 +29,7 @@ import * as userWaypointsRepo from '../../db/user-waypoints-repo';
 import { isServerKnown } from '../../services/server-trails';
 import { PLANS_SYNC_KEY } from '../../sync/comment-sync';
 import { deletePlanExportFile } from '../plan/plan-export-file';
+import { deleteHandoffFiles } from '../watch-export/handoff-file';
 import { deleteCommentExportFile } from './comment-export-file';
 
 /**
@@ -69,9 +70,9 @@ export async function purgeLocalAccountData(db: SqlDatabase, userId: string): Pr
   return userWaypointsRepo.rekeyOwnAsPrivate(db, () => userWaypointId(uuidv4()), isServerKnown);
 }
 
-/** Delete the cached comment and plan export files, each independently. */
+/** Delete the cached comment, plan and watch export files, each independently. */
 function removeExportFiles(): void {
-  for (const remove of [deleteCommentExportFile, deletePlanExportFile]) {
+  for (const remove of [deleteCommentExportFile, deletePlanExportFile, deleteHandoffFiles]) {
     try {
       remove();
     } catch {

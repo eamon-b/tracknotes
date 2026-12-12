@@ -7,7 +7,10 @@ import {
   DEFAULT_PREFS,
   MIN_DAILY_HOURS,
   MAX_DAILY_HOURS,
+  selectWatchPrefs,
 } from '../plan-inputs-store';
+import { watchBudgetFor } from '@lib/watch-prefs';
+import { DEFAULT_EXCLUDED_WAYPOINT_TYPES, WATCH_PRESETS } from '@lib/watch-route';
 import { defaultSuggestPrefs } from '../plan-suggest';
 import { DEFAULT_PLAN_THRESHOLDS, PLAN_THRESHOLD_BOUNDS } from '@lib/plan-types';
 
@@ -27,7 +30,7 @@ function seedLegacySelection(trailId: string, ids: string[]): void {
 
 describe('plan-inputs-store', () => {
   beforeEach(() => {
-    usePlanInputsStore.setState({ byTrail: {} });
+    usePlanInputsStore.setState({ byTrail: {}, watch: undefined });
   });
 
   it('falls back to defaults for an untouched trail', () => {
@@ -244,6 +247,99 @@ describe('plan-inputs-store', () => {
       expect(migratePlanInputs({ byTrail }, 0)).toEqual({ byTrail });
     });
   });
+  describe('the watch export settings', () => {
+    const watch = () => selectWatchPrefs(usePlanInputsStore.getState());
+
+    it('has no brand until the hiker picks one', () => {
+      expect(watch()).toBeNull();
+      // Nothing to change the figures of yet.
+      usePlanInputsStore.getState().setWatchBudget('maxTrackPoints', 500);
+      usePlanInputsStore.getState().setWatchFormat('fit');
+      expect(watch()).toBeNull();
+    });
+
+    it("fills the budget fields from the brand's preset and the checklist from the shared initial value", () => {
+      usePlanInputsStore.getState().setWatchBrand('garmin');
+      expect(watch()).toEqual({
+        brand: 'garmin',
+        budget: {
+          maxTrackPoints: WATCH_PRESETS.garmin.maxTrackPoints,
+          maxCoursePoints: WATCH_PRESETS.garmin.maxCoursePoints,
+          courseNameChars: WATCH_PRESETS.garmin.courseNameChars,
+          pointNameChars: WATCH_PRESETS.garmin.pointNameChars,
+        },
+        excludeTypes: [...DEFAULT_EXCLUDED_WAYPOINT_TYPES],
+        format: 'gpx',
+      });
+    });
+
+    it('keeps a figure the hiker changed, and refuses one the field cannot hold', () => {
+      const store = usePlanInputsStore.getState();
+      store.setWatchBrand('garmin');
+      store.setWatchBudget('maxCoursePoints', 200);
+      store.setWatchBudget('maxTrackPoints', 1);
+      store.setWatchBudget('courseNameChars', 12.5);
+      expect(watch()?.budget).toEqual({ ...watchBudgetFor('garmin'), maxCoursePoints: 200 });
+    });
+
+    it('refills the budget on a change of brand, keeps the checklist, and drops a format the brand does not take', () => {
+      const store = usePlanInputsStore.getState();
+      store.setWatchBrand('garmin');
+      store.setWatchFormat('fit');
+      store.setWatchBudget('maxCoursePoints', 200);
+      store.setWatchExcludeTypes(['junction']);
+      expect(watch()?.format).toBe('fit');
+      store.setWatchBrand('polar');
+      expect(watch()).toEqual({
+        brand: 'polar',
+        budget: watchBudgetFor('polar'),
+        excludeTypes: ['junction'],
+        format: 'gpx',
+      });
+      // FIT is Garmin's only.
+      store.setWatchFormat('fit');
+      expect(watch()?.format).toBe('gpx');
+    });
+
+    it('picking the same brand again does not wipe the changed figures', () => {
+      const store = usePlanInputsStore.getState();
+      store.setWatchBrand('coros');
+      store.setWatchBudget('maxTrackPoints', 3000);
+      store.setWatchBrand('coros');
+      expect(watch()?.budget.maxTrackPoints).toBe(3000);
+    });
+
+    it('scrubs a stored blob: unknown brand, bad figures, a format the brand lacks', () => {
+      usePlanInputsStore.setState({ watch: { brand: 'casio' } as never });
+      expect(watch()).toBeNull();
+      usePlanInputsStore.setState({
+        watch: {
+          brand: 'suunto',
+          budget: { maxTrackPoints: 'lots', maxCoursePoints: 80 },
+          excludeTypes: 'none',
+          format: 'fit',
+        } as never,
+      });
+      expect(watch()).toEqual({
+        brand: 'suunto',
+        budget: { ...watchBudgetFor('suunto'), maxCoursePoints: 80 },
+        excludeTypes: [...DEFAULT_EXCLUDED_WAYPOINT_TYPES],
+        format: 'gpx',
+      });
+      // One object per stored blob, so a selector does not loop.
+      expect(watch()).toBe(watch());
+    });
+
+    it('survives a migration, and is persisted beside the per-trail prefs', () => {
+      const stored = { brand: 'garmin' };
+      expect(migratePlanInputs({ byTrail: {}, watch: stored }, 0)).toEqual({
+        byTrail: {},
+        watch: stored,
+      });
+      expect(migratePlanInputs({ byTrail: {}, watch: 'garmin' }, 0)).toEqual({ byTrail: {} });
+    });
+  });
+
   describe('planning thresholds', () => {
     it('start from the shared initial values', () => {
       const prefs = selectPrefs('aawt')(usePlanInputsStore.getState());
