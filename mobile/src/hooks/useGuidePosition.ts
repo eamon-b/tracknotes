@@ -44,6 +44,13 @@ export interface GuidePosition {
   offTrailMeters: number | null;
   /** GPS accuracy in metres (for the puck's accuracy circle). */
   accuracy: number | null;
+  /** When the current fix was taken (epoch ms), or null before the first fix. */
+  fixTimestamp: number | null;
+  /**
+   * The last fix that was on the trail (within the off-trail threshold): where
+   * the hiker left it. Kept while they are off trail; null until one arrives.
+   */
+  lastOnTrail: { lat: number; lon: number } | null;
   /** State machine value driving what the distance strip / puck render. */
   status: GuidePositionStatus;
   /** Whether a tracking session is live. */
@@ -97,6 +104,18 @@ export function useGuidePosition(): GuidePosition {
 
   const offTrailMeters = location?.offTrailMeters ?? null;
 
+  // Where the hiker last stood on the trail, for "back to where you left it".
+  // Updated while rendering a new fix (React's "adjust state on a prop
+  // change" pattern) rather than in an effect, so it never lags a render.
+  const [lastOnTrail, setLastOnTrail] = useState<{ lat: number; lon: number } | null>(null);
+  const [seenLocation, setSeenLocation] = useState(location);
+  if (location !== seenLocation) {
+    setSeenLocation(location);
+    if (location && location.trailKm != null && !isOffTrail(location.offTrailMeters)) {
+      setLastOnTrail({ lat: location.raw.latitude, lon: location.raw.longitude });
+    }
+  }
+
   const status = useMemo<GuidePositionStatus>(() => {
     if (location) {
       return isOffTrail(offTrailMeters) ? 'off-trail' : 'fix';
@@ -116,6 +135,8 @@ export function useGuidePosition(): GuidePosition {
     currentKm: location?.trailKm ?? null,
     offTrailMeters,
     accuracy,
+    fixTimestamp: location?.raw.timestamp ?? null,
+    lastOnTrail,
     status,
     isTracking,
     error,

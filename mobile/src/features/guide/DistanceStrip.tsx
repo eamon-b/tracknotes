@@ -35,6 +35,10 @@
  * somewhere the plan does not go — on the main route a taken alternate
  * bypasses — is told so rather than measured from a km the plan never passes.
  * Water, camp and the next waypoint stay the guide trail's.
+ *
+ * The navigation chips follow (`features/navigation/nav-strip`): the next
+ * junction, ford or hazard ahead with its bearing, and the daylight left beside
+ * the walking time to the next planned stop or camp.
  */
 
 import React, { useMemo } from 'react';
@@ -66,13 +70,14 @@ import { orderedWaypoints } from './guide-trail';
 import { useGuidePositionContext } from './GuidePositionContext';
 import { OffTrackChip } from './OffTrackChip';
 import { formatShortDistance } from './waypoint-filters';
+import { useNavStripChips } from '../navigation/nav-strip';
 
 export function DistanceStrip() {
   const { colors } = useTheme();
   const { trailId, trail, direction } = useGuide();
   const baseKmh = usePlanInputsStore(selectPaceBaseKmh(trailId));
   const units = useSettingsStore((s) => s.units);
-  const { status, currentKm, offTrailMeters, position, error, start, stop } =
+  const { status, currentKm, offTrailMeters, position, fixTimestamp, error, start, stop } =
     useGuidePositionContext();
   // The route the plan walks: the guide trail itself unless it takes an alternate.
   const plan = usePlansStore(selectPlan(trailId));
@@ -91,8 +96,8 @@ export function DistanceStrip() {
   );
   const shareCheckIn = useCheckInShare();
 
-  const chips = useMemo(() => {
-    if (currentKm == null) return [];
+  const { chips, campMinutes } = useMemo(() => {
+    if (currentKm == null) return { chips: [], campMinutes: null };
     const waypoints = orderedWaypoints(trail);
     const trackPoints = trail.track.points;
     const distances = calculateDistancesToWaypoints(
@@ -152,8 +157,23 @@ export function DistanceStrip() {
     }
     // "Next waypoint" is the closest upcoming point of any type.
     push('next', 'Next waypoint', distances[0]);
-    return items;
+    return { chips: items, campMinutes: byType.campsite?.etaMinutes ?? null };
   }, [trail, currentKm, units, baseKmh, plannedStops, routeKm, routeTrail]);
+
+  const navChips = useNavStripChips({
+    trail,
+    currentKm,
+    position,
+    units,
+    baseKmh,
+    routeKm,
+    plan,
+    route,
+    routeTrail,
+    direction: planDirectionOf(direction),
+    campMinutes,
+    fixTimestamp,
+  });
 
   // --- No fix yet: a single "Show my location" pill / locating hint --------
   if (status === 'no-permission') {
@@ -221,7 +241,7 @@ export function DistanceStrip() {
           </View>
         )}
         <OffTrackChip sections={trail.offTrackSections} currentKm={currentKm} />
-        {chips.map((chip) => (
+        {[...chips, ...navChips].map((chip) => (
           <View
             key={chip.key}
             style={[

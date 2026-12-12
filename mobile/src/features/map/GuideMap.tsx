@@ -52,7 +52,14 @@
  * compass has no heading; with an accuracy circle when the fix is uncertain)
  * draws from `currentPosition`, `accuracy` and `heading`, which the map pane
  * reads from the guide's position context (`GuidePositionContext`) and the
- * compass (`useDeviceHeading`).
+ * compass (`useDeviceHeading`). A fix the hiker's limits call old or vague
+ * (`puckStale`) dims the puck, so a glance does not read it as live.
+ *
+ * The navigation tools draw into one more source, `guide-nav` (`navOverlay`,
+ * built by `features/navigation/nav-overlay`), under the puck. The map follows
+ * the fix only when `followMode` says so, turning to the compass heading in
+ * 'heading-up'; a pan, pinch or rotate by the hiker reports `onUserPan` and the
+ * pane drops follow, so the camera never fights a finger.
  */
 
 import React, {
@@ -191,6 +198,12 @@ const USER_DOT_FILTER = ['!', ['has', 'heading']] as FilterSpecification;
  * draws it ~23 pt long: a little larger than the 16 pt dot, so its point reads.
  */
 const USER_ARROW_ICON_SIZE = 0.3;
+/** How faint the puck draws while its fix is stale or vague. */
+const PUCK_STALE_OPACITY = 0.45;
+
+/** The navigation overlay's lines and points, by geometry. */
+const NAV_LINE_FILTER = ['==', ['geometry-type'], 'LineString'] as FilterSpecification;
+const NAV_POINT_FILTER = ['==', ['geometry-type'], 'Point'] as FilterSpecification;
 
 /** Waypoints cluster only at/below this zoom (unreadable overview levels). */
 const WAYPOINT_CLUSTER_MAX_ZOOM = 10;
@@ -283,6 +296,8 @@ export interface GuideMapHandle {
   fitBounds: (bounds: ViewportBounds) => void;
   /** Centre on a place, zooming in to at least street level (never out). */
   showPoint: (lat: number, lon: number) => void;
+  /** Turn the map back to north up, where it is. */
+  northUp: () => void;
 }
 
 /** The least zoom "Show on map" lands at — the web viewer's figure. */
@@ -380,6 +395,20 @@ export interface GuideMapProps {
    * puck is an arrow pointing that way; null or absent, a dot.
    */
   heading?: number | null;
+  /** The fix is older or vaguer than the hiker's limits: the puck is dimmed. */
+  puckStale?: boolean;
+  /**
+   * Keep the camera on the fix ('follow'), turned so the heading is up
+   * ('heading-up'); null or absent leaves the camera to the hiker.
+   */
+  followMode?: 'follow' | 'heading-up' | null;
+  /** The hiker moved the camera by hand (pan, pinch, rotate). */
+  onUserPan?: () => void;
+  /**
+   * The navigation tools' lines and points (`nav-overlay`), each feature with
+   * a `kind`. Absent draws none; the source stays mounted either way.
+   */
+  navOverlay?: GeoJSON.FeatureCollection | null;
   /** Starred waypoint ids — enlarged and ringed in the favorite color. */
   favoriteIds?: ReadonlySet<string>;
   /**
@@ -654,6 +683,10 @@ export const GuideMap = memo(
       currentPosition,
       accuracy,
       heading,
+      puckStale,
+      followMode,
+      onUserPan,
+      navOverlay,
       favoriteIds,
       plannedResupplyIds,
       waterStatusById,
@@ -994,6 +1027,15 @@ export const GuideMap = memo(
             duration: 500,
           });
         },
+        northUp: () => {
+          // easeTo needs a centre: the camera's last reported one, else the fix.
+          const center =
+            centerRef.current ??
+            (currentPosition
+              ? ([currentPosition.lon, currentPosition.lat] as [number, number])
+              : null);
+          if (center) cameraRef.current?.easeTo({ center, bearing: 0, duration: 300 });
+        },
         fitBounds: (box: ViewportBounds) => {
           cameraRef.current?.fitBounds([box.sw[0], box.sw[1], box.ne[0], box.ne[1]], {
             padding: CAMERA_PADDING,
@@ -1002,6 +1044,43 @@ export const GuideMap = memo(
         },
       }),
       [bounds, currentPosition],
+    );
+
+    // --- Follow / heading-up ------------------------------------------------
+    // The camera eases to each new fix (and, heading-up, each new heading) —
+    // the heading already moves only in HEADING_STEP_DEG steps, so this is a
+    // few eases a second at most while turning. Entering follow zooms in to
+    // walking scale; after that the hiker's own zoom is kept.
+    const followLat = currentPosition?.lat;
+    const followLon = currentPosition?.lon;
+    const followBearing = followMode === 'heading-up' ? (heading ?? null) : null;
+    const wasFollowingRef = useRef(false);
+    useEffect(() => {
+      if (!followMode || followLat == null || followLon == null) {
+        wasFollowingRef.current = false;
+        return;
+      }
+      const entering = !wasFollowingRef.current;
+      wasFollowingRef.current = true;
+      cameraRef.current?.easeTo({
+        center: [followLon, followLat],
+        ...(entering ? { zoom: Math.max(zoomRef.current ?? 0, 15) } : {}),
+        ...(followMode === 'heading-up'
+          ? followBearing != null
+            ? { bearing: followBearing }
+            : {}
+          : { bearing: 0 }),
+        duration: entering ? 500 : 300,
+      });
+    }, [followMode, followLat, followLon, followBearing]);
+
+    const onUserPanRef = useRef(onUserPan);
+    onUserPanRef.current = onUserPan;
+    const handleRegionWillChange = useCallback(
+      (event: NativeSyntheticEvent<ViewStateChangeEvent>) => {
+        if (event?.nativeEvent?.userInteraction) onUserPanRef.current?.();
+      },
+      [],
     );
 
     // Viewport reporting. The callback is held in a ref so a parent that hands
@@ -1013,10 +1092,16 @@ export const GuideMap = memo(
     onCameraChangeRef.current = onCameraChange;
     // The last zoom the camera reported, so "Show on map" never zooms out.
     const zoomRef = useRef<number | null>(null);
+    /** The camera's last reported centre ([lon, lat]), for `northUp`. */
+    const centerRef = useRef<[number, number] | null>(null);
     const reportCamera = useCallback((event: NativeSyntheticEvent<ViewStateChangeEvent>) => {
       const zoom = event?.nativeEvent?.zoom;
       const latitude = event?.nativeEvent?.center?.[1];
       if (typeof zoom === 'number') zoomRef.current = zoom;
+      const center = event?.nativeEvent?.center;
+      if (center && typeof center[0] === 'number' && typeof center[1] === 'number') {
+        centerRef.current = [center[0], center[1]];
+      }
       if (typeof zoom !== 'number' || typeof latitude !== 'number') return;
       onCameraChangeRef.current?.(zoom, latitude);
     }, []);
@@ -1328,14 +1413,19 @@ export const GuideMap = memo(
       [colors.gps],
     );
 
+    // A stale or vague fix greys and fades the puck.
+    const puckColor = puckStale ? colors.textSecondary : colors.gps;
+    const puckOpacity = puckStale ? PUCK_STALE_OPACITY : 1;
     const userDotStyle = useMemo(
       () => ({
         circleRadius: 6,
-        circleColor: colors.gps,
+        circleColor: puckColor,
+        circleOpacity: puckOpacity,
         circleStrokeColor: ink.stroke,
         circleStrokeWidth: 2,
+        circleStrokeOpacity: puckOpacity,
       }),
-      [colors.gps, ink.stroke],
+      [puckColor, puckOpacity, ink.stroke],
     );
 
     // The facing arrow. Rotated against the map (not the screen), so it keeps
@@ -1350,8 +1440,56 @@ export const GuideMap = memo(
         iconPitchAlignment: 'map' as const,
         iconAllowOverlap: true,
         iconIgnorePlacement: true,
+        iconOpacity: puckOpacity,
       }),
-      [mapTheme],
+      [mapTheme, puckOpacity],
+    );
+
+    // --- Navigation tools' overlay --------------------------------------------
+    // One colour per tool, so two lines at once (to the trail, and to where the
+    // hiker left it) read apart; all dashed, because none is a path on the ground.
+    const navLineStyle = useMemo(
+      () => ({
+        lineColor: [
+          'match',
+          ['get', 'kind'],
+          'to-trail',
+          colors.gps,
+          'to-left',
+          colors.offTrail,
+          'goto',
+          colors.accent,
+          'measure',
+          colors.warning,
+          colors.info,
+        ] as unknown as string,
+        lineWidth: 3,
+        lineOpacity: 0.9,
+        lineCap: 'round' as const,
+        lineDasharray: [2, 1.5],
+      }),
+      [colors.gps, colors.offTrail, colors.accent, colors.warning, colors.info],
+    );
+    const navPointStyle = useMemo(
+      () => ({
+        circleRadius: 5,
+        circleColor: [
+          'match',
+          ['get', 'kind'],
+          'to-trail',
+          colors.gps,
+          'to-left',
+          colors.offTrail,
+          'goto',
+          colors.accent,
+          'measure',
+          colors.warning,
+          colors.info,
+        ] as unknown as string,
+        circleStrokeColor: ink.stroke,
+        circleStrokeWidth: 2,
+      }),
+      [colors.gps, colors.offTrail, colors.accent, colors.warning, colors.info, ink.stroke],
     );
 
     const userAccuracyStyle = useMemo(
@@ -1471,6 +1609,7 @@ export const GuideMap = memo(
         compass
         onPress={builderMode || onBackgroundPress ? handleMapPress : undefined}
         onLongPress={onMapLongPress ? handleMapLongPress : undefined}
+        onRegionWillChange={onUserPan ? handleRegionWillChange : undefined}
         onRegionIsChanging={onCameraChange ? reportCamera : undefined}
         onRegionDidChange={handleRegionDidChange}
       >
@@ -1735,6 +1874,18 @@ export const GuideMap = memo(
             minzoom={WAYPOINT_LABEL_MIN_ZOOM}
             filter={INDIVIDUAL_FILTER}
             style={labelStyle}
+          />
+        </GeoJSONSource>
+
+        {/* Navigation tools: straight lines to the trail, a place, a bearing,
+            and a measurement's two points. Always mounted, under the puck. */}
+        <GeoJSONSource id="guide-nav" data={navOverlay ?? EMPTY_COLLECTION}>
+          <Layer type="line" id="guide-nav-lines" filter={NAV_LINE_FILTER} style={navLineStyle} />
+          <Layer
+            type="circle"
+            id="guide-nav-points"
+            filter={NAV_POINT_FILTER}
+            style={navPointStyle}
           />
         </GeoJSONSource>
 
