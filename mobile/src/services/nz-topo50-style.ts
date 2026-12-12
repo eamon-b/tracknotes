@@ -102,38 +102,76 @@ export function addTopo50Layer<T extends StyleDoc>(
   return style;
 }
 
-/** Source and layer id of a downloaded section pack (`nz-topo50-pack-north`). */
+/**
+ * The zooms a section pack holds (`scripts/build-topo50.ts`): z8–z14 over the
+ * 5 km corridor, and z15 over the 2 km one.
+ */
+export const TOPO50_PACK_MIN_ZOOM = 8;
+export const TOPO50_PACK_MAX_ZOOM = 15;
+/** The deepest zoom of the 5 km corridor, kept on show under z15. */
+const TOPO50_PACK_CORRIDOR_ZOOM = 14;
+
+/**
+ * Id prefix of a downloaded section pack's sources and layers
+ * (`nz-topo50-pack-north`); each zoom's own is {@link topo50PackZoomId}.
+ */
 export function topo50PackLayerId(section: string): string {
   return `nz-topo50-pack-${section}`;
 }
 
+/** Source and layer id of one zoom of a section pack (`nz-topo50-pack-north-z12`). */
+export function topo50PackZoomId(section: string, zoom: number): string {
+  return `${topo50PackLayerId(section)}-z${zoom}`;
+}
+
 /**
  * Add a downloaded Topo50 section pack (a raster mbtiles: `url` is its
- * `mbtiles://` path, tile-service `rasterPackUrl`) on top of `style`. The
- * pack's own metadata gives MapLibre its zoom range (z8–z15; deeper zooms
- * scale the z15 tiles up) and bounds. Outside the pack's corridor there are no
- * tiles at all, so whatever is under it — the vector pack — shows there.
- * Dimmed at night as the online layer is.
+ * `mbtiles://` path, tile-service `rasterPackUrl`) on top of `style`, dimmed at
+ * night as the online layer is.
+ *
+ * The pack holds tiles only along the corridor, and a lower-zoom tile reaches
+ * far past it: z8 covers 150 km.
+ * Drawn as one source, MapLibre fills every absent tile with its nearest
+ * ancestor scaled up, so off the corridor the hiker sees a blocky blur of
+ * Topo50 over the vector pack instead of the vector pack (seen on a phone).
+ * So each zoom is a source of its own, `minzoom` = `maxzoom` = that zoom,
+ * shown by a layer for that zoom alone: a source has no other zoom to fall
+ * back to, an absent tile draws nothing, and the vector pack shows there.
+ * The z14 layer stays on show above z14, under z15's, so between the 2 km and
+ * 5 km corridors z14 is scaled up one zoom rather than the map changing style.
+ * Deeper than z15 the z15 (and z14) tiles are scaled up.
+ *
+ * The sources take `tiles` rather than `url`: from a `url` maplibre-native
+ * reads the zoom range from the file's metadata and ignores the style's.
+ * The template's path is what routes a request to the mbtiles file source,
+ * which looks a tile up by the request's own z/x/y (and flips y to TMS).
  */
 export function addTopo50PackLayer<T extends StyleDoc>(
   style: T,
   theme: MapTheme,
   pack: { section: string; url: string },
 ): T {
-  const id = topo50PackLayerId(pack.section);
-  style.sources[id] = {
-    type: 'raster',
-    url: pack.url,
-    // A raster source's default is 512; the pack's tiles are 256 px.
-    tileSize: 256,
-    attribution: NZ_TOPO_50_CREDIT,
-  };
-  style.layers.push({
-    id,
-    type: 'raster',
-    source: id,
-    paint: { 'raster-brightness-max': TOPO50_BRIGHTNESS_MAX[theme] },
-  } as { id: string; type: string });
+  for (let zoom = TOPO50_PACK_MIN_ZOOM; zoom <= TOPO50_PACK_MAX_ZOOM; zoom++) {
+    const id = topo50PackZoomId(pack.section, zoom);
+    style.sources[id] = {
+      type: 'raster',
+      tiles: [`${pack.url}?file={x}/{y}/{z}.png`],
+      minzoom: zoom,
+      maxzoom: zoom,
+      // A raster source's default is 512; the pack's tiles are 256 px.
+      tileSize: 256,
+      attribution: NZ_TOPO_50_CREDIT,
+    };
+    const open = zoom >= TOPO50_PACK_CORRIDOR_ZOOM;
+    style.layers.push({
+      id,
+      type: 'raster',
+      source: id,
+      minzoom: zoom,
+      ...(open ? {} : { maxzoom: zoom + 1 }),
+      paint: { 'raster-brightness-max': TOPO50_BRIGHTNESS_MAX[theme] },
+    } as { id: string; type: string });
+  }
   return style;
 }
 
