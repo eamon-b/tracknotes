@@ -226,7 +226,9 @@ export const useDownloadsStore = create<DownloadsState>((set, get) => {
       // Ignore if already running.
       if (get().byTrail[trailId]?.downloading) return;
 
-      const { signal, markSettled } = runningDownload();
+      // Cancel aborts the file in flight too, not only the files after it.
+      const controller = new AbortController();
+      const { signal, markSettled } = runningDownload(() => controller.abort());
       signals.set(trailId, signal);
       // `downloading` is load-bearing beyond the progress bar: an *update*
       // re-download replaces base.mbtiles / contours.mbtiles while on-disk
@@ -242,6 +244,7 @@ export const useDownloadsStore = create<DownloadsState>((set, get) => {
       try {
         await tileManager.downloadTrail(trailId, baseUrl, {
           signal,
+          abortSignal: controller.signal,
           onProgress: ({ bytesDownloaded, bytesTotal }) => {
             const progress = bytesTotal > 0 ? bytesDownloaded / bytesTotal : 0;
             patch(trailId, { progress });

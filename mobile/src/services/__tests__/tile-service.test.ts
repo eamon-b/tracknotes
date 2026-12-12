@@ -834,6 +834,64 @@ describe('downloadTrailTiles validation', () => {
     expect(mockFiles[fileKey('contours.mbtiles.part')]?.exists).toBeFalsy();
   });
 
+  it('treats a file aborted mid-flight by a cancel as cancelled, not failed', async () => {
+    useDb(fakeDb());
+    const signal = { cancelled: false };
+    const controller = new AbortController();
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockDownloadFileAsync.mockImplementation(
+      async (_url: string, dest: { uri: string }, opts: { signal?: AbortSignal }) => {
+        // Android streams into the destination, so a partial file is there.
+        mockFiles[dest.uri] = { exists: true, size: 128 };
+        expect(opts.signal).toBe(controller.signal);
+        // The hiker taps Cancel: the store flips the flag and aborts.
+        signal.cancelled = true;
+        controller.abort();
+        throw new Error('AbortError');
+      },
+    );
+
+    await expect(
+      downloadTrailTiles(TRAIL_ID, BASE_URL, { signal, abortSignal: controller.signal }),
+    ).rejects.toThrow('Cancelled');
+
+    expect(mockDownloadFileAsync).toHaveBeenCalledTimes(1);
+    expect(mockFiles[fileKey('base.mbtiles.part')]?.exists).toBeFalsy();
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it('reports progress within a file, thinned, then each file done', async () => {
+    useDb(fakeDb());
+    const seen: { done: boolean; bytesDownloaded: number }[] = [];
+    mockDownloadFileAsync.mockImplementation(
+      async (
+        _url: string,
+        dest: { uri: string },
+        opts: { onProgress?: (p: { bytesWritten: number; totalBytes: number }) => void },
+      ) => {
+        // No manifest: the step is 1 MB, so 10 kB chunks are thinned out.
+        for (let b = 10_000; b <= 5_000_000; b += 10_000) {
+          opts.onProgress?.({ bytesWritten: b, totalBytes: 5_000_000 });
+        }
+        mockFiles[dest.uri] = { exists: true, size: 5_000_000 };
+      },
+    );
+
+    await downloadTrailTiles(TRAIL_ID, BASE_URL, {
+      onProgress: ({ done, bytesDownloaded }) => seen.push({ done, bytesDownloaded }),
+    });
+
+    const base = seen.slice(0, seen.findIndex((p) => p.done) + 1);
+    expect(base.filter((p) => !p.done).map((p) => p.bytesDownloaded)).toEqual([
+      1_000_000, 2_000_000, 3_000_000, 4_000_000, 5_000_000,
+    ]);
+    expect(base.at(-1)).toEqual({ done: true, bytesDownloaded: 5_000_000 });
+    // The second file counts on from the first.
+    expect(seen.filter((p) => !p.done).at(-1)?.bytesDownloaded).toBe(10_000_000);
+    expect(seen.at(-1)).toEqual({ done: true, bytesDownloaded: 10_000_000 });
+  });
+
   it('never creates the final file and cleans up .part when validation fails', async () => {
     useDb(fakeDb({ getFirstAsync: jest.fn().mockResolvedValue(null) }));
 
