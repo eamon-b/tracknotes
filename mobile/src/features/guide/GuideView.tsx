@@ -33,6 +33,7 @@ import { selectPlan, usePlansStore } from '../../state/plans-store';
 import { useCommentSync } from '../../sync/connectivity';
 import { ElevationPane } from '../elevation/ElevationPane';
 import { MapPane } from '../map/MapPane';
+import { RecordingBanner } from '../breadcrumb/RecordingBanner';
 import { DirectionToggle } from './DirectionToggle';
 import { DistanceStrip } from './DistanceStrip';
 import { SegmentedControl } from './SegmentedControl';
@@ -123,6 +124,9 @@ function GuidePanes() {
         </View>
         <DirectionToggle />
       </View>
+
+      {/* On every pane while a breadcrumb is armed: Recording + Stop. */}
+      <RecordingBanner />
 
       <DistanceStrip />
 

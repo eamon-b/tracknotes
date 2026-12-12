@@ -9,8 +9,10 @@
  *    independent screens can track simultaneously without tearing each other's
  *    session down.
  *
- * Foreground only: the app never tracks with the app in the background, and
- * asks for no background location permission.
+ * This shared watch is foreground only. Background location exists for one
+ * purpose, an armed breadcrumb recording, and lives in its own module
+ * (`background-location.ts`), which takes its cadence from the profile here
+ * (`onTrackingProfileChange`) so the battery tiers apply to it too.
  *
  * Permission results are compared against string literals ('granted'/'denied')
  * rather than the `Location.PermissionStatus` enum so the module behaves
@@ -59,6 +61,18 @@ export const TRACKING_PROFILES: Record<TrackingProfile, ProfileOptions> = {
 
 let activeProfile: TrackingProfile = 'standard';
 
+type ProfileListener = (profile: TrackingProfile) => void;
+const profileListeners = new Set<ProfileListener>();
+
+/**
+ * Be told when the battery policy switches profile (the background breadcrumb
+ * updates restart at the new cadence). Returns the unsubscribe.
+ */
+export function onTrackingProfileChange(listener: ProfileListener): () => void {
+  profileListeners.add(listener);
+  return () => profileListeners.delete(listener);
+}
+
 /** The profile the current/next tracking session runs with. */
 export function getActiveTrackingProfile(): TrackingProfile {
   return activeProfile;
@@ -84,7 +98,8 @@ function toPermissionStatus(status: string): PermissionStatus {
   return 'undetermined';
 }
 
-function toUpdate(loc: Location.LocationObject): LocationUpdate {
+/** An expo-location fix in the shape every subscriber receives. */
+export function toLocationUpdate(loc: Location.LocationObject): LocationUpdate {
   return {
     latitude: loc.coords.latitude,
     longitude: loc.coords.longitude,
@@ -121,7 +136,7 @@ function startWatch(): Promise<void> {
   subscriptionStarting = Location.watchPositionAsync(
     TRACKING_PROFILES[activeProfile],
     (location) => {
-      const update = toUpdate(location);
+      const update = toLocationUpdate(location);
       for (const cb of foregroundSubscribers) cb(update);
     },
   ).then(
@@ -180,6 +195,7 @@ export async function setTrackingProfile(profile: TrackingProfile): Promise<void
   if (profile === activeProfile) return;
   const previous = activeProfile;
   activeProfile = profile;
+  for (const listener of profileListeners) listener(profile);
 
   if (subscriptionStarting) {
     try {
@@ -196,6 +212,7 @@ export async function setTrackingProfile(profile: TrackingProfile): Promise<void
       await startWatch();
     } catch (err) {
       activeProfile = previous;
+      for (const listener of profileListeners) listener(previous);
       try {
         await startWatch();
       } catch {

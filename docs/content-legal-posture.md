@@ -118,6 +118,12 @@ display name the hiker chooses. There is no email, password or sign-up.
      but their metadata is kept, deliberately, and the policy says so), and a
      synced plan's stops. Each is posted by the hiker's choice, and the policy
      names each one. GPS position is never sent on its own.
+     Background location (approved by the owner with the breadcrumb feature) is used only while
+     a breadcrumb recording is armed (Record from here, or the opt-in
+     auto-record on leaving the trail or in a marked off-track section), and
+     the breadcrumb track stays on the phone: it is never collected, so it adds
+     nothing to what we hold. The policy states the three triggers and how to
+     stop and delete.
    - *Observation time to the day* (decided by the owner, issue #248,
      superseding the 2026-10-30 "published as posted" decision). A water
      report's `observedAt` is stored and published only as a date, so a report

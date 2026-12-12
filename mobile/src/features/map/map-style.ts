@@ -483,6 +483,12 @@ export const TRACK_DASH = {
   access: [0, 2],
   /** Off-track sections: short white dashes over the main track's red. */
   offTrack: [1, 1.5],
+  /**
+   * A breadcrumb being recorded: round dots in the GPS puck's blue, spaced a
+   * little wider than the access dots — where you have been, by the dot that
+   * says where you are.
+   */
+  breadcrumb: [0, 2.5],
 } as const;
 
 /**
@@ -524,6 +530,9 @@ export const TRACK_WIDTHS = {
   access: 4,
   /** Solid casing under the access dots, so they read over basemap clutter. */
   accessCasing: 6,
+  breadcrumb: 4,
+  /** White casing under the breadcrumb dots, as under the access dots. */
+  breadcrumbCasing: 6,
   /** A resupply leg's band, wide enough to show either side of the main casing. */
   resupplyLeg: 12,
   /** Off-track dashes, inside the main track's width so its red edges show. */
