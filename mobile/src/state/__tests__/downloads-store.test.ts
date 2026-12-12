@@ -127,9 +127,12 @@ describe('downloads-store', () => {
     const promise = useDownloadsStore.getState().startDownload('aawt', 'https://tiles.example');
     expect(useDownloadsStore.getState().get('aawt').downloading).toBe(true);
 
-    // User cancels — flips the shared signal the download loop checks.
+    // User cancels — flips the shared signal the download loop checks, and
+    // aborts the file in flight rather than waiting for it to finish.
+    expect(capturedOpts?.abortSignal?.aborted).toBe(false);
     useDownloadsStore.getState().cancel('aawt');
     expect(capturedOpts?.signal?.cancelled).toBe(true);
+    expect(capturedOpts?.abortSignal?.aborted).toBe(true);
 
     rejectDownload?.(new Error('Cancelled'));
     await promise;
