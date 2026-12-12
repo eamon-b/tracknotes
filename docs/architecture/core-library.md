@@ -208,6 +208,14 @@ Shared processing modules (used by both web and mobile):
   Returns the segment's start `index`, `currentKm` and `offTrailMeters`;
   `isOffTrail` / `OFF_TRAIL_THRESHOLD_M` (50 m).
   Used by the phone's GPS position (`useLocation`, `use-plan-route`), custom routes, waypoint detail and hiker-waypoint placement (`user-waypoints.ts`)
+- `nav-geometry.ts` - Straight-line navigation for the phone's map tools: `initialBearing`/`bearingAndDistance` (great-circle initial bearing, the shared haversine), `relativeBearing` (to the way the phone faces), `compassPoint`/`formatBearing` ("045° NE"), `destinationPoint` (a bearing line's far end), and `pointAtKm`/`elevationAtKm` (the point and height at a km of a track, never on the line across a route break)
+- `decision-points.ts` - `nextDecisionPoint`: the next junction, ford or hazard waypoint (`DECISION_POINT_TYPES`, exact types: a gate shares the junction glyph but asks nothing) or alternate/side-trip junction ahead of a km on a direction-applied trail; termini and variants hanging off another alternate (`parent`) are left out
+- `transverse-mercator.ts` - Transverse Mercator (Krüger series to n^6, Karney 2011) and the grids the phone shows: `toUtm` (WGS84, zone exceptions, band letter), `toMga2020` (GRS80, zone from longitude) and `toNztm2000`.
+  GPS positions are used as-is for GDA2020/NZGD2000 (a metre or two, below GPS accuracy).
+  Tested against the GDA2020 Technical Manual's Flinders Peak, LINZ's NZTM2000 example points, GeographicLib's GeoConvert example and PROJ 9.6 values
+- `plus-codes.ts` - Open Location Code encoder from the Apache-2.0 specification (`encodePlusCode`, integer arithmetic as the reference does), tested on all 302 rows of the project's `encoding.csv`; 13 rows land one finest cell off from double rounding, as Google's reference JS does, and are pinned by index
+- `sun-times.ts` - Sunrise and sunset as UTC instants (NOAA's solar calculator maths, each event recomputed at its own time): `sunTimesForSolarDay` and `daylightLeft` (day/night/polar, time to sunset, next sunrise).
+  Unlike `daylight.ts`, which gives a day's length, it gives clock instants without a time zone, compared with `Date.now()`; within a minute of the US Naval Observatory at the trails' latitudes
 - `point-index.ts` - Uniform-grid nearest-point lookup (`buildPointIndex`, `PointIndex.nearest`) in raw degree space, for answering "which track point is under the cursor?" without scanning a 20,000-point display copy on every mousemove.
   Platform-neutral, so the mobile map can reuse it;
   the web trail viewer rebuilds its index wherever `displayPoints` is set
