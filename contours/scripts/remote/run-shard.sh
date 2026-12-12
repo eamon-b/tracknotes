@@ -21,7 +21,11 @@
 #   ./contours/scripts/remote/run-shard.sh oceania --no-purge-dem
 #
 # Environment overrides:
-#   MIN_FREE_DISK_GB   refuse to start below this much free space (default 500)
+#   MIN_FREE_DISK_GB   refuse to start below this much free space where the
+#                      tiers and tippecanoe's temp go (data/tiles/contours-world,
+#                      which may be a symlink to a second disk; default 500)
+#   MIN_FREE_DEM_GB    when the DEM (data/dem-glo30) is on another filesystem
+#                      and this run fetches, refuse below this there (default 150)
 #   WARN_RAM_GB        warn below this much RAM (default 64)
 #   BUILD_EXTRA_ARGS   extra args appended to build-contours-world.ts
 #
@@ -38,6 +42,8 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 WORK_DIR="$PROJECT_ROOT/data/tiles/contours-world"
 LOG_DIR="$PROJECT_ROOT/logs"
 MIN_FREE_DISK_GB="${MIN_FREE_DISK_GB:-500}"
+MIN_FREE_DEM_GB="${MIN_FREE_DEM_GB:-150}"
+DEM_DIR="$PROJECT_ROOT/data/dem-glo30"
 WARN_RAM_GB="${WARN_RAM_GB:-64}"
 
 FOREGROUND=false
@@ -122,15 +128,25 @@ fi
 mkdir -p "$WORK_DIR" "$LOG_DIR"
 
 # Disk: the shard's DEM (100-200 GB), its FlatGeobuf tiers, and tippecanoe's
-# temp spill (tens of GB) all live under the project root. Running out mid-merge
-# leaves an unusable half-written mbtiles.
-free_kb="$(df -Pk "$PROJECT_ROOT" | awk 'NR==2 {print $4}')"
-free_gb=$(( free_kb / 1024 / 1024 ))
+# temp spill (tens of GB). Running out mid-merge leaves an unusable
+# half-written mbtiles. Check the filesystem the work dir resolves to (df
+# follows a symlink to a second disk, the home-box layout), and the DEM's
+# own filesystem when that is a different one.
+free_gb_of() { echo $(( $(df -Pk "$1" | awk 'NR==2 {print $4}') / 1024 / 1024 )); }
+free_gb="$(free_gb_of "$WORK_DIR")"
 if [ "$free_gb" -lt "$MIN_FREE_DISK_GB" ]; then
-  echo "Error: only ${free_gb} GB free on the filesystem holding $PROJECT_ROOT" >&2
-  echo "(need >= ${MIN_FREE_DISK_GB} GB: shard DEM + tiers + tippecanoe temp spill)." >&2
-  echo "Free space, move the checkout to the NVMe volume, or lower MIN_FREE_DISK_GB." >&2
+  echo "Error: only ${free_gb} GB free on the filesystem holding $WORK_DIR" >&2
+  echo "(need >= ${MIN_FREE_DISK_GB} GB: shard tiers + tippecanoe temp spill, and the DEM if it shares the disk)." >&2
+  echo "Free space, move the work dir to the NVMe volume, or lower MIN_FREE_DISK_GB." >&2
   exit 1
+fi
+mkdir -p "$DEM_DIR"
+if [ "$FETCH_DEM" = true ] && [ "$(df -P "$DEM_DIR" | awk 'NR==2 {print $1}')" != "$(df -P "$WORK_DIR" | awk 'NR==2 {print $1}')" ]; then
+  dem_free_gb="$(free_gb_of "$DEM_DIR")"
+  if [ "$dem_free_gb" -lt "$MIN_FREE_DEM_GB" ]; then
+    echo "Error: only ${dem_free_gb} GB free on the filesystem holding $DEM_DIR (need >= ${MIN_FREE_DEM_GB} GB for the shard's DEM)." >&2
+    exit 1
+  fi
 fi
 
 ram_gb=$(( $(awk '/^MemTotal:/ {print $2}' /proc/meminfo) / 1024 / 1024 ))

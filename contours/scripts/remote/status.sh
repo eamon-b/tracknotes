@@ -233,8 +233,22 @@ done
 
 hr
 echo "Resources"
-df -h "$PROJECT_ROOT" | sed 's/^/  /'
+# The work dir and the tiles dir may be symlinks to a second disk (home box);
+# df follows them, and -l drops duplicate lines for a shared filesystem.
+df -h "$PROJECT_ROOT" "$PROJECT_ROOT/data/tiles/contours-world" "$PROJECT_ROOT/public/data/tiles" 2>/dev/null \
+  | awk 'NR==1 || !seen[$1]++' | sed 's/^/  /' || true
 free -h | sed 's/^/  /'
+echo "  load: $(cut -d' ' -f1-3 /proc/loadavg) on $(nproc) threads"
+# Sustained clocks and temperature: a mini PC throttles under days of full
+# load, and this is where it shows (runbook, "home box").
+mhz="$(awk '/^cpu MHz/ {s += $4; n++} END {if (n) printf "%.0f", s / n}' /proc/cpuinfo)"
+temp=""
+for z in /sys/class/hwmon/hwmon*; do
+  case "$(cat "$z/name" 2>/dev/null)" in
+    k10temp|coretemp|zenpower) temp="$(( $(cat "$z/temp1_input" 2>/dev/null || echo 0) / 1000 ))°C"; break ;;
+  esac
+done
+echo "  cpu: ${mhz:-?} MHz average${temp:+, $temp}"
 if [ -r /var/log/kern.log ] || command -v journalctl > /dev/null 2>&1; then
   oom="$( (journalctl -k --since '2 days ago' 2>/dev/null || cat /var/log/kern.log 2>/dev/null) \
           | grep -ci 'Out of memory: Killed process' || true)"

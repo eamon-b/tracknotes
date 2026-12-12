@@ -18,6 +18,7 @@ The tooling:
 | Progress summary | `contours/scripts/remote/status.sh` |
 | R2 upload | `contours/scripts/remote/upload-world.sh` |
 | Amazon Linux 2023 setup | `contours/scripts/remote/bootstrap-al2023.sh` |
+| Fedora home-box setup (section 6c) | `contours/scripts/remote/bootstrap-fedora.sh` |
 | rclone `[r2]` from a Cloudflare token | `contours/scripts/remote/rclone-from-token.sh` |
 | Unattended fetch + cells + merges | `contours/scripts/remote/drive-world.sh` |
 | Unattended cleanup + join + validate + upload | `contours/scripts/remote/finish-world.sh` |
@@ -83,12 +84,12 @@ step runs on the box; the laptop's uplink (~0.9 MB/s) moves nothing.
    about 45 min. Upload them as soon as they validate; they do not wait for
    the world. (The October 2026 run also rebuilt the Australia archive here;
    that archive is retired, #228.)
-6. **Keep the CPU busy at the end.** Each shard merges its batches one after
-   another, so the biggest shard (asia-east, 8 batches) is the long pole. When
-   the smaller merges finish and cores go idle, pre-tile its last batches in
-   parallel: `build-contours-world.ts --shard asia-east --merge-only
-   --batches-only --batch 7` (and 6, 5…); the running merge reuses each one
-   it reaches with a matching `.done` marker.
+6. **Keep the CPU busy at the end.** `drive-world.sh` does this itself now:
+   a shard whose merge splits into several batches (asia-east has 8) is
+   fanned out into one `--batches-only --batch i` job per batch, and the
+   pool grows to `MAX_MERGES_LATE` jobs once the cell lane is done, so the
+   biggest shard is no longer a day-long sequential tail. `SPLIT_BATCHES=0`
+   restores the old one-merge-per-shard behaviour.
 7. **Clean up** (section 11) and destroy the box the moment the world upload
    verifies.
 
@@ -352,8 +353,10 @@ build will skip, so they look far larger than the work actually queued.
 
 **Unattended:** `contours/scripts/remote/drive-world.sh` replaces the per-shard
 commands below: it fetches every shard's DEM with retries, runs the cell
-phases one shard at a time on all but six cores (largest first), and merges
-up to six shards at once as their cells finish. `contours/scripts/remote/finish-world.sh`
+phases one shard at a time on all but six cores (largest first), and runs a
+pool of tippecanoe jobs sized from the box's RAM and cores as the cells finish,
+one job per batch for a shard that merges in several (section 0, step 6).
+`contours/scripts/remote/finish-world.sh`
 then joins, validates and uploads (section 0).
 
 Two or three shards can run concurrently on a 32-thread/128 GB box **if their
@@ -587,6 +590,78 @@ What we learned, beyond section 8:
 - **Spot-checking an mbtiles by hand:** tiles are gzipped and `tile_row` is
   TMS (flip `y` to `2^z - 1 - y`); `tippecanoe-decode` handles both and
   reads `.pmtiles` too.
+
+## 6c. Home box: a local mini PC instead of a rented one (#397)
+
+The same drivers run on a home machine: there is no hourly bill and no AWS
+egress, but the disk, the download and the upload set the plan. Assessed on
+a Beelink SER9 (Ryzen AI 9 HX PRO 370, 12 cores / 24 threads, 32 GB, 1 TB
+NVMe, Fedora 43), 2026-12-12.
+
+What it needs:
+
+- **A second NVMe of at least 4 TB** (TLC with DRAM, ext4 or XFS).
+  The internal 1 TB cannot hold the build: the tiers alone are 2.3 TB and
+  the world convert's floor is ~2 TB.
+  Split the work across the two disks so neither peaks above ~3.1 TB:
+  the checkout, the DEM (485 GB) and `TMPDIR` stay on the internal disk,
+  while `data/tiles/contours-world` (tiers, batches) and `public/data/tiles`
+  (shards, `world.mbtiles`, `world.pmtiles`) are symlinks to the new one.
+  `finish-world.sh` deletes the DEM before the join, which frees the
+  internal disk for the world convert's ~700 GB temp file in `TMPDIR`.
+  Do not symlink `data/dem-glo30` itself: `finish-world.sh`'s `rm -rf`
+  would remove the link and leave the DEM.
+- **`TMPDIR` on a real disk.** Fedora's `/tmp` is a small tmpfs;
+  `finish-world.sh` refuses a RAM-backed `TMPDIR`, and checks free space on
+  both disks before the join (`JOIN-DISK` in the events log).
+- **No suspend, full power.** Mask `sleep.target`/`suspend.target`, set
+  `powerprofilesctl set performance` and the BIOS's highest sustained
+  power/fan mode, and set the iGPU's UMA frame buffer to its minimum (the
+  SER9 reserves 4 GiB of the 32 GB by default).
+
+Setup, from the checkout, with the new disk mounted at `/mnt/build`:
+
+```bash
+BUILD_DISK=/mnt/build ./contours/scripts/remote/bootstrap-fedora.sh   # dnf, tippecanoe, pmtiles, symlinks, TMPDIR, power
+npm ci && ./contours/scripts/remote/rclone-from-token.sh
+mkdir -p logs
+# Fetch the DEM first, days ahead if you can: it needs no CPU, and at home it
+# is the slow part (~17 h). Retried, for the Node HTTP crash (section 8).
+for s in oceania asia-east north-america asia-west africa europe south-america central-america rest iceland; do
+  until npx tsx scripts/fetch-dem-copernicus.ts --shard "$s" --parallel 8 >> logs/prefetch.log 2>&1; do sleep 20; done
+done
+FETCH_PARALLEL=8 nice -n 10 setsid nohup bash contours/scripts/remote/drive-world.sh > logs/drive.log 2>&1 < /dev/null &
+UPLOAD_CHUNK_SIZE=128M UPLOAD_CONCURRENCY=8 \
+  nice -n 10 setsid nohup bash contours/scripts/remote/finish-world.sh > logs/finish.log 2>&1 < /dev/null &
+```
+
+`drive-world.sh` sizes itself from the box: on 24 threads and 27 GiB it
+runs 18 cell processes, up to 4 tippecanoe jobs beside them and up to 7
+once the cell lane is done (each job peaks at ~2.5 GB RSS).
+Override with `CELL_PARALLEL`, `MAX_MERGES` and `MAX_MERGES_LATE`.
+`status.sh` prints the load, the average clock and the CPU temperature:
+watch the clock under sustained load, since a mini PC throttles where a
+server does not.
+
+Upload: `upload-world.sh` defaults to 32 × 256 MB parts, which suits a
+data-centre link. At home use 8 × 128 MB (above: about 1 GB buffered, each
+part a few minutes), never below ~64 MB for the world (R2 allows 10,000
+parts; the script refuses a size that cannot cover the file), and
+`UPLOAD_BWLIMIT="08:00,1M 23:00,off"` to keep the daytime uplink usable.
+
+Estimate (measured links, CPU from the 2026-10 numbers; replace with real
+timings after the first run, as in 6b):
+
+| Phase | Home box |
+| --- | --- |
+| DEM fetch, 8 parallel tiles at ~8.3 MB/s | ~17 h, before the build |
+| Cells and merges, ~650 vCPU-hours at 0.75-1× the i4i.8xlarge | ~30-45 h |
+| Join, convert, validate | ~8-10 h |
+| Upload, 613 GB at the measured ~3.8 MB/s | ~45 h, more with a daytime limit |
+| End to end | ~3.5-5 days, ~2 of them at full CPU |
+
+Calibrate on one shard before committing the box for days: central-america
+took 27 min of cells at 26 cores and a 2 h 55 merge in October.
 
 ## 7. Deploy the Worker and verify
 
