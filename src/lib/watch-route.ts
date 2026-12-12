@@ -780,6 +780,34 @@ export const DEFAULT_TYPE_PRIORITY: Readonly<Record<string, number>> = {
 const UNLISTED_PRIORITY = 7;
 /** What a plan stop with no name of its own is called. */
 const PLAN_ROLE_NAMES: Record<PlanStopRole, string> = { 'night-stop': 'Night stop', resupply: 'Resupply' };
+/** A row of an export screen's waypoint type checklist. */
+export interface WaypointTypeCount {
+  /** Lower-cased; `waypoint` for one with no type. */
+  type: string;
+  label: string;
+  count: number;
+}
+
+/**
+ * The waypoint types the route passes in a range, with their counts, before
+ * anything is exported: the rows of the type checklist, most frequent first.
+ * It is {@link chooseCoursePoints}' own count (the same slice, placement and
+ * route-break rule), so the rows add up to the files' `waypointsInRange`.
+ * Pass the same `planStops` as the export: a place the plan names is in range
+ * by the plan's km.
+ */
+export function waypointTypesInRange(
+  trail: WatchTrail,
+  range: KmRange,
+  planStops?: readonly PlanStopInput[]
+): WaypointTypeCount[] {
+  const slice = sliceRoute(trail, range.fromKm, range.toKm);
+  const { inRangeByType } = chooseCoursePoints(trail, slice, { maxCoursePoints: 0, excludeTypes: [], planStops });
+  return Object.entries(inRangeByType)
+    .map(([type, count]) => ({ type, label: waypointTypeLabel(type), count }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}
+
 /** A place the plan names is kept before anything else. */
 const PLAN_PRIORITY = 0;
 
@@ -797,11 +825,18 @@ export interface PlanStopInput {
  * stop for each given day that ends at a stop of the plan, and each planned
  * resupply stop. `plan.stops` are as stored (NOBO-absolute route km, from
  * `planToRoute`); `days` and `resupplyStops` are already in active km.
+ *
+ * `days` need not be cut to the range. For a range of days, the days being
+ * exported or every day of the plan give the same files; for a range that is
+ * no set of days (two waypoints, a resupply leg, the whole trail) pass every
+ * day of the plan. {@link chooseCoursePoints} keeps only the stops whose km
+ * lies inside the range it is given, so a night stop or a resupply stop
+ * outside it is never written, and one exactly at either end is.
  */
 export function planStopsForExport(input: {
   plan: { direction: PlanDirection; stops: readonly { km: number; name: string; waypointId?: string }[] };
   trail: WatchTrail;
-  /** Only the days being exported. */
+  /** The plan's days: all of them, or just those being exported (see above). */
   days: readonly { endKm: number }[];
   resupplyStops?: readonly { km: number; name: string; optionIds: readonly string[] }[];
 }): PlanStopInput[] {
@@ -1516,7 +1551,9 @@ export interface WatchPreset {
  * are field reports or cautious assumptions, and every name length is an
  * assumption until a device test replaces it.
  */
-export const WATCH_PRESETS = {
+export type WatchPresetId = 'garmin' | 'coros' | 'suunto' | 'polar' | 'other';
+
+export const WATCH_PRESETS: Readonly<Record<WatchPresetId, WatchPreset>> = {
   garmin: {
     label: 'Garmin',
     maxTrackPoints: 10000,
@@ -1563,8 +1600,7 @@ export const WATCH_PRESETS = {
     pointNameChars: 10,
     basis: 'Under every known limit: fits Polar (1500), Garmin (50 course points), COROS (fewer than 200).',
   },
-} as const satisfies Record<string, WatchPreset>;
-export type WatchPresetId = keyof typeof WATCH_PRESETS;
+};
 
 /**
  * Garmin Connect's GPX import turns a `<wpt>` into a course point only when it

@@ -283,6 +283,9 @@ Shared processing modules (used by both web and mobile):
   `buildWatchRoute` runs the steps in order, with the budget and cap applied per stretch
   Each `WatchRouteStretch` also carries `startName`/`endName` when a waypoint sits at that end: a break landing's place ("Trail ends - Devonport" gives "Devonport"), else the nearest waypoint within `END_NAME_KM`.
   `rangeOfDays` and `rangeOfResupplyLegs` (one of `computeResupplyLegs`' legs or several consecutive ones, turn-off to turn-off, with the stops' names) turn the plan's days and legs into the `KmRange` to export.
+  `planStopsForExport` takes every day of the plan for a range that is no set of days (two waypoints, a resupply leg, the whole trail): `chooseCoursePoints` writes only the stops whose km is inside the range, so cutting the days to the range first changes nothing.
+  `waypointTypesInRange` is the type checklist's rows (type, label, count, most frequent first) before anything is exported, counted by `chooseCoursePoints` itself so the rows add up to the files' `waypointsInRange`.
+  `WATCH_PRESETS` is a `Record<WatchPresetId, WatchPreset>`, so `note` and `olderModels` read as optional fields on any row.
 - `fit-course.ts` - `encodeFitCourse`: a dependency-free FIT course (file type 6) encoder following Garmin's course recipe — `file_id`, `course`, `lap`, timer start, records with each `course_point` where the route reaches it, timer stop.
   `Uint8Array` and `DataView` only: UTF-8 is encoded by hand (`utf8Truncated`), and there is no `TextEncoder`, `Buffer`, `crypto` or `Date`, so the same input always encodes to the same bytes.
   `COURSE_POINT_TYPE` is the profile's whole `course_point` enum (held to `@garmin/fitsdk`'s by a test; the SDK is a dev dependency, used only to read files back).
@@ -300,6 +303,8 @@ Shared processing modules (used by both web and mobile):
   Each lettered part is named by its own ends: the range's `fromName`/`toName` on its first and last part, and the stretch's `startName`/`endName` everywhere else ("TA b Whangārei Heads→Devonport").
   A part with one end known keeps the arrow ("TA g Lake Wakatipu→"), so two parts that meet at a landing never share a name.
   `contents` is GPX text or FIT bytes (`WATCH_FORMATS`: GPX for every brand, FIT for Garmin by USB cable).
+  `WATCH_FORMATS` also holds the types a file travels under on both platforms (`mimeType`, Android's `viewMimeTypes`, the iOS `uti`): a FIT goes as `application/octet-stream`, because no app on an Android test phone answered its registered `application/vnd.ant.fit`.
+  `WATCH_BUDGET_MIN` (2 track points, 0 waypoints, 1 character for each name) is what the budget fields and `exportForWatch` both hold a figure to (`usableWatchBudget`), and `watchPaceModelFor` is the timing rule: a range of plan days (`range.day`) over the climb, any other range flat.
   For FIT the names are also held to the fields' byte limits in `watch-route`, so the encoder never cuts one again and `courseName` is the name in the file.
   FIT requires `pace` (`baseKmh` with `model: 'flat'`, or `'climb'` for the day calculator's `hoursBetweenIndexed` over the trail's own climb, so a plan day's course ends at the day card's hours) and `startTime`, and throws without them;
   GPX carries no times.
@@ -310,6 +315,10 @@ Shared processing modules (used by both web and mobile):
   Every brand is `testedByUs: false` until its device test (`plans/watch-export.md` section 6), and `watchBrandTestedNote` gives the "Not yet tested by us" line a UI shows beside the steps.
   `UNSUPPORTED_WATCHES` lists the watches with no route import.
   The brand is the hiker's choice, kept per device, never guessed from installed apps
+- `watch-prefs.ts` - `WatchExportPrefs` (brand, budget, unticked types, format): the export screen's settings as both platforms store them, per device (web `PlanUiPrefs.watch`, mobile `plan-inputs-store`) and never in the synced `PlanDocument`.
+  `watchBudgetFor(brand)` is the brand's preset row as the fields' initial values;
+  `watchPrefsForBrand` is what picking a brand does (budget refilled, checklist kept, format kept only if the brand takes it);
+  `sanitiseWatchExportPrefs` scrubs whatever storage returns: null without a known brand, an unusable figure back to the preset's, an unknown format to the brand's first
 - `day-suggest.ts` - `suggestDays`: the N best alternative plans for the next K nights from a km, over caller-supplied candidates.
   It runs a k-best DP ranked by mean squared, range-scaled deviation from distance/ascent/hours targets, and a final walk out to the range end is held to maximums only.
   The criteria are the hiker's: `assertSearchable` refuses a set with no maximum rather than capping it.
