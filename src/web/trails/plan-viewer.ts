@@ -108,6 +108,7 @@ import { servicesStripHtml } from './stop-services';
 import { waypointOsmDetailsHtml } from './trail-pois-ui';
 import { stopWalk } from '@lib/day-calculator';
 import { dayDaylight } from '@lib/daylight';
+import { offTrackBetween, offTrackSummaryText, readOffTrackSections, type OffTrackSection } from '@lib/off-track';
 import { PlanEditQueue, type PlanEdit } from './plan-edit-queue';
 import { initPlanExport, type PlanExportController } from './plan-export-ui';
 import type { PlanExportInput } from '@lib/plan-export';
@@ -184,6 +185,8 @@ interface Trail {
    * Stamped on every save, and checked before moving a stop (`refreshStopKms`).
    */
   dataUpdatedAt?: string;
+  /** Stretches with no formed or marked track (`@lib/off-track`), in this trail's km. */
+  offTrackSections?: OffTrackSection[];
 }
 
 // ---------------------------------------------------------------------------
@@ -1497,6 +1500,9 @@ function renderDayList(): void {
       </div>`
     : '';
 
+  // Off-track sections in the active direction's route km, the days' own scale.
+  const offTrack = readOffTrackSections(activeTrail().offTrackSections);
+
   const issuesBlock = stopIssuesHtml();
   if (days.length === 0 || (days.length === 1 && plan.stops.length === 0)) {
     container.innerHTML = `${issuesBlock}${elevationNote}<p class="days-empty">Tick stops in the Stops tab, or suggest the next few days above.</p>${unplanned}`;
@@ -1565,6 +1571,7 @@ function renderDayList(): void {
           ${planned ? plannedBadge(plannedNames) : ''}
         </div>
         ${viaLine(day)}
+        ${offTrackLine(offTrack, day)}
         ${daylightLine}
         ${restLine}
         ${stopFooterHtml(stopAtActiveKm(day.endKm), issueEndingAt(day.endKm))}
@@ -1583,6 +1590,16 @@ function renderDayList(): void {
 
   renderResupplySection();
   renderWaterCarrySection();
+}
+
+/**
+ * "3.2 km off-track: glacier", for a day whose stretch crosses ground with no
+ * formed or marked track. Says what is there; what to make of it is the
+ * hiker's call.
+ */
+function offTrackLine(sections: readonly OffTrackSection[], day: ComputedDay): string {
+  const text = offTrackSummaryText(offTrackBetween(sections, day.startKm, day.endKm), km => `${km.toFixed(1)} km`);
+  return text ? `<div class="day-card-offtrack">${escapeHtml(text)}</div>` : '';
 }
 
 /** "via Mt Bogong", for a day that walks some of an alternate the plan takes. */

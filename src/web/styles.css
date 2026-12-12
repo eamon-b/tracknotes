@@ -88,6 +88,7 @@
   --chart-grid-soft: #eeeeee;
   --chart-line: #2D6A4F;
   --chart-fill: rgba(45, 106, 79, 0.12);
+  --chart-off-track: rgba(161, 92, 0, 0.16);
   --chart-muted-line: #cccccc;
   --chart-accent: #3b82f6;
 
@@ -176,6 +177,7 @@
     --chart-grid-soft: #17392B;
     --chart-line: #74C69D;
     --chart-fill: rgba(116, 198, 157, 0.15);
+    --chart-off-track: rgba(242, 184, 75, 0.18);
     --chart-muted-line: #3D5A4E;
     --chart-accent: #60a5fa;
   }
@@ -246,6 +248,7 @@
   --chart-grid-soft: #17392B;
   --chart-line: #74C69D;
   --chart-fill: rgba(116, 198, 157, 0.15);
+  --chart-off-track: rgba(242, 184, 75, 0.18);
   --chart-muted-line: #3D5A4E;
   --chart-accent: #60a5fa;
 }

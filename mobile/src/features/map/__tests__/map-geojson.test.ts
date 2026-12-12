@@ -1,5 +1,6 @@
 import {
   buildAccessPathCollection,
+  buildOffTrackCollection,
   buildPlannedTrailLines,
   buildPoiCollection,
   buildRouteBreakCollection,
@@ -109,6 +110,44 @@ describe('buildRouteBreakCollection', () => {
   it('is empty for a trail whose route is continuous', () => {
     expect(buildRouteBreakCollection(points).features).toEqual([]);
     expect(buildRouteBreakCollection(points, []).features).toEqual([]);
+  });
+});
+
+describe('buildOffTrackCollection', () => {
+  const points = [
+    { lat: 0, lon: 0, dist: 0 },
+    { lat: 0, lon: 1, dist: 1 },
+    { lat: 0, lon: 2, dist: 2 },
+    { lat: 0, lon: 3, dist: 3 },
+    { lat: 0, lon: 4, dist: 4 },
+  ];
+
+  it('draws each section over the line, ends interpolated, cut at a route break', () => {
+    const collection = buildOffTrackCollection(
+      points,
+      [routeBreak(3)],
+      [{ startKm: 1.5, endKm: 3.5, kind: 'river', note: 'In the bed' }],
+    );
+    expect(collection.features).toHaveLength(1);
+    expect(collection.features[0].geometry.coordinates).toEqual([
+      [
+        [1.5, 0],
+        [2, 0],
+      ],
+      [
+        [3, 0],
+        [3.5, 0],
+      ],
+    ]);
+    expect(collection.features[0].properties).toEqual({ kind: 'river', startKm: 1.5, endKm: 3.5 });
+  });
+
+  it('is empty without sections, and for malformed ones', () => {
+    expect(buildOffTrackCollection(points, undefined, undefined).features).toEqual([]);
+    expect(
+      buildOffTrackCollection(points, undefined, [{ startKm: 3, endKm: 2, kind: 'snow' }, 'x'])
+        .features,
+    ).toEqual([]);
   });
 });
 

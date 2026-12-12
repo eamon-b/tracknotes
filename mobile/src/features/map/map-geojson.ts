@@ -9,7 +9,8 @@
 
 import type { Feature, FeatureCollection, LineString, MultiLineString, Point } from 'geojson';
 import { poiDisplayName, poiRouteKey } from '@lib/poi-display';
-import { routeBreakCrossings, splitAtRouteBreaks } from '@lib/route-breaks';
+import { offTrackSectionPaths, readOffTrackSections } from '@lib/off-track';
+import { routeBreakCrossings, routeBreakStarts, splitAtRouteBreaks } from '@lib/route-breaks';
 import type { RouteBreak, TrailPOICategory } from '@lib/trail-types';
 import { calculateTrailBounds, type TrackPoint } from '../../services/trail-bounds';
 import { poiIconName, waypointIconName } from './waypoint-icons';
@@ -321,6 +322,39 @@ export function buildRouteBreakCollection(
       },
       properties: { straightLineKm: crossing.straightLineKm },
     }),
+  );
+  return { type: 'FeatureCollection', features };
+}
+
+/**
+ * The trail's off-track sections (`@lib/off-track`) as lines over the main
+ * route, cut where a route break falls inside one: one feature per section,
+ * carrying its `kind` for a style or a tap to read. `sections` is read loosely
+ * (`readOffTrackSections`), so malformed data draws nothing rather than
+ * throwing on the map. Empty for a trail with none.
+ */
+export function buildOffTrackCollection(
+  points: KmLatLon[],
+  breaks: RouteBreak[] | undefined,
+  sections: unknown,
+): FeatureCollection<MultiLineString> {
+  const breakStarts = routeBreakStarts(breaks, 'displayPoints');
+  const features = readOffTrackSections(sections).flatMap(
+    (section, index): Feature<MultiLineString>[] => {
+      const runs = offTrackSectionPaths(points, section, breakStarts);
+      if (runs.length === 0) return [];
+      return [
+        {
+          type: 'Feature',
+          id: `off-track-${index}`,
+          geometry: {
+            type: 'MultiLineString',
+            coordinates: runs.map((run) => run.map((p) => [p.lon, p.lat])),
+          },
+          properties: { kind: section.kind, startKm: section.startKm, endKm: section.endKm },
+        },
+      ];
+    },
   );
   return { type: 'FeatureCollection', features };
 }

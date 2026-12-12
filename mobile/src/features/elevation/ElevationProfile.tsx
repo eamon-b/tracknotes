@@ -164,6 +164,12 @@ export interface ElevationProfileProps {
    */
   highlightRanges?: { startKm: number; endKm: number }[];
   /**
+   * Off-track sections (`@lib/off-track`) in the same km as `points`: shaded
+   * in the warning hue behind the trace, so where the ground has no formed
+   * track shows at every zoom. Clipped to the visible window.
+   */
+  offTrackRanges?: readonly { startKm: number; endKm: number }[];
+  /**
    * Day-boundary km of the hiker's plan, in the SAME (active) km space as
    * `points` — see `features/plan/plan-overlay`. Each one draws a tick; an
    * empty list (a guide with no plan) draws nothing.
@@ -199,6 +205,7 @@ export function ElevationProfile({
   eleBounds,
   onEleWindowChange,
   highlightRanges,
+  offTrackRanges,
   stopKms,
   currentKm,
   onWaypointTap,
@@ -391,6 +398,20 @@ export function ElevationProfile({
     }
     return bands;
   }, [metrics, highlightRanges, window.startKm, window.endKm, xOf]);
+
+  // Off-track bands, clipped like the highlight bands above.
+  const offTrackBands = useMemo(() => {
+    if (!metrics || !offTrackRanges || offTrackRanges.length === 0) return [];
+    const bands: { x: number; width: number }[] = [];
+    for (const r of offTrackRanges) {
+      if (r.endKm < window.startKm || r.startKm > window.endKm) continue;
+      const x1 = xOf(Math.max(r.startKm, window.startKm));
+      const x2 = xOf(Math.min(r.endKm, window.endKm));
+      // At least a pixel wide, so a short section still shows on a whole-trail view.
+      if (x2 >= x1) bands.push({ x: x1, width: Math.max(1, x2 - x1) });
+    }
+    return bands;
+  }, [metrics, offTrackRanges, window.startKm, window.endKm, xOf]);
 
   // Day boundaries, km-anchored like everything else here: they pan and zoom
   // with the trail and simply leave the plot when scrolled past. Off-window
@@ -681,6 +702,19 @@ export function ElevationProfile({
               width={b.width}
               height={chartHeight}
               color={colors.chartFillTop}
+            />
+          ))}
+
+          {/* Off-track sections, also behind the trace. */}
+          {offTrackBands.map((b, i) => (
+            <Rect
+              key={`ot-${i}`}
+              x={b.x}
+              y={PADDING.top}
+              width={b.width}
+              height={chartHeight}
+              color={colors.warning}
+              opacity={0.18}
             />
           ))}
 

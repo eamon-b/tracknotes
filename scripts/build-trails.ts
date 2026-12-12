@@ -24,6 +24,7 @@ import {
   unroutedAccessIds,
   variantAccess,
 } from './lib/trail-access-file.js';
+import { readTrailOffTrackFile } from './lib/trail-off-track-file.js';
 import { BUNDLED_PLAN_FILLS, inlinePlanShell } from './lib/plan-shell.js';
 import { fillTemplate } from './lib/fill-template.js';
 import { readAppIndex, webDataTime } from './lib/web-data-time.js';
@@ -304,6 +305,10 @@ async function processTrail(
     // …and those walked to from an alternate, applied to its waypoints.
     variantWaypointAccess: variantAccess(accessFile),
     waypointStores: accessStores(accessFile),
+
+    // Stretches that are not a formed or marked track, by waypoint, coordinate
+    // or km (data/trails/<dir>/off-track.json), resolved on the route built here.
+    offTrackSections: readTrailOffTrackFile(trailDir),
 
     // Curated descriptions are keyed by the ids just assigned.
     afterWaypointIds: (waypoints, resolvedConfig) => applyTrailDescriptions(trailDir, resolvedConfig, waypoints),

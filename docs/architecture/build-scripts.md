@@ -6,7 +6,9 @@ every `npm run` script is in `package.json` and described below;
 keep this file in step with the code it describes.
 
 - `build-trails.ts` - Generates static trail pages + `public/data/generated/*.json` from GPX/JSON data;
-  the geometry work lives in `@lib/trail-ingest` (`buildTrail`) — this script only supplies the file-system pieces (config, CalTopo GeoJSON, CSV fallback, climate, curated descriptions, waypoint-id registry) and writes the output
+  the geometry work lives in `@lib/trail-ingest` (`buildTrail`) — this script only supplies the file-system pieces (config, CalTopo GeoJSON, CSV fallback, climate, curated descriptions, waypoint-id registry, off-track sections) and writes the output
+  The off-track sections are read by `lib/trail-off-track-file.ts` (`readTrailOffTrackFile`: none without the file, a thrown error naming the file on a malformed one) and resolved by `buildTrail`, which logs how many each trail has;
+  `build-mobile-trails.ts` copies `offTrackSections` through unchanged.
   Where its waypoints come from is `lib/trail-waypoint-sources.ts` (`readTrailGpx`, `findGpxFile`, `findGeojsonFile`, `parseCaltopoGeojson`, `resolveTrailWaypoints`: the GPX's `<wpt>`s, typed and described from the nearest same-named CalTopo marker, with the CSV fallback), kept apart from the script because importing the script runs a build:
   what `resolveTrailWaypoints` returns is, in order, what `assignWaypointIds` is handed, and `lib/waypoint-editor/build-parity.test.ts` holds the waypoint editor's own prediction of that list to it
 - `build-app.ts` - `npm run build:app`: a production Vite build of the web pages into `dist-app/` (gitignored) for the Playwright smoke suite (`web-ui.md`, "Testing").
