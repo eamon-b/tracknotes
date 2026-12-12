@@ -33,6 +33,7 @@ import {
   usablePlanThreshold,
 } from '@lib/plan-types';
 import { isSuggestPrefs, type SuggestPrefs } from '@lib/plan-suggest';
+import { usableWatchPrefs, type WatchExportPrefs } from './watch-export-prefs';
 import {
   assertPlanDocumentWithinLimits,
   isPlanDocument,
@@ -313,6 +314,13 @@ export interface PlanUiPrefs {
    * pace and hours above. Per browser, like pace and hours.
    */
   suggest?: SuggestPrefs;
+  /**
+   * The "For your watch" dialog's fields (`watch-export-prefs.ts`): the watch
+   * brand and the figures the hiker left in it. Absent until a brand is
+   * picked. Written by the planner and by the trail page, which has no other
+   * preferences of its own for the trail.
+   */
+  watch?: WatchExportPrefs;
 }
 
 const DEFAULT_UI_PREFS: PlanUiPrefs = { showAllWaypoints: false };
@@ -397,6 +405,8 @@ export function loadPlanUiPrefs(trailId: string): PlanUiPrefs {
       if (value !== undefined) prefs[key] = value;
     }
     if (isSuggestPrefs(obj.suggest)) prefs.suggest = obj.suggest;
+    const watch = usableWatchPrefs(obj.watch);
+    if (watch) prefs.watch = watch;
     return prefs;
   } catch {
     return { ...DEFAULT_UI_PREFS };

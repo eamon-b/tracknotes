@@ -1,0 +1,527 @@
+/**
+ * The "For your watch" dialog, driven through the real plan viewer in jsdom
+ * (the Export menu, a day card, a read-only shared plan) and through a host
+ * shaped like the trail page's (no plan, no pace). The files themselves are
+ * `@lib/watch-export`'s tests; this checks the page hands the library what it
+ * shows, keeps the hiker's fields, and escapes every name.
+ *
+ * Helpers are copied from `plan-export-page.test.ts` rather than shared.
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { BUNDLED_PLAN_FILLS, inlinePlanShell } from '../../../scripts/lib/plan-shell';
+import { parseGpx } from '@lib/gpx-parser';
+import type { PlanDocument } from '@lib/plan-types';
+import { UNSUPPORTED_WATCHES, WATCH_BRANDS, WATCH_BRAND_ORDER, WATCH_NOT_TESTED_NOTE } from '@lib/watch-brands';
+import { WATCH_OFF_ROUTE_NOTE, WATCH_PACE_NOTE, WATCH_WAYPOINTS_NOTE } from '@lib/watch-export';
+import { DEFAULT_EXCLUDED_WAYPOINT_TYPES, WATCH_PRESETS } from '@lib/watch-route';
+import { loadPlanUiPrefs } from './plan-state';
+import { usableWatchPrefs, type WatchExportPrefs } from './watch-export-prefs';
+import { WATCH_WHOLE_TRAIL_NOTE, bundledTrailLink, initWatchExport, watchTrailFrom } from './watch-export-ui';
+
+const ROOT = path.resolve(__dirname, '../../..');
+const TRAIL_ID = 'watch-fixture';
+const TOTAL_KM = 60;
+const XSS = '<img src=x onerror=alert(1)>';
+
+vi.mock('./plan-sync', () => ({
+  initPlanSync: () => ({ onLocalSave() {} }),
+}));
+
+function bundledPlanPageHtml(): string {
+  return inlinePlanShell(
+    fs.readFileSync(path.join(ROOT, 'src/web/trails/plan-template.html'), 'utf8'),
+    fs.readFileSync(path.join(ROOT, 'src/web/trails/plan-shell.html'), 'utf8'),
+    BUNDLED_PLAN_FILLS
+  );
+}
+
+function installLeafletStub(): void {
+  const layer = (): object => {
+    const obj: object = new Proxy({}, { get: () => () => obj });
+    return obj;
+  };
+  const L = new Proxy({}, { get: (_t, prop) => (prop === 'control' ? { scale: layer } : layer) });
+  (globalThis as unknown as { L: unknown }).L = L;
+}
+
+const latAt = (km: number): number => -34 - km / 1000;
+const lonAt = (km: number): number => 138 + km / 1000;
+
+/**
+ * 60 km, a point every 100 m (zigzagging, so thinning it costs accuracy), a
+ * route break at km 31, and a climb so a pace has something to time.
+ */
+function makeTrail() {
+  const points = Array.from({ length: TOTAL_KM * 10 + 1 }, (_, i) => ({
+    lat: latAt(i / 10),
+    lon: lonAt(i / 10) + (i % 2) * 0.0003,
+    ele: 100 + (i % 100) * 3,
+    dist: i / 10,
+  }));
+  const wp = (id: string, name: string, type: string, totalDistance: number) => ({
+    id,
+    name,
+    type,
+    totalDistance,
+    trackIndex: Math.round(totalDistance * 10),
+    lat: latAt(totalDistance),
+    lon: lonAt(totalDistance),
+  });
+  return {
+    config: { id: TRAIL_ID, name: 'Watch Fixture', shortName: 'WF' },
+    track: {
+      points,
+      totalDistance: TOTAL_KM,
+      totalAscent: 0,
+      totalDescent: 0,
+      breaks: [{ index: 310, displayIndex: 310, km: 31, fromTrack: 'A', toTrack: 'B', straightLineKm: 0.1 }],
+    },
+    waypoints: [
+      wp('w_start', 'Trailhead', 'endpoint', 0),
+      wp('w_tank', XSS, 'water-tank', 5),
+      wp('w_m10', '10 km', 'milestone', 10),
+      wp('w_c20', 'Camp <20>', 'campsite', 20),
+      wp('w_hut', 'Ōtaki Hut', 'hut', 35),
+      wp('w_town', 'Town', 'town', 40),
+      wp('w_end', 'Trail End', 'endpoint', TOTAL_KM),
+    ],
+  };
+}
+
+function storedPlan(): PlanDocument {
+  return {
+    id: 'plan-fixture',
+    trailId: TRAIL_ID,
+    name: 'Fixture plan',
+    direction: 'NOBO',
+    startDate: null,
+    stops: [
+      { waypointId: 'w_c20', km: 20, name: 'Camp <20>', nights: 1 },
+      { waypointId: 'w_town', km: 40, name: 'Town', nights: 1 },
+    ],
+    resupplyStops: ['w_town'],
+    updatedAt: '2026-10-01T00:00:00.000Z',
+    version: 1,
+  };
+}
+
+function blobBytes(blob: Blob): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
+let downloads: Array<{ name: string; type: string; bytes: Promise<Uint8Array> }> = [];
+const textOf = async (i: number): Promise<string> => new TextDecoder().decode(await downloads[i].bytes);
+
+async function bootPlanPage(options?: Record<string, unknown>): Promise<void> {
+  if (!options) localStorage.setItem(`trail-plan-doc-${TRAIL_ID}`, JSON.stringify(storedPlan()));
+  document.documentElement.innerHTML = bundledPlanPageHtml()
+    .replace(/<!DOCTYPE html>/i, '')
+    .replace(/<\/?html[^>]*>/gi, '');
+  vi.resetModules();
+  const { initPlanViewer } = await import('./plan-viewer');
+  await initPlanViewer(TRAIL_ID, makeTrail() as never, options as never);
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  installLeafletStub();
+  downloads = [];
+  let pending: Blob | null = null;
+  URL.createObjectURL = vi.fn((blob: Blob) => {
+    pending = blob;
+    return 'blob:fixture';
+  }) as never;
+  URL.revokeObjectURL = vi.fn();
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    if (pending) downloads.push({ name: this.download, type: pending.type, bytes: blobBytes(pending) });
+    pending = null;
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.documentElement.innerHTML = '';
+});
+
+const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+const dialog = (): HTMLDialogElement => el<HTMLDialogElement>('watch-dialog');
+const isOpen = (): boolean => dialog().hasAttribute('open');
+
+function choose(id: string, value: string): void {
+  const select = el<HTMLSelectElement>(id);
+  select.value = value;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function type(id: string, value: string): void {
+  const input = el<HTMLInputElement>(id);
+  input.value = value;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function tick(box: HTMLInputElement, checked: boolean): void {
+  box.checked = checked;
+  box.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+const typeBox = (t: string): HTMLInputElement => dialog().querySelector(`[data-watch-type="${t}"]`) as HTMLInputElement;
+const fileButtons = (): HTMLButtonElement[] => [...dialog().querySelectorAll<HTMLButtonElement>('[data-watch-file]')];
+const resultText = (): string => el('watch-result').textContent ?? '';
+const storedWatch = (): WatchExportPrefs | undefined => loadPlanUiPrefs(TRAIL_ID).watch;
+
+describe('For your watch, on the plan page', () => {
+  it('opens from the Export menu and waits for the hiker to pick a watch', async () => {
+    await bootPlanPage();
+    expect(isOpen()).toBe(false);
+    el('plan-export').setAttribute('open', '');
+    el('export-watch').click();
+
+    expect(isOpen()).toBe(true);
+    expect(el<HTMLDetailsElement>('plan-export').open).toBe(false);
+    // Every brand is offered, none is chosen, and nothing is made until one is.
+    const brands = [...el<HTMLSelectElement>('watch-brand').options].map(o => o.value);
+    expect(brands).toEqual(['', ...WATCH_BRAND_ORDER]);
+    expect(el<HTMLSelectElement>('watch-brand').value).toBe('');
+    expect(el('watch-settings').hidden).toBe(true);
+    expect(fileButtons()).toHaveLength(0);
+    expect(storedWatch()).toBeUndefined();
+  });
+
+  it('seeds the editable budget from the brand, and keeps what the hiker changes', async () => {
+    await bootPlanPage();
+    el('export-watch').click();
+    choose('watch-brand', 'polar');
+
+    const preset = WATCH_PRESETS.polar;
+    expect(el<HTMLInputElement>('watch-track-points').value).toBe(String(preset.maxTrackPoints));
+    expect(el<HTMLInputElement>('watch-waypoints').value).toBe(String(preset.maxCoursePoints));
+    expect(el<HTMLInputElement>('watch-course-name').value).toBe(String(preset.courseNameChars));
+    expect(el<HTMLInputElement>('watch-point-name').value).toBe(String(preset.pointNameChars));
+    expect(storedWatch()).toMatchObject({ brand: 'polar', format: 'gpx' });
+
+    // Day 1 is 201 source points; a budget of 50 thins it and says by how much.
+    expect(resultText()).toContain('All 201 points of the Tracknotes track');
+    type('watch-track-points', '50');
+    const kept = /(\d+) of 201 points, within (\d+) m of the Tracknotes track/.exec(resultText());
+    expect(Number(kept?.[1])).toBeLessThanOrEqual(50);
+    expect(Number(kept?.[2])).toBeGreaterThan(0);
+    expect(storedWatch()?.budget.maxTrackPoints).toBe(50);
+
+    // The older-model switch and the reset are buttons that fill the same field.
+    (dialog().querySelector('[data-watch-budget="older"]') as HTMLButtonElement).click();
+    expect(el<HTMLInputElement>('watch-track-points').value).toBe(String(preset.olderModels.maxTrackPoints));
+    (dialog().querySelector('[data-watch-budget="preset"]') as HTMLButtonElement).click();
+    expect(el<HTMLInputElement>('watch-track-points').value).toBe(String(preset.maxTrackPoints));
+
+    // A figure the file cannot be made with is said, not replaced, and not stored.
+    type('watch-track-points', '');
+    expect(resultText()).toContain('Track points must be a whole number of at least 2.');
+    expect(fileButtons()).toHaveLength(0);
+    expect(storedWatch()?.budget.maxTrackPoints).toBe(preset.maxTrackPoints);
+
+    // Reopened, the dialog is as it was left.
+    el('watch-close').click();
+    expect(isOpen()).toBe(false);
+    el('export-watch').click();
+    expect(el<HTMLSelectElement>('watch-brand').value).toBe('polar');
+    expect(el('watch-settings').hidden).toBe(false);
+  });
+
+  it('downloads a day as one watch GPX, with the type checklist in view', async () => {
+    await bootPlanPage();
+    el('export-watch').click();
+    choose('watch-brand', 'coros');
+
+    expect(el<HTMLSelectElement>('watch-range').value).toBe('day');
+    expect(el<HTMLSelectElement>('watch-day').value).toBe('0');
+    // The types on day 1, with the initial exclusions unticked where the hiker can see them.
+    expect(DEFAULT_EXCLUDED_WAYPOINT_TYPES).toContain('milestone');
+    expect(typeBox('milestone').checked).toBe(false);
+    expect(typeBox('water-tank').checked).toBe(true);
+    expect(typeBox('campsite').checked).toBe(true);
+    expect(typeBox('town')).toBeNull();
+    expect(resultText()).toContain('3 of 4 waypoints. Left out: Mile marker × 1 (types not ticked)');
+    expect(dialog().textContent).toContain(WATCH_WAYPOINTS_NOTE);
+
+    tick(typeBox('milestone'), true);
+    expect(resultText()).toContain('4 of 4 waypoints');
+    expect(storedWatch()?.excludeTypes).not.toContain('milestone');
+
+    expect(fileButtons()).toHaveLength(1);
+    fileButtons()[0].click();
+    expect(downloads).toHaveLength(1);
+    expect(downloads[0].name).toBe('wf-d1-trailhead-camp-20-watch.gpx');
+    expect(downloads[0].type).toContain('application/gpx+xml');
+    const parsed = parseGpx(await textOf(0));
+    expect(parsed.tracks).toHaveLength(1);
+    expect(parsed.tracks[0].segments).toHaveLength(1);
+    expect(parsed.waypoints.map(wp => wp.name)).toContain('10 km');
+    // The night stop is the plan's, whatever the checklist says.
+    expect(parsed.waypoints.map(wp => wp.name)).toContain('Camp <20>');
+  });
+
+  it('opens on the day whose card was pressed, and gives a file per stretch across a route break', async () => {
+    await bootPlanPage();
+    const dayButtons = [...document.querySelectorAll<HTMLButtonElement>('#days-list [data-watch-day]')];
+    expect(dayButtons).toHaveLength(3);
+    dayButtons[1].click();
+
+    expect(isOpen()).toBe(true);
+    // The card was not selected by the press.
+    expect(document.querySelector('#days-list .day-card.selected')).toBeNull();
+    choose('watch-brand', 'garmin');
+    expect(el<HTMLSelectElement>('watch-range').value).toBe('day');
+    expect(el<HTMLSelectElement>('watch-day').value).toBe('1');
+
+    // Day 2 is km 20 to 40, cut by the break at km 31.
+    expect(resultText()).toContain('2 files');
+    const names = [...dialog().querySelectorAll('.watch-file-name')].map(n => n.textContent);
+    expect(names).toEqual(['WF D2a Town', 'WF D2b Town']);
+    const buttons = fileButtons();
+    expect(buttons.map(b => b.dataset.watchFile)).toEqual(['0', '1', 'all']);
+    buttons[2].click();
+    expect(downloads.map(d => d.name)).toEqual(['wf-d2a-camp-20-town-watch.gpx', 'wf-d2b-camp-20-town-watch.gpx']);
+    for (const i of [0, 1]) {
+      const parsed = parseGpx(await textOf(i));
+      expect(parsed.tracks).toHaveLength(1);
+      expect(parsed.tracks[0].segments).toHaveLength(1);
+    }
+  });
+
+  it('offers several days, two waypoints and the whole trail, the last with its measured error', async () => {
+    await bootPlanPage();
+    el('export-watch').click();
+    choose('watch-brand', 'other');
+    expect([...el<HTMLSelectElement>('watch-range').options].map(o => o.value)).toEqual([
+      'day',
+      'days',
+      'waypoints',
+      'whole',
+    ]);
+
+    choose('watch-range', 'days');
+    expect(el('watch-range-days').hidden).toBe(false);
+    expect(el('watch-range-day').hidden).toBe(true);
+    choose('watch-day-from', '0');
+    choose('watch-day-to', '1');
+    expect([...dialog().querySelectorAll('.watch-file-name')].map(n => n.textContent)).toEqual([
+      'WF D1-2a Town',
+      'WF D1-2b Town',
+    ]);
+
+    choose('watch-range', 'waypoints');
+    choose('watch-wp-from', 'w_town');
+    choose('watch-wp-to', 'w_hut');
+    // Either order: the stretch runs the way the route is walked.
+    expect(dialog().querySelector('.watch-file-facts')?.textContent).toContain('5.0 km');
+    fileButtons()[0].click();
+    expect(downloads[0].name).toBe('wf-otaki-hut-town-watch.gpx');
+
+    choose('watch-range', 'whole');
+    expect(el('watch-range-note').textContent).toBe(WATCH_WHOLE_TRAIL_NOTE);
+    type('watch-track-points', '20');
+    // One line per stretch either side of the break, each held to the budget.
+    const first = /(\d+) of 310 points, within (\d+) m of the Tracknotes track/.exec(resultText());
+    const second = /(\d+) of 291 points, within (\d+) m of the Tracknotes track/.exec(resultText());
+    for (const kept of [first, second]) {
+      expect(Number(kept?.[1])).toBeLessThanOrEqual(20);
+      expect(Number(kept?.[2])).toBeGreaterThan(0);
+    }
+  });
+
+  it('offers FIT under Garmin only, timed from the pace in the plan page header', async () => {
+    await bootPlanPage();
+    el('export-watch').click();
+    choose('watch-brand', 'coros');
+    expect(dialog().querySelector('input[name="watch-format"]')).toBeNull();
+    expect(el('watch-fit').hidden).toBe(true);
+
+    choose('watch-brand', 'garmin');
+    const formats = [...dialog().querySelectorAll<HTMLInputElement>('input[name="watch-format"]')];
+    expect(formats.map(f => f.value)).toEqual(['gpx', 'fit']);
+    expect(formats[1].closest('label')?.textContent).toContain('USB');
+    expect(el<HTMLInputElement>('watch-ascii').checked).toBe(false);
+    expect(el('watch-steps').textContent).toContain(WATCH_BRANDS.garmin.steps[0]);
+
+    tick(formats[1], true);
+    expect(el('watch-fit').hidden).toBe(false);
+    // The pace is the header's (Average, 4 km/h), shown and editable; ASCII starts on for FIT.
+    expect(el<HTMLSelectElement>('plan-pace').value).toBe('average');
+    expect(el<HTMLInputElement>('watch-pace').value).toBe('4');
+    expect(el<HTMLInputElement>('watch-ascii').checked).toBe(true);
+    expect(dialog().textContent).toContain(WATCH_PACE_NOTE);
+    expect(el('watch-steps').textContent).toContain(WATCH_BRANDS.garmin.fitSteps?.[1]);
+    // The same clock as the day card: its hours are the course's.
+    const cardHours = document.querySelector('#days-list .day-card[data-day-index="0"]')?.textContent ?? '';
+    const hours = Number(/([\d.]+) h at your pace/.exec(resultText())?.[1]);
+    expect(cardHours).toContain(`~${Math.round(hours * 10) / 10}h`);
+
+    type('watch-pace', '');
+    expect(resultText()).toContain('Enter your pace');
+    expect(fileButtons()).toHaveLength(0);
+    type('watch-pace', '5');
+    fileButtons()[0].click();
+    expect(downloads[0].name).toBe('wf-d1-trailhead-camp-20-watch.fit');
+    expect(downloads[0].type).toBe('application/vnd.ant.fit');
+    const bytes = await downloads[0].bytes;
+    expect(String.fromCharCode(...bytes.slice(8, 12))).toBe('.FIT');
+    // The plan page has a pace of its own, so the dialog's is not kept in its place.
+    expect(storedWatch()?.paceKmh).toBeUndefined();
+    expect(storedWatch()?.format).toBe('fit');
+  });
+
+  it('shows the brand’s steps, that they are untested, and the watches that cannot follow a route', async () => {
+    await bootPlanPage();
+    el('export-watch').click();
+    choose('watch-brand', 'suunto');
+    const steps = el('watch-steps');
+    for (const step of WATCH_BRANDS.suunto.steps) expect(steps.textContent).toContain(step);
+    expect(steps.textContent).toContain(WATCH_BRANDS.suunto.models);
+    expect(steps.textContent).toContain(WATCH_NOT_TESTED_NOTE);
+    for (const watch of UNSUPPORTED_WATCHES) expect(dialog().textContent).toContain(watch.label);
+  });
+
+  it('escapes every name it shows', async () => {
+    await bootPlanPage();
+    el('export-watch').click();
+    choose('watch-brand', 'garmin');
+    choose('watch-range', 'waypoints');
+    expect(dialog().querySelector('img')).toBeNull();
+    expect(el<HTMLSelectElement>('watch-wp-from').textContent).toContain(XSS);
+    expect(el<HTMLSelectElement>('watch-day').textContent).toContain('Camp <20>');
+    expect(document.querySelector('#days-list img')).toBeNull();
+  });
+
+  it('closes on Escape and hands focus back', async () => {
+    await bootPlanPage();
+    const dayButton = document.querySelector<HTMLButtonElement>('#days-list [data-watch-day="0"]')!;
+    dayButton.click();
+    expect(isOpen()).toBe(true);
+    dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(isOpen()).toBe(false);
+    expect(document.activeElement).toBe(dayButton);
+  });
+
+  it('says so when a day ends off the route', async () => {
+    const trail = makeTrail();
+    Object.assign(trail.waypoints[3], { offTrailKm: 1.2, accessMode: 'foot' });
+    localStorage.setItem(`trail-plan-doc-${TRAIL_ID}`, JSON.stringify(storedPlan()));
+    document.documentElement.innerHTML = bundledPlanPageHtml()
+      .replace(/<!DOCTYPE html>/i, '')
+      .replace(/<\/?html[^>]*>/gi, '');
+    vi.resetModules();
+    const { initPlanViewer } = await import('./plan-viewer');
+    await initPlanViewer(TRAIL_ID, trail as never);
+    const offRoute = document.querySelector('#days-list .day-card[data-day-index="0"]')?.textContent ?? '';
+    el('export-watch').click();
+    choose('watch-brand', 'garmin');
+    // The day card counts the walk to the camp; the watch's course stops at the turn-off.
+    expect(offRoute).toContain('off route');
+    expect(el('watch-range-note').textContent).toBe(WATCH_OFF_ROUTE_NOTE);
+    expect(el('watch-range-note').hidden).toBe(false);
+    choose('watch-day', '2');
+    expect(el('watch-range-note').hidden).toBe(true);
+  });
+
+  it('exports a read-only shared plan without writing the reader’s preferences', async () => {
+    await bootPlanPage({ readOnly: true, preloadedPlan: storedPlan() });
+    el('export-watch').click();
+    choose('watch-brand', 'garmin');
+    expect(fileButtons()).toHaveLength(1);
+    fileButtons()[0].click();
+    expect(downloads[0].name).toBe('wf-d1-trailhead-camp-20-watch.gpx');
+    expect(localStorage.getItem(`trail-plan-ui-${TRAIL_ID}`)).toBeNull();
+  });
+});
+
+describe('For your watch, on a page with no plan (the trail page)', () => {
+  function bootHost(stored?: WatchExportPrefs) {
+    let saved = stored;
+    const controller = initWatchExport({
+      trail: () => makeTrail(),
+      link: () => 'https://tracknotes.info/trails/watch-fixture/',
+      prefs: () => saved,
+      savePrefs: prefs => {
+        saved = prefs;
+      },
+      now: () => new Date(2027, 0, 2, 7, 30),
+    });
+    return { controller, saved: () => saved };
+  }
+
+  it('offers no days, and asks for a pace before it writes a FIT', async () => {
+    const host = bootHost();
+    host.controller.open();
+    choose('watch-brand', 'garmin');
+    expect([...el<HTMLSelectElement>('watch-range').options].map(o => o.value)).toEqual(['waypoints', 'whole']);
+    expect(el('watch-range-day').hidden).toBe(true);
+    // First to last waypoint: both stretches either side of the break.
+    expect(fileButtons().map(b => b.dataset.watchFile)).toEqual(['0', '1', 'all']);
+    fileButtons()[0].click();
+    expect(await textOf(0)).toContain('https://tracknotes.info/trails/watch-fixture/');
+
+    tick(dialog().querySelector('input[name="watch-format"][value="fit"]') as HTMLInputElement, true);
+    expect(el<HTMLInputElement>('watch-pace').value).toBe('');
+    expect(el<HTMLInputElement>('watch-pace').required).toBe(true);
+    expect(el<HTMLInputElement>('watch-start').value).toBe('2027-01-02T07:30');
+    expect(resultText()).toContain('Enter your pace');
+    expect(fileButtons()).toHaveLength(0);
+
+    type('watch-pace', '3.5');
+    expect(fileButtons().length).toBeGreaterThan(0);
+    expect(host.saved()).toMatchObject({ brand: 'garmin', format: 'fit', paceKmh: 3.5 });
+
+    // The pace typed here is where the field starts next time.
+    el('watch-close').click();
+    host.controller.open();
+    expect(el<HTMLInputElement>('watch-pace').value).toBe('3.5');
+  });
+
+  it('leaves out a waypoint it cannot place, and counts one with no type as unclassified', () => {
+    const trail = watchTrailFrom({
+      config: { name: 'Loose' },
+      track: { points: [], totalDistance: 0 },
+      waypoints: [
+        { id: 'a', lat: 1, lon: 2, totalDistance: 3 },
+        { id: 'b', name: 'No position' },
+      ],
+    });
+    expect(trail.waypoints).toEqual([{ id: 'a', lat: 1, lon: 2, totalDistance: 3, name: '', type: 'waypoint' }]);
+  });
+});
+
+describe('watch export preferences', () => {
+  it('refuses a stored value the dialog could not have written', () => {
+    expect(usableWatchPrefs(null)).toBeUndefined();
+    expect(usableWatchPrefs({ brand: 'casio' })).toBeUndefined();
+    // A brand without FIT never comes back with it; a broken figure falls back to the brand's.
+    expect(
+      usableWatchPrefs({ brand: 'coros', format: 'fit', budget: { maxTrackPoints: 'lots' }, paceKmh: -1 })
+    ).toEqual({
+      brand: 'coros',
+      format: 'gpx',
+      budget: {
+        maxTrackPoints: WATCH_PRESETS.coros.maxTrackPoints,
+        maxCoursePoints: WATCH_PRESETS.coros.maxCoursePoints,
+        courseNameChars: WATCH_PRESETS.coros.courseNameChars,
+        pointNameChars: WATCH_PRESETS.coros.pointNameChars,
+      },
+      excludeTypes: [...DEFAULT_EXCLUDED_WAYPOINT_TYPES],
+    });
+  });
+
+  it('links a bundled trail’s page from any page under it', () => {
+    expect(bundledTrailLink({ origin: 'https://tracknotes.info', pathname: '/trails/heysen/plan.html' })).toBe(
+      'https://tracknotes.info/trails/heysen/'
+    );
+    expect(bundledTrailLink({ origin: 'https://tracknotes.info', pathname: '/my-trail.html' })).toBeUndefined();
+  });
+});
