@@ -27,7 +27,7 @@
   },
   "description": "A tramping and mountain-bike trail through gold-mining country from Lyell in the Upper Buller Gorge to the Mōkihinui River road end near Seddonville: up to Lyell Saddle, along open tops above 1,300 m past Ghost Lake, down the Skyline Steps to Stern Valley, and out by Goat Creek and the Mōkihinui River gorge. Lyell Saddle, Ghost Lake, Stern Valley and Specimen Point huts are run by the Mokihinui-Lyell Backcountry Trust and booked through the Old Ghost Road website; DOC's Goat Creek and Mōkihinui Forks huts are first come, first served. The Goat Creek ford and other unbridged creeks can be impassable in flood, and the two ends are far apart by road.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/west-coast/places/mokihinui-river-area/things-to-do/tracks/the-old-ghost-road/",
     "linkText": "DOC: The Old Ghost Road"
   },

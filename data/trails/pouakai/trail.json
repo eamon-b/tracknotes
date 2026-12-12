@@ -27,7 +27,7 @@
   },
   "description": "A circuit from North Egmont: round the northern slopes of Taranaki past Boomerang Slip to Holly Hut, across the Ahukawakawa Swamp boardwalk to the Pouākai Range and Pouākai Hut, then past the Pouākai Tarns and over Maude and Henry peaks down through forest to North Egmont. Both huts are serviced and booked. The Minarapa Stream just before Holly Hut is unbridged and can be impassable after heavy rain, and in winter the upper section needs alpine equipment; the Mangorei Track gives a shorter exit to Mangorei Road from the Pouākai Range.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/taranaki/places/egmont-national-park/things-to-do/tracks/pouakai-circuit/",
     "linkText": "DOC: Pouākai Circuit"
   },

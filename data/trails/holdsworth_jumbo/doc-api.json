@@ -1,0 +1,35 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100044322": {
+      "assetId": 100044322,
+      "name": "Holdsworth Campsite",
+      "category": "Standard",
+      "bookable": true,
+      "count": 150,
+      "url": "https://www.doc.govt.nz/link/52529a1df97d47389c8f9d2721439aec.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100061388": {
+      "assetId": 100061388,
+      "name": "Jumbo Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/a95f0d92f8e544c0ba41f19e074efc5c.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100082084": {
+      "assetId": 100082084,
+      "name": "Atiwhakatu Hut",
+      "category": "Standard",
+      "bookable": true,
+      "count": 26,
+      "url": "https://www.doc.govt.nz/link/54de54e366e342648d9b46d7439c2aa5.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

@@ -30,7 +30,7 @@
   },
   "description": "A very challenging route from the Middle Fiord of Lake Te Anau across Lake Hankinson, up the Wapiti River past Lake Thomson Hut and over Henry Pass (830 m) to Lake Katherine and George Sound Hut. Lake Hankinson is crossed by boat, a route break here: a local operator's boat or kayaks carried in along the track. Boats reach the Middle Fiord from Te Anau, and George Sound is left by boat, floatplane or helicopter. The route is rough and needs route-finding, the three standard huts (Lake Hankinson, Lake Thomson and George Sound) have no cooking facilities, and unbridged Katherine Creek and other sections can be impassable after heavy rain.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/fiordland/places/fiordland-national-park/things-to-do/tracks/george-sound-route/",
     "linkText": "DOC: George Sound Route"
   },

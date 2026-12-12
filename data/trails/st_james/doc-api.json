@@ -1,0 +1,95 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100121059": {
+      "assetId": 100121059,
+      "name": "Boyle Campsite",
+      "category": "Standard",
+      "bookable": true,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/6dcec8a03cce41b48e73eceec1bf47f0.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100037700": {
+      "assetId": 100037700,
+      "name": "Magdalen Hut",
+      "category": "Standard",
+      "bookable": true,
+      "count": 6,
+      "url": "https://www.doc.govt.nz/link/aba6d10d76174cbb857f7eb154f5b815.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100059406": {
+      "assetId": 100059406,
+      "name": "Ada Pass Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 14,
+      "url": "https://www.doc.govt.nz/link/3ef43190e71441e2ac7e007c520f3049.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100063065": {
+      "assetId": 100063065,
+      "name": "Christopher (Ada) Cullers Hut",
+      "category": "Basic/bivvies",
+      "bookable": false,
+      "count": 4,
+      "url": "https://www.doc.govt.nz/link/f61e5cf3abc642b89851966f6f375c89.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100063066": {
+      "assetId": 100063066,
+      "name": "Christopher Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 14,
+      "url": "https://www.doc.govt.nz/link/37715c0b499e4cb3a714175e030a850d.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100063076": {
+      "assetId": 100063076,
+      "name": "Rokeby Hut",
+      "category": "Basic/bivvies",
+      "bookable": false,
+      "count": 3,
+      "url": "https://www.doc.govt.nz/link/2a848ba07ff04686b93e21b1d9c3f481.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100063246": {
+      "assetId": 100063246,
+      "name": "Boyle Flat Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/c298b98968594849a80ad6f77caee3f9.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100075429": {
+      "assetId": 100075429,
+      "name": "Cannibal Gorge Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/0363733c4bb448eb95a957657c27f4df.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100090113": {
+      "assetId": 100090113,
+      "name": "Anne Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/6382f58f66104b849fd0cc8b6d4e885a.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

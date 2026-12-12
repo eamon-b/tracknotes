@@ -1,0 +1,15 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100065347": {
+      "assetId": 100065347,
+      "name": "Kapowairua (Spirits Bay) Campsite",
+      "category": "Standard",
+      "bookable": true,
+      "count": 45,
+      "url": "https://www.doc.govt.nz/link/e933f73e6bf447348c39246d2fdd72ac.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

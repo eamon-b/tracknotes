@@ -1,0 +1,85 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "hut:100057665": {
+      "assetId": 100057665,
+      "name": "Upper Spey Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/ebae99df89d947f783a4bb4ec8cdb992.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100057899": {
+      "assetId": 100057899,
+      "name": "Supper Cove Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/8ca791f5f94f4f8a8c9e0f2a0b5f484a.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100057908": {
+      "assetId": 100057908,
+      "name": "Loch Maree Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/e2a6fdf2480f4e489e83ba252fd7a2f6.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100058195": {
+      "assetId": 100058195,
+      "name": "Kintail Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/8007c4b754e842a8b4c42d8bb1279bbe.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100058315": {
+      "assetId": 100058315,
+      "name": "West Arm Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 6,
+      "url": "https://www.doc.govt.nz/link/110902dfe32543de860db613107d8cc9.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100058723": {
+      "assetId": 100058723,
+      "name": "Halfway Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/399da3dfc7844dc28acbbb3dd23385c7.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100059096": {
+      "assetId": 100059096,
+      "name": "Lake Roe Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/b92a6a2658c849c99d14f33c68a8b5b2.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100059099": {
+      "assetId": 100059099,
+      "name": "Hauroko Burn Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 10,
+      "url": "https://www.doc.govt.nz/link/da0d63059452438b88f4ac898c2580b0.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

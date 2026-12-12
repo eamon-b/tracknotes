@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { assembleRoute, chainParts, densify, smooth } from './build-doc-trail';
 import { describeDocPlace, facilitiesPhrase, splitName, type DocFeature, type DocSnapshot } from './lib/doc-open-data';
+import {
+  docApiSentences,
+  docPlaceKey,
+  foldPlaceName,
+  matchDocApiAsset,
+  pickDocApiPlace,
+  type DocApiPlace,
+  type DocApiSummary,
+} from './lib/doc-api';
 import { toNztm } from './lib/nztm';
 
 describe('toNztm', () => {
@@ -27,6 +36,7 @@ function snapshot(tracks: { flocId: string; lines: [number, number][][] }[]): Do
       name: t.flocId,
       rawName: t.flocId,
       flocId: t.flocId,
+      assetId: null,
       subType: 'Walking Track',
       attrs: {},
       lines: t.lines.map(line => line.map(([lat, lon]) => [lon, lat] as [number, number])),
@@ -178,6 +188,7 @@ describe('DOC place descriptions', () => {
     name: 'Luxmore Hut',
     rawName: 'Luxmore Hut',
     flocId: 'KEPLERTK-HS01-HT01',
+    assetId: 100000001,
     subType: 'Great Walk Hut',
     attrs: {
       WEB_HUT_BUNKS: '54 each',
@@ -207,4 +218,117 @@ describe('DOC place descriptions', () => {
     expect(facilitiesPhrase(undefined)).toBeNull();
     expect(facilitiesPhrase('')).toBeNull();
   });
+
+  const api: DocApiPlace = {
+    assetId: 100000001,
+    name: 'Luxmore Hut',
+    category: 'Great Walk',
+    bookable: true,
+    count: 55,
+    url: 'https://www.doc.govt.nz/link/abc.aspx',
+    status: 'OPEN',
+    matchedBy: 'assetId',
+  };
+
+  it("adds the API's booking and page, keeping the open data's count", () => {
+    expect(describeDocPlace(hut, 'hut', api)).toBe(
+      'DOC great walk hut, 54 bunks. Facilities: cooking, heating, mattresses, lighting, flush toilets, untreated tap water (DOC advises boiling the water). Bookable. DOC page: https://www.doc.govt.nz/link/abc.aspx'
+    );
+  });
+
+  it("takes the API's category and count where the open data has none", () => {
+    const bare: DocFeature = { ...hut, subType: null, attrs: { WEB_HUT_BUNKS: '0 each' } };
+    expect(describeDocPlace(bare, 'hut', { ...api, category: 'Standard', bookable: false, url: null })).toBe(
+      'DOC standard hut, 55 bunks. Not bookable: first come, first served.'
+    );
+    const camp: DocFeature = { ...hut, subType: null, attrs: {} };
+    expect(describeDocPlace(camp, 'campsite', { ...api, category: 'Basic', count: 6, bookable: null })).toBe(
+      'DOC basic campsite, 6 sites. DOC page: https://www.doc.govt.nz/link/abc.aspx'
+    );
+  });
 });
+
+describe('DOC API', () => {
+  it('keeps the fields used, counting both kinds of campsite site', () => {
+    const raw = {
+      assetId: 100043768,
+      name: 'Anchorage campsite',
+      campsiteCategory: 'Great Walk',
+      numberOfPoweredSites: 0,
+      numberOfUnpoweredSites: 50,
+      bookable: true,
+      staticLink: 'https://www.doc.govt.nz/link/2d0a.aspx',
+      status: 'OPEN',
+      introduction: 'Walk-in or boat-in …',
+    };
+    expect(pickDocApiPlace('campsite', raw, 'assetId')).toEqual({
+      assetId: 100043768,
+      name: 'Anchorage campsite',
+      category: 'Great Walk',
+      bookable: true,
+      count: 50,
+      url: 'https://www.doc.govt.nz/link/2d0a.aspx',
+      status: 'OPEN',
+      matchedBy: 'assetId',
+    });
+  });
+
+  it('drops a zero count, an unknown booking state and a link off doc.govt.nz', () => {
+    const place = pickDocApiPlace(
+      'hut',
+      { assetId: 1, name: 'X Hut', numberOfBunks: 0, staticLink: 'javascript:alert(1)', hutCategory: '' },
+      'name'
+    );
+    expect(place).toMatchObject({ count: null, bookable: null, url: null, category: null });
+  });
+
+  it('says whether a place is bookable, then links its page', () => {
+    expect(docApiSentences({ ...apiPlace(), bookable: false })).toEqual([
+      'Not bookable: first come, first served.',
+      'DOC page: https://www.doc.govt.nz/link/x.aspx',
+    ]);
+    expect(docApiSentences({ ...apiPlace(), bookable: null, url: null })).toEqual([]);
+  });
+
+  it('folds macrons, punctuation and the kind of place out of a name', () => {
+    expect(foldPlaceName('Tōtaranui Great Walk Campsite')).toBe(foldPlaceName('Totaranui Campsite'));
+    expect(foldPlaceName("Daly's Clearing Hut")).toBe('dalys clearing');
+  });
+
+  it('matches by asset id first, then by name within 500 m', () => {
+    const at = toNztm(-41, 173);
+    const summaries: DocApiSummary[] = [
+      { assetId: 7, name: 'Somewhere Else Hut', status: 'OPEN', region: null, x: at.x + 5000, y: at.y },
+      { assetId: 8, name: 'Wānaka Faces Hut', status: 'OPEN', region: null, x: at.x + 300, y: at.y },
+      { assetId: 9, name: 'Wanaka Faces Hut', status: 'OPEN', region: null, x: at.x + 900, y: at.y },
+    ];
+    const feature = { name: 'Wanaka Faces Hut', lines: [[[173, -41] as [number, number]]] };
+    expect(matchDocApiAsset({ ...feature, assetId: 7 }, summaries)).toMatchObject({
+      summary: { assetId: 7 },
+      matchedBy: 'assetId',
+    });
+    expect(matchDocApiAsset({ ...feature, assetId: 123 }, summaries)).toMatchObject({
+      summary: { assetId: 8 },
+      matchedBy: 'name',
+    });
+    expect(matchDocApiAsset({ ...feature, name: 'Other Hut', assetId: null }, summaries)).toBeNull();
+  });
+
+  it('keys a place by asset id, else by its published name', () => {
+    expect(docPlaceKey({ assetId: 5, rawName: 'A Hut' }, 'hut')).toBe('hut:5');
+    expect(docPlaceKey({ assetId: null, rawName: 'T3: A Hut' }, 'campsite')).toBe('campsite:T3: A Hut');
+  });
+});
+
+function apiPlace(): DocApiPlace {
+  return {
+    assetId: 1,
+    name: 'X Hut',
+    category: 'Standard',
+    bookable: true,
+    count: 6,
+    url: 'https://www.doc.govt.nz/link/x.aspx',
+    status: 'OPEN',
+    matchedBy: 'assetId',
+  };
+}

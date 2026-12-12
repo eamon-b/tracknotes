@@ -1,0 +1,35 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:10000004": {
+      "assetId": 10000004,
+      "name": "Boielles Campsite",
+      "category": "Standard",
+      "bookable": true,
+      "count": 15,
+      "url": "https://www.doc.govt.nz/link/75c72335a488450093d3bdc357b9e457.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100063366": {
+      "assetId": 100063366,
+      "name": "Parawai Lodge",
+      "category": "Standard",
+      "bookable": false,
+      "count": 18,
+      "url": "https://www.doc.govt.nz/link/d64d2e60b61f42fcad82f349ce48e9d0.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100065711": {
+      "assetId": 100065711,
+      "name": "Alpha Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/647bef697fa7478abf305f9750224441.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

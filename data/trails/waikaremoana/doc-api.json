@@ -1,0 +1,88 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100042954": {
+      "assetId": 100042954,
+      "name": "Korokoro Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 10,
+      "url": "https://www.doc.govt.nz/link/c296ddcc8dcc402db964c4ad998a222c.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100042955": {
+      "assetId": 100042955,
+      "name": "Waiopaoa Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 13,
+      "url": "https://www.doc.govt.nz/link/e7e03a9acc504a09a909aa643e3557af.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100043023": {
+      "unmatched": "DOC API has no detail for campsite 100043023"
+    },
+    "campsite:100043054": {
+      "assetId": 100043054,
+      "name": "Waiharuru Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 13,
+      "url": "https://www.doc.govt.nz/link/f56c5d8f6a294e8f83aab71a905eddc1.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100043056": {
+      "assetId": 100043056,
+      "name": "Maraunui Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": null,
+      "url": "https://www.doc.govt.nz/link/48564759863c48e796b98672ba97f68f.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100033502": {
+      "assetId": 100033502,
+      "name": "Marauiti Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 26,
+      "url": "https://www.doc.govt.nz/link/f571b6a1ef314e13919cd69c57296fe0.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100035208": {
+      "assetId": 100035208,
+      "name": "Panekire Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 36,
+      "url": "https://www.doc.govt.nz/link/cebe53b6a8c04892bc8c94e9993987c6.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100043530": {
+      "assetId": 100043530,
+      "name": "Waiharuru Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 40,
+      "url": "https://www.doc.govt.nz/link/8db2e8c3729b4c50becd69e135623f36.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100055336": {
+      "assetId": 100055336,
+      "name": "Waiopaoa Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 28,
+      "url": "https://www.doc.govt.nz/link/852143ece48443a39e1da214d01fdcce.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

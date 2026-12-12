@@ -27,7 +27,7 @@
   },
   "description": "A Great Walk circuit from Oban: by road to Lee Bay, along the coast past Maori Beach to Port William Hut, back to the Maori Beach hill junction and over the forested interior to North Arm Hut on Paterson Inlet, then out by the former Kaipipi Road to Fern Gully and the road back to Oban. Huts and the campsites at Maori Beach, Port William and North Arm are booked. The creek at the south end of Maori Beach is tidal, and the track between Port William and North Arm is deep mud after rain.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/southland/places/stewart-island-rakiura/rakiura-national-park/things-to-do/rakiura-track/",
     "linkText": "DOC: Rakiura Track"
   },

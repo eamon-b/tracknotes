@@ -1,0 +1,35 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "hut:100060940": {
+      "assetId": 100060940,
+      "name": "Ces Clark Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 16,
+      "url": "https://www.doc.govt.nz/link/65f0d53a84a94a68b887582f5930c6e9.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100128444": {
+      "assetId": 100128444,
+      "name": "Moonlight Tops Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/f7728dfc218d4a87a8363a93ffa6d0ca.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100128448": {
+      "assetId": 100128448,
+      "name": "Pororari Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/de782835cec24461ab377033af75de2f.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

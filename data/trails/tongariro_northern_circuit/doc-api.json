@@ -1,0 +1,65 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100044157": {
+      "assetId": 100044157,
+      "name": "Oturere Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": null,
+      "url": "https://www.doc.govt.nz/link/25885b59856843ab834848fe37c7d3f2.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100064828": {
+      "assetId": 100064828,
+      "name": "Waihohonu Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": null,
+      "url": "https://www.doc.govt.nz/link/6c7eee2391204afbb9a8716c2a930957.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100065590": {
+      "assetId": 100065590,
+      "name": "Mangatepopo Campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": null,
+      "url": "https://www.doc.govt.nz/link/164b5dfa7a064b49a369bb556a6de369.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100065591": {
+      "assetId": 100065591,
+      "name": "Whakapapa Holiday Park",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 59,
+      "url": "https://www.doc.govt.nz/link/5e51aedd41764389a86994e2bb8ae116.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100000537": {
+      "assetId": 100000537,
+      "name": "Mangatepopo Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/3aad802a585e496ba8fdd614ddf1b377.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100081242": {
+      "assetId": 100081242,
+      "name": "Waihohonu Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 28,
+      "url": "https://www.doc.govt.nz/link/8d2c9df7e97c4a178fcb02057bd891de.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

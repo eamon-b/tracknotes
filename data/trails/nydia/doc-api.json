@@ -1,0 +1,15 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100066484": {
+      "assetId": 100066484,
+      "name": "Nydia Campsite",
+      "category": "Backcountry",
+      "bookable": true,
+      "count": 8,
+      "url": "https://www.doc.govt.nz/link/0de7c22ae59a4e499b1c7b8b8e51e641.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

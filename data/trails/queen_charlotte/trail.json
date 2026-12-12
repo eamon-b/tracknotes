@@ -27,7 +27,7 @@
   },
   "description": "A track along the ridges and bays between Queen Charlotte and Kenepuru sounds, from Meretoto/Ship Cove, reached by boat from Picton, to Anakiwa. Six DOC campsites are booked in advance year round, and lodges, resorts and cabins along the way offer beds and meals; boat operators carry packs between them. The track crosses private land, and a Queen Charlotte Track Land Cooperative pass is needed between Kenepuru Saddle and Davies Bay. Te Araroa follows the whole track.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/marlborough/places/queen-charlotte-sound-totaranui-area/things-to-do/tracks/queen-charlotte-track/",
     "linkText": "DOC: Queen Charlotte Track"
   },

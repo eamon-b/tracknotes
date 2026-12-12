@@ -15,6 +15,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { docApiSentences, type DocApiPlace } from './doc-api.js';
 
 export const DOC_SERVICES = 'https://services1.arcgis.com/3JjYDyG3oajxU6HO/arcgis/rest/services';
 
@@ -43,6 +44,11 @@ export interface DocFeature {
    */
   thirdParty?: 'owned' | 'managed';
   flocId: string | null;
+  /**
+   * DOC's asset id (the layer's `SortField`), the `assetId` of the same place
+   * in DOC's API. Null when the layer has none.
+   */
+  assetId: number | null;
   subType: string | null;
   attrs: Record<string, string>;
   /** Track parts (a MultiLineString has several), or one point for a hut or campsite. */
@@ -84,6 +90,7 @@ function toFeature(f: GeoJsonFeature): DocFeature | null {
     objectId: Number(p.OBJECTID),
     ...splitName(String(p.TechObjectName ?? '').trim()),
     flocId: typeof p.FlocID === 'string' ? p.FlocID : null,
+    assetId: typeof p.SortField === 'number' ? p.SortField : null,
     subType: typeof p.SubObjectType === 'string' ? p.SubObjectType : null,
     attrs: pivot(p),
     lines: lines.map(line => line.map(([lon, lat]) => [round6(lon), round6(lat)] as LonLat)),
@@ -151,8 +158,10 @@ export async function loadDocLayer(layer: DocLayer, cacheDir: string, maxAgeDays
   if (fs.existsSync(file)) {
     const cached = JSON.parse(fs.readFileSync(file, 'utf-8')) as DocSnapshot;
     const ageDays = (Date.now() - Date.parse(cached.fetchedAt)) / 86_400_000;
-    // A cache written before names were split has only `name`, as DOC published it.
-    if (ageDays <= maxAgeDays) {
+    // A cache written before names were split has only `name`, as DOC published it;
+    // one written before asset ids were kept lacks them, which the huts and campsites need.
+    const lacksAssetIds = layer !== 'tracks' && cached.features.some(f => !('assetId' in f));
+    if (ageDays <= maxAgeDays && !lacksAssetIds) {
       return { ...cached, features: cached.features.map(f => ({ ...f, ...splitName(f.rawName ?? f.name) })) };
     }
   }
@@ -203,29 +212,36 @@ export function facilitiesPhrase(list: string | undefined): string | null {
   return words.join(', ') + (boil ? ' (DOC advises boiling the water)' : '');
 }
 
-/** A one-paragraph description of a DOC hut or campsite from its attributes. */
-export function describeDocPlace(feature: DocFeature, kind: 'hut' | 'campsite'): string {
+/**
+ * A one-paragraph description of a DOC hut or campsite from its attributes,
+ * with what DOC's API adds (`api`): its category and count where the open
+ * data has none, whether it is bookable, and its DOC page.
+ */
+export function describeDocPlace(feature: DocFeature, kind: 'hut' | 'campsite', api?: DocApiPlace): string {
   const parts: string[] = [];
   if (kind === 'hut') {
+    const subType = feature.subType ?? (api?.category ? `${api.category} Hut` : null);
     const category = feature.thirdParty
       ? `hut ${feature.thirdParty} by a third party, not DOC`
-      : feature.subType
-        ? `DOC ${feature.subType.replace(/ Hut$/, '').toLowerCase()} hut`
+      : subType
+        ? `DOC ${subType.replace(/ Hut$/, '').toLowerCase()} hut`
         : 'DOC hut';
     // DOC writes `0 each` where it has no count.
-    const bunks = feature.attrs.WEB_HUT_BUNKS?.match(/^([1-9]\d*)/)?.[1];
+    const bunks = feature.attrs.WEB_HUT_BUNKS?.match(/^([1-9]\d*)/)?.[1] ?? api?.count ?? undefined;
     parts.push(bunks ? `${capitalise(category)}, ${bunks} bunks.` : `${capitalise(category)}.`);
     const facilities = facilitiesPhrase(feature.attrs.WEB_FACILITIES_HUT);
     if (facilities) parts.push(`Facilities: ${facilities}.`);
   } else {
-    const category = feature.attrs.WEB_CATEGORY_CAMP ?? feature.subType;
+    const category = feature.attrs.WEB_CATEGORY_CAMP ?? feature.subType ?? api?.category;
     const sites =
-      Number(feature.attrs.WEB_NUM_SITES_NON_POWER ?? '0') + Number(feature.attrs.WEB_NUM_SITES_POWER ?? '0');
+      Number(feature.attrs.WEB_NUM_SITES_NON_POWER ?? '0') + Number(feature.attrs.WEB_NUM_SITES_POWER ?? '0') ||
+      (api?.count ?? 0);
     const head = category ? `DOC ${category.toLowerCase()} campsite` : 'DOC campsite';
     parts.push(sites > 0 ? `${capitalise(head)}, ${sites} sites.` : `${capitalise(head)}.`);
     const facilities = facilitiesPhrase(feature.attrs.WEB_FACILITIES_CAMP);
     if (facilities) parts.push(`Facilities: ${facilities}.`);
   }
+  if (api) parts.push(...docApiSentences(api));
   return parts.join(' ');
 }
 

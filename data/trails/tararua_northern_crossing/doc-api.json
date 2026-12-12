@@ -1,0 +1,45 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100044322": {
+      "assetId": 100044322,
+      "name": "Holdsworth Campsite",
+      "category": "Standard",
+      "bookable": true,
+      "count": 150,
+      "url": "https://www.doc.govt.nz/link/52529a1df97d47389c8f9d2721439aec.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100062969": {
+      "assetId": 100062969,
+      "name": "Mitre Flats Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 14,
+      "url": "https://www.doc.govt.nz/link/2ae6bbddf5174a88899cc3b8270b0e60.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100063368": {
+      "assetId": 100063368,
+      "name": "Te Matawai Hut",
+      "category": "Standard",
+      "bookable": false,
+      "count": 18,
+      "url": "https://www.doc.govt.nz/link/5df70ad193af40628391da8a78694d4d.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100082084": {
+      "assetId": 100082084,
+      "name": "Atiwhakatu Hut",
+      "category": "Standard",
+      "bookable": true,
+      "count": 26,
+      "url": "https://www.doc.govt.nz/link/54de54e366e342648d9b46d7439c2aa5.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

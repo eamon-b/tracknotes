@@ -1,0 +1,65 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100044091": {
+      "assetId": 100044091,
+      "name": "Bay of Many Coves Campsite",
+      "category": "Backcountry",
+      "bookable": true,
+      "count": null,
+      "url": "https://www.doc.govt.nz/link/dc39330f148546d3a7cc520648aa478b.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100044093": {
+      "assetId": 100044093,
+      "name": "Cowshed Bay Campsite",
+      "category": "Standard",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/871fc80fc80643bda32c8c92d357f503.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100044428": {
+      "assetId": 100044428,
+      "name": "Schoolhouse Bay Campsite",
+      "category": "Backcountry",
+      "bookable": true,
+      "count": 6,
+      "url": "https://www.doc.govt.nz/link/dd981b90ab7c419ab90e3d4aea0e7a20.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100066093": {
+      "assetId": 100066093,
+      "name": "Black Rock Campsite",
+      "category": "Backcountry",
+      "bookable": true,
+      "count": 6,
+      "url": "https://www.doc.govt.nz/link/249c17cb99de4df78352abfc0bf90251.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100066097": {
+      "assetId": 100066097,
+      "name": "Davies Bay Campsite",
+      "category": "Backcountry",
+      "bookable": true,
+      "count": 25,
+      "url": "https://www.doc.govt.nz/link/fbe583efe8904b569a3a4fd59a5dd501.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100066335": {
+      "assetId": 100066335,
+      "name": "Mistletoe Bay Campsite",
+      "category": "Standard",
+      "bookable": true,
+      "count": null,
+      "url": "https://www.doc.govt.nz/link/13662124c4c44b8eba8cae4686d3dbf7.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

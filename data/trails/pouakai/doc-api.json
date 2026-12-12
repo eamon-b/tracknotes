@@ -1,0 +1,15 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "hut:100075837": {
+      "assetId": 100075837,
+      "name": "Holly Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 32,
+      "url": "https://www.doc.govt.nz/link/3ad19baad1444c95a1b3d4ccdd6e1b49.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

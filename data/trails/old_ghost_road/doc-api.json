@@ -1,0 +1,25 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100043484": {
+      "assetId": 100043484,
+      "name": "Lyell Campsite",
+      "category": "Standard",
+      "bookable": true,
+      "count": 22,
+      "url": "https://www.doc.govt.nz/link/18af6f4c747049988b450066d4bc061e.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100060545": {
+      "assetId": 100060545,
+      "name": "Goat Creek Hut",
+      "category": "Basic/bivvies",
+      "bookable": false,
+      "count": 4,
+      "url": "https://www.doc.govt.nz/link/fdc57b25bf3d4f41b27de77ab8d41526.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

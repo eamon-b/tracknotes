@@ -34,7 +34,7 @@
   ],
   "description": "A loop from the Holdsworth road end in the eastern Tararua: up the Gentle Annie track past Mountain House Shelter to Powell Hut on the bush edge, over the open tops by Mt Holdsworth (1,470 m) and Jumbo to Jumbo Hut, then down Raingauge Spur to Atiwhakatu Hut and out along the Atiwhakatu Stream. Powell Hut is booked all year; Jumbo and Atiwhakatu huts are on the way. The tops are marked with poles but exposed to strong wind, mist, freezing temperatures and snow at any time of year, and DOC warns that the re-routed track between Jumbo and Atiwhakatu huts is subsiding.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/wellington-kapiti/places/tararua-forest-park/things-to-do/tracks/mt-holdsworth-jumbo-circuit/",
     "linkText": "DOC: Mt Holdsworth–Jumbo Circuit"
   },

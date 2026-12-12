@@ -27,7 +27,7 @@
   },
   "description": "A track across the south of Kahurangi National Park from the Rolling River car park in the Wangapeka valley to the Wangapeka Road end near Little Wanganui on the West Coast, past Kings Creek, Stone, Helicopter Flat, Taipo, Stag Flat and Belltown Manunui huts and over Wangapeka Saddle (1,009 m) and Little Wanganui Saddle (1,087 m). All its huts are DOC standard huts, paid for with backcountry hut tickets or a pass. West of Stone Hut it is a marked route needing backcountry navigation skills, with storm windfall and slips in the Little Wanganui valley, and the Dart Ford on the road to the eastern end can be impassable after rain. The Leslie-Karamea Track joins at the Taipo swing bridge, giving a longer walk from the Flora car park over the Tableland and down the Karamea River.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0.",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/kahurangi-national-park/things-to-do/tracks/wangapeka-track/",
     "linkText": "DOC: Wangapeka Track"
   },

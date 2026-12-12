@@ -1,0 +1,45 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100064831": {
+      "assetId": 100064831,
+      "name": "Greenstone Saddle Campsite",
+      "category": "Backcountry",
+      "bookable": false,
+      "count": 10,
+      "url": "https://www.doc.govt.nz/link/51ed184be9f34ab293ce87bfc5013dc2.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100059208": {
+      "assetId": 100059208,
+      "name": "Slip Flat Hut",
+      "category": "Basic/bivvies",
+      "bookable": false,
+      "count": 3,
+      "url": "https://www.doc.govt.nz/link/e29a887c9d0a46a5ad6d52f2e5f5f8fc.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100074854": {
+      "assetId": 100074854,
+      "name": "Greenstone Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/6046aa0f0dbc46438ad03f376b189eee.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100096404": {
+      "assetId": 100096404,
+      "name": "Mid Caples Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 24,
+      "url": "https://www.doc.govt.nz/link/07b112c997d14a13ae8b426a61c7708f.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

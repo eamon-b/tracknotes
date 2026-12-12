@@ -1,0 +1,138 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100065345": {
+      "assetId": 100065345,
+      "name": "Kerr Bay Campsite",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 25,
+      "url": "https://www.doc.govt.nz/link/d734a70dd6584ff995102388fb169168.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100085451": {
+      "assetId": 100085451,
+      "name": "West Bay Campsite - Jetty zone",
+      "category": "Standard",
+      "bookable": true,
+      "count": 16,
+      "url": "https://www.doc.govt.nz/link/4a8205d84af948959bf1232770f6f3e8.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100085452": {
+      "assetId": 100085452,
+      "name": "West Bay Campsite - Buller zone",
+      "category": "Standard",
+      "bookable": true,
+      "count": 22,
+      "url": "https://www.doc.govt.nz/link/173601953b7f450f90cad8b053e34841.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100086346": {
+      "assetId": 100086346,
+      "name": "Angelus Hut Campsite",
+      "category": "Backcountry",
+      "bookable": true,
+      "count": 5,
+      "url": "https://www.doc.govt.nz/link/d3c83ac2158749278231116684f853b8.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100123570": {
+      "unmatched": "DOC API has no detail for campsite 100123570"
+    },
+    "hut:100034944": {
+      "assetId": 100034944,
+      "name": "Blue Lake Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 16,
+      "url": "https://www.doc.govt.nz/link/0f9daff8b2c44b1a9c2260c216c7f236.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100039734": {
+      "assetId": 100039734,
+      "name": "Speargrass Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/2be981dc0ba74ba991bc690139b81282.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100040559": {
+      "assetId": 100040559,
+      "name": "Sabine Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 32,
+      "url": "https://www.doc.govt.nz/link/a3f4c1f4e4bd4f3b9b883368e1386e96.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100041099": {
+      "assetId": 100041099,
+      "name": "Upper Travers Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 24,
+      "url": "https://www.doc.govt.nz/link/ed5dfe642ef840c7bac4187bef46cb08.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100060145": {
+      "assetId": 100060145,
+      "name": "Coldwater Hut",
+      "category": "Standard",
+      "bookable": true,
+      "count": 12,
+      "url": "https://www.doc.govt.nz/link/ec243547389e4a94b83f927a8a98afa9.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100060146": {
+      "assetId": 100060146,
+      "name": "Lakehead Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 26,
+      "url": "https://www.doc.govt.nz/link/9f587ce82e1844828f736a7c2dbc5a67.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100060150": {
+      "assetId": 100060150,
+      "name": "John Tait Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 25,
+      "url": "https://www.doc.govt.nz/link/9365d0e637ea4bc59f3dd2692b942f7c.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100064155": {
+      "assetId": 100064155,
+      "name": "West Sabine Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 30,
+      "url": "https://www.doc.govt.nz/link/9bd89fc2385b420a88ef166676c48f6d.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100081275": {
+      "assetId": 100081275,
+      "name": "Angelus Hut",
+      "category": "Serviced",
+      "bookable": true,
+      "count": 28,
+      "url": "https://www.doc.govt.nz/link/fed663cc1eca4cdd9036423746e566c4.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

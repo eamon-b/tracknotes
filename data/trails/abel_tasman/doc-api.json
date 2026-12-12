@@ -1,0 +1,65 @@
+{
+  "fetchedAt": "2026-12-12",
+  "places": {
+    "campsite:100031214": {
+      "assetId": 100031214,
+      "name": "Coquille Bay campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 6,
+      "url": "https://www.doc.govt.nz/link/30a7b16358324ff0b3f9e5d7f8ea8dce.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100043764": {
+      "assetId": 100043764,
+      "name": "Awaroa campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 18,
+      "url": "https://www.doc.govt.nz/link/a940d9d198584655acc4ad70d45913a8.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100043769": {
+      "assetId": 100043769,
+      "name": "Apple Tree Bay campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 15,
+      "url": "https://www.doc.govt.nz/link/6b08da36a6d54dcab4e2f958e3005a32.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100066092": {
+      "assetId": 100066092,
+      "name": "Torrent Bay Village campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 10,
+      "url": "https://www.doc.govt.nz/link/483976e3bb2f4afd8039d3ed900e7933.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "campsite:100088343": {
+      "assetId": 100088343,
+      "name": "Tōtaranui Great Walk campsite",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 20,
+      "url": "https://www.doc.govt.nz/link/ca1d349524a74430b13cdd9619f2ed8a.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    },
+    "hut:100042865": {
+      "assetId": 100042865,
+      "name": "Awaroa Hut",
+      "category": "Great Walk",
+      "bookable": true,
+      "count": 26,
+      "url": "https://www.doc.govt.nz/link/fa959cd412db43108f99eb3a55b6e25a.aspx",
+      "status": "OPEN",
+      "matchedBy": "assetId"
+    }
+  }
+}

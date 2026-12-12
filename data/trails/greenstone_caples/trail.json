@@ -34,7 +34,7 @@
   ],
   "description": "A circuit from the Greenstone road end near Glenorchy, up the Caples valley past Mid Caples Hut, over McKellar Saddle (945 m) to McKellar Hut and Lake McKellar, and down the Greenstone valley past Greenstone Hut back to the road end. DOC's Mid Caples, McKellar and Greenstone huts and the campsites beside them are booked year-round; Upper Caples and Mid Greenstone huts belong to the New Zealand Deerstalkers' Association and are booked through it. The valley floors are private land where camping is not allowed. From the head of Lake McKellar a track leads past Lake Howden to The Divide on the Milford Road, which links the circuit to the Routeburn Track.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/otago/places/greenstone-and-caples-conservation-areas/things-to-do/greenstone-and-caples-tracks/",
     "linkText": "DOC: Greenstone and Caples tracks"
   },

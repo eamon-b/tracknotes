@@ -27,7 +27,7 @@
   },
   "description": "A Great Walk along the coast of Abel Tasman National Park from Mārahau to the Wainui road end in Golden Bay, through coastal forest and across a string of golden-sand bays. Four huts (Anchorage, Bark Bay, Awaroa and Whariwharangi) and 18 campsites are booked in advance year round. Tides shape each day: Awaroa Inlet can only be crossed around low tide and has no all-tide track, while the Torrent Bay and Bark Bay estuaries have all-tide tracks around them. Water taxis from Mārahau and Kaiteriteri serve the bays as far north as Tōtaranui, so many walkers do part of the track and ride back.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/nelson-tasman/places/abel-tasman-national-park/things-to-do/tracks/abel-tasman-coast-track/",
     "linkText": "DOC: Abel Tasman Coast Track"
   },

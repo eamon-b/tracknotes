@@ -14,6 +14,10 @@
  *   tsx scripts/build-doc-trail.ts --find <regex>    list DOC track segments whose name or FlocID matches
  *   tsx scripts/build-doc-trail.ts --near <lat,lon,km>  list DOC segments, huts and campsites near a point
  *   --refresh   re-download the DOC layers (cached under .cache/doc/ for 30 days)
+ *   --doc-api   look the DOC places up in DOC's API (key in DOC_API_KEY, answers
+ *               cached under .cache/doc-api/ for 30 days, --refresh re-fetches)
+ *               and write data/trails/<id>/doc-api.json; without it the build
+ *               reads that file, and fails if a DOC place is missing from it
  *
  * doc-source.json:
  * {
@@ -50,6 +54,14 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { haversineDistance } from '../src/lib/distance.js';
+import {
+  DocApi,
+  docApiKeyFromEnv,
+  docPlaceKey,
+  isUnmatched,
+  type DocApiPlace,
+  type DocApiSnapshot,
+} from './lib/doc-api.js';
 import {
   DOC_ATTRIBUTION,
   describeDocPlace,
@@ -343,7 +355,64 @@ async function loadLayers(refresh: boolean): Promise<Layers> {
   return { tracks, huts, campsites };
 }
 
-export async function buildTrail(id: string, layers: Layers, dem: LinzDem): Promise<void> {
+const DOC_API_FILE = 'doc-api.json';
+
+/**
+ * The DOC API's detail for each DOC place: looked up with `api` (and the
+ * snapshot rewritten), else read from the committed snapshot, where every
+ * place must have an entry (a matched record or a note that there is none),
+ * so a build without the key never quietly loses what the API added.
+ */
+async function docApiDetails(
+  dir: string,
+  found: { feature: DocFeature; kind: 'hut' | 'campsite'; name: string }[],
+  api: DocApi | null
+): Promise<Map<string, DocApiPlace>> {
+  const file = path.join(dir, DOC_API_FILE);
+  let snapshot: DocApiSnapshot;
+  if (api) {
+    snapshot = { fetchedAt: new Date().toISOString().slice(0, 10), places: {} };
+    for (const { feature, kind } of [...found].sort((a, b) =>
+      docPlaceKey(a.feature, a.kind).localeCompare(docPlaceKey(b.feature, b.kind))
+    )) {
+      snapshot.places[docPlaceKey(feature, kind)] = await api.lookup(feature, kind);
+    }
+    if (found.length > 0) fs.writeFileSync(file, JSON.stringify(snapshot, null, 2) + '\n');
+    else if (fs.existsSync(file)) fs.rmSync(file);
+  } else if (found.length === 0) {
+    return new Map();
+  } else {
+    if (!fs.existsSync(file)) {
+      throw new Error(`no ${DOC_API_FILE}: run with --doc-api (DOC_API_KEY) to look the DOC places up`);
+    }
+    snapshot = JSON.parse(fs.readFileSync(file, 'utf-8')) as DocApiSnapshot;
+    const missing = found.filter(({ feature, kind }) => !(docPlaceKey(feature, kind) in snapshot.places));
+    if (missing.length > 0) {
+      throw new Error(
+        `${DOC_API_FILE} has no entry for ${missing.map(m => `"${m.name}"`).join(', ')}: run with --doc-api (DOC_API_KEY)`
+      );
+    }
+  }
+  const out = new Map<string, DocApiPlace>();
+  for (const { feature, kind, name } of found) {
+    const entry = snapshot.places[docPlaceKey(feature, kind)];
+    if (isUnmatched(entry)) {
+      console.log(`  DOC API: nothing for ${kind} "${name}" (${entry.unmatched})`);
+      continue;
+    }
+    out.set(docPlaceKey(feature, kind), entry);
+    if (entry.status && entry.status !== 'OPEN') {
+      console.log(`  DOC API: ${kind} "${name}" is ${entry.status} there, OPEN in the open data`);
+    }
+    const bunks = kind === 'hut' ? feature.attrs.WEB_HUT_BUNKS?.match(/^([1-9]\d*)/)?.[1] : undefined;
+    if (bunks && entry.count !== null && Number(bunks) !== entry.count) {
+      console.log(`  DOC API: hut "${name}" has ${entry.count} bunks there, ${bunks} in the open data (kept)`);
+    }
+  }
+  return out;
+}
+
+export async function buildTrail(id: string, layers: Layers, dem: LinzDem, api: DocApi | null = null): Promise<void> {
   const dir = path.join(TRAILS, id);
   const source = JSON.parse(fs.readFileSync(path.join(dir, 'doc-source.json'), 'utf-8')) as DocSource;
   const maxGap = source.maxGapM ?? 80;
@@ -412,7 +481,7 @@ export async function buildTrail(id: string, layers: Layers, dem: LinzDem): Prom
   const include = new Set(source.docPlaces?.include ?? []);
   const exclude = new Set(source.docPlaces?.exclude ?? []);
   const manualNames = new Set((source.waypoints ?? []).map(w => w.name));
-  const places: WaypointSpec[] = [];
+  const found: { feature: DocFeature; kind: 'hut' | 'campsite'; name: string; spec: WaypointSpec }[] = [];
   const seenNames = new Set<string>();
   for (const [kind, snapshot] of [
     ['hut', layers.huts],
@@ -434,9 +503,14 @@ export async function buildTrail(id: string, layers: Layers, dem: LinzDem): Prom
         continue;
       }
       seenNames.add(name);
-      places.push({ name, lat: p[0], lon: p[1], type: kind, desc: describeDocPlace(f, kind) });
+      found.push({ feature: f, kind, name, spec: { name, lat: p[0], lon: p[1], type: kind } });
     }
   }
+  const details = await docApiDetails(dir, found, api);
+  const places: WaypointSpec[] = found.map(({ feature, kind, spec }) => ({
+    ...spec,
+    desc: describeDocPlace(feature, kind, details.get(docPlaceKey(feature, kind))),
+  }));
   for (const name of include) {
     if (!places.some(p => p.name === name) && !manualNames.has(name))
       console.warn(`  WARNING: include "${name}" matched no open DOC place`);
@@ -552,6 +626,9 @@ function listNear(layers: Layers, lat: number, lon: number, km: number): void {
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const refresh = args.includes('--refresh');
+  const api = args.includes('--doc-api')
+    ? new DocApi(docApiKeyFromEnv(), path.join(CACHE, 'doc-api'), refresh ? -1 : 30)
+    : null;
   const layers = await loadLayers(refresh);
   const findAt = args.indexOf('--find');
   if (findAt >= 0) return listFind(layers, new RegExp(args[findAt + 1], 'i'));
@@ -565,7 +642,7 @@ async function main(): Promise<void> {
     : args.filter(a => !a.startsWith('--'));
   if (ids.length === 0) {
     console.error(
-      'Usage: tsx scripts/build-doc-trail.ts <trail-id>... | --all | --find <regex> | --near <lat,lon,km> [--refresh]'
+      'Usage: tsx scripts/build-doc-trail.ts <trail-id>... | --all | --find <regex> | --near <lat,lon,km> [--refresh] [--doc-api]'
     );
     process.exit(1);
   }
@@ -573,7 +650,7 @@ async function main(): Promise<void> {
   let failed = 0;
   for (const id of ids) {
     try {
-      await buildTrail(id, layers, dem);
+      await buildTrail(id, layers, dem, api);
     } catch (err) {
       failed++;
       console.error(`  FAILED ${id}: ${(err as Error).message}`);
