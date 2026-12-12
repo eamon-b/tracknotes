@@ -132,6 +132,8 @@ Shared processing modules (used by both web and mobile):
   O(n log n) on real tracks;
   messages are plain English for the person sharing.
   OSM POI density is deliberately not a check — it varies by trail
+- `nz-topo50.ts` - NZ Topo50 from the LINZ Data Service, for both platforms' background-map choice: `isNewZealandTrail` (`config.country` `NZ`, or for an import any displayed point inside `NZ_BOUNDS`), the layer (50767), its public key and `nzTopo50TileUrl(subdomain)` (Leaflet passes `{s}`, MapLibre the four subdomains), and the CC BY 4.0 credit text.
+  The hiker's choice is not here: the web keeps it in `localStorage`, the app in its settings store.
 - `trail-regions.ts` - Countries (ISO alpha-2) and their state/region codes, `LENGTH_BANDS`, and `matchesFilter`/`sortTrails`/`groupTrails` (Country → State, first state wins, "Other" last).
   Shared by the web landing page, the app's My Guides and the community forms.
   `trail.json` carries `country`, `states` (route order) and an optional `featured`;

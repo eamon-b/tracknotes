@@ -243,3 +243,64 @@ describe('PoiLayersSheet — the resupply legs switch', () => {
     expect(texts(tree).join(' ')).not.toContain(OSM_ATTRIBUTION);
   });
 });
+
+describe('PoiLayersSheet — the background map (New Zealand guides)', () => {
+  const renderWith = (
+    background?: React.ComponentProps<typeof PoiLayersSheet>['background'],
+    showPoiControls = true,
+  ): ReactTestRenderer => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <PoiLayersSheet
+          visible
+          onClose={jest.fn()}
+          pois={POIS}
+          background={background}
+          showPoiControls={showPoiControls}
+        />,
+      );
+    });
+    mounted.push(tree);
+    return tree;
+  };
+  const radios = (tree: ReactTestRenderer) =>
+    tree.root.findAll(
+      (n) => n.props.accessibilityRole === 'radio' && typeof n.props.onPress === 'function',
+    );
+
+  it('is not offered off New Zealand', () => {
+    const tree = renderWith(undefined);
+    expect(radios(tree)).toHaveLength(0);
+    expect(texts(tree)).not.toContain('Background map');
+  });
+
+  it('offers the standard map and NZ Topo50, marking the one in use', () => {
+    const tree = renderWith({ value: 'nz-topo50', onChange: jest.fn() });
+    expect(texts(tree)).toEqual(
+      expect.arrayContaining(['Map layers', 'Background map', 'Standard map', 'NZ Topo50']),
+    );
+    const checked = radios(tree).map((n) => [
+      n.props.accessibilityLabel,
+      (n.props.accessibilityState as { checked: boolean }).checked,
+    ]);
+    expect(checked).toEqual([
+      ['Standard map', false],
+      ['NZ Topo50', true],
+    ]);
+  });
+
+  it('hands the pick back to the pane', () => {
+    const onChange = jest.fn();
+    const tree = renderWith({ value: 'default', onChange });
+    act(() => {
+      (radios(tree)[1].props.onPress as () => void)();
+    });
+    expect(onChange).toHaveBeenCalledWith('nz-topo50');
+  });
+
+  it('says Topo50 needs a connection', () => {
+    const tree = renderWith({ value: 'default', onChange: jest.fn() }, false);
+    expect(texts(tree).join(' ')).toMatch(/loads over the internet/);
+  });
+});

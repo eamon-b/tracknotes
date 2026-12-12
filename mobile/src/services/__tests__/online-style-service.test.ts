@@ -615,3 +615,35 @@ describe('dark theme', () => {
     expect(ids.indexOf('contour-regular')).toBeGreaterThan(ids.indexOf('water'));
   });
 });
+
+describe('getOnlineMapStyle with NZ Topo50', () => {
+  it('draws Topo50 over Liberty’s background, with no contours and no contour health check', async () => {
+    const style = (await getOnlineMapStyle('light', 'nz-topo50')) as {
+      sources: Record<string, unknown>;
+      layers: { id: string; type?: string }[];
+      glyphs?: string;
+    };
+
+    expect(style.layers.map((l) => l.id)).toEqual(['background', 'nz-topo50']);
+    expect(Object.keys(style.sources)).toEqual(['nz-topo50']);
+    expect(global.fetch).not.toHaveBeenCalledWith(`${CONTOUR_URL}/health`, expect.anything());
+  });
+
+  it('repaints the background for the dark theme but dims Topo50 only a little', async () => {
+    const style = (await getOnlineMapStyle('dark', 'nz-topo50')) as {
+      layers: { id: string; paint?: Record<string, unknown> }[];
+    };
+    const background = style.layers.find((l) => l.id === 'background')!;
+    expect(background.paint?.['background-color']).not.toBe('#f8f4f0');
+    const topo = style.layers.find((l) => l.id === 'nz-topo50')!;
+    expect(topo.paint).toEqual({ 'raster-brightness-max': 0.8 });
+  });
+
+  it('leaves the default map as it was', async () => {
+    const style = (await getOnlineMapStyle('light', 'default')) as {
+      sources: Record<string, unknown>;
+    };
+    expect(style.sources['nz-topo50']).toBeUndefined();
+    expect(style.sources.contour).toBeDefined();
+  });
+});

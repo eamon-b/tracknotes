@@ -22,6 +22,11 @@
  * planner's numbers (#287). A trail with no POIs to offer
  * opens the sheet for that switch alone (`showPoiControls` false).
  *
+ * On a New Zealand guide a "Background map" choice comes first: the standard
+ * map (OpenFreeMap online, the downloaded pack offline; the default) or NZ Topo50 from the LINZ Data Service (`settings-store`
+ * `nzBasemap`, passed in by the pane as `background`). Topo50 is online only:
+ * the note says the downloaded map shows wherever it cannot load.
+ *
  * The footer is not decoration: POIs are uncurated third-party data drawn
  * beside the trail's own checked waypoints, and the walker is told so wherever
  * they are shown, with the OSM credit line.
@@ -40,6 +45,7 @@ import type { TrailPOI, TrailPOICategory } from '@lib/trail-types';
 import { useTheme } from '../../theme';
 import { radii, spacing, touchTarget, typography } from '../../tokens';
 import { selectPoiFilter, useSettingsStore } from '../../state/settings-store';
+import type { MapBasemap } from './map-style';
 import { poiColor } from '../elevation/waypoint-category';
 import { poiIconName } from './waypoint-icons';
 import { WAYPOINT_ICON_IMAGES } from './waypoint-icon-images';
@@ -66,7 +72,23 @@ export interface PoiLayersSheetProps {
   showPoiControls?: boolean;
   /** The "Resupply legs" switch; absent when the trail has no resupply to plan. */
   resupplyLegs?: { value: boolean; onChange: (next: boolean) => void };
+  /** The "Background map" choice; only a New Zealand guide passes it. */
+  background?: { value: MapBasemap; onChange: (next: MapBasemap) => void };
 }
+
+/** The background maps on offer, in the order the sheet lists them. */
+export const BACKGROUND_OPTIONS: { value: MapBasemap; label: string; detail: string }[] = [
+  {
+    value: 'default',
+    label: 'Standard map',
+    detail: 'OpenStreetMap with contour lines (OpenFreeMap, or your offline map)',
+  },
+  {
+    value: 'nz-topo50',
+    label: 'NZ Topo50',
+    detail: 'Toitū Te Whenua LINZ, the 1:50,000 map New Zealand trampers carry',
+  },
+];
 
 export function PoiLayersSheet({
   visible,
@@ -75,6 +97,7 @@ export function PoiLayersSheet({
   onFindPois,
   showPoiControls = true,
   resupplyLegs,
+  background,
 }: PoiLayersSheetProps) {
   const { colors } = useTheme();
   // A bottom sheet in an edge-to-edge Modal: its last row clears the navigation bar.
@@ -88,7 +111,7 @@ export function PoiLayersSheet({
   // the search is the whole point of opening the sheet.
   const empty = pois.length === 0;
   // Titled for what it holds: the POI layers alone, or more than them.
-  const poiOnly = showPoiControls && !resupplyLegs;
+  const poiOnly = showPoiControls && !resupplyLegs && !background;
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -134,6 +157,54 @@ export function PoiLayersSheet({
             contentContainerStyle={styles.listContent}
             bounces={false}
           >
+            {background ? (
+              <View
+                style={[styles.backgroundBlock, { borderColor: colors.border }]}
+                accessibilityRole="radiogroup"
+                accessibilityLabel="Background map"
+              >
+                <Text style={[styles.masterLabel, { color: colors.textPrimary }]}>
+                  Background map
+                </Text>
+                {BACKGROUND_OPTIONS.map((option) => {
+                  const selected = background.value === option.value;
+                  return (
+                    <Pressable
+                      key={option.value}
+                      onPress={() => background.onChange(option.value)}
+                      accessibilityRole="radio"
+                      accessibilityLabel={option.label}
+                      accessibilityState={{ checked: selected }}
+                      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+                    >
+                      <View style={styles.rowText}>
+                        <Text style={[styles.rowLabel, { color: colors.textPrimary }]}>
+                          {option.label}
+                        </Text>
+                        <Text style={[styles.rowCount, { color: colors.textSecondary }]}>
+                          {option.detail}
+                        </Text>
+                      </View>
+                      <View
+                        style={[
+                          styles.radio,
+                          { borderColor: selected ? colors.accent : colors.border },
+                        ]}
+                      >
+                        {selected ? (
+                          <View style={[styles.radioDot, { backgroundColor: colors.accent }]} />
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+                <Text style={[styles.note, styles.legsNote, { color: colors.textSecondary }]}>
+                  NZ Topo50 loads over the internet. Without a signal, your downloaded offline map
+                  shows where it cannot load.
+                </Text>
+              </View>
+            ) : null}
+
             {resupplyLegs ? (
               <View style={[styles.masterRow, { borderColor: colors.border }]}>
                 <View style={styles.legsText}>
@@ -355,6 +426,24 @@ const styles = StyleSheet.create({
   },
   legsText: {
     flex: 1,
+  },
+  backgroundBlock: {
+    paddingBottom: spacing.sm,
+    marginBottom: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: radii.full,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: radii.full,
   },
   legsNote: {
     marginTop: spacing.xs,

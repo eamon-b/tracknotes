@@ -32,6 +32,15 @@ export type MapStyleSource = 'offline' | 'online';
  */
 export type MapTheme = 'light' | 'dark';
 
+/**
+ * The background map the hiker picked. `'default'` is OpenFreeMap online, or
+ * the downloaded vector pack; `'nz-topo50'` draws NZ Topo50 over it
+ * (`services/nz-topo50-style`), offered only on a New Zealand guide
+ * (`@lib/nz-topo50` `isNewZealandTrail`), and kept per device in the settings
+ * store's `nzBasemap`.
+ */
+export type MapBasemap = 'default' | 'nz-topo50';
+
 /** Extra context beyond on-disk state that forces the map online. */
 export interface StyleSourceOptions {
   /**
@@ -75,9 +84,16 @@ export function resolveStyleSource(
  * mid-flight style reload that can terminate the native renderer. Flipping the
  * phone to dark mode therefore mounts a fresh map on the already-resolved dark
  * style instead of repainting the live one.
+ *
+ * The background map (OpenFreeMap or NZ Topo50) is a different style document
+ * too, so it is part of the key for the same reason.
  */
-export function mapRemountKey(source: MapStyleSource, theme: MapTheme): string {
-  return `guide-map-${source}-${theme}`;
+export function mapRemountKey(
+  source: MapStyleSource,
+  theme: MapTheme,
+  basemap: MapBasemap = 'default',
+): string {
+  return `guide-map-${source}-${theme}-${basemap}`;
 }
 
 /**
@@ -361,6 +377,16 @@ interface MapLogEvent {
  */
 export function isContourTileLoadFailure(log: MapLogEvent): boolean {
   return log.message.includes('Failed to load tile') && log.message.includes('source contour');
+}
+
+/**
+ * A NZ Topo50 tile that did not load (no signal, or the LINZ service down).
+ * Expected whenever the hiker has picked Topo50 and is out of coverage: the
+ * offline pack under it carries on, so this is not an error worth a red box.
+ * The source id is `services/nz-topo50-style`'s `TOPO50_SOURCE_ID`.
+ */
+export function isTopo50TileLoadFailure(log: MapLogEvent): boolean {
+  return log.message.includes('Failed to load tile') && log.message.includes('source nz-topo50');
 }
 
 /**
