@@ -163,7 +163,7 @@ export function PoiLayersSheet({
                 accessibilityRole="radiogroup"
                 accessibilityLabel="Background map"
               >
-                <Text style={[styles.masterLabel, { color: colors.textPrimary }]}>
+                <Text style={[styles.backgroundHeading, { color: colors.textPrimary }]}>
                   Background map
                 </Text>
                 {BACKGROUND_OPTIONS.map((option) => {
@@ -175,7 +175,11 @@ export function PoiLayersSheet({
                       accessibilityRole="radio"
                       accessibilityLabel={option.label}
                       accessibilityState={{ checked: selected }}
-                      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+                      style={({ pressed }) => [
+                        styles.row,
+                        styles.backgroundRow,
+                        pressed && styles.pressed,
+                      ]}
                     >
                       <View style={styles.rowText}>
                         <Text style={[styles.rowLabel, { color: colors.textPrimary }]}>
@@ -426,6 +430,14 @@ const styles = StyleSheet.create({
   },
   legsText: {
     flex: 1,
+  },
+  backgroundHeading: {
+    ...typography.body,
+    fontWeight: '600',
+    marginBottom: spacing.sm,
+  },
+  backgroundRow: {
+    paddingVertical: spacing.sm,
   },
   backgroundBlock: {
     paddingBottom: spacing.sm,
