@@ -35,7 +35,9 @@
  * file (`services/track-file`), which a GPX or watch export is written from, so
  * a hiker who prepared for no signal has it; Delete removes it with the maps,
  * and removes it alone ("Delete track") when an export fetched it and there is
- * no pack.
+ * no pack. Download also records that the hiker wants the track
+ * (`wantTrackFile`), so one that is not published for this copy of the trail
+ * yet is fetched when it is; Delete clears that.
  * It is small beside a tile pack, has no progress of its own, and a failure
  * leaves the maps download as it was: the line under the size says whether the
  * track is on the phone.
@@ -74,7 +76,10 @@ import { tileManager } from '../../../src/services/tile-manager';
 import {
   deleteTrackFile,
   downloadTrackFile,
+  isTrackFileWanted,
+  trackFileOnDisk,
   trackFileStatus,
+  wantTrackFile,
 } from '../../../src/services/track-file';
 import { useTrackFileDownloading, useTrackFileStatus } from '../../../src/hooks/useTrackFileStatus';
 import { useDownloadsStore, type TrailDownload } from '../../../src/state/downloads-store';
@@ -183,7 +188,17 @@ export default function DownloadsScreen() {
   const track = useTrackFileStatus(trailId);
   const trackDownloading = useTrackFileDownloading(trailId);
   const [trackError, setTrackError] = useState(false);
+  // Any version of it on disk: one kept for an earlier copy counts, for Delete.
+  const trackOnDisk = useMemo(
+    () => track.state === 'cached' || trackFileOnDisk(trailId),
+    [track, trailId],
+  );
+  // Read on every render: it is in memory, and the store's revision moves with it.
+  const trackWanted = isTrackFileWanted(trailId);
   const fetchTrack = () => {
+    // Recorded whether or not there is one to fetch now: the app fetches it
+    // when the published data catches up with this copy of the trail.
+    wantTrackFile(trailId);
     if (trackFileStatus(trailId).state !== 'available') return;
     setTrackError(false);
     downloadTrackFile(trailId).catch((err) => {
@@ -193,7 +208,9 @@ export default function DownloadsScreen() {
   };
   const trackText =
     track.state === 'unavailable'
-      ? null
+      ? track.reason === 'no-track' && trackWanted
+        ? 'Full-resolution track for GPX export: not published for this version of the guide yet. It downloads when it is.'
+        : null
       : track.state === 'cached'
         ? `Full-resolution track for GPX export: on device (${formatBytes(track.bytes)})`
         : trackDownloading
@@ -402,7 +419,7 @@ export default function DownloadsScreen() {
           />
         )}
 
-        {(hasPack || track.state === 'cached') && !download.downloading && (
+        {(hasPack || trackOnDisk) && !download.downloading && (
           <ActionButton
             label={hasPack ? 'Delete' : 'Delete track'}
             variant="danger"

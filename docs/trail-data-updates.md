@@ -157,9 +157,11 @@ The live catalog's entry is the record when its `md5` is that copy: it names wha
 When the catalog has moved on to a newer copy, or none has been fetched yet, the record is the phone's own (the active download's `trackMd5`, else the bundled index's).
 A copy the catalog has not reached (a build newer than the last publish), an import and a community route have no full-resolution track, and the phone neither offers nor attempts a download for one.
 A cached file under any other key is for another copy of the trail and is not read.
-After every catalog check the phone brings the cached files in step (`syncTrackFiles`): a trail whose track was on the phone and whose track has changed, with the trail file or without it, gets the new one, and the files no copy in use names are deleted.
-A failed refetch keeps the old file and is retried at the next check.
-An export that has to use the thinned track says what it is made of (its points and longest gap over the exported km) and why: the track downloads with the offline maps, the guide needs reloading after an update, the cached track did not match, or none is published for this copy.
+That the hiker wants a trail's track on the phone is recorded on its own, in `trail-tracks/wanted.json`: by the Offline Maps download and by an export that asks for the track, until Delete.
+After every catalog check the phone brings the files in step with it (`syncTrackFiles`): a wanted trail whose installed copy names a track that is not on the phone gets it, whether the trail updated, the track was republished, or the publish caught up with an app build that was ahead of it.
+A superseded file is deleted only once the file that replaces it has landed, so while the installed copy has no published track the earlier copy's file stays (unused, and deletable from Offline Maps).
+A failed fetch keeps what is there and is retried at the next check.
+An export that has to use the thinned track says what it is made of (its points and longest gap over the exported km) and why, as things stood when that export asked: the track downloads with the offline maps, was still downloading, could not be downloaded, did not match, the guide needs reloading after an update, or none is published for this copy.
 
 ## Publishing a waypoint fix
 

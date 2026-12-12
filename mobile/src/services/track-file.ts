@@ -25,9 +25,17 @@
  * publish — has no full-resolution track; the caller exports from the thinned
  * one and shows what that is made of (`trackFidelity`).
  *
+ * **Wanted.** That the hiker wants a trail's track on the phone is recorded on
+ * its own (`wanted.json` beside the files), by the Offline Maps download and
+ * by an export that asks for the track, and cleared by Delete. It is not read
+ * off the files: a copy of the trail with no published track yet (an app
+ * build newer than the last publish) must not lose the hiker's intent, or the
+ * file it has, while the publish catches up.
+ *
  * {@link syncTrackFiles} keeps what is cached in step with the copies in use:
- * after a trail update it fetches the new copy's track for a trail that had
- * one cached, and deletes the files no copy in use names.
+ * for every wanted trail it fetches the installed copy's track when that is
+ * not the one on the phone, and deletes a superseded file only once the file
+ * that replaces it is there.
  *
  * The file on disk is whole or absent: it is downloaded to a `.part`, checked
  * (size, MD5, shape) and only then renamed into place.
@@ -49,6 +57,8 @@ import {
 } from './trail-data-updates';
 
 const PART_SUFFIX = '.part';
+/** The record of which trails' tracks the hiker wants, beside the files. */
+const WANTED_FILE = 'wanted.json';
 
 /** The published track file for the copy of a trail the app reads now. */
 export interface TrackFileRef {
@@ -58,9 +68,16 @@ export interface TrackFileRef {
   bytes: number;
 }
 
+/**
+ * Why a trail has no full-resolution track to fetch: an imported or community
+ * route (`import`), a published track this build has no data URL to fetch from
+ * (`no-data-url`), or no track published for this copy of the trail (`no-track`).
+ */
+export type TrackUnavailableReason = 'import' | 'no-data-url' | 'no-track';
+
 export type TrackFileStatus =
-  /** No full-resolution track is published for this copy of the trail. */
-  | { state: 'unavailable' }
+  /** No full-resolution track can be had for this copy of the trail, and why. */
+  | { state: 'unavailable'; reason: TrackUnavailableReason }
   /** Published, not on the phone. */
   | { state: 'available'; bytes: number }
   /** On the phone. */
@@ -124,11 +141,100 @@ function cachedFile(ref: TrackFileRef): File {
  * of a trail (`trailMd5`: of that copy of it, as for {@link trackFileRef}).
  */
 export function trackFileStatus(trailId: string, trailMd5?: string | null): TrackFileStatus {
+  if (!isCatalogTrailId(trailId)) return { state: 'unavailable', reason: 'import' };
   const ref = trackFileRef(trailId, trailMd5);
-  if (!ref) return { state: 'unavailable' };
+  if (!ref) return { state: 'unavailable', reason: 'no-track' };
   if (cachedFile(ref).exists) return { state: 'cached', bytes: ref.bytes };
   // No base URL in this build: there is nowhere to fetch it from.
-  return trailDataBaseUrl() ? { state: 'available', bytes: ref.bytes } : { state: 'unavailable' };
+  return trailDataBaseUrl()
+    ? { state: 'available', bytes: ref.bytes }
+    : { state: 'unavailable', reason: 'no-data-url' };
+}
+
+/**
+ * Whether any version of the trail's track is on the phone: the current one,
+ * or one kept for an earlier copy while the installed copy has none published.
+ * What Delete has to offer, where {@link trackFileStatus} says what an export
+ * can use.
+ */
+export function trackFileOnDisk(trailId: string): boolean {
+  try {
+    return filesOf(trailId).some((file) => !file.name.endsWith(PART_SUFFIX));
+  } catch {
+    return false;
+  }
+}
+
+/** The trails whose track the hiker wants kept on the phone; null until read. */
+let wanted: Set<string> | null = null;
+
+function wantedFile(): File {
+  return new File(trackFilesRoot(), WANTED_FILE);
+}
+
+function wantedTrails(): Set<string> {
+  if (wanted) return wanted;
+  const read = new Set<string>();
+  try {
+    const file = wantedFile();
+    if (file.exists) {
+      const raw = JSON.parse(file.textSync()) as { trails?: unknown };
+      if (Array.isArray(raw.trails)) {
+        for (const id of raw.trails) if (typeof id === 'string') read.add(id);
+      }
+    }
+  } catch {
+    // Unreadable: the files on disk still say which trails had one (`syncTrackFiles`).
+  }
+  wanted = read;
+  return read;
+}
+
+function saveWanted(trails: Set<string>): void {
+  wanted = trails;
+  // For the screens that say whether a track is wanted.
+  useTrackFileStore.getState().bump();
+  try {
+    const root = trackFilesRoot();
+    if (!root.exists) root.create({ intermediates: true, idempotent: true });
+    // Written beside and renamed over, so a crash leaves the old record or the new.
+    const temp = new File(root, `${WANTED_FILE}${PART_SUFFIX}`);
+    if (temp.exists) temp.delete();
+    temp.writeSync(JSON.stringify({ trails: [...trails].sort() }));
+    const live = wantedFile();
+    if (live.exists) live.delete();
+    temp.rename(WANTED_FILE);
+  } catch (err) {
+    console.warn('[track-file] could not record the wanted tracks', err);
+  }
+}
+
+/** Whether the hiker has asked for this trail's track to be kept on the phone. */
+export function isTrackFileWanted(trailId: string): boolean {
+  return wantedTrails().has(trailId);
+}
+
+/**
+ * Record that the hiker wants this trail's full-resolution track on the phone
+ * (the Offline Maps download; an export that asks for it). Kept until
+ * {@link deleteTrackFile}: while it stands, {@link syncTrackFiles} fetches the
+ * track whenever the installed copy has one that is not on the phone — also
+ * when there was none to fetch at the time of asking. Nothing for an import or
+ * a community route.
+ */
+export function wantTrackFile(trailId: string): void {
+  if (!isCatalogTrailId(trailId)) return;
+  const trails = wantedTrails();
+  if (trails.has(trailId)) return;
+  saveWanted(new Set(trails).add(trailId));
+}
+
+function unwantTrackFile(trailId: string): void {
+  const trails = wantedTrails();
+  if (!trails.has(trailId)) return;
+  const next = new Set(trails);
+  next.delete(trailId);
+  saveWanted(next);
 }
 
 /** Every file on disk that is some version of this trail's track (or a part of one). */
@@ -143,10 +249,11 @@ function filesOf(trailId: string): File[] {
 }
 
 /**
- * Remove a trail's cached track file (every version). Never throws: a file
- * that will not delete is wasted space.
+ * Remove a trail's cached track file (every version), and the record that the
+ * hiker wanted it. Never throws: a file that will not delete is wasted space.
  */
 export function deleteTrackFile(trailId: string): void {
+  unwantTrackFile(trailId);
   let removed = false;
   try {
     for (const file of filesOf(trailId)) {
@@ -170,13 +277,16 @@ const inFlight = new Map<string, Promise<void>>();
 
 /**
  * Download the full-resolution track for the copy of the trail in use
- * (`trailMd5`: for that copy of it, as for {@link trackFileRef}).
+ * (`trailMd5`: for that copy of it, as for {@link trackFileRef}), and record
+ * that the hiker wants it ({@link wantTrackFile}), whether or not there is one
+ * to fetch now.
  * Single-flight per trail; resolves once the file is on disk (at once when it
  * already is). Throws when this copy has no published track, the build has no
  * data URL, or the download or any of its checks fails — nothing is left
  * behind in that case, and an earlier version on disk is untouched.
  */
 export function downloadTrackFile(trailId: string, trailMd5?: string | null): Promise<void> {
+  wantTrackFile(trailId);
   const running = inFlight.get(trailId);
   if (running) return running;
   const ref = trackFileRef(trailId, trailMd5);
@@ -258,43 +368,56 @@ function sweep(trailId: string, keep: Set<string>): boolean {
 }
 
 /**
- * Bring the cached track files in step with the copies of the trails in use:
- * for every trail with a file on the phone, fetch the installed copy's track
- * when that is not the one cached (an over-the-air update replaced the trail
- * and its track with it — the hiker who downloaded it for no signal still has
- * one), and delete the files that copy does not name. Called after each trail
- * data check. Never throws; a failed download leaves the old file for the next
- * pass to retry, and resolves with the trail ids whose track it fetched.
+ * Bring the track files in step with the copies of the trails in use. For
+ * every trail the hiker wants a track for ({@link wantTrackFile}; a trail with
+ * a file on the phone and no record counts, and is recorded):
+ *
+ * - the installed copy names a track that is not on the phone (an update
+ *   replaced the trail and its track; the track was republished; the publish
+ *   caught up with a build that was ahead of it): fetch it, which deletes the
+ *   file it supersedes once it has landed;
+ * - it names the one on the phone: delete any other;
+ * - it names none (a build newer than the last publish), or there is nowhere
+ *   to fetch from: touch nothing. The file of the earlier copy stays until a
+ *   replacement lands or the hiker deletes it.
+ *
+ * Called after each trail data check. Never throws; a failed download leaves
+ * what is there for the next pass to retry. Resolves with the trail ids whose
+ * installed copy's track this pass put on the phone.
  */
 export async function syncTrackFiles(): Promise<string[]> {
-  const ids = new Set<string>();
+  const ids = new Set(wantedTrails());
   try {
     const root = trackFilesRoot();
-    if (!root.exists) return [];
-    for (const item of root.list()) {
-      const at = item.name.indexOf('.track.');
-      if (item instanceof File && at > 0) ids.add(item.name.slice(0, at));
+    if (root.exists) {
+      for (const item of root.list()) {
+        const at = item.name.indexOf('.track.');
+        if (item instanceof File && at > 0) ids.add(item.name.slice(0, at));
+      }
     }
   } catch {
-    return [];
+    // The record alone, then.
   }
   const fetched: string[] = [];
   let removed = false;
   for (const trailId of ids) {
+    wantTrackFile(trailId);
     const ref = trackFileRef(trailId);
-    if (ref && !cachedFile(ref).exists && trailDataBaseUrl()) {
-      try {
-        // Lands, then sweeps the superseded file itself.
-        await downloadTrackFile(trailId);
-        fetched.push(trailId);
-      } catch (err) {
-        console.warn(`[track-file] could not refresh the track of ${trailId}`, err);
-      }
+    if (!ref) continue;
+    if (cachedFile(ref).exists) {
+      // A download in flight owns its `.part` file and sweeps when it lands.
+      if (!inFlight.has(trailId) && sweep(trailId, new Set())) removed = true;
       continue;
     }
-    // Nothing to fetch: what is cached is current, or this copy has no track.
-    // A download in flight owns its `.part` file and sweeps when it lands.
-    if (!inFlight.has(trailId) && sweep(trailId, new Set())) removed = true;
+    if (!trailDataBaseUrl()) continue;
+    try {
+      // Lands, then sweeps the superseded file itself. Single-flight: one
+      // already running may be for another copy, so look for this one's file.
+      await downloadTrackFile(trailId);
+      if (cachedFile(ref).exists) fetched.push(trailId);
+    } catch (err) {
+      console.warn(`[track-file] could not refresh the track of ${trailId}`, err);
+    }
   }
   if (removed) useTrackFileStore.getState().bump();
   return fetched;
@@ -356,55 +479,90 @@ export interface FullResolutionOptions {
 }
 
 /**
+ * Why there was no full-resolution trail, as it stood when it was asked for:
+ *
+ * - `import`, `no-data-url`, `no-track`: no track can be had ({@link TrackUnavailableReason}).
+ * - `not-downloaded`: published, not on the phone, and no download was asked for.
+ * - `not-in-time`: the download did not finish within `downloadWithinMs`; it carries on.
+ * - `download-failed`: the download failed.
+ * - `mismatch`: the file on the phone did not fit the trail it was laid over.
+ */
+export type FullTrackMiss =
+  TrackUnavailableReason | 'not-downloaded' | 'not-in-time' | 'download-failed' | 'mismatch';
+
+export type FullTrackResult =
+  { trail: TrailJson; miss: null } | { trail: null; miss: FullTrackMiss };
+
+/**
  * `baseTrail` (the trail as stored: NOBO, no alternate spliced in, the hiker's
  * own waypoints placed or not) with its full-resolution track laid over it
- * (`withFullTrack`), or null when there is none to lay: not published for this
- * copy, not on the phone (and not fetched in time), or not matching the trail.
- * Null is not an error — the caller exports from `baseTrail` as it is and says
- * what that track is made of.
+ * (`withFullTrack`), or why there is none ({@link FullTrackMiss}) — decided
+ * here, at the moment of asking, because the phone's state moves on: a download
+ * that was too slow for this export lands a moment later. A miss is not an
+ * error — the caller exports from `baseTrail` as it is and says what that
+ * track is made of.
  *
- * The result is the same object for the same `baseTrail` and file, so caches
+ * Asking with `downloadWithinMs` records that the hiker wants the track
+ * ({@link wantTrackFile}).
+ *
+ * The trail is the same object for the same `baseTrail` and file, so caches
  * keyed on the trail object (`planRouteOf`) hold.
  */
+export async function resolveFullResolutionTrail(
+  trailId: string,
+  baseTrail: TrailJson,
+  options: FullResolutionOptions = {},
+): Promise<FullTrackResult> {
+  const miss = (why: FullTrackMiss): FullTrackResult => ({ trail: null, miss: why });
+  if (!isCatalogTrailId(trailId)) return miss('import');
+  if (options.downloadWithinMs !== undefined) wantTrackFile(trailId);
+  const ref = trackFileRef(trailId, options.trailMd5);
+  if (!ref) return miss('no-track');
+  if (memo && memo.trailId === trailId && memo.key === ref.key && memo.base === baseTrail) {
+    return { trail: memo.full, miss: null };
+  }
+  if (!cachedFile(ref).exists) {
+    if (!trailDataBaseUrl()) return miss('no-data-url');
+    if (options.downloadWithinMs === undefined) return miss('not-downloaded');
+    const outcome = await withinMs(
+      downloadTrackFile(trailId, options.trailMd5),
+      options.downloadWithinMs,
+    );
+    if (outcome === 'timeout') return miss('not-in-time');
+    if (outcome === 'failed') return miss('download-failed');
+    // Single-flight: the download that finished may have been for another copy.
+    if (!cachedFile(ref).exists) return miss('not-downloaded');
+  }
+  const file = await readTrackFile(trailId, options.trailMd5);
+  // Unreadable: it has been deleted, and the next asking fetches it again.
+  if (!file) return miss('not-downloaded');
+  const full = withFullTrack(baseTrail, file);
+  if (!full) return miss('mismatch');
+  memo = { trailId, key: ref.key, base: baseTrail, full };
+  return { trail: full, miss: null };
+}
+
+/** {@link resolveFullResolutionTrail}'s trail alone: null when there is none, whatever the reason. */
 export async function fullResolutionTrail(
   trailId: string,
   baseTrail: TrailJson,
   options: FullResolutionOptions = {},
 ): Promise<TrailJson | null> {
-  const ref = trackFileRef(trailId, options.trailMd5);
-  if (!ref) return null;
-  if (memo && memo.trailId === trailId && memo.key === ref.key && memo.base === baseTrail) {
-    return memo.full;
-  }
-  if (!cachedFile(ref).exists) {
-    if (options.downloadWithinMs === undefined || !trailDataBaseUrl()) return null;
-    const arrived = await withinMs(
-      downloadTrackFile(trailId, options.trailMd5),
-      options.downloadWithinMs,
-    );
-    // Single-flight: a download already running may be for another copy.
-    if (!arrived || !cachedFile(ref).exists) return null;
-  }
-  const file = await readTrackFile(trailId, options.trailMd5);
-  if (!file) return null;
-  const full = withFullTrack(baseTrail, file);
-  if (!full) return null;
-  memo = { trailId, key: ref.key, base: baseTrail, full };
-  return full;
+  return (await resolveFullResolutionTrail(trailId, baseTrail, options)).trail;
 }
 
-/** Whether `work` finished, successfully, within `ms`. A failure is false, not a throw. */
-function withinMs(work: Promise<void>, ms: number): Promise<boolean> {
+/** How `work` ended within `ms`, or that it had not. A failure is an answer, not a throw. */
+function withinMs(work: Promise<void>, ms: number): Promise<'done' | 'failed' | 'timeout'> {
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(false), ms);
+    const timer = setTimeout(() => resolve('timeout'), ms);
     work.then(
       () => {
         clearTimeout(timer);
-        resolve(true);
+        resolve('done');
       },
       () => {
         clearTimeout(timer);
-        resolve(false);
+        resolve('failed');
       },
     );
   });
@@ -415,4 +573,5 @@ export function resetTrackFilesForTests(): void {
   inFlight.clear();
   memo = null;
   parsed = null;
+  wanted = null;
 }

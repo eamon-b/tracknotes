@@ -437,7 +437,7 @@ export default function PlanScreen() {
     const exportTrail =
       kind === 'gpx'
         ? await planExportTrail(trailId, baseTrail, trail, direction, plan, dataVersion)
-        : { trail, fullResolution: true };
+        : { trail, fullResolution: true, reason: null };
     const chosen = displayPlan.resupplyStops ?? prefs.resupplyStops;
     const resupply = chosen
       ? computeResupplyPlan(
@@ -474,6 +474,8 @@ export default function PlanScreen() {
       range.length > 0 ? range[range.length - 1].endKm : trail.track.totalDistance,
       (km) => formatDistance(km, units),
       dataVersion,
+      // Why this export fell back, not what the phone says once the sheet closes.
+      exportTrail.reason,
     );
   };
 

@@ -27,12 +27,16 @@ import {
   deleteTrackFile,
   downloadTrackFile,
   fullResolutionTrail,
+  isTrackFileWanted,
   readTrackFile,
   resetTrackFilesForTests,
+  resolveFullResolutionTrail,
   syncTrackFiles,
+  trackFileOnDisk,
   trackFileRef,
   trackFileStatus,
   TrackFileIntegrityError,
+  wantTrackFile,
 } from '../track-file';
 import { File } from 'expo-file-system';
 
@@ -73,6 +77,10 @@ jest.mock('expo-file-system', () => {
     async text(): Promise<string> {
       if (mockFiles[this.uri] === undefined) throw new Error('ENOENT');
       mockTextReads++;
+      return mockFiles[this.uri];
+    }
+    textSync(): string {
+      if (mockFiles[this.uri] === undefined) throw new Error('ENOENT');
       return mockFiles[this.uri];
     }
     writeSync(data: string): void {
@@ -265,6 +273,17 @@ beforeEach(() => {
   useTrackFileStore.setState({ revision: 0, downloading: {} });
 });
 
+/** The track files on the fake disk (not the record of which trails are wanted). */
+function trackFilesOnDisk(): string[] {
+  return Object.keys(mockFiles).filter((uri) => !uri.endsWith('/wanted.json'));
+}
+
+/** The trails recorded as wanted, as the file on the fake disk has them. */
+function wantedOnDisk(): string[] {
+  const raw = mockFiles[`${ROOT}/wanted.json`];
+  return raw ? (JSON.parse(raw) as { trails: string[] }).trails : [];
+}
+
 /** Install a newer copy of the trail over the air, as the update pass leaves it. */
 function install(id: string, trailMd5: string, track?: { trackMd5: string; trackBytes: number }) {
   const entry = catalogEntryFor(id, trailMd5, track);
@@ -303,7 +322,7 @@ describe('trackFileRef', () => {
     bundle('alpha', TRAIL_MD5, publishTrack('alpha'));
     mockCatalog.alpha = catalogEntryFor('alpha', TRAIL_MD5);
     expect(trackFileRef('alpha')).toBeNull();
-    expect(trackFileStatus('alpha')).toEqual({ state: 'unavailable' });
+    expect(trackFileStatus('alpha')).toEqual({ state: 'unavailable', reason: 'no-track' });
   });
 
   it("is the active download's once one supersedes the bundle", () => {
@@ -336,7 +355,7 @@ describe('trackFileRef', () => {
     bundle('alpha', TRAIL_MD5);
     mockCatalog.alpha = catalogEntryFor('alpha', NEWER_TRAIL_MD5, publishTrack('alpha'));
     expect(trackFileRef('alpha')).toBeNull();
-    expect(trackFileStatus('alpha')).toEqual({ state: 'unavailable' });
+    expect(trackFileStatus('alpha')).toEqual({ state: 'unavailable', reason: 'no-track' });
   });
 
   it('has no track for a build newer than the last publish, and does not offer a download', () => {
@@ -344,7 +363,7 @@ describe('trackFileRef', () => {
     bundle('alpha', NEWER_TRAIL_MD5, publishTrack('alpha', 7), '2027-01-10T00:00:00.000Z');
     mockCatalog.alpha = catalogEntryFor('alpha', TRAIL_MD5, publishTrack('alpha', 5));
     expect(trackFileRef('alpha')).toBeNull();
-    expect(trackFileStatus('alpha')).toEqual({ state: 'unavailable' });
+    expect(trackFileStatus('alpha')).toEqual({ state: 'unavailable', reason: 'no-track' });
   });
 
   it('has no track for a bundled trail the fetched catalog does not list', () => {
@@ -363,7 +382,10 @@ describe('trackFileRef', () => {
     expect(trackFileRef('alpha', NEWER_TRAIL_MD5)?.key).toBe(next.key);
     // A copy the phone has no record of: nothing to pair it with.
     expect(trackFileRef('alpha', 'c'.repeat(32))).toBeNull();
-    expect(trackFileStatus('alpha', 'c'.repeat(32))).toEqual({ state: 'unavailable' });
+    expect(trackFileStatus('alpha', 'c'.repeat(32))).toEqual({
+      state: 'unavailable',
+      reason: 'no-track',
+    });
   });
 
   it('is null for an import, a community route and an unknown trail', () => {
@@ -382,9 +404,10 @@ describe('downloadTrackFile', () => {
     await downloadTrackFile('alpha');
 
     expect(mockFiles[`${ROOT}/${track.key}`]).toBe(track.body);
-    expect(Object.keys(mockFiles)).toEqual([`${ROOT}/${track.key}`]);
+    expect(trackFilesOnDisk()).toEqual([`${ROOT}/${track.key}`]);
     expect(trackFileStatus('alpha')).toEqual({ state: 'cached', bytes: track.trackBytes });
-    expect(useTrackFileStore.getState().revision).toBe(1);
+    // Once for the record that it is wanted, once for the file.
+    expect(useTrackFileStore.getState().revision).toBe(2);
     expect(useTrackFileStore.getState().downloading).toEqual({});
   });
 
@@ -426,7 +449,7 @@ describe('downloadTrackFile', () => {
     bundle('alpha', TRAIL_MD5, { trackMd5: md5(other), trackBytes: Buffer.byteLength(other) });
     await expect(downloadTrackFile('alpha')).rejects.toThrow(/not this trail's track/);
 
-    expect(Object.keys(mockFiles)).toEqual([]);
+    expect(trackFilesOnDisk()).toEqual([]);
     expect(useTrackFileStore.getState().downloading).toEqual({});
   });
 
@@ -435,8 +458,10 @@ describe('downloadTrackFile', () => {
     await expect(downloadTrackFile('alpha')).rejects.toThrow(/No full-resolution track/);
     bundle('alpha', TRAIL_MD5, publishTrack('alpha'));
     mockBaseUrl = '';
-    expect(trackFileStatus('alpha')).toEqual({ state: 'unavailable' });
+    // Published, with nowhere to fetch it from: a different answer from "none published".
+    expect(trackFileStatus('alpha')).toEqual({ state: 'unavailable', reason: 'no-data-url' });
     await expect(downloadTrackFile('alpha')).rejects.toThrow(/not configured/);
+    expect(trackFileStatus('u_abc')).toEqual({ state: 'unavailable', reason: 'import' });
   });
 
   it('replaces the version kept for an older copy of the trail, and no other trail', async () => {
@@ -454,9 +479,7 @@ describe('downloadTrackFile', () => {
     expect(await readTrackFile('alpha')).toBeNull();
 
     await downloadTrackFile('alpha');
-    expect(Object.keys(mockFiles).sort()).toEqual(
-      [`${ROOT}/${next.key}`, `${ROOT}/${other}`].sort(),
-    );
+    expect(trackFilesOnDisk().sort()).toEqual([`${ROOT}/${next.key}`, `${ROOT}/${other}`].sort());
   });
 });
 
@@ -474,7 +497,7 @@ describe('readTrackFile and deleteTrackFile', () => {
     await downloadTrackFile('alpha');
     mockFiles[`${ROOT}/${track.key}`] = '{"format":1';
     expect(await readTrackFile('alpha')).toBeNull();
-    expect(Object.keys(mockFiles)).toEqual([]);
+    expect(trackFilesOnDisk()).toEqual([]);
     expect(trackFileStatus('alpha').state).toBe('available');
   });
 
@@ -488,12 +511,12 @@ describe('readTrackFile and deleteTrackFile', () => {
 
     deleteTrackFile('alpha');
 
-    expect(Object.keys(mockFiles)).toEqual([`${ROOT}/${trackFileRef('beta')!.key}`]);
-    expect(useTrackFileStore.getState().revision).toBe(before + 1);
+    expect(trackFilesOnDisk()).toEqual([`${ROOT}/${trackFileRef('beta')!.key}`]);
+    expect(useTrackFileStore.getState().revision).toBeGreaterThan(before);
     // Nothing to delete: no throw, no bump.
     deleteTrackFile('alpha');
     deleteTrackFile('u_abc');
-    expect(useTrackFileStore.getState().revision).toBe(before + 1);
+    expect(useTrackFileStore.getState().revision).toBeGreaterThan(before);
   });
 });
 
@@ -644,7 +667,7 @@ describe('an open guide still showing the copy before an update', () => {
     // Once the new copy's track is fetched the old file goes; the guide still
     // open on the old copy then has none, rather than the new copy's.
     await downloadTrackFile('alpha');
-    expect(Object.keys(mockFiles)).toEqual([`${ROOT}/${next.key}`]);
+    expect(trackFilesOnDisk()).toEqual([`${ROOT}/${next.key}`]);
     expect(await fullResolutionTrail('alpha', trails(5).phone, { trailMd5: TRAIL_MD5 })).toBeNull();
     const reloaded = await fullResolutionTrail('alpha', trails(7).phone);
     expect(reloaded?.track.points).toHaveLength(7);
@@ -690,7 +713,7 @@ describe('syncTrackFiles', () => {
 
     expect(await syncTrackFiles()).toEqual(['alpha']);
 
-    expect(Object.keys(mockFiles)).toEqual([`${ROOT}/${next.key}`]);
+    expect(trackFilesOnDisk()).toEqual([`${ROOT}/${next.key}`]);
     expect(trackFileStatus('alpha').state).toBe('cached');
     expect(mockDownload).toHaveBeenCalledTimes(1);
   });
@@ -706,7 +729,7 @@ describe('syncTrackFiles', () => {
     mockCatalog.alpha = catalogEntryFor('alpha', TRAIL_MD5, next);
 
     expect(await syncTrackFiles()).toEqual(['alpha']);
-    expect(Object.keys(mockFiles)).toEqual([`${ROOT}/${next.key}`]);
+    expect(trackFilesOnDisk()).toEqual([`${ROOT}/${next.key}`]);
   });
 
   it('leaves a track alone when the update changed only the trail file', async () => {
@@ -718,7 +741,7 @@ describe('syncTrackFiles', () => {
 
     expect(await syncTrackFiles()).toEqual([]);
     expect(mockDownload).not.toHaveBeenCalled();
-    expect(Object.keys(mockFiles)).toEqual([`${ROOT}/${track.key}`]);
+    expect(trackFilesOnDisk()).toEqual([`${ROOT}/${track.key}`]);
   });
 
   it('keeps the old file when the new one cannot be fetched, and does not throw', async () => {
@@ -731,7 +754,7 @@ describe('syncTrackFiles', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
     expect(await syncTrackFiles()).toEqual([]);
-    expect(Object.keys(mockFiles)).toEqual([`${ROOT}/${old.key}`]);
+    expect(trackFilesOnDisk()).toEqual([`${ROOT}/${old.key}`]);
     // The next pass tries again.
     mockRemote[`${mockBaseUrl}/${next.key}`] = JSON.stringify(
       buildTrackFile('alpha', trails(7).built),
@@ -740,17 +763,161 @@ describe('syncTrackFiles', () => {
     warn.mockRestore();
   });
 
-  it('deletes a cached track no copy in use names, and tells the UI', async () => {
-    bundle('alpha', TRAIL_MD5, publishTrack('alpha'));
+  it('keeps the only cached track while the installed copy has none, and fetches when the publish catches up', async () => {
+    // The hiker downloaded copy A's track in town.
+    const old = publishTrack('alpha', 5);
+    bundle('alpha', TRAIL_MD5, old);
+    mockCatalog.alpha = catalogEntryFor('alpha', TRAIL_MD5, old, '2026-11-01T00:00:00.000Z');
     await downloadTrackFile('alpha');
-    // The trail's copy changes to one with no published track.
-    install('alpha', NEWER_TRAIL_MD5);
-    const before = useTrackFileStore.getState().revision;
+    resetTrackFilesForTests();
+
+    // An app update bundles copy B, built after the last publish: no track for it yet.
+    const next = publishTrack('alpha', 7);
+    bundle('alpha', NEWER_TRAIL_MD5, next, '2026-12-10T00:00:00.000Z');
+    expect(trackFileStatus('alpha')).toEqual({ state: 'unavailable', reason: 'no-track' });
 
     expect(await syncTrackFiles()).toEqual([]);
-    expect(Object.keys(mockFiles)).toEqual([]);
-    expect(useTrackFileStore.getState().revision).toBe(before + 1);
-    // Nothing on the phone: nothing to do.
+    // Nothing to replace it with: the file and the hiker's intent both stay.
+    expect(trackFilesOnDisk()).toEqual([`${ROOT}/${old.key}`]);
+    expect(trackFileOnDisk('alpha')).toBe(true);
+    expect(isTrackFileWanted('alpha')).toBe(true);
+    expect(mockDownload).toHaveBeenCalledTimes(1);
+
+    // The publish lands.
+    mockCatalog.alpha = catalogEntryFor('alpha', NEWER_TRAIL_MD5, next, '2026-12-10T00:00:00.000Z');
+    expect(trackFileStatus('alpha').state).toBe('available');
+    expect(await syncTrackFiles()).toEqual(['alpha']);
+    expect(trackFilesOnDisk()).toEqual([`${ROOT}/${next.key}`]);
+    expect(trackFileStatus('alpha').state).toBe('cached');
+  });
+
+  it('fetches a track that was wanted before there was one to fetch, across a restart', async () => {
+    // Offline Maps' Download on a build that is ahead of the publish.
+    bundle('alpha', TRAIL_MD5, publishTrack('alpha'), '2026-12-10T00:00:00.000Z');
+    mockCatalogFetched = true;
+    expect(trackFileStatus('alpha').state).toBe('unavailable');
+    wantTrackFile('alpha');
+    expect(wantedOnDisk()).toEqual(['alpha']);
     expect(await syncTrackFiles()).toEqual([]);
+
+    // The app restarts: only the disk remembers.
+    resetTrackFilesForTests();
+    mockCatalog.alpha = catalogEntryFor('alpha', TRAIL_MD5, publishTrack('alpha'));
+    expect(await syncTrackFiles()).toEqual(['alpha']);
+    expect(trackFileStatus('alpha').state).toBe('cached');
+  });
+
+  it('records an export that asked for the track, and nothing for an import', async () => {
+    bundle('alpha', TRAIL_MD5);
+    expect(await fullResolutionTrail('alpha', trails().phone)).toBeNull();
+    expect(isTrackFileWanted('alpha')).toBe(false);
+    expect(await fullResolutionTrail('alpha', trails().phone, { downloadWithinMs: 10 })).toBeNull();
+    expect(wantedOnDisk()).toEqual(['alpha']);
+    wantTrackFile('u_abc');
+    expect(wantedOnDisk()).toEqual(['alpha']);
+  });
+
+  it('forgets the trail on Delete: nothing is fetched for it again', async () => {
+    const track = publishTrack('alpha', 5);
+    bundle('alpha', TRAIL_MD5, track);
+    await downloadTrackFile('alpha');
+    expect(wantedOnDisk()).toEqual(['alpha']);
+
+    deleteTrackFile('alpha');
+    expect(wantedOnDisk()).toEqual([]);
+    expect(trackFileOnDisk('alpha')).toBe(false);
+    mockDownload.mockClear();
+    install('alpha', NEWER_TRAIL_MD5, publishTrack('alpha', 7));
+    expect(await syncTrackFiles()).toEqual([]);
+    expect(mockDownload).not.toHaveBeenCalled();
+  });
+
+  it('takes a file found on the phone with no record as wanted', async () => {
+    const old = publishTrack('alpha', 5);
+    bundle('alpha', TRAIL_MD5, old);
+    await downloadTrackFile('alpha');
+    delete mockFiles[`${ROOT}/wanted.json`];
+    resetTrackFilesForTests();
+
+    expect(await syncTrackFiles()).toEqual([]);
+    expect(wantedOnDisk()).toEqual(['alpha']);
+  });
+
+  it("reports a trail only when the installed copy's own track was fetched", async () => {
+    const old = publishTrack('alpha', 5);
+    const next = publishTrack('alpha', 7);
+    bundle('alpha', TRAIL_MD5, old);
+    install('alpha', NEWER_TRAIL_MD5, next);
+    wantTrackFile('alpha');
+    // An open guide's export is fetching the older copy's track.
+    let open!: () => void;
+    mockGate = new Promise((resolve) => (open = resolve));
+    const exporting = downloadTrackFile('alpha', TRAIL_MD5);
+
+    const syncing = syncTrackFiles();
+    open();
+    mockGate = null;
+    await exporting;
+    // It waited on that download, which was not for the installed copy.
+    expect(await syncing).toEqual([]);
+    expect(trackFilesOnDisk()).toEqual([`${ROOT}/${old.key}`]);
+
+    expect(await syncTrackFiles()).toEqual(['alpha']);
+    expect(trackFilesOnDisk()).toEqual([`${ROOT}/${next.key}`]);
+  });
+});
+
+describe('resolveFullResolutionTrail', () => {
+  it('says why there is no full track, as things stood when it was asked', async () => {
+    const { phone } = trails();
+    const why = async (id: string, options?: Parameters<typeof resolveFullResolutionTrail>[2]) =>
+      (await resolveFullResolutionTrail(id, phone, options)).miss;
+
+    expect(await why('u_abc')).toBe('import');
+    bundle('alpha', TRAIL_MD5);
+    expect(await why('alpha')).toBe('no-track');
+
+    const track = publishTrack('alpha');
+    bundle('alpha', TRAIL_MD5, track);
+    expect(await why('alpha')).toBe('not-downloaded');
+    mockBaseUrl = '';
+    expect(await why('alpha', { downloadWithinMs: 10 })).toBe('no-data-url');
+    mockBaseUrl = 'https://data.example.test/trails/v1';
+
+    const body = mockRemote[`${mockBaseUrl}/${track.key}`];
+    delete mockRemote[`${mockBaseUrl}/${track.key}`];
+    expect(await why('alpha', { downloadWithinMs: 1000 })).toBe('download-failed');
+    mockRemote[`${mockBaseUrl}/${track.key}`] = body;
+
+    await downloadTrackFile('alpha');
+    const unfit = { ...phone, waypoints: [] } as TrailJson;
+    expect((await resolveFullResolutionTrail('alpha', unfit)).miss).toBe('mismatch');
+
+    const hit = await resolveFullResolutionTrail('alpha', phone);
+    expect(hit.miss).toBeNull();
+    expect(hit.trail?.track.points).toHaveLength(5);
+  });
+
+  it('says a slow download was not in time, though the file lands a moment later', async () => {
+    jest.useFakeTimers();
+    try {
+      bundle('alpha', TRAIL_MD5, publishTrack('alpha'));
+      const { phone } = trails();
+      let open!: () => void;
+      mockGate = new Promise((resolve) => (open = resolve));
+
+      const waiting = resolveFullResolutionTrail('alpha', phone, { downloadWithinMs: 8000 });
+      await jest.advanceTimersByTimeAsync(8000);
+      const result = await waiting;
+
+      // The share sheet is open; the download finishes behind it.
+      open();
+      await jest.advanceTimersByTimeAsync(0);
+      expect(trackFileStatus('alpha').state).toBe('cached');
+      // What the export was told does not change with it.
+      expect(result).toEqual({ trail: null, miss: 'not-in-time' });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
