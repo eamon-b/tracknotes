@@ -156,14 +156,18 @@ export function formatSignedDistance(
 }
 
 /**
- * A short ground distance given in metres — how far off the trail the hiker
- * is — in the small unit that pairs with their distance unit: metres, or feet
- * for imperial users. The rounding and units are `formatElevation`'s, which is
- * already the app's metres-or-feet choke point.
+ * A ground distance given in metres — how far off the trail the hiker is — in
+ * the unit that reads best: under a kilometre, metres (or feet for imperial
+ * users, with `formatElevation`'s rounding); from a kilometre on, the hiker's
+ * distance unit to one decimal, so a hiker far from the trail reads
+ * "238.1 km", not "238,131 m".
  *
  * @example formatShortDistance(120, 'km') // "120 m"
  * @example formatShortDistance(120, 'mi') // "394 ft"
+ * @example formatShortDistance(238_131, 'km') // "238.1 km"
  */
 export function formatShortDistance(meters: number, unit: DistanceUnit): string {
-  return formatElevation(meters, unit);
+  return Math.abs(meters) < 1000
+    ? formatElevation(meters, unit)
+    : formatDistance(meters / 1000, unit);
 }

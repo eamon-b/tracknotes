@@ -11,7 +11,7 @@
 
 import React from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { formatDistance, type DistanceUnit } from '@lib/format-distance';
+import type { DistanceUnit } from '@lib/format-distance';
 import { useTheme } from '../../theme';
 import { radii, spacing, typography } from '../../tokens';
 import { formatShortDistance } from './waypoint-filters';
@@ -19,7 +19,7 @@ import { isPlaceOffTrail } from './waypoint-detail';
 
 /** How far off the trail, in words: metres/feet under 1 km, else km/mi. */
 export function offTrailDistance(metres: number, units: DistanceUnit): string {
-  return metres < 1000 ? formatShortDistance(metres, units) : formatDistance(metres / 1000, units);
+  return formatShortDistance(metres, units);
 }
 
 /** The badge's text: "350 m off trail", "1.2 km off trail". */
