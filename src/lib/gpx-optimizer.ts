@@ -27,7 +27,7 @@ export const GPX_OPTIMIZER_DEFAULTS: { readonly spikeThreshold: number; readonly
  * @param lineEnd - End of the line segment
  * @returns Perpendicular distance in meters
  */
-function perpendicularDistance(
+export function perpendicularDistance(
   point: { lat: number; lon: number },
   lineStart: { lat: number; lon: number },
   lineEnd: { lat: number; lon: number }
