@@ -45,7 +45,8 @@
  * concrete style *object* is fetched in JS and only then handed to a freshly
  * keyed <Map>. Swapping a live map's style object mid-flight can crash the
  * native renderer, so the map is remounted (via `mapRemountKey`) whenever the
- * source flips between online and offline, or the theme between light and dark.
+ * source flips between online and offline, the theme between light and dark, or
+ * the background map between OpenFreeMap and NZ Topo50.
  *
  * The GPS puck (a dot, with an accuracy circle when the fix is uncertain) draws
  * from `currentPosition` and `accuracy`, which the map pane reads from the
@@ -110,6 +111,7 @@ import {
   fallbackMapStyle,
   isBasemapGeometryNoise,
   isContourTileLoadFailure,
+  isTopo50TileLoadFailure,
   labelFontForSource,
   mapInk,
   planStopRing,
@@ -119,6 +121,7 @@ import {
   TRACK_WIDTHS,
   trackColors,
   trackWidthExpression,
+  type MapBasemap,
   type MapStyleResolution,
   type MapStyleSource,
   type MapTheme,
@@ -133,6 +136,8 @@ import {
 let hasWarnedAboutContourTiles = false;
 LogManager.onLog((log: { level: string; message: string; tag?: string }) => {
   if (isBasemapGeometryNoise(log)) return true;
+  // NZ Topo50 is drawn over a base map that carries on without it.
+  if (isTopo50TileLoadFailure(log)) return true;
   if (!isContourTileLoadFailure(log)) return false;
   if (!hasWarnedAboutContourTiles) {
     console.warn('Contour overlay is temporarily unavailable; the trail map remains usable.');
@@ -274,6 +279,12 @@ export interface GuideMapProps {
   tilePackId?: string;
   /** Which base map to render; also the map's remount key. */
   styleSource: MapStyleSource;
+  /**
+   * The background map the hiker picked: `'nz-topo50'` draws NZ Topo50 over
+   * the base map (online in place of it). Only a New Zealand guide passes it;
+   * part of the remount key. Default `'default'`.
+   */
+  basemap?: MapBasemap;
   /** Main-track display points for the trail polyline. */
   displayPoints: LatLon[];
   /**
@@ -563,6 +574,7 @@ export const GuideMap = memo(
       trailId,
       tilePackId,
       styleSource,
+      basemap = 'default',
       displayPoints,
       breaks,
       alternates,
@@ -624,6 +636,7 @@ export const GuideMap = memo(
       style: object;
       source: MapStyleSource;
       theme: MapTheme;
+      basemap: MapBasemap;
     } | null>(null);
     // The offline tiles may belong to a *different* trail than this guide (an
     // import borrowing a bundled pack), so style resolution keys on the pack,
@@ -635,7 +648,7 @@ export const GuideMap = memo(
 
       const resolve = async (): Promise<{ style: object; resolution: MapStyleResolution }> => {
         if (styleSource === 'offline') {
-          const offline = await tileManager.getOfflineStyle(packId, mapTheme);
+          const offline = await tileManager.getOfflineStyle(packId, mapTheme, basemap);
           if (offline) {
             return {
               style: offline.style,
@@ -651,7 +664,7 @@ export const GuideMap = memo(
           // Pack missing or damaged between the store read and here — the map
           // goes online, and says so.
           return {
-            style: await getOnlineMapStyle(mapTheme),
+            style: await getOnlineMapStyle(mapTheme, basemap),
             resolution: {
               requested: 'offline',
               resolved: 'online',
@@ -661,7 +674,7 @@ export const GuideMap = memo(
           };
         }
         return {
-          style: await getOnlineMapStyle(mapTheme),
+          style: await getOnlineMapStyle(mapTheme, basemap),
           resolution: {
             requested: 'online',
             resolved: 'online',
@@ -674,7 +687,7 @@ export const GuideMap = memo(
       resolve()
         .then(({ style, resolution }) => {
           if (cancelled) return;
-          setResolved({ style, source: resolution.resolved, theme: mapTheme });
+          setResolved({ style, source: resolution.resolved, theme: mapTheme, basemap });
           onStyleResolvedRef.current?.(resolution);
         })
         .catch((error) => {
@@ -682,7 +695,12 @@ export const GuideMap = memo(
           if (cancelled) return;
           // The bare fallback style ships no glyphs at all, so 'online' here is
           // only about keeping the label stack on a defined value.
-          setResolved({ style: fallbackMapStyle(mapTheme), source: 'online', theme: mapTheme });
+          setResolved({
+            style: fallbackMapStyle(mapTheme),
+            source: 'online',
+            theme: mapTheme,
+            basemap,
+          });
           onStyleResolvedRef.current?.({
             requested: styleSource,
             resolved: 'online',
@@ -695,7 +713,7 @@ export const GuideMap = memo(
       return () => {
         cancelled = true;
       };
-    }, [packId, styleSource, mapTheme]);
+    }, [packId, styleSource, mapTheme, basemap]);
 
     const resolvedSource = resolved?.source ?? styleSource;
     const labelFont = useMemo(() => labelFontForSource(resolvedSource), [resolvedSource]);
@@ -1226,7 +1244,7 @@ export const GuideMap = memo(
       [onMapLongPress],
     );
 
-    if (!resolved || resolved.theme !== mapTheme) {
+    if (!resolved || resolved.theme !== mapTheme || resolved.basemap !== basemap) {
       return (
         <View style={[styles.loading, { backgroundColor: colors.background }]}>
           <ActivityIndicator size="small" color={colors.accent} />
@@ -1237,7 +1255,7 @@ export const GuideMap = memo(
 
     return (
       <MapLibreMap
-        key={mapRemountKey(resolved.source, resolved.theme)}
+        key={mapRemountKey(resolved.source, resolved.theme, resolved.basemap)}
         style={styles.map}
         mapStyle={resolved.style as StyleSpecification}
         logo={false}

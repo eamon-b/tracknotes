@@ -210,8 +210,9 @@ beyond Cloudflare's own request handling.
 **Online maps.** When you are online, the background map comes from third
 parties: the app loads it from OpenFreeMap (tiles.openfreemap.org) and the
 website from OpenTopoMap (tile.opentopomap.org).
-On a New Zealand trail the website can instead load NZ Topo50 from the Toitū Te Whenua LINZ Data Service (data-cdn.linz.govt.nz), if you choose it.
-The app also draws contour lines over it from our own contour tile server
+On a New Zealand trail the website and the app can instead load NZ Topo50 from the Toitū Te Whenua LINZ Data Service (data-cdn.linz.govt.nz), if you choose it.
+The app asks LINZ for NZ Topo50 tiles whenever you have chosen it and are online, even when you have downloaded the offline map, which it shows where those tiles cannot load.
+The app also draws contour lines over the OpenFreeMap map from our own contour tile server
 (tiles.contour-map-tiles.net, run on Cloudflare), so that server sees the same
 kind of request: the tiles' map coordinates, the network address and the app's
 technical details, but not your account, your route or your plan.

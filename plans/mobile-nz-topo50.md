@@ -1,7 +1,7 @@
 # NZ Topo50 in the Tracknotes app, online and offline (#414)
 
-Status: plan, not started (2026-12-12).
-Web counterpart: PR #415 (`src/web/trails/basemaps.ts`, branch `te-araroa-dec-2026-nz-topo`).
+Status: PR 1 (online) in progress; PRs 2–3 planned (2026-12-12).
+Web counterpart: #415, merged (`src/web/trails/basemaps.ts`).
 
 On a New Zealand guide the hiker can pick NZ Topo50 as the background map instead of the OpenFreeMap / Protomaps vector basemap, online and with an offline pack.
 
@@ -195,12 +195,18 @@ Before building anything, put a 5 MB hand-made Topo50 mbtiles (one section, z12�
 - Topo50 offline for NZ imports and community routes (borrowing a section pack), and other NZ curated trails as they are added.
 - An LDS change feed check so a new Topo50 edition prompts a rebuild (the layer was revised 45 times since 2011; quarterly is enough).
 
-## Decisions for the owner
+## Decisions (owner, 2026-12-12)
 
-1. Offline source: build from the LDS GeoTIFF export (recommended; needs your own LDS account to export) vs a paced one-off harvest of the LDS tile service at build time (simpler, greyer under Koordinates cl. 19).
-   On-device harvesting is ruled out.
-2. Pack shape: corridor widths (recommended 5 km to z14, 2 km at z15) and one whole-trail pack (~0.6–0.9 GB) vs North/South Island packs (~0.3–0.45 GB each).
-3. Encoding: WebP q80 (smallest, needs the spike to pass on iOS) vs PNG8 (lossless, ~1.3× bigger).
-4. Dark theme: show Topo50 as printed (bright), or dimmed with `raster-brightness-max` ~0.8.
-5. Whether to write to LINZ (Topography@linz.govt.nz) to say the app shows Topo50 online with the shared key and redistributes derived offline packs; not required by CC BY 4.0, but it also answers whether the shared key should be replaced by one registered for the app.
-6. Whether PR 1 ships on its own first (online only), as the issue suggests, before the pack work.
+1. Offline source: the LDS GeoTIFF export of layer 50767, exported by the maintainer with their own LDS account.
+   No harvesting of the tile service, at build time or on the phone.
+2. Pack shape: a North Island and a South Island pack, each a 5 km corridor to z14 plus a 2 km corridor at z15.
+3. PR 1 (online only) ships on its own first.
+4. Dark theme: Topo50 is dimmed slightly (`raster-brightness-max` 0.8), neither left at full brightness nor dimmed like the relief rasters (0.35).
+
+PR 1 also settled one thing the plan left open: with a complete vector pack on the phone and Topo50 picked, the map is the pack's style with the online Topo50 raster above it, so Topo50 shows wherever it loads and the pack wherever it cannot (no signal).
+
+## Open questions
+
+1. Encoding of the raster packs: WebP q80 (smallest, needs the phase-2 spike to pass on iOS and Android) or PNG8 (lossless, about 1.3× bigger).
+2. Whether to write to LINZ (Topography@linz.govt.nz) to say the app shows Topo50 online with the shared key and redistributes derived offline packs.
+   CC BY 4.0 does not require it, but it would also answer whether the app should have a key of its own.

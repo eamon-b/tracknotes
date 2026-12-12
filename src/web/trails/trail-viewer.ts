@@ -30,7 +30,8 @@ import {
 import { escapeHtml } from '../web-utils';
 import { debounce, loadGeneratedTrail, niceAxisTicks } from './viewer-utils';
 import { linkifyText } from '../linkify-text';
-import { addBaseLayers, isNewZealandTrail } from './basemaps';
+import { addBaseLayers } from './basemaps';
+import { isNewZealandTrail } from '@lib/nz-topo50';
 import { buildGpx, csvQuote } from './trail-export';
 import { waypointFamilyClass, waypointIcon } from './waypoint-icons';
 import { accessPathLayer, hasAccessPath } from './access-path';

@@ -102,7 +102,8 @@ import {
 import { baseWaypointType, waypointTypeLabel } from '@lib/waypoint-taxonomy';
 import { waypointFamilyClass, waypointIcon } from './waypoint-icons';
 import { accessPathLayer, hasAccessPath } from './access-path';
-import { addBaseLayers, isNewZealandTrail } from './basemaps';
+import { addBaseLayers } from './basemaps';
+import { isNewZealandTrail } from '@lib/nz-topo50';
 import { servicesStripHtml } from './stop-services';
 import { waypointOsmDetailsHtml } from './trail-pois-ui';
 import { stopWalk } from '@lib/day-calculator';

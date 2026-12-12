@@ -145,6 +145,33 @@ describe('TileManager', () => {
     expect(result?.style).toBe(expectedStyle);
   });
 
+  it('getOfflineStyle draws NZ Topo50 over the pack when the hiker picked it', async () => {
+    mockGetStatus.mockReturnValue({
+      trailId: 'te_araroa',
+      files: [],
+      complete: true,
+      state: 'complete' as const,
+      totalSizeBytes: 10000,
+    });
+    mockBuildStyle.mockReturnValue({
+      version: 8,
+      sources: { basemap: {}, contour: {} },
+      layers: [{ id: 'background' }, { id: 'contour-index' }],
+    });
+
+    const result = await manager.getOfflineStyle('te_araroa', 'dark', 'nz-topo50');
+    const style = result?.style as {
+      sources: Record<string, unknown>;
+      layers: { id: string; paint?: Record<string, unknown> }[];
+    };
+
+    // The pack, contours included, stays under it for wherever Topo50 cannot load.
+    expect(style.layers.map((l) => l.id)).toEqual(['background', 'contour-index', 'nz-topo50']);
+    expect(Object.keys(style.sources)).toEqual(['basemap', 'contour', 'nz-topo50']);
+    expect(style.layers[2].paint).toEqual({ 'raster-brightness-max': 0.8 });
+    expect(result?.contoursDropped).toBe(false);
+  });
+
   it('getOfflineStyle builds the dark basemap when the app theme is dark', async () => {
     mockGetStatus.mockReturnValue({
       trailId: 'heysen',
