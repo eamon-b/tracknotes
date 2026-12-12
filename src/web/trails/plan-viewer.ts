@@ -112,6 +112,8 @@ import { offTrackBetween, offTrackSummaryText, readOffTrackSections, type OffTra
 import { PlanEditQueue, type PlanEdit } from './plan-edit-queue';
 import { initPlanExport, type PlanExportController } from './plan-export-ui';
 import type { PlanExportInput } from '@lib/plan-export';
+import { bundledTrailLink, initWatchExport, watchTrailFrom, type WatchExportController } from './watch-export-ui';
+import { planStopsForExport } from '@lib/watch-route';
 import {
   DAILY_HOURS_RANGE,
   loadOrMigratePlan,
@@ -639,6 +641,8 @@ function plannedBadge(names: readonly string[] = []): string {
 
 /** The Export menu, bound once the page has booted. */
 let exportController: PlanExportController | null = null;
+/** The "For your watch" dialog, opened from the Export menu and from each day card. */
+let watchExport: WatchExportController | null = null;
 
 /**
  * What the Export menu writes: the plan as this page shows it — the route-km
@@ -1575,11 +1579,19 @@ function renderDayList(): void {
         ${daylightLine}
         ${restLine}
         ${stopFooterHtml(stopAtActiveKm(day.endKm), issueEndingAt(day.endKm))}
+        <button type="button" class="day-card-watch" data-watch-day="${i}" aria-label="Day ${day.dayNumber} for your watch">For your watch</button>
       </div>`;
       })
       .join('') +
     unplanned;
 
+  container.querySelectorAll<HTMLButtonElement>('[data-watch-day]').forEach(btn => {
+    btn.addEventListener('click', event => {
+      // Not a click on the card: the day's selection stays as it is.
+      event.stopPropagation();
+      watchExport?.open({ dayIndex: Number(btn.dataset.watchDay), returnFocus: btn });
+    });
+  });
   container.querySelectorAll('.day-card[data-day-index]').forEach(card => {
     card.addEventListener('click', () => {
       const idx = Number((card as HTMLElement).dataset.dayIndex);
@@ -3220,8 +3232,34 @@ export async function initPlanViewer(
     resupplyPageLink.hidden = false;
   }
 
+  // The route and the days exactly as the page shows them; a shared plan's
+  // reader exports with their own watch settings, held for the visit only
+  // (`setUiPrefs` does not write in read-only mode).
+  watchExport = initWatchExport({
+    trail: activeTrail,
+    plan: () => {
+      if (plan.stops.length === 0 || currentDays.length === 0) return null;
+      const input = planExportInput();
+      return {
+        days: currentDays,
+        planStops: days =>
+          planStopsForExport({
+            plan: input.plan,
+            trail: watchTrailFrom(activeTrail()),
+            days,
+            resupplyStops: input.resupplyStops,
+          }),
+      };
+    },
+    paceKmh: baseKmh,
+    link: () => bundledTrailLink(window.location),
+    prefs: () => uiPrefs.watch,
+    savePrefs: watch => setUiPrefs({ watch }),
+  });
+
   exportController = initPlanExport({
     input: planExportInput,
+    openWatchExport: returnFocus => watchExport?.open({ returnFocus }),
     printContext: () => ({
       trailName: trail.config.name,
       paceLabel: `${pace()} pace (${baseKmh()} km/h)`,

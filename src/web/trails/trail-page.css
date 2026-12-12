@@ -1,3 +1,6 @@
+/* The "For your watch" dialog, shared with plan-page.css. */
+@import url('./watch-export.css');
+
 .trail-header {
   margin-bottom: 2rem;
 }
@@ -396,6 +399,16 @@ body.map-expanded {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+/* What the GPX download is for, and where the watch file is. */
+.export-note {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  text-align: right;
+}
+@media (max-width: 768px) {
+  .export-note { text-align: left; }
 }
 /* "Include my plan", beside Export for Tracknotes */
 .export-plan-toggle {

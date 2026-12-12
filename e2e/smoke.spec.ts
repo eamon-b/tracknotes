@@ -90,6 +90,38 @@ test('the plan page suggests days and shows them as day cards', async ({ page })
   await expect(firstDay).toContainText(/\d+(\.\d)? km/);
   await expect.poll(storedStops).toBeGreaterThan(0);
   await expect(page.locator('#save-status')).toHaveText('Saved');
+
+  // The day as a FIT course for a watch: binary, so a download jsdom cannot vouch for.
+  await firstDay.getByRole('button', { name: 'Day 1 for your watch' }).click();
+  const dialog = page.getByRole('dialog', { name: 'For your watch' });
+  await dialog.getByLabel('Your watch').selectOption('garmin');
+  await dialog.getByLabel('Garmin by USB cable (FIT)').check();
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: /^Download .+-watch\.fit$/ }).click();
+  expect((await download).suggestedFilename()).toMatch(/-d1-.+-watch\.fit$/);
+});
+
+test('the watch dialog on a trail page downloads a GPX for the chosen watch', async ({ page }) => {
+  await page.goto(`trails/${VIEWER_TRAIL}/`);
+  await page.getByRole('button', { name: 'For your watch' }).click();
+  const dialog = page.getByRole('dialog', { name: 'For your watch' });
+  await expect(dialog).toBeVisible();
+  // Nothing to download until a watch is chosen.
+  await expect(dialog.getByRole('button', { name: /^Download / })).toHaveCount(0);
+  await dialog.getByLabel('Your watch').selectOption('coros');
+  await expect(dialog.getByText(/points.* of the Tracknotes track/).first()).toBeVisible();
+
+  const download = page.waitForEvent('download');
+  await dialog
+    .getByRole('button', { name: /^Download .+-watch\.gpx$/ })
+    .first()
+    .click();
+  expect((await download).suggestedFilename()).toMatch(/-watch\.gpx$/);
+
+  // A modal dialog: Escape closes it and focus goes back to the button.
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: 'For your watch' })).toBeFocused();
 });
 
 test('a GPX imported on the upload page opens as a trail page', async ({ page }) => {
