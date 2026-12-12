@@ -48,3 +48,13 @@ export const WAYPOINT_ICON_IMAGES: Record<WaypointIconName, ImageRequireSource> 
   emergency: require('../../../assets/map-icons/emergency.png'),
   poi: require('../../../assets/map-icons/poi.png'),
 };
+
+/**
+ * The GPS puck's facing arrow, one per map theme (the fill is the theme's
+ * `gps` colour, baked in by scripts/build-map-icons.mjs). Registered beside the
+ * glyphs; GuideMap picks `user-arrow-<theme>`.
+ */
+export const USER_ARROW_IMAGES = {
+  'user-arrow-light': require('../../../assets/map-icons/user-arrow-light.png'),
+  'user-arrow-dark': require('../../../assets/map-icons/user-arrow-dark.png'),
+} satisfies Record<string, ImageRequireSource>;

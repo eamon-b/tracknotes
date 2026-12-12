@@ -547,17 +547,22 @@ export function buildPoiCollection(
 
 /**
  * Single-point feature for the user-location puck. Carries the fix's accuracy
- * (metres) so the accuracy-circle layer can size itself in map pixels.
+ * (metres) so the accuracy-circle layer can size itself in map pixels, and the
+ * direction the phone is facing (degrees from north) when the compass has one.
+ * `heading` is left off the feature, not set to null, when there is none: the
+ * puck's layers switch between arrow and dot on `['has', 'heading']`.
  */
 export function buildUserLocationGeoJSON(
   lat: number,
   lon: number,
   accuracy: number | null,
+  heading: number | null = null,
 ): Feature<Point> {
   return {
     type: 'Feature',
     geometry: { type: 'Point', coordinates: [lon, lat] },
-    properties: { accuracy: accuracy ?? 0 },
+    properties:
+      heading === null ? { accuracy: accuracy ?? 0 } : { accuracy: accuracy ?? 0, heading },
   };
 }
 

@@ -48,9 +48,11 @@
  * source flips between online and offline, the theme between light and dark, or
  * the background map between OpenFreeMap and NZ Topo50.
  *
- * The GPS puck (a dot, with an accuracy circle when the fix is uncertain) draws
- * from `currentPosition` and `accuracy`, which the map pane reads from the
- * guide's position context (`GuidePositionContext`).
+ * The GPS puck (an arrow pointing the way the phone faces, or a dot when the
+ * compass has no heading; with an accuracy circle when the fix is uncertain)
+ * draws from `currentPosition`, `accuracy` and `heading`, which the map pane
+ * reads from the guide's position context (`GuidePositionContext`) and the
+ * compass (`useDeviceHeading`).
  */
 
 import React, {
@@ -107,7 +109,7 @@ import {
 } from './map-geojson';
 import type { NzTopo50SectionPack } from '@lib/nz-topo50';
 import type { RouteBreak } from '@lib/trail-types';
-import { WAYPOINT_ICON_IMAGES } from './waypoint-icon-images';
+import { USER_ARROW_IMAGES, WAYPOINT_ICON_IMAGES } from './waypoint-icon-images';
 import {
   fallbackMapStyle,
   isBasemapGeometryNoise,
@@ -172,6 +174,21 @@ const ACCURACY_CIRCLE_FILTER = [
   ['get', 'accuracy'],
   ACCURACY_CIRCLE_MIN_METERS,
 ] as FilterSpecification;
+
+/**
+ * The puck is an arrow while the compass has a heading and a dot otherwise,
+ * switched by filters on the feature's `heading` property for the same reason
+ * as ACCURACY_CIRCLE_FILTER: the compass drops in and out (calibration, a
+ * magnet nearby), and a layer that comes and goes as a child re-keys its
+ * siblings.
+ */
+const USER_ARROW_FILTER = ['has', 'heading'] as FilterSpecification;
+const USER_DOT_FILTER = ['!', ['has', 'heading']] as FilterSpecification;
+/**
+ * The arrow PNG is 96 px with the arrow ~76 px tall (outline included), so this
+ * draws it ~23 pt long: a little larger than the 16 pt dot, so its point reads.
+ */
+const USER_ARROW_ICON_SIZE = 0.3;
 
 /** Waypoints cluster only at/below this zoom (unreadable overview levels). */
 const WAYPOINT_CLUSTER_MAX_ZOOM = 10;
@@ -350,6 +367,11 @@ export interface GuideMapProps {
   currentPosition?: { lat: number; lon: number } | null;
   /** GPS accuracy in metres — sizes the puck's accuracy circle. */
   accuracy?: number | null;
+  /**
+   * Direction the phone is facing, degrees clockwise from north. Present, the
+   * puck is an arrow pointing that way; null or absent, a dot.
+   */
+  heading?: number | null;
   /** Starred waypoint ids — enlarged and ringed in the favorite color. */
   favoriteIds?: ReadonlySet<string>;
   /**
@@ -608,6 +630,7 @@ export const GuideMap = memo(
       pois,
       currentPosition,
       accuracy,
+      heading,
       favoriteIds,
       plannedResupplyIds,
       waterStatusById,
@@ -893,9 +916,14 @@ export const GuideMap = memo(
     const userLocationFeature = useMemo(
       () =>
         currentPosition
-          ? buildUserLocationGeoJSON(currentPosition.lat, currentPosition.lon, accuracy ?? null)
+          ? buildUserLocationGeoJSON(
+              currentPosition.lat,
+              currentPosition.lon,
+              accuracy ?? null,
+              heading ?? null,
+            )
           : null,
-      [currentPosition, accuracy],
+      [currentPosition, accuracy, heading],
     );
     // Metres-per-pixel varies with cos(latitude), which moves well under 1 %
     // across a tenth of a degree: rounded, so a walking fix does not rebuild the
@@ -1255,6 +1283,22 @@ export const GuideMap = memo(
       [colors.gps, ink.stroke],
     );
 
+    // The facing arrow. Rotated against the map (not the screen), so it keeps
+    // pointing the way the hiker faces however the map is turned; always drawn,
+    // like the dot, whatever else is on the map underneath.
+    const userArrowStyle = useMemo(
+      () => ({
+        iconImage: `user-arrow-${mapTheme}`,
+        iconSize: USER_ARROW_ICON_SIZE,
+        iconRotate: ['get', 'heading'] as unknown as number,
+        iconRotationAlignment: 'map' as const,
+        iconPitchAlignment: 'map' as const,
+        iconAllowOverlap: true,
+        iconIgnorePlacement: true,
+      }),
+      [mapTheme],
+    );
+
     const userAccuracyStyle = useMemo(
       () => ({
         circleRadius: accuracyRadius as unknown as number,
@@ -1380,6 +1424,7 @@ export const GuideMap = memo(
         {/* Marker glyphs. Registered inside the map, so a style flip (which
             remounts the map) re-registers them with the new style. */}
         <Images images={WAYPOINT_ICON_IMAGES} />
+        <Images images={USER_ARROW_IMAGES} />
 
         {/* Alternate routes: long-dashed violet, under the main track */}
         <GeoJSONSource
@@ -1624,10 +1669,11 @@ export const GuideMap = memo(
           />
         </GeoJSONSource>
 
-        {/* User-location puck: accuracy circle (when uncertain) + dot. The
-            circle is always mounted and hidden by its filter while the fix is
-            sharp — see ACCURACY_CIRCLE_FILTER for why it must never come and
-            go as a React child. */}
+        {/* User-location puck: accuracy circle (when uncertain) + an arrow
+            showing which way the hiker faces, or a dot while the compass has
+            no heading. Every layer is always mounted and switched by its filter
+            — see ACCURACY_CIRCLE_FILTER for why none may come and go as a
+            React child. */}
         <GeoJSONSource id="guide-user-location" data={userLocationFeature ?? EMPTY_COLLECTION}>
           <Layer
             type="circle"
@@ -1636,7 +1682,13 @@ export const GuideMap = memo(
             filter={ACCURACY_CIRCLE_FILTER}
             style={userAccuracyStyle}
           />
-          <Layer type="circle" id="guide-user-dot" style={userDotStyle} />
+          <Layer type="circle" id="guide-user-dot" filter={USER_DOT_FILTER} style={userDotStyle} />
+          <Layer
+            type="symbol"
+            id="guide-user-arrow"
+            filter={USER_ARROW_FILTER}
+            style={userArrowStyle}
+          />
         </GeoJSONSource>
       </MapLibreMap>
     );

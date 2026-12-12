@@ -54,6 +54,7 @@ import { usePlannedRouteMap } from '../plan/use-planned-route-map';
 import { useResupplyLegLines } from '../plan/use-resupply-leg-lines';
 import { useGuidePaneFocus, type MapPoint } from '../guide/GuideFocusContext';
 import { useGuidePositionContext } from '../guide/GuidePositionContext';
+import { useDeviceHeading } from '../../hooks/useDeviceHeading';
 import {
   boundsForKmRange,
   boundsForPath,
@@ -287,6 +288,8 @@ export function MapPane() {
   const plannedResupplyIds = usePlannedResupplyIds(trailId, plannedRouteTrail);
 
   const { position, accuracy, status, start } = useGuidePositionContext();
+  // The compass runs only while there is a puck for it to turn.
+  const heading = useDeviceHeading(position !== null);
 
   const mapRef = useRef<GuideMapHandle>(null);
   const router = useRouter();
@@ -701,6 +704,7 @@ export function MapPane() {
           pois={pois}
           currentPosition={position}
           accuracy={accuracy}
+          heading={heading}
           favoriteIds={favoriteSet}
           plannedResupplyIds={plannedResupplyIds ?? undefined}
           plannedStopIds={plannedStopIds}
