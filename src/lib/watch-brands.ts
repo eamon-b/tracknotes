@@ -16,8 +16,10 @@
  *
  * The brand also names the `WATCH_PRESETS` row whose figures are the initial
  * values of the screen's editable budget fields. The hiker picks the brand; it
- * is never guessed from installed apps, and it is kept per device (web
- * `PlanUiPrefs`, phone `plan-inputs-store`), not in the synced `PlanDocument`.
+ * is never guessed from installed apps, and it is kept once per device (the
+ * web's `tracknotes:watch-export` storage key, the phone's `plan-inputs-store`
+ * outside `byTrail`; shape and scrubber in `watch-prefs`), not in the synced
+ * `PlanDocument`.
  *
  * Plain data and strings: no DOM, no Node.
  */

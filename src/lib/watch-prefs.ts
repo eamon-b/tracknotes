@@ -2,8 +2,9 @@
  * The "For your watch" screen's settings, as both platforms keep them: the
  * watch brand, the figures in the budget fields, the type checklist and the
  * format. They describe the hiker's watch, not a trail and not the plan, so
- * each platform stores them per device (web `PlanUiPrefs`, mobile
- * `plan-inputs-store`) and never in the synced `PlanDocument`.
+ * each platform stores one set per device and never in the synced
+ * `PlanDocument`: the web under its own `tracknotes:watch-export` storage key,
+ * the phone in `plan-inputs-store` outside `byTrail`.
  *
  * Nothing here is a default the hiker cannot see: a brand's preset is only the
  * initial value of fields the screen shows and lets them change, and there are

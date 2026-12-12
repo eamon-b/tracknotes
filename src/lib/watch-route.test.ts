@@ -816,6 +816,38 @@ describe('type mapping', () => {
 });
 
 describe('names', () => {
+  it('ASCII: a name that folding would reduce to its stray digits or brackets is kept as written', () => {
+    const limit = { maxLength: 16, ascii: true };
+    expect(shortenName('第1番 霊山寺', limit)).toBe('第1番 霊山寺');
+    expect(shortenName('第88番札所 大窪寺', limit)).toBe('第88番札所 大窪寺');
+    expect(shortenName('Камень 3', limit)).toBe('Камень 3');
+    expect(shortenName('霊山寺 (T1)', limit)).toBe('霊山寺 (T1)');
+    expect(shortenName('霊山寺', limit)).toBe('霊山寺');
+    // Mostly Latin: folded as before, the rest dropped.
+    expect(shortenName('Ōtaki Forks', limit)).toBe('Otaki Forks');
+    expect(shortenName('Café 東京', limit)).toBe('Cafe');
+    expect(shortenName('Hut 12 (2 km)', limit)).toBe('Hut 12 (2 km)');
+    expect(shortenName('12', limit)).toBe('12');
+    // The course between two such places is named by them, not "S 1>2".
+    expect(
+      courseName({ trailName: 'Shikoku', from: '第1番 霊山寺', to: '第2番 極楽寺' }, { maxLength: 30, ascii: true })
+    ).toBe('S 第1番 霊山寺>第2番 極楽寺');
+  });
+
+  it('a byte limit costs the same however large the length typed', () => {
+    const name = 'Ōtaki Forks campsite and shelter beside the river terrace';
+    const started = Date.now();
+    for (let i = 0; i < 200; i++) {
+      expect(shortenName(name, { maxLength: 1e9, maxBytes: 31 })).toBe(
+        shortenName(name, { maxLength: 64, maxBytes: 31 })
+      );
+    }
+    expect(Date.now() - started).toBeLessThan(2000);
+    expect(
+      utf8Length(shortenName('霊山寺第一番札所徳島県鳴門市大麻町', { maxLength: 1e9, maxBytes: 31 }))
+    ).toBeLessThanOrEqual(31);
+  });
+
   it('folds to ASCII', () => {
     expect(foldToAscii('Ōtaki → Waikanae')).toBe('Otaki > Waikanae');
     expect(foldToAscii('Puketī Forest – Ngā Kiekie')).toBe('Puketi Forest - Nga Kiekie');
