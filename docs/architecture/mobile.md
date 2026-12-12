@@ -213,7 +213,7 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
   The screen yields a frame before the track is read and again before the file is cut and encoded, both of which block the JS thread, so the spinner and its line are drawn first.
   Changing the brand refills the four budget fields, typed figures included, and "Reset limits" puts back the brand's starting figures.
   Each file has the hand-off buttons: on Android Open with…, Share and Save to device, ordered by the brand's `handoff.android` (Save first for `save-then-import` and `website` brands); on iOS Share only.
-  The line under them says only what the app knows ("No app on this phone opens GPX files.", "Saved … to the folder you picked."), never that anything reached a watch.
+  The line under them says only what the app knows ("No other app on this phone opens GPX files this way. Try Share or Save to device.", "Saved … to the folder you picked."), never that anything reached a watch.
   The brand's steps, fallback and "not yet tested by us" note come from `@lib/watch-brands`.
 - `guide/[trailId]/find-pois.tsx` — Modal: the on-phone OpenStreetMap search for an import (above): estimate and connection first, then progress with Cancel, the result by category with a retry of missed areas, Remove, and the ODbL credit (`credits.POI_SEARCH_CREDIT`)
 - `guide/[trailId]/resupply.tsx` — The resupply planner, a regular stack screen titled "Resupply" (from the Plan screen's Resupply row, a resupply waypoint's "Open the resupply planner" link, or `tracknotes://guide/<id>/resupply`).
