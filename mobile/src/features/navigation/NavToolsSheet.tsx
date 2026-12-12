@@ -33,6 +33,11 @@ import type { TrailJsonWaypoint } from '../../services/trail-assets';
 import { formatShortDistance } from '../guide/waypoint-filters';
 import { LocationReadout } from './LocationReadout';
 import {
+  DEFAULT_OFF_ROUTE_ALERT_M,
+  useBreadcrumbSettingsStore,
+} from '../../state/breadcrumb-settings-store';
+import { requestOffRouteAlertPermission } from '../breadcrumb/off-route-alert';
+import {
   clampNavPref,
   NAV_PREF_LIMITS,
   useNavPrefsStore,
@@ -336,31 +341,51 @@ export function NavSettingsSection({ units }: { units: DistanceUnit }) {
         label="Warn when the fix is vaguer than"
         value={`±${metres(prefs.vagueFixMeters)}`}
       />
+      <OffRouteAlertRow />
+    </View>
+  );
+}
+
+/**
+ * The off-route alert's switch. It is the same setting as Settings → Breadcrumb
+ * tracks (one alert, `off-route-alert.ts`): off until turned on, at
+ * DEFAULT_OFF_ROUTE_ALERT_M to start with, the distance changed there.
+ */
+function OffRouteAlertRow() {
+  const { colors } = useTheme();
+  const alertM = useBreadcrumbSettingsStore((s) => s.offRouteAlertM);
+  const setAlertM = useBreadcrumbSettingsStore((s) => s.setOffRouteAlertM);
+  const on = alertM != null;
+  const onChange = (next: boolean) => {
+    if (!next) {
+      setAlertM(null);
+      return;
+    }
+    setAlertM(DEFAULT_OFF_ROUTE_ALERT_M);
+    void requestOffRouteAlertPermission();
+  };
+  return (
+    <>
       <View style={styles.settingRow}>
         <Text style={[styles.flex, styles.settingLabel, { color: colors.textPrimary }]}>
-          Buzz when off the route
+          Alert when off the trail
         </Text>
         <Switch
-          value={prefs.offRouteBuzzOn}
-          onValueChange={prefs.setOffRouteBuzzOn}
+          value={on}
+          onValueChange={onChange}
           accessibilityRole="switch"
-          accessibilityLabel="Buzz when off the route"
-          accessibilityState={{ checked: prefs.offRouteBuzzOn }}
+          accessibilityLabel="Alert when off the trail"
+          accessibilityState={{ checked: on }}
           trackColor={{ true: colors.accentMuted, false: colors.border }}
-          thumbColor={prefs.offRouteBuzzOn ? colors.accent : colors.surface}
+          thumbColor={on ? colors.accent : colors.surface}
         />
       </View>
-      {prefs.offRouteBuzzOn ? (
-        <PrefStepper
-          prefKey="offRouteBuzzMeters"
-          label="Buzz beyond"
-          value={metres(prefs.offRouteBuzzMeters)}
-        />
-      ) : null}
       <Text style={[styles.note, { color: colors.textSecondary }]}>
-        The buzz is once, while the app is open, when you go further from the route than this.
+        {on
+          ? `A buzz and a notification, once, when you are more than ${alertM} m from the trail: whenever your location is on with Tracknotes open, and with the screen locked only while a breadcrumb is recording. Change the distance in Settings → Breadcrumb tracks.`
+          : 'A buzz and a notification when you go further from the trail than a distance you set (100 m to start with).'}
       </Text>
-    </View>
+    </>
   );
 }
 

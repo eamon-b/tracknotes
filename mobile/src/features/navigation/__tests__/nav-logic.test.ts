@@ -13,7 +13,6 @@ import {
   useNavPrefsStore,
 } from '../nav-prefs-store';
 import { fixAgeText, fixQuality, GOOD_FIX } from '../fix-quality';
-import { offRouteStep, REARM_FRACTION } from '../off-route-buzz';
 import { buildNavOverlay, EMPTY_NAV_OVERLAY } from '../nav-overlay';
 import {
   formatDms,
@@ -31,15 +30,13 @@ describe('nav prefs', () => {
   it('starts from visible defaults', () => {
     const s = useNavPrefsStore.getState();
     expect(s.staleFixMinutes).toBe(DEFAULT_NAV_PREFS.staleFixMinutes);
-    // The buzz is off until the hiker turns it on, at 100 m to start with.
-    expect(s.offRouteBuzzOn).toBe(false);
-    expect(s.offRouteBuzzMeters).toBe(100);
+    expect(s.vagueFixMeters).toBe(DEFAULT_NAV_PREFS.vagueFixMeters);
   });
 
   it('clamps a figure into its range, on its step', () => {
     expect(clampNavPref('vagueFixMeters', 3)).toBe(10);
     expect(clampNavPref('vagueFixMeters', 9999)).toBe(500);
-    expect(clampNavPref('offRouteBuzzMeters', 104)).toBe(100);
+    expect(clampNavPref('staleFixMinutes', 4.4)).toBe(4);
     expect(clampNavPref('staleFixMinutes', Number.NaN)).toBe(DEFAULT_NAV_PREFS.staleFixMinutes);
   });
 
@@ -47,14 +44,14 @@ describe('nav prefs', () => {
     expect(normaliseNavPrefs(null)).toEqual(DEFAULT_NAV_PREFS);
     expect(
       normaliseNavPrefs({ staleFixMinutes: 10, vagueFixMeters: -5, offRouteBuzzOn: true }),
-    ).toEqual({ ...DEFAULT_NAV_PREFS, staleFixMinutes: 10, offRouteBuzzOn: true });
+    ).toEqual({ ...DEFAULT_NAV_PREFS, staleFixMinutes: 10 });
   });
 
   it('stores the hiker’s changes clamped', () => {
-    useNavPrefsStore.getState().setNumber('offRouteBuzzMeters', 5);
-    expect(useNavPrefsStore.getState().offRouteBuzzMeters).toBe(30);
+    useNavPrefsStore.getState().setNumber('vagueFixMeters', 5);
+    expect(useNavPrefsStore.getState().vagueFixMeters).toBe(10);
     useNavPrefsStore.getState().reset();
-    expect(useNavPrefsStore.getState().offRouteBuzzMeters).toBe(100);
+    expect(useNavPrefsStore.getState().vagueFixMeters).toBe(DEFAULT_NAV_PREFS.vagueFixMeters);
   });
 });
 
@@ -76,26 +73,6 @@ describe('fixQuality', () => {
   it('words an age', () => {
     expect(fixAgeText(42_000)).toBe('Fix 42 s old');
     expect(fixAgeText(3 * 3_600_000)).toBe('Fix 3 h old');
-  });
-});
-
-describe('offRouteStep', () => {
-  it('buzzes once on the way out and re-arms only well back inside', () => {
-    let armed = true;
-    const seq = [20, 120, 150, 95, 85, 79, 130];
-    const buzzes: boolean[] = [];
-    for (const m of seq) {
-      const step = offRouteStep(armed, m, 100);
-      armed = step.armed;
-      buzzes.push(step.buzz);
-    }
-    // 95 and 85 are inside 100 but not yet inside 80 % of it.
-    expect(REARM_FRACTION).toBe(0.8);
-    expect(buzzes).toEqual([false, true, false, false, false, false, true]);
-  });
-
-  it('does nothing without a fix', () => {
-    expect(offRouteStep(true, null, 100)).toEqual({ buzz: false, armed: true });
   });
 });
 
