@@ -74,7 +74,7 @@ describe('addBaseLayers', () => {
     expect(f.added[0]).toContain('opentopomap.org');
     expect(Object.keys(f.controls[0])).toEqual([OPEN_TOPO_MAP, NZ_TOPO_50]);
     expect((f.controls[0][NZ_TOPO_50] as { url: string }).url).toMatch(
-      /^https:\/\/basemaps\.linz\.govt\.nz\/v1\/tiles\/topo-raster\/WebMercatorQuad\/\{z\}\/\{x\}\/\{y\}\.webp\?api=\w+$/
+      /^https:\/\/tiles-\{s\}\.data-cdn\.linz\.govt\.nz\/services;key=\w+\/tiles\/v4\/layer=50767\/EPSG:3857\/\{z\}\/\{x\}\/\{y\}\.png$/
     );
   });
 
@@ -86,6 +86,6 @@ describe('addBaseLayers', () => {
 
     const g = fakeLeaflet();
     addBaseLayers(g.lf, g.map, { newZealand: true });
-    expect(g.added[0]).toContain('basemaps.linz.govt.nz');
+    expect(g.added[0]).toContain('data-cdn.linz.govt.nz');
   });
 });
