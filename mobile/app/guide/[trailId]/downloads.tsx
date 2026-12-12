@@ -33,7 +33,9 @@
  *
  * A bundled or catalog trail's download also fetches its full-resolution track
  * file (`services/track-file`), which a GPX or watch export is written from, so
- * a hiker who prepared for no signal has it; Delete removes it with the maps.
+ * a hiker who prepared for no signal has it; Delete removes it with the maps,
+ * and removes it alone ("Delete track") when an export fetched it and there is
+ * no pack.
  * It is small beside a tile pack, has no progress of its own, and a failure
  * leaves the maps download as it was: the line under the size says whether the
  * track is on the phone.
@@ -204,6 +206,12 @@ export default function DownloadsScreen() {
           : trackError
             ? "Full-resolution track for GPX export: couldn't download. The next download tries again."
             : `Full-resolution track for GPX export: not on device (${formatBytes(track.bytes)}), downloads with the maps`;
+
+  // Something of the maps is on the phone to delete. The track can be there
+  // without it (fetched by an export), and is then offered for deletion alone.
+  const hasPack =
+    packTrailId != null &&
+    (download.state === 'complete' || download.state === 'partial' || interrupted);
 
   const onDownload = () => {
     if (!packTrailId) return;
@@ -399,18 +407,16 @@ export default function DownloadsScreen() {
           />
         )}
 
-        {packTrailId &&
-          (download.state === 'complete' || download.state === 'partial' || interrupted) &&
-          !download.downloading && (
-            <ActionButton
-              label="Delete"
-              variant="danger"
-              onPress={() => {
-                deleteTiles(packTrailId);
-                deleteTrackFile(trailId);
-              }}
-            />
-          )}
+        {(hasPack || track.state === 'cached') && !download.downloading && (
+          <ActionButton
+            label={hasPack ? 'Delete' : 'Delete track'}
+            variant="danger"
+            onPress={() => {
+              if (hasPack && packTrailId) deleteTiles(packTrailId);
+              deleteTrackFile(trailId);
+            }}
+          />
+        )}
       </View>
 
       {topo50Sections.length > 0 && (

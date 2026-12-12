@@ -7,6 +7,7 @@
 import { plannedRouteFor } from '@lib/plan-alternates';
 import type { PlanDocument } from '@lib/plan-types';
 import { buildTrackFile, withFullTrack } from '@lib/track-file';
+import { placeUserWaypoints } from '@lib/user-waypoints';
 import type { TrailJson } from '../../../services/trail-assets';
 import { fullResolutionTrail, trackFileStatus } from '../../../services/track-file';
 import { resolveGuideTrail } from '../../guide/guide-trail';
@@ -123,6 +124,53 @@ describe('planExportTrail', () => {
     });
   });
 
+  it('asks for the track of the copy the guide shows', async () => {
+    mockFull.mockResolvedValue(null);
+    const phone = phoneTrail();
+    await planExportTrail('alpha', phone, phone, 'default', undefined, 'shown-md5');
+    expect(mockFull).toHaveBeenCalledWith('alpha', phone, {
+      downloadWithinMs: TRACK_DOWNLOAD_WAIT_MS,
+      trailMd5: 'shown-md5',
+    });
+  });
+
+  it("exports the full track of a trail with the hiker's own waypoints placed in it", async () => {
+    // The guide's `baseTrail`: one more waypoint than the build ever saw.
+    const placed = placeUserWaypoints(phoneTrail(), [
+      {
+        id: 'uw_spring',
+        trailId: 'alpha',
+        name: 'Spring',
+        type: 'water',
+        lat: 0,
+        lon: 7.3 * DEG_PER_KM,
+        description: '',
+        visibility: 'private',
+        mine: true,
+        authorName: null,
+        createdAt: '2026-12-01T00:00:00.000Z',
+        updatedAt: '2026-12-01T00:00:00.000Z',
+      },
+    ]);
+    const full = withFullTrack(placed, buildTrackFile('alpha', builtTrail())) as TrailJson;
+    expect(full).not.toBeNull();
+    mockFull.mockResolvedValue(full);
+
+    const { trail, fullResolution } = await planExportTrail(
+      'alpha',
+      placed,
+      placed,
+      'default',
+      undefined,
+    );
+
+    expect(fullResolution).toBe(true);
+    expect(trail.track.points).toHaveLength(401);
+    expect(trail.waypoints.map((wp) => wp.name)).toEqual(['Start', 'Spring', 'Mid', 'End']);
+    // On the full-resolution vertex at its km, not one of the nine thinned ones.
+    expect((trail.waypoints[1] as { trackIndex?: number }).trackIndex).toBe(73);
+  });
+
   it('exports the full track when there is one', async () => {
     const phone = phoneTrail();
     const full = fullOf(phone);
@@ -184,20 +232,46 @@ describe('planExportTrail', () => {
 
 describe('thinTrackNote', () => {
   const km = (value: number) => `${value.toFixed(1)} km`;
+  const FACTS = "Shared from the app's reduced track: 9 points over 40.0 km, longest gap 5.0 km.";
 
   it('gives the points and the longest gap over the exported km', () => {
     mockStatus.mockReturnValue({ state: 'unavailable' });
     expect(thinTrackNote('alpha', phoneTrail(), 2, 27, km)).toBe(
-      "Shared from the app's reduced track: 5 points over 25.0 km, longest gap 5.0 km.",
+      "Shared from the app's reduced track: 5 points over 25.0 km, longest gap 5.0 km. " +
+        'No full track is published for this copy of the trail yet.',
     );
   });
 
   it('says where the full track comes from when there is one to fetch', () => {
     mockStatus.mockReturnValue({ state: 'available', bytes: 1000 });
     expect(thinTrackNote('alpha', phoneTrail(), 0, 40, km)).toBe(
-      "Shared from the app's reduced track: 9 points over 40.0 km, longest gap 5.0 km. " +
-        "The full track downloads with this trail's offline maps.",
+      `${FACTS} The full track downloads with this trail's offline maps.`,
     );
+  });
+
+  it('says the track on the phone did not fit, rather than sending the hiker to download it', () => {
+    mockStatus.mockReturnValue({ state: 'cached', bytes: 1000 });
+    expect(thinTrackNote('alpha', phoneTrail(), 0, 40, km)).toBe(
+      `${FACTS} The full track on this phone does not match this copy of the trail, so it was not used.`,
+    );
+  });
+
+  it('says to reload when only the copy installed since has a track', () => {
+    // Asked about the shown copy: none. About the installed one: there is.
+    mockStatus.mockImplementation((_id: string, trailMd5?: string) =>
+      trailMd5 ? { state: 'unavailable' } : { state: 'cached', bytes: 1000 },
+    );
+    expect(thinTrackNote('alpha', phoneTrail(), 0, 40, km, 'shown-md5')).toBe(
+      `${FACTS} Updated guide data has downloaded: reload the guide to export its full track.`,
+    );
+    expect(mockStatus).toHaveBeenCalledWith('alpha', 'shown-md5');
+  });
+
+  it('says an import has no fuller track, without asking', () => {
+    expect(thinTrackNote('u_abc', phoneTrail(), 0, 40, km)).toBe(
+      `${FACTS} An imported or community route has no fuller track.`,
+    );
+    expect(mockStatus).not.toHaveBeenCalled();
   });
 
   it("uses the hiker's units", () => {

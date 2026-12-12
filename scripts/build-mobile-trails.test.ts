@@ -665,11 +665,17 @@ describe('the track file beside the phone trail', () => {
     expect(reversed.track.points[0].dist).toBeGreaterThanOrEqual(0);
   });
 
-  it('refuses the track of a build with another waypoint', () => {
+  it('refuses the track of a build with a waypoint this copy lacks', () => {
     const other = trackedTrail();
-    other.waypoints.pop();
+    other.waypoints.splice(1, 0, { id: 'w_new', name: 'New hut', totalDistance: 40, trackIndex: 4000 });
     const file = parseTrackFile(JSON.parse(trackFileJson('test', other)), 'test');
     expect(withFullTrack(phone, file!)).toBeNull();
+  });
+
+  it('stops the build on a waypoint with no id', () => {
+    const bad = trackedTrail();
+    bad.waypoints[1] = { name: 'Ferry south', totalDistance: 88, trackIndex: 8003 };
+    expect(() => trackFileJson('test', bad)).toThrow(/waypoint 1 has no id/);
   });
 
   it('stops the build on a waypoint index outside the track', () => {

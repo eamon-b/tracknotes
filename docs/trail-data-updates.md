@@ -38,13 +38,14 @@ The hashing and merge rules live in `scripts/lib/trail-data-catalog.ts`.
 ### The full-resolution track file
 
 The app's copy of a trail is thinned to about 5,000 main-route points, which is 1.1 points per km on the CDT: fine for the map and the profile, too coarse for a file a watch or GPS navigates by.
-So the same build also writes `data/track-files/<id>.track.json`, from the same `public/data/generated/<id>.json`: every main-route point, every alternate's and side trip's points, and the indices into them (route breaks, each waypoint's `trackIndex`, the variants' junctions and waypoints).
+So the same build also writes `data/track-files/<id>.track.json`, from the same `public/data/generated/<id>.json`: every main-route point, every alternate's and side trip's points, and the indices into them (route breaks, each waypoint's `trackIndex` with its id, the variants' junctions and waypoints).
 The shape and the reader are `src/lib/track-file.ts`.
 
 - The files are gitignored and not bundled in the app: 12.5 MB for the 21 trails (4.1 MB gzipped), from 15 KB (Thorsborne) to 3.4 MB (the CDT).
 - `index.json` records each one's `trackMd5` and `trackBytes` beside the trail file's own `md5`, which is what pairs a track with the copy of the trail it was built with.
 - The build is deterministic, so CI's trail-data job, which rebuilds and compares `index.json`, also proves the committed digests are what the sources build.
-- A change that moves the track but not the app's trail file (a full-resolution point the thinning drops anyway) changes only `trackMd5`/`trackBytes`: no phone downloads the trail again, and a phone that had the old track fetches the new one the next time it needs it.
+- A change that moves the track but not the app's trail file (a full-resolution point the thinning drops anyway) changes only `trackMd5`/`trackBytes`: no phone downloads the trail again.
+  A phone reads the track's key from the live catalog before its own record of the copy, so one that had the old track fetches the new one after its next catalog check, and one that had none fetches the new one when it first needs it.
 - A change that moves the trail file but not the track (a waypoint's text) leaves the track file, its key and every phone's cached copy as they were.
 
 ### The R2 catalog
@@ -72,7 +73,8 @@ offline tile packs use the same bucket and domain.
 `trackMd5`, `trackBytes` and `trackKey` come after the fields an app build from before the track file reads, and that build ignores them.
 A trail file and its track file are uploaded each by its own key, so a publish uploads only the one that changed.
 The track files are not in git: a publish that has one to upload needs `npm run sync:te-araroa && npm run build:trails && npm run build:mobile-trails` to have run in the checkout, and stops when a file is missing or is not the one `index.json` describes (a file left in `data/track-files/` by another commit).
-`--check`, and a publish with no track file to upload, need only the committed `index.json`.
+`--check`, `--dry-run`, and a publish with no track file to upload, need only the committed `index.json`.
+A dry run in a checkout without the built files prints what the publish would stop on as a note, then the plan, and exits 0.
 
 The catalog lists the trails in `index.json` order.
 
@@ -148,11 +150,16 @@ On the device the copies live in `{documentDir}/trail-data/` beside a small
 `mobile/src/services/trail-catalog.ts`. A build with no
 `EXPO_PUBLIC_TILE_BASE_URL` runs on its bundled data alone.
 
-The full-resolution track is not part of that update pass.
+The full-resolution track is not downloaded by that update pass for a trail that never had one.
 The phone fetches it when a GPX export first needs it (waiting up to 8 seconds, then exporting from the thinned track while the download carries on) and with the trail's Offline Maps download, and keeps it in `{documentDir}/trail-tracks/` under its catalog key (`mobile/src/services/track-file.ts`).
-The file it uses is the one recorded with the copy of the trail it reads now: the active download's `trackMd5`, else the bundled index's, else the last catalog's entry when that entry's `md5` is the copy in use.
-A cached file under any other key is for another copy of the trail: it is not read, and it is deleted when the right one lands.
-A copy with no such record (a build newer than the last publish, an import, a community route) has no full-resolution track, and the export then says what the thinned track is made of: its points and longest gap over the exported km.
+The file it uses is the one recorded for the copy of the trail being exported, which for an open guide is the copy on screen, not one installed since.
+The live catalog's entry is the record when its `md5` is that copy: it names what is in the bucket now, where the phone's own record may name a track since republished and cleaned up.
+When the catalog has moved on to a newer copy, or none has been fetched yet, the record is the phone's own (the active download's `trackMd5`, else the bundled index's).
+A copy the catalog has not reached (a build newer than the last publish), an import and a community route have no full-resolution track, and the phone neither offers nor attempts a download for one.
+A cached file under any other key is for another copy of the trail and is not read.
+After every catalog check the phone brings the cached files in step (`syncTrackFiles`): a trail whose track was on the phone and whose track has changed, with the trail file or without it, gets the new one, and the files no copy in use names are deleted.
+A failed refetch keeps the old file and is retried at the next check.
+An export that has to use the thinned track says what it is made of (its points and longest gap over the exported km) and why: the track downloads with the offline maps, the guide needs reloading after an update, the cached track did not match, or none is published for this copy.
 
 ## Publishing a waypoint fix
 

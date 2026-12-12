@@ -13,6 +13,7 @@ import { plannedRouteFor } from '@lib/plan-alternates';
 import type { PlanDocument } from '@lib/plan-types';
 import { describeTrackFidelity, trackFidelity } from '@lib/track-file';
 import type { TrailJson } from '../../services/trail-assets';
+import { isCatalogTrailId } from '../../services/trail-catalog';
 import { fullResolutionTrail, trackFileStatus } from '../../services/track-file';
 import type { Direction } from '../../state/settings-store';
 import { resolveGuideTrail } from '../guide/guide-trail';
@@ -36,6 +37,8 @@ export interface PlanExportTrail {
  * @param baseTrail the guide's trail as stored (NOBO, no alternate spliced in)
  * @param routeTrail the route as planned on it (`usePlanRoute().trail`), the fallback
  * @param plan the stored plan (NOBO-absolute km), for the alternates it takes
+ * @param trailMd5 the copy of the trail `baseTrail` is (`useGuide().dataVersion`);
+ *   absent, the copy the app reads now
  */
 export async function planExportTrail(
   trailId: string,
@@ -43,9 +46,11 @@ export async function planExportTrail(
   routeTrail: TrailJson,
   direction: Direction,
   plan: PlanDocument | undefined,
+  trailMd5?: string | null,
 ): Promise<PlanExportTrail> {
   const full = await fullResolutionTrail(trailId, baseTrail, {
     downloadWithinMs: TRACK_DOWNLOAD_WAIT_MS,
+    ...(trailMd5 ? { trailMd5 } : {}),
   });
   if (!full) return { trail: routeTrail, fullResolution: false };
   // The same splice and reversal the screen's route went through, on the full
@@ -58,9 +63,30 @@ export async function planExportTrail(
 }
 
 /**
+ * Why an export had to use the thinned track, as a sentence; empty when there
+ * is nothing useful to add.
+ */
+function thinTrackReason(trailId: string, trailMd5?: string | null): string {
+  if (!isCatalogTrailId(trailId)) return 'An imported or community route has no fuller track.';
+  const shown = trackFileStatus(trailId, trailMd5).state;
+  if (shown === 'available') return "The full track downloads with this trail's offline maps.";
+  // On the phone and still not used: it did not fit the trail it was laid over.
+  if (shown === 'cached') {
+    return 'The full track on this phone does not match this copy of the trail, so it was not used.';
+  }
+  // Nothing for the copy on screen, but there is for the one installed since.
+  if (trailMd5 && trackFileStatus(trailId).state !== 'unavailable') {
+    return 'Updated guide data has downloaded: reload the guide to export its full track.';
+  }
+  return 'No full track is published for this copy of the trail yet.';
+}
+
+/**
  * What to say after an export from the thinned track: the points and the
- * longest gap over the exported km, and where the full track comes from when
- * there is one to fetch.
+ * longest gap over the exported km, and why the full track was not used.
+ *
+ * @param trailMd5 the copy of the trail the guide shows (`useGuide().dataVersion`);
+ *   absent, the copy the app reads now
  */
 export function thinTrackNote(
   trailId: string,
@@ -68,11 +94,8 @@ export function thinTrackNote(
   fromKm: number,
   toKm: number,
   formatDistance: (km: number) => string,
+  trailMd5?: string | null,
 ): string {
   const facts = describeTrackFidelity(trackFidelity(trail, fromKm, toKm), formatDistance);
-  const more =
-    trackFileStatus(trailId).state === 'available'
-      ? " The full track downloads with this trail's offline maps."
-      : '';
-  return `Shared from the app's reduced track: ${facts}.${more}`;
+  return `Shared from the app's reduced track: ${facts}. ${thinTrackReason(trailId, trailMd5)}`;
 }

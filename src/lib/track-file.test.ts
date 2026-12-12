@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { planToGpx } from './plan-export';
 import { createReversedTrail } from './trail-reverse';
+import { placeUserWaypoints, type UserWaypoint } from './user-waypoints';
 import {
   TRACK_FILE_FORMAT,
   buildTrackFile,
@@ -28,8 +29,16 @@ function builtTrail() {
       breaks: [{ index: 6, displayIndex: 2, km: 5.0002, straightLineKm: 3, fromTrack: 'North', toTrack: 'South' }],
     },
     waypoints: [
-      { id: 'w_a', name: 'Start', totalDistance: 0, trackIndex: 0 },
-      { id: 'w_b', name: 'Hut', totalDistance: 7, trackIndex: 8 },
+      {
+        id: 'w_a',
+        name: 'Start',
+        type: 'trailhead',
+        lat: -41.1234567,
+        lon: 174.7654321,
+        totalDistance: 0,
+        trackIndex: 0,
+      },
+      { id: 'w_b', name: 'Hut', type: 'hut', lat: -41.2034567, lon: 174.7654321, totalDistance: 7, trackIndex: 8 },
     ],
     alternates: [
       {
@@ -99,6 +108,7 @@ describe('buildTrackFile', () => {
     expect(file.points.slice(40)).toEqual([-41.223457, 174.765432, 110, 9.0004]);
     expect(file.breaks).toEqual([6]);
     expect(file.waypointIndices).toEqual([0, 8]);
+    expect(file.waypointIds).toEqual(['w_a', 'w_b']);
     expect(file.alternates).toEqual([
       {
         name: 'High route',
@@ -127,6 +137,8 @@ describe('buildTrackFile', () => {
     expect(() => buildTrackFile('test', noIndex)).toThrow(/waypoint 0 trackIndex/);
     const past: TrackFileSource = { ...trail, waypoints: [{ trackIndex: 11 }] };
     expect(() => buildTrackFile('test', past)).toThrow(/not an index into 11 points/);
+    const noId: TrackFileSource = { ...trail, waypoints: [{ trackIndex: 3 }] };
+    expect(() => buildTrackFile('test', noId)).toThrow(/waypoint 0 has no id/);
     const variant: TrackFileSource = {
       ...trail,
       alternates: [{ ...trail.alternates[0], waypoints: [{ variantTrackIndex: 3 }] }],
@@ -161,6 +173,10 @@ describe('parseTrackFile', () => {
     expect(parseTrackFile({ ...good(), waypointIndices: [0, 11] }, 'test')).toBeNull();
     expect(parseTrackFile({ ...good(), waypointIndices: [0.5] }, 'test')).toBeNull();
     expect(parseTrackFile({ ...good(), breaks: [-1] }, 'test')).toBeNull();
+    // One id for each waypoint index, or the two cannot be matched up.
+    expect(parseTrackFile({ ...good(), waypointIds: ['w_a'] }, 'test')).toBeNull();
+    expect(parseTrackFile({ ...good(), waypointIds: ['w_a', 7] }, 'test')).toBeNull();
+    expect(parseTrackFile({ ...good(), waypointIds: undefined }, 'test')).toBeNull();
     const file = good() as { alternates: Array<Record<string, unknown>> };
     file.alternates[0].waypointIndices = [3];
     expect(parseTrackFile(file, 'test')).toBeNull();
@@ -219,6 +235,67 @@ describe('withFullTrack', () => {
     expect(withFullTrack({ ...thin, alternates: [] }, file)).toBeNull();
     expect(withFullTrack({ ...thin, sideTrips: [{ ...thin.sideTrips[0], name: 'Other lookout' }] }, file)).toBeNull();
     expect(withFullTrack({ ...thin, alternates: [{ ...thin.alternates[0], waypoints: [] }] }, file)).toBeNull();
+  });
+
+  describe("with the hiker's own waypoints placed in the trail", () => {
+    const own = (id: string, lat: number): UserWaypoint => ({
+      id,
+      trailId: 'test',
+      name: id,
+      type: 'water',
+      lat,
+      lon: 174.7654321,
+      description: '',
+      visibility: 'private',
+      mine: true,
+      authorName: null,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    });
+    // The guide's trail: the hiker's waypoints merged among the curated ones.
+    // One near built point 3 (km 3), one near point 9 (km 8), past the break.
+    const placed = () => placeUserWaypoints(thinTrail(), [own('uw_late', -41.2134567), own('uw_early', -41.1534567)]);
+
+    it('still lays the full track, matching the curated waypoints by id', () => {
+      const trail = placed();
+      expect(trail.waypoints.map(wp => wp.id)).toEqual(['w_a', 'uw_early', 'w_b', 'uw_late']);
+      const full = withFullTrack(trail, file)!;
+      expect(full).not.toBeNull();
+      expect(full.track.points).toHaveLength(11);
+      expect(full.waypoints.map(wp => [wp.id, wp.trackIndex])).toEqual([
+        ['w_a', 0],
+        ['uw_early', 3],
+        ['w_b', 8],
+        ['uw_late', 9],
+      ]);
+    });
+
+    it("keeps everything else about the hiker's waypoints", () => {
+      const trail = placed();
+      const full = withFullTrack(trail, file)!;
+      const { trackIndex: thinIndex, ...before } = trail.waypoints[1];
+      const { trackIndex: fullIndex, ...after } = full.waypoints[1];
+      expect(after).toEqual(before);
+      // On the thinned track it could only sit on one of four vertices.
+      expect(thinIndex).not.toBe(fullIndex);
+      expect(after).toMatchObject({ id: 'uw_early', userWaypoint: { mine: true } });
+    });
+
+    it('reverses with them on the right vertices', () => {
+      const reversed = reversedOf(withFullTrack(placed(), file)!);
+      expect(reversed.waypoints.map(wp => [wp.id, wp.trackIndex])).toEqual([
+        ['uw_late', 1],
+        ['w_b', 2],
+        ['uw_early', 7],
+        ['w_a', 10],
+      ]);
+    });
+
+    it("is still null when one of the file's own waypoints is missing or out of order", () => {
+      const trail = placed();
+      expect(withFullTrack({ ...trail, waypoints: trail.waypoints.filter(wp => wp.id !== 'w_b') }, file)).toBeNull();
+      expect(withFullTrack({ ...trail, waypoints: [...trail.waypoints].reverse() }, file)).toBeNull();
+    });
   });
 
   it('gives a plan GPX every point of the stretch, not the thinned few', () => {
