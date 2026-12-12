@@ -88,6 +88,11 @@ function optIn(kind: 'offTrail' | 'offTrackSections', trailId = 'aawt') {
   useBreadcrumbSettingsStore.getState().setAutoRecord(trailId, trailId, kind, true);
 }
 
+/** Let pending promises run until `done` holds (at most 50 turns). */
+async function waitFor(done: () => boolean): Promise<void> {
+  for (let i = 0; i < 50 && !done(); i++) await new Promise((r) => setImmediate(r));
+}
+
 function setAppState(state: 'active' | 'background') {
   Object.defineProperty(AppState, 'currentState', { value: state, configurable: true });
 }
@@ -183,6 +188,25 @@ describe('arming: background location only while armed', () => {
     expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled();
     await feed(at(1, 0), at(2, 1));
     expect(useBreadcrumbStore.getState().recording?.pointCount).toBe(2);
+  });
+  it('says it is starting, not foreground-only, until the background updates are up', async () => {
+    let release!: () => void;
+    loc.startLocationUpdatesAsync.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          release = () => {
+            backgroundRunning = true;
+            resolve();
+          };
+        }),
+    );
+    await setBreadcrumbGuide(guide({ gpsOn: false }));
+    const started = startManualRecording({ kind: 'manual' });
+    await waitFor(() => loc.startLocationUpdatesAsync.mock.calls.length > 0);
+    expect(useBreadcrumbStore.getState()).toMatchObject({ armed: true, background: 'starting' });
+    release();
+    await started;
+    expect(useBreadcrumbStore.getState().background).toBe('on');
   });
 });
 
