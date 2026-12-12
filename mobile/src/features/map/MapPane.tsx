@@ -118,6 +118,7 @@ import { useIsOnline } from '../../hooks/useIsOnline';
 const NETWORK_SETTLE_MS = 5000;
 import { useBreadcrumbStore } from '../breadcrumb/breadcrumb-recorder';
 import { RecordSheet } from '../breadcrumb/RecordSheet';
+import { readOffTrackSections } from '../breadcrumb/breadcrumb-logic';
 
 /** Same env var the Offline Maps screen uses; empty disables re-download. */
 const TILE_BASE_URL = process.env.EXPO_PUBLIC_TILE_BASE_URL ?? '';
@@ -304,6 +305,7 @@ export function MapPane() {
   const isRecording = useBreadcrumbStore((s) => s.recording != null);
   const livePath = useBreadcrumbStore((s) => s.livePath);
   const breadcrumb = recordingTrailId === trailId ? livePath : null;
+  const offTrackSectionCount = useMemo(() => readOffTrackSections(baseTrail).length, [baseTrail]);
   const [recordOpen, setRecordOpen] = useState(false);
   const openRecord = useCallback(() => setRecordOpen(true), []);
   const closeRecord = useCallback(() => setRecordOpen(false), []);
@@ -1016,6 +1018,9 @@ export function MapPane() {
         currentKm={currentKm}
         reversed={direction === 'reversed'}
         lengthKm={baseTrail.track.totalDistance}
+        trailId={trailId}
+        trailName={baseTrail.config.name}
+        sectionCount={offTrackSectionCount}
         gpsOn={isTracking}
         startGps={start}
       />

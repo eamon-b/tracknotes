@@ -119,8 +119,10 @@ display name the hiker chooses. There is no email, password or sign-up.
      synced plan's stops. Each is posted by the hiker's choice, and the policy
      names each one. GPS position is never sent on its own.
      Background location (approved by the owner with the breadcrumb feature) is used only while
-     a breadcrumb recording is armed (Record from here, or the opt-in
-     auto-record on leaving the trail or in a marked off-track section), and
+     a breadcrumb recording is armed (Record from here, or auto-record on
+     leaving the trail or in a marked off-track section, off by default and
+     turned on per trail, only on that trail while its guide has location on),
+     and
      the breadcrumb track stays on the phone: it is never collected, so it adds
      nothing to what we hold. The policy states the three triggers and how to
      stop and delete.

@@ -41,9 +41,13 @@ export const ALWAYS_PERMISSION_NAME = Platform.OS === 'ios' ? '"Always"' : '"All
 /** The three triggers, word for word wherever the app lists them. */
 export const BACKGROUND_TRIGGERS: readonly string[] = [
   'After you tap Record from here, until the recording stops: at the trail km you chose, after you have been back on the trail for the minutes you set, or when you tap Stop.',
-  `If you turn on "Record when I leave the trail": while a guide has your location on, to notice when you go more than ${OFF_TRAIL_THRESHOLD_M} m from the trail, and then while that recording runs.`,
-  'If you turn on "Record in marked off-track sections": while a guide whose trail marks such sections has your location on, to notice when you enter one, and then while that recording runs.',
+  `On a trail where you have turned on "Record when I leave this trail": while that trail's guide has your location on, to notice when you go more than ${OFF_TRAIL_THRESHOLD_M} m from the trail, and then while that recording runs.`,
+  'On a trail where you have turned on "Record in marked off-track sections" (and its data marks some): while that trail\'s guide has your location on, to notice when you enter one, and then while that recording runs.',
 ];
+
+/** The automatic triggers are per trail, and off until turned on. */
+export const PER_TRAIL_NOTE =
+  'Both automatic switches are off on every trail until you turn them on for that trail. On any other trail nothing runs in the background.';
 
 export const FOREGROUND_ONLY_NOTE =
   'Without background location, a breadcrumb records only while Tracknotes is open on screen. It stops adding points when the screen locks or you switch apps, and carries on when you come back.';
@@ -93,9 +97,10 @@ export function BackgroundLocationExplainer({ visible, onAllow, onForegroundOnly
               it yourself.
             </Text>
             <Text style={[styles.body, { color: colors.textPrimary }]}>
-              To stop: tap Stop on the Recording banner, and turn the auto-record switches off in
-              Breadcrumb tracks. You can delete any track there, and take the permission back in
-              your phone&apos;s settings at any time.
+              {PER_TRAIL_NOTE} To stop: tap Stop on the Recording banner, and turn a trail&apos;s
+              auto-record off from its map&apos;s record button or in Breadcrumb tracks. You can
+              delete any track there, and take the permission back in your phone&apos;s settings at
+              any time.
             </Text>
             <Text style={[styles.note, { color: colors.textSecondary }]}>
               {FOREGROUND_ONLY_NOTE}

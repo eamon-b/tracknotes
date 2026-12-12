@@ -166,8 +166,8 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Show your position on the trail map, calculate distances to waypoints, and record a breadcrumb track of where you walk while the app is open. The track stays on your phone.",
-          "locationAlwaysAndWhenInUsePermission": "Only while a breadcrumb recording is armed: after you tap Record from here, or when you have turned on auto-record for leaving the trail or for marked off-track sections. Tracknotes then keeps recording where you walk with the screen locked, so you can retrace your steps. The track stays on your phone unless you export or share it.",
-          "locationAlwaysPermission": "Only while a breadcrumb recording is armed: after you tap Record from here, or when you have turned on auto-record for leaving the trail or for marked off-track sections. Tracknotes then keeps recording where you walk with the screen locked, so you can retrace your steps. The track stays on your phone unless you export or share it.",
+          "locationAlwaysAndWhenInUsePermission": "Only while a breadcrumb recording is armed: after you tap Record from here, or on a trail where you have turned on auto-record (for leaving the trail or for its marked off-track sections) while its guide has your location on. Tracknotes then keeps recording where you walk with the screen locked, so you can retrace your steps. The track stays on your phone unless you export or share it.",
+          "locationAlwaysPermission": "Only while a breadcrumb recording is armed: after you tap Record from here, or on a trail where you have turned on auto-record (for leaving the trail or for its marked off-track sections) while its guide has your location on. Tracknotes then keeps recording where you walk with the screen locked, so you can retrace your steps. The track stays on your phone unless you export or share it.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
