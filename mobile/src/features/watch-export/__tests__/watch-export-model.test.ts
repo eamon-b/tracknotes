@@ -5,7 +5,12 @@
 
 import { newPlan, toggleStop } from '@lib/plan-editor';
 import type { PlanDocument } from '@lib/plan-types';
-import { exportForWatch } from '@lib/watch-export';
+import {
+  WATCH_BUDGET_MAX,
+  WATCH_BUDGET_MIN,
+  WATCH_PACE_MAX_KMH,
+  exportForWatch,
+} from '@lib/watch-export';
 import type { TrailJson } from '../../../services/trail-assets';
 import { planGlance } from '../../plan/plan-glance';
 import { watchBudgetFor } from '@lib/watch-prefs';
@@ -18,9 +23,9 @@ import {
   formatLocalDateTime,
   initialWatchRange,
   leavesRoute,
+  parseBudgetFigure,
   parseLocalDateTime,
   parsePaceKmh,
-  parseWholeNumber,
   resolveWatchRange,
   watchExportInput,
   watchExportRouteParams,
@@ -173,9 +178,8 @@ describe('resolveWatchRange', () => {
   });
 
   it('takes the whole trail, and nothing from an empty choice', () => {
-    expect(
-      resolveWatchRange({ ...base, mode: 'whole' }, trail, days, options)?.range,
-    ).toMatchObject({
+    // No end names: the library names the file by the trail, and parts by their landings.
+    expect(resolveWatchRange({ ...base, mode: 'whole' }, trail, days, options)?.range).toEqual({
       fromKm: 0,
       toKm: 100,
     });
@@ -254,13 +258,25 @@ describe('watchTypeRows', () => {
 
 describe('fields', () => {
   it('reads whole numbers, paces and local start times, or nothing', () => {
-    expect(parseWholeNumber(' 5000 ', 2)).toBe(5000);
-    expect(parseWholeNumber('1', 2)).toBeNull();
-    expect(parseWholeNumber('12.5', 1)).toBeNull();
-    expect(parseWholeNumber('', 0)).toBeNull();
+    // The shared limits of each field (`usableWatchBudget`), not figures of the screen's own.
+    expect(parseBudgetFigure('maxTrackPoints', ' 5000 ')).toBe(5000);
+    expect(
+      parseBudgetFigure('maxTrackPoints', String(WATCH_BUDGET_MIN.maxTrackPoints - 1)),
+    ).toBeNull();
+    expect(
+      parseBudgetFigure('maxTrackPoints', String(WATCH_BUDGET_MAX.maxTrackPoints + 1)),
+    ).toBeNull();
+    expect(parseBudgetFigure('pointNameChars', String(WATCH_BUDGET_MAX.pointNameChars))).toBe(
+      WATCH_BUDGET_MAX.pointNameChars,
+    );
+    expect(parseBudgetFigure('maxCoursePoints', '12.5')).toBeNull();
+    expect(parseBudgetFigure('maxCoursePoints', '')).toBeNull();
     expect(parsePaceKmh('4')).toBe(4);
     expect(parsePaceKmh('3,5')).toBe(3.5);
     expect(parsePaceKmh('0')).toBeNull();
+    // The encoder's bounds (`usableWatchPace`), not a judgement about a hiker.
+    expect(parsePaceKmh(String(WATCH_PACE_MAX_KMH))).toBe(WATCH_PACE_MAX_KMH);
+    expect(parsePaceKmh(String(WATCH_PACE_MAX_KMH + 1))).toBeNull();
     expect(parsePaceKmh('fast')).toBeNull();
     const when = new Date(2026, 11, 14, 7, 5);
     expect(formatLocalDateTime(when)).toBe('2026-12-14 07:05');

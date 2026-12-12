@@ -40,9 +40,12 @@ import {
   type WatchBrandId,
 } from '@lib/watch-brands';
 import {
+  WATCH_BUDGET_MAX,
   WATCH_BUDGET_MIN,
   WATCH_FORMATS,
   WATCH_OFF_ROUTE_NOTE,
+  WATCH_PACE_MAX_KMH,
+  WATCH_PACE_MIN_KMH,
   WATCH_PACE_NOTE,
   WATCH_WAYPOINTS_NOTE,
   exportForWatch,
@@ -50,6 +53,7 @@ import {
   type WatchExportFile,
   type WatchFormat,
 } from '@lib/watch-export';
+import { watchBudgetFor } from '@lib/watch-prefs';
 import { WATCH_PRESETS, type WatchPreset } from '@lib/watch-route';
 import { KeyboardAwareScrollView } from '../../navigation/KeyboardAwareScrollView';
 import { useTrackFileDownloading, useTrackFileStatus } from '../../hooks/useTrackFileStatus';
@@ -66,6 +70,7 @@ import {
   thinTrackFacts,
   thinTrackReason,
   thinTrackReasonText,
+  type ThinTrackReason,
 } from '../plan/plan-export-trail';
 import { planGlance } from '../plan/plan-glance';
 import { StepButton } from '../plan/PlanInputsCard';
@@ -84,9 +89,9 @@ import {
   formatLocalDateTime,
   initialWatchRange,
   leavesRoute,
+  parseBudgetFigure,
   parseLocalDateTime,
   parsePaceKmh,
-  parseWholeNumber,
   resolveWatchRange,
   watchExportInput,
   watchFileLines,
@@ -98,6 +103,11 @@ import {
 export const WATCH_PICK_BRAND = 'Pick your watch to start. Tracknotes does not guess it.';
 export const WATCH_EXPORT_FAILED = "Couldn't make the file. Please try again.";
 export const WATCH_HANDOFF_FAILED = "That didn't work. Please try again.";
+export const WATCH_FILE_STALE =
+  'The settings or your plan changed after the last file was made, so it is no longer offered. Make the file again.';
+export const WATCH_TRACK_ARRIVED =
+  'The full track is on this phone now. Make the file again to use it.';
+export const WATCH_MAKING = 'Making the file. A whole long trail can take a while.';
 
 const BUDGET_FIELDS: { key: keyof WatchBudget; label: string }[] = [
   { key: 'maxTrackPoints', label: 'Track points' },
@@ -107,13 +117,30 @@ const BUDGET_FIELDS: { key: keyof WatchBudget; label: string }[] = [
 ];
 
 interface Prepared {
-  /** What the files were made from; they are shown only while it still matches. */
+  /**
+   * The settings the hiker had chosen when the button was pressed. The files
+   * are offered only while the screen still shows the same ones. The state of
+   * the track file is not among them: which track was used is recorded in
+   * `thin`, so a track that downloads during or after the export does not
+   * take the files away.
+   */
   key: string;
   files: WatchExportFile[];
   written: File[];
   format: WatchFormat;
-  /** Set when the files came from the app's thinned track: what that track is made of (`thinTrackFacts`). */
-  thinFacts: string | null;
+  /**
+   * Set when the files came from the app's thinned track: what that track is
+   * made of (`thinTrackFacts`) and why it was used, as it stood when they
+   * were made. Null: made from the full track.
+   */
+  thin: { facts: string; reason: ThinTrackReason } | null;
+}
+
+/** Let the screen draw (the spinner, the line under it) before work that blocks the JS thread. */
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => setTimeout(resolve, 0));
+  });
 }
 
 function megabytes(bytes: number): string {
@@ -251,10 +278,10 @@ export function WatchExportScreen() {
   const asciiNames = asciiOverride[format] ?? WATCH_FORMATS[format].asciiNames;
   const paceKmh = parsePaceKmh(paceDraft);
   const startTime = parseLocalDateTime(startDraft);
-  const budgetValid = BUDGET_FIELDS.every(
+  // The first limit field holding something the field cannot take, if any.
+  const badBudget = BUDGET_FIELDS.find(
     ({ key }) =>
-      budgetDrafts[key] === undefined ||
-      parseWholeNumber(budgetDrafts[key], WATCH_BUDGET_MIN[key]) !== null,
+      budgetDrafts[key] !== undefined && parseBudgetFigure(key, budgetDrafts[key]) === null,
   );
 
   const key = JSON.stringify([
@@ -262,17 +289,24 @@ export function WatchExportScreen() {
     choice,
     asciiNames,
     needsPace ? [paceKmh, startTime] : null,
-    trackStatus.state,
     units,
   ]);
   const shown = prepared && prepared.key === key && basisAtPrepare === basis ? prepared : null;
+  // Files were made and no longer match what the screen shows: say so in their place.
+  const stale = prepared !== null && shown === null;
+
+  // A brand's figures replace the last brand's, typed ones included.
+  const pickBrand = (id: WatchBrandId) => {
+    if (id !== watch?.brand) setBudgetDrafts({});
+    setBrand(id);
+  };
 
   const problem = !resolved
     ? 'Pick a range with some route in it.'
-    : !budgetValid
-      ? 'Fill in the four limits with whole numbers.'
+    : badBudget
+      ? `${badBudget.label}: enter a whole number from ${WATCH_BUDGET_MIN[badBudget.key]} to ${WATCH_BUDGET_MAX[badBudget.key]}.`
       : needsPace && paceKmh === null
-        ? 'Enter your pace in km/h: a FIT file states a time at every point.'
+        ? `Enter your pace in km/h (${WATCH_PACE_MIN_KMH} to ${WATCH_PACE_MAX_KMH}): a FIT file states a time at every point.`
         : needsPace && startTime === null
           ? 'Enter the start as YYYY-MM-DD HH:MM.'
           : null;
@@ -283,6 +317,10 @@ export function WatchExportScreen() {
     setError(null);
     setResults({});
     try {
+      // Reading the full track and then cutting and encoding the file both
+      // block the JS thread, for seconds over a whole long trail: let the
+      // spinner draw before each.
+      await nextFrame();
       const exportTrail = await planExportTrail(
         trailId,
         baseTrail,
@@ -291,10 +329,7 @@ export function WatchExportScreen() {
         saved,
         dataVersion,
       );
-      // Let the spinner draw before the slicing and encoding, which block.
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => setTimeout(resolve, 0));
-      });
+      await nextFrame();
       // Two waypoints are placed again on the trail the file is cut from.
       const onExportTrail =
         resolveWatchRange(choice, exportTrail.trail, days, waypointOptions, legs) ?? resolved;
@@ -325,11 +360,18 @@ export function WatchExportScreen() {
         files,
         written,
         format: watch.format,
-        thinFacts: exportTrail.fullResolution
+        thin: exportTrail.fullResolution
           ? null
-          : thinTrackFacts(trail, onExportTrail.range.fromKm, onExportTrail.range.toKm, (km) =>
-              formatDistance(km, units),
-            ),
+          : {
+              facts: thinTrackFacts(
+                trail,
+                onExportTrail.range.fromKm,
+                onExportTrail.range.toKm,
+                (km) => formatDistance(km, units),
+              ),
+              // Why this export fell back, as it stood when it asked.
+              reason: exportTrail.reason ?? thinTrackReason(trailId, dataVersion),
+            },
       });
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : WATCH_EXPORT_FAILED);
@@ -372,11 +414,18 @@ export function WatchExportScreen() {
     { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.background },
   ];
 
-  const chip = (label: string, selected: boolean, onPress: () => void, a11y?: string) => (
+  // `one`: one choice of several (the brand), announced as a radio button;
+  // otherwise a tick in a checklist.
+  const chip = (
+    label: string,
+    selected: boolean,
+    onPress: () => void,
+    { a11y, one = false }: { a11y?: string; one?: boolean } = {},
+  ) => (
     <Pressable
       key={label}
       onPress={onPress}
-      accessibilityRole="checkbox"
+      accessibilityRole={one ? 'radio' : 'checkbox'}
       accessibilityLabel={a11y ?? label}
       accessibilityState={{ checked: selected }}
       style={[
@@ -391,19 +440,50 @@ export function WatchExportScreen() {
     </Pressable>
   );
 
-  // Why a file is, or would be, made from the thinned track. With the track
-  // on the phone there is nothing to say unless a file just fell back anyway.
-  const thinReason =
-    trackStatus.state === 'cached' && !shown?.thinFacts
-      ? null
-      : thinTrackReason(trailId, dataVersion);
+  // The Track card. Before a file is made it says what an export would use,
+  // from the phone's state now. For a file made from the thinned track it
+  // says why that export fell back (the reason recorded with the file) where
+  // the state now cannot: the track did not match, the download was too slow
+  // or failed. A track that has arrived since means the file can be made again.
+  const onPhone = trackStatus.state === 'cached';
+  const madeReason = shown?.thin?.reason ?? null;
+  const mismatched = onPhone && madeReason === 'mismatch';
+  const trackArrived = onPhone && madeReason !== null && !mismatched;
+  const thinReason: ThinTrackReason | null = onPhone
+    ? mismatched
+      ? 'mismatch'
+      : null
+    : thinTrackReason(trailId, dataVersion);
   const canDownloadTrack = thinReason === 'not-downloaded';
+  const madeLine =
+    !onPhone && (madeReason === 'not-in-time' || madeReason === 'download-failed')
+      ? thinTrackReasonText(madeReason)
+      : null;
   const trackLine =
     thinReason === null
-      ? 'The full track for this trail is on this phone.'
+      ? trackArrived
+        ? WATCH_TRACK_ARRIVED
+        : 'The full track for this trail is on this phone.'
       : thinReason === 'not-downloaded'
         ? `The full track${trackStatus.state === 'available' ? ` (${megabytes(trackStatus.bytes)})` : ''} is not on this phone. Making the file fetches it when there is signal, or download it now.`
         : thinTrackReasonText(thinReason);
+
+  // The limits against the brand's starting figures: the way back to them is
+  // offered once a field differs, or holds something that is not a figure.
+  const startingBudget = watch ? watchBudgetFor(watch.brand) : null;
+  const budgetChanged =
+    !!watch &&
+    !!startingBudget &&
+    BUDGET_FIELDS.some(
+      ({ key: field }) =>
+        watch.budget[field] !== startingBudget[field] ||
+        (budgetDrafts[field] !== undefined && budgetDrafts[field] !== String(watch.budget[field])),
+    );
+  const resetBudget = () => {
+    if (!startingBudget) return;
+    setBudgetDrafts({});
+    for (const { key: field } of BUDGET_FIELDS) setBudget(field, startingBudget[field]);
+  };
 
   const preset: WatchPreset | null = brand ? WATCH_PRESETS[brand.preset] : null;
   // Anything that is not Android has the share sheet alone.
@@ -419,9 +499,9 @@ export function WatchExportScreen() {
     >
       <View style={card}>
         <Text style={heading}>Your watch</Text>
-        <View style={styles.wrap}>
+        <View style={styles.wrap} accessibilityRole="radiogroup">
           {WATCH_BRAND_ORDER.map((id: WatchBrandId) =>
-            chip(WATCH_BRANDS[id].label, watch?.brand === id, () => setBrand(id)),
+            chip(WATCH_BRANDS[id].label, watch?.brand === id, () => pickBrand(id), { one: true }),
           )}
         </View>
         {!watch ? <Text style={hint}>{WATCH_PICK_BRAND}</Text> : null}
@@ -525,7 +605,7 @@ export function WatchExportScreen() {
                     value={budgetDrafts[field] ?? String(watch.budget[field])}
                     onChangeText={(text) => {
                       setBudgetDrafts((d) => ({ ...d, [field]: text }));
-                      const value = parseWholeNumber(text, WATCH_BUDGET_MIN[field]);
+                      const value = parseBudgetFigure(field, text);
                       if (value !== null) setBudget(field, value);
                     }}
                     keyboardType="number-pad"
@@ -551,6 +631,18 @@ export function WatchExportScreen() {
                 </Text>
               </Pressable>
             ) : null}
+            {budgetChanged ? (
+              <Pressable
+                onPress={resetBudget}
+                accessibilityRole="button"
+                accessibilityLabel="Reset limits"
+                style={[styles.button, { borderColor: colors.border }]}
+              >
+                <Text style={[styles.buttonText, { color: colors.textPrimary }]}>
+                  {`Back to the starting figures for ${preset.label}`}
+                </Text>
+              </Pressable>
+            ) : null}
             {brand.models ? <Text style={hint}>{brand.models}</Text> : null}
           </View>
 
@@ -571,7 +663,7 @@ export function WatchExportScreen() {
                           ? [...watch.excludeTypes, row.type]
                           : watch.excludeTypes.filter((type) => type !== row.type),
                       ),
-                    `Include ${row.label}`,
+                    { a11y: `Include ${row.label}` },
                   );
                 })}
               </View>
@@ -641,11 +733,12 @@ export function WatchExportScreen() {
 
           <View style={card}>
             <Text style={heading}>Track</Text>
-            {shown?.thinFacts ? (
+            {shown?.thin ? (
               <Text style={hint}>
-                {`This file is made from the app’s reduced track: ${shown.thinFacts}.`}
+                {`This file is made from the app’s reduced track: ${shown.thin.facts}.`}
               </Text>
             ) : null}
+            {madeLine ? <Text style={hint}>{madeLine}</Text> : null}
             <Text style={hint}>{trackLine}</Text>
             {canDownloadTrack ? (
               <Pressable
@@ -690,7 +783,20 @@ export function WatchExportScreen() {
               <Text style={[styles.buttonText, { color: colors.accentText }]}>Make the file</Text>
             )}
           </Pressable>
+          {busy ? (
+            <Text style={hint} accessibilityLiveRegion="polite">
+              {WATCH_MAKING}
+            </Text>
+          ) : null}
           {problem ? <Text style={hint}>{problem}</Text> : null}
+          {stale && !busy ? (
+            <Text
+              style={[styles.hint, { color: colors.textPrimary }]}
+              accessibilityLiveRegion="polite"
+            >
+              {WATCH_FILE_STALE}
+            </Text>
+          ) : null}
           {error ? (
             <Text style={[styles.hint, { color: colors.danger }]} accessibilityRole="alert">
               {error}

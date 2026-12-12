@@ -8,14 +8,21 @@
 import React from 'react';
 import { Platform, Text } from 'react-native';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
-import * as IntentLauncher from 'expo-intent-launcher';
 import { newPlan, toggleStop } from '@lib/plan-editor';
 import type { PlanDocument } from '@lib/plan-types';
 import { WATCH_NOT_TESTED_NOTE } from '@lib/watch-brands';
 import type { TrailJson } from '../../../services/trail-assets';
 import { usePlanInputsStore } from '../../plan/plan-inputs-store';
 import { stopCandidateOf, toggleTargetOf } from '../../plan/plan-stops';
-import { WATCH_PICK_BRAND, WatchExportScreen } from '../WatchExportScreen';
+import * as WatchHandoff from '../../../../modules/watch-handoff';
+import { planExportTrail } from '../../plan/plan-export-trail';
+import {
+  WATCH_FILE_STALE,
+  WATCH_MAKING,
+  WATCH_PICK_BRAND,
+  WATCH_TRACK_ARRIVED,
+  WatchExportScreen,
+} from '../WatchExportScreen';
 import { watchExportRouteParams } from '../watch-export-model';
 
 let mockParams: Record<string, string>;
@@ -77,13 +84,13 @@ let mockFullResolution = false;
 const mockThinFacts = '41 points over 40.0 km, longest gap 1.0 km';
 let mockThinReason = 'not-downloaded';
 jest.mock('../../plan/plan-export-trail', () => ({
-  planExportTrail: jest.fn(async () => ({ trail: mockTrail, fullResolution: mockFullResolution })),
+  planExportTrail: jest.fn(),
   thinTrackFacts: () => mockThinFacts,
   thinTrackReason: () => mockThinReason,
   thinTrackReasonText: (reason: string) => `reason:${reason}`,
 }));
 
-let mockTrackState: { state: string; bytes?: number };
+let mockTrackState: { state: string; bytes?: number; reason?: string };
 const mockDownload = jest.fn(async (..._args: unknown[]) => undefined);
 jest.mock('../../../services/track-file', () => ({
   downloadTrackFile: (...args: unknown[]) => mockDownload(...args),
@@ -97,8 +104,10 @@ jest.mock('expo-sharing', () => ({
   isAvailableAsync: jest.fn(async () => true),
   shareAsync: jest.fn(async () => undefined),
 }));
-jest.mock('expo-intent-launcher', () => ({
-  startActivityAsync: jest.fn(async () => ({ resultCode: 0 })),
+jest.mock('../../../../modules/watch-handoff', () => ({
+  VIEW_NO_HANDLER: 'ERR_NO_HANDLER',
+  VIEW_UNAVAILABLE: 'ERR_UNAVAILABLE',
+  viewFile: jest.fn(async () => ({ chooser: true })),
 }));
 jest.mock('expo-file-system/legacy', () => ({
   getContentUriAsync: jest.fn(async (uri: string) => uri.replace('file://', 'content://x')),
@@ -133,7 +142,8 @@ jest.mock('expo-file-system', () => {
   return { File, Directory, Paths: { cache: { uri: 'file:///cache' } } };
 });
 
-const startActivity = IntentLauncher.startActivityAsync as jest.Mock;
+const viewFile = WatchHandoff.viewFile as jest.Mock;
+const exportTrail = planExportTrail as jest.Mock;
 
 function planWith(ids: string[]): PlanDocument {
   let doc = newPlan('syn', 'Syn', 'NOBO', { idFactory: () => 'plan-1' });
@@ -194,8 +204,15 @@ beforeEach(() => {
   mockThinReason = 'not-downloaded';
   mockDisk.clear();
   mockDownload.mockClear();
-  startActivity.mockReset();
-  startActivity.mockImplementation(async () => ({ resultCode: 0 }));
+  viewFile.mockReset();
+  viewFile.mockImplementation(async () => ({ chooser: true }));
+  exportTrail.mockClear();
+  // As the real one answers: the reason is why this export fell back, null when it did not.
+  exportTrail.mockImplementation(async () => ({
+    trail: mockTrail,
+    fullResolution: mockFullResolution,
+    reason: mockFullResolution ? null : mockThinReason,
+  }));
 });
 
 afterEach(() => {
@@ -243,16 +260,147 @@ it('opens on the day it was opened from and makes that day as a GPX', async () =
   ]);
 
   await press(tree, `Open with… ${fileName}`);
-  expect(startActivity).toHaveBeenCalledWith(
-    'android.intent.action.VIEW',
-    expect.objectContaining({ type: 'application/gpx+xml', flags: 1 }),
-  );
+  expect(viewFile).toHaveBeenCalledWith(expect.stringMatching(/^content:/), 'application/gpx+xml', {
+    title: `Open ${fileName} with`,
+  });
   expect(texts(tree).some((line) => line.startsWith('Passed to Android'))).toBe(true);
   expect(texts(tree).join(' ')).not.toMatch(/sent to your watch/i);
 
-  startActivity.mockRejectedValue(new Error('No Activity found'));
+  viewFile.mockRejectedValue(Object.assign(new Error('none'), { code: 'ERR_NO_HANDLER' }));
   await press(tree, `Open with… ${fileName}`);
-  expect(texts(tree)).toContain('No app on this phone opens GPX files.');
+  expect(texts(tree)).toContain(
+    'No other app on this phone opens GPX files this way. Try Share or Save to device.',
+  );
+  // Any other refusal is shown as what Android said, not as "no app".
+  viewFile.mockRejectedValue(Object.assign(new Error('Denied'), { code: 'ERR_NOT_ALLOWED' }));
+  await press(tree, `Open with… ${fileName}`);
+  expect(texts(tree)).toContain('Android did not open the file (ERR_NOT_ALLOWED): Denied');
+});
+
+it('keeps the file on screen when making it downloads the full track', async () => {
+  // The normal first use with signal: the export fetches the track itself,
+  // and the track's status changes under the press.
+  exportTrail.mockImplementation(async () => {
+    mockTrackState = { state: 'cached', bytes: 2 * 1024 * 1024 };
+    return { trail: mockTrail, fullResolution: true, reason: null };
+  });
+  const tree = render();
+  await press(tree, 'Garmin');
+  await press(tree, 'Make the file');
+  expect(mockDisk.size).toBe(1);
+  expect(buttons(tree).some((label) => label.startsWith('Share '))).toBe(true);
+  expect(texts(tree)).toContain('The full track for this trail is on this phone.');
+  expect(texts(tree)).not.toContain(WATCH_FILE_STALE);
+});
+
+it('keeps a file made from the reduced track when the full one lands later, and says so', async () => {
+  // The export waited for the download and gave up; the phone still lacks the track.
+  exportTrail.mockImplementation(async () => ({
+    trail: mockTrail,
+    fullResolution: false,
+    reason: 'not-in-time',
+  }));
+  const tree = render();
+  await press(tree, 'Garmin');
+  await press(tree, 'Make the file');
+  const shared = () => buttons(tree).filter((label) => label.startsWith('Share '));
+  expect(shared()).toHaveLength(1);
+  await press(tree, shared()[0]);
+  // What the export said, not what the phone's state says since.
+  expect(texts(tree)).toContain('reason:not-in-time');
+  expect(labelled(tree, 'Download full track')).toBeDefined();
+  // The download the export gave up waiting for finishes. Asked now, the
+  // phone's state could only answer "mismatch"; the file's own reason stands.
+  mockTrackState = { state: 'cached', bytes: 2 * 1024 * 1024 };
+  mockThinReason = 'mismatch';
+  act(() => tree.update(<WatchExportScreen />));
+  expect(texts(tree)).not.toContain('reason:mismatch');
+  expect(texts(tree)).not.toContain('reason:not-in-time');
+  expect(shared()).toHaveLength(1);
+  const shown = texts(tree);
+  expect(shown).toContain(`This file is made from the app’s reduced track: ${mockThinFacts}.`);
+  expect(shown).toContain(WATCH_TRACK_ARRIVED);
+  // The result of the hand-off already made stays with it.
+  expect(shown.some((line) => line.startsWith('The share sheet closed'))).toBe(true);
+  expect(labelled(tree, 'Download full track')).toBeUndefined();
+});
+
+it('says why when a track that was on the phone was not used', async () => {
+  mockTrackState = { state: 'cached', bytes: 1 };
+  mockThinReason = 'mismatch';
+  const tree = render();
+  await press(tree, 'Garmin');
+  await press(tree, 'Make the file');
+  expect(texts(tree)).toContain('reason:mismatch');
+  expect(texts(tree)).not.toContain(WATCH_TRACK_ARRIVED);
+});
+
+it('shows the spinner and its line before the track is read and the file encoded', async () => {
+  const tree = render();
+  await press(tree, 'Garmin');
+  const make = () => labelled(tree, 'Make the file').props as { accessibilityState: unknown };
+  // The press alone: the screen has drawn busy, and nothing that blocks has started.
+  act(() => (labelled(tree, 'Make the file').props.onPress as () => void)());
+  expect(make().accessibilityState).toMatchObject({ busy: true, disabled: true });
+  expect(texts(tree)).toContain(WATCH_MAKING);
+  expect(exportTrail).not.toHaveBeenCalled();
+  expect(mockDisk.size).toBe(0);
+  await act(async () => {
+    for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  expect(exportTrail).toHaveBeenCalledTimes(1);
+  expect(mockDisk.size).toBe(1);
+  expect(make().accessibilityState).toMatchObject({ busy: false });
+  expect(texts(tree)).not.toContain(WATCH_MAKING);
+});
+
+it('refills the limit fields when the brand changes, and on reset', async () => {
+  const tree = render();
+  await press(tree, 'Garmin');
+  const field = () =>
+    tree.root.findAll(
+      (n) => n.props?.accessibilityLabel === 'Track points' && 'value' in n.props,
+    )[0];
+  const type = (text: string) =>
+    act(() => (field().props.onChangeText as (text: string) => void)(text));
+  expect(labelled(tree, 'Reset limits')).toBeUndefined();
+  type('500');
+  await press(tree, 'Polar');
+  // The field shows the figure the file will be cut to, not the one typed for the last watch.
+  const polar = usePlanInputsStore.getState().watch!.budget.maxTrackPoints;
+  expect(polar).not.toBe(500);
+  expect(field().props.value).toBe(String(polar));
+
+  type('700');
+  expect(usePlanInputsStore.getState().watch?.budget.maxTrackPoints).toBe(700);
+  // Something that is not a figure stays in the field, uncommitted, until reset.
+  type('7x');
+  expect(labelled(tree, 'Make the file').props.disabled).toBe(true);
+  // A figure past the field's shared maximum is refused, with the range.
+  type('100001');
+  expect(texts(tree)).toContain('Track points: enter a whole number from 2 to 100000.');
+  expect(usePlanInputsStore.getState().watch?.budget.maxTrackPoints).toBe(700);
+  await press(tree, 'Reset limits');
+  expect(field().props.value).toBe(String(polar));
+  expect(usePlanInputsStore.getState().watch?.budget.maxTrackPoints).toBe(polar);
+  expect(labelled(tree, 'Make the file').props.disabled).toBe(false);
+  expect(labelled(tree, 'Reset limits')).toBeUndefined();
+});
+
+it('announces the brand as one choice of several, the types as a checklist', async () => {
+  mockParams = { trailId: 'syn', ...watchExportRouteParams(undefined, { startKm: 20 }) };
+  const tree = render();
+  await press(tree, 'Garmin');
+  const role = (label: string) => labelled(tree, label).props;
+  expect(role('Garmin')).toMatchObject({
+    accessibilityRole: 'radio',
+    accessibilityState: { checked: true },
+  });
+  expect(role('Polar')).toMatchObject({
+    accessibilityRole: 'radio',
+    accessibilityState: { checked: false },
+  });
+  expect(role('Include Mile marker').accessibilityRole).toBe('checkbox');
 });
 
 it('drops a made file when a setting changes, and includes a type once ticked', async () => {
@@ -265,6 +413,8 @@ it('drops a made file when a setting changes, and includes a type once ticked', 
   await press(tree, 'Include Mile marker');
   expect(usePlanInputsStore.getState().watch?.excludeTypes).not.toContain('milestone');
   expect(buttons(tree).some((label) => label.startsWith('Share '))).toBe(false);
+  // Not dropped without a word.
+  expect(texts(tree)).toContain(WATCH_FILE_STALE);
 });
 
 it('puts Save first for a brand that imports from its own picker, and Share alone on iOS', async () => {
@@ -323,7 +473,7 @@ it('offers the full track only while it is not on the phone', async () => {
   expect(texts(cached)).toContain('The full track for this trail is on this phone.');
   // An import has no fuller track: the reason, and nothing to download.
   act(() => mounted.splice(0).forEach((t) => t.unmount()));
-  mockTrackState = { state: 'unavailable' };
+  mockTrackState = { state: 'unavailable', reason: 'import' };
   mockThinReason = 'import';
   const imported = render();
   expect(labelled(imported, 'Download full track')).toBeUndefined();
