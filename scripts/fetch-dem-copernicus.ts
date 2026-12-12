@@ -249,7 +249,9 @@ async function loadTileList(demDir: string, refresh: boolean): Promise<Set<strin
   }
   // Write via .part so an interrupted fetch can't leave a half list that would
   // silently mask thousands of land tiles as ocean on the next run.
-  const partPath = `${cachePath}.part`;
+  // Per process: drive-world.sh can run two fetchers at once (a top-up and
+  // the next shard's prefetch), and a shared temp name would interleave them.
+  const partPath = `${cachePath}.${process.pid}.part`;
   fs.writeFileSync(partPath, text);
   fs.renameSync(partPath, cachePath);
   return names;
@@ -269,7 +271,9 @@ function readFileHead(filePath: string, bytes: number): Buffer {
 async function downloadTile(tile: DemTile, demDir: string): Promise<number> {
   const url = copernicusTileUrl(tile);
   const finalPath = demTilePath(demDir, tile);
-  const partPath = `${finalPath}.part`;
+  // Per process, as in loadTileList: two fetchers may want the same border
+  // tile at once; each writes its own temp and the second rename is harmless.
+  const partPath = `${finalPath}.${process.pid}.part`;
 
   const response = await fetch(url);
   if (!response.ok || !response.body) {

@@ -75,14 +75,16 @@ step runs on the box; the laptop's uplink (~0.9 MB/s) moves nothing.
    setsid nohup bash contours/scripts/remote/finish-world.sh > logs/finish.log 2>&1 < /dev/null &
    ```
 
-   `drive-world.sh` fetches every shard's DEM (retrying the Node HTTP crash),
-   runs one cell lane and a pool of merges side by side; `finish-world.sh`
-   converts each merged shard to `.pmtiles` as it lands, waits for the last
-   merge, frees the intermediates, joins (section 6), validates and uploads
+   `drive-world.sh` fetches each shard's DEM (retrying the Node HTTP crash),
+   runs one cell lane and a pool of tippecanoe jobs and conversions side by
+   side, within a RAM budget and a disk budget, and converts each merged
+   shard to `.pmtiles` as it lands; `finish-world.sh` waits for the last
+   conversion, frees what is left, joins (section 6), validates and uploads
    at 32 parallel 256 MB parts. Progress is one line per event in `logs/drive-events.log`.
 5. **The offline packs** on the same box while the world runs (section 7a):
    about 45 min. Upload them as soon as they validate; they do not wait for
-   the world. (The October 2026 run also rebuilt the Australia archive here;
+   the world. The packs read `data/dem-glo30`, which the driver purges as
+   cells finish: start it with `KEEP_DEM=1` when building packs alongside. (The October 2026 run also rebuilt the Australia archive here;
    that archive is retired, #228.)
 6. **Keep the CPU busy at the end.** `drive-world.sh` does this itself now:
    a shard whose merge splits into several batches (asia-east has 8) is
@@ -108,7 +110,7 @@ What each phase scales with:
 | --- | --- | --- |
 | DEM fetch (~485 GB, 18,449 tiles) | network, one stream | 74 min |
 | Cells (gdalwarp + gdal_contour) | cores, embarrassingly parallel | ~10 h |
-| Shard merges (tippecanoe, ~92 GB batches) | ~1-6 cores per batch, batches of a shard in sequence | 2.5-3 h per batch under load; asia-east (8) ~24 h |
+| Shard merges (tippecanoe, ~92 GB batches) | ~1-6 cores per batch; the driver tiles a shard's batches in parallel | 2.5-3 h per batch under load; asia-east (8) took ~24 h in sequence in 2026-10 |
 | `--join` (shards to pmtiles, tile-join, pmtiles convert) | the largest shard's convert, then tile-join on ~11 cores | ~16 h in Sept 2026 with mbtiles inputs; see 6b for October |
 | Upload to R2 | rclone part concurrency | ~230 MB/s at 32 × 256 MB parts: 613 GB in 44 min (~35-45 MB/s at the old 8 × 128 MB) |
 
@@ -137,12 +139,19 @@ Instance-store NVMe is wiped on stop: never stop the box mid-build.
 | `world_{shard}.mbtiles` | oceania 31 GB, europe 44, central-america 17, iceland 1.1 |
 | `world.mbtiles` + convert temp + `world.pmtiles` | ~810 + ~690 + ~640 GB (Sept 2026) |
 
-Peak is the end of the merges: DEM + every tier + the shard files, ~3.4 TB on
-the 2026-10 run. `finish-world.sh` then deletes the DEM and every merged
-shard's tiers and batches before the join, which needs ~2.2 TB on top of the
-shard files. So a ~3.5 TB box needs `--purge-dem` and `--clean-work` per
-shard (each loses the option of a re-merge without the DEM); ≥ 5.5 TB needs
-neither. `run-shard.sh` refuses to start below 500 GB free (`MIN_FREE_DISK_GB`).
+On the 2026-10 run, which kept everything until the join, the peak was the
+end of the merges: DEM + every tier + the shard files, ~3.4 TB.
+`drive-world.sh` now streams instead: it purges each shard's DEM as its cells
+finish, merges with `--clean-work` (a shard's tiers go once its merge
+validates), converts each shard to `.pmtiles` and deletes its mbtiles, and
+only starts a shard's cells when the disk has room for its tiers plus what
+the merges in flight will still write. The build-disk peak is then about
+asia-east's tiers and batches beside the next shard's tiers (~1.3-1.6 TB),
+and the join's is world.mbtiles beside world.pmtiles (~1.3 TB) with the
+convert's temp in `$TMPDIR` (section 6c). The cost: a re-tune is a rebuild
+from the DEM (`KEEP_TIERS=1` keeps the tiers, on a disk big enough).
+`run-shard.sh` refuses to start below 500 GB free (`MIN_FREE_DISK_GB`) on the
+work dir's filesystem; the driver lowers that, since its gate does the job.
 
 ---
 
@@ -359,15 +368,18 @@ one job per batch for a shard that merges in several (section 0, step 6).
 `contours/scripts/remote/finish-world.sh`
 then joins, validates and uploads (section 0).
 
-Two or three shards can run concurrently on a 32-thread/128 GB box **if their
-cell phases overlap with another shard's merge phase** — do not run two
-tippecanoe merges at once unless you have watched the RSS and know they fit.
+By hand, with `run-shard.sh`, two or three shards can run concurrently on a
+32-thread/128 GB box **if their cell phases overlap with another shard's
+merge phase** — do not run more tippecanoe merges at once than you have
+RAM for (~2.5 GB RSS each; the driver budgets this itself).
 Pass a smaller parallelism when sharing the box:
 `./contours/scripts/remote/run-shard.sh africa 12`.
 
-`--purge-dem` (on by default in the driver) deletes each cell's DEM tiles once
-no pending cell needs them, which is what keeps peak DEM at shard scale instead
-of 1.1 TB.
+`--purge-dem` (on by default in `run-shard.sh` and in the driver's cell lane)
+deletes each cell's DEM tiles once no pending cell needs them, which is what
+keeps peak DEM at shard scale instead of 485 GB. A tile on a shard border can
+be purged before the neighbouring shard runs; the driver re-runs the fetcher
+for each shard just before its cells, which fetches only what is missing.
 
 ---
 
@@ -386,10 +398,13 @@ one core, before it reads a tile (4.7 h of the September join), while it
 memory-maps **pmtiles** inputs without a check and joins them on ~11 cores. The
 tiles come out identical (tile count and decoded tiles compared on iceland).
 The shard conversions run in parallel and a conversion newer than its shard is
-reused, so on a box still merging, convert each shard as it lands (as the
-October run did) and `--join` only waits for the last one. Disk: the converted
-shards are ~0.9× the shard files and are deleted once `world.pmtiles`
-validates.
+reused, as is one whose shard mbtiles is already gone, so `drive-world.sh`
+converts each shard as it lands (without deduplication: they are
+intermediates) and `--join` only joins. Disk: the converted shards are ~0.9×
+the shard files and are deleted once `world.pmtiles` validates, or with
+`--lean-disk` (what `finish-world.sh` passes) as soon as tile-join has
+written `world.mbtiles`; a convert that dies then resumes from that
+`world.mbtiles` (marked `world.mbtiles.done`) on the next `--join --lean-disk`.
 
 Validate before uploading 640 GB (`finish-world.sh` runs all of these):
 
@@ -600,64 +615,77 @@ NVMe, Fedora 43), 2026-12-12.
 
 What it needs:
 
-- **A second NVMe of at least 4 TB** (TLC with DRAM, ext4 or XFS).
-  The internal 1 TB cannot hold the build: the tiers alone are 2.3 TB and
-  the world convert's floor is ~2 TB.
-  Split the work across the two disks so neither peaks above ~3.1 TB:
-  the checkout, the DEM (485 GB) and `TMPDIR` stay on the internal disk,
-  while `data/tiles/contours-world` (tiers, batches) and `public/data/tiles`
-  (shards, `world.mbtiles`, `world.pmtiles`) are symlinks to the new one.
-  `finish-world.sh` deletes the DEM before the join, which frees the
-  internal disk for the world convert's ~700 GB temp file in `TMPDIR`.
+- **A 2 TB NVMe build disk** (TLC with DRAM, ext4 or XFS; on ext4 drop the
+  5 % root reservation with `tune2fs -m 0`).
+  `data/tiles/contours-world` (tiers, batches) and `public/data/tiles`
+  (shards, `world.mbtiles`, `world.pmtiles`) are symlinks to it.
+  The checkout, the DEM and `TMPDIR` stay on the internal disk, which needs
+  ~750 GB free: the driver keeps about two shards of DEM there, and the world
+  convert's temp file (~1.2× the shard total) goes there once the DEM is gone.
   Do not symlink `data/dem-glo30` itself: `finish-world.sh`'s `rm -rf`
   would remove the link and leave the DEM.
+  The disk budget (section 1, disk math) keeps the build disk near
+  ~1.3-1.6 TB: the cell lane waits (`CELLS-WAIT-DISK`) until the merges in
+  flight have freed room for the next shard's tiers, while the merges keep
+  the CPU busy.
 - **`TMPDIR` on a real disk.** Fedora's `/tmp` is a small tmpfs;
   `finish-world.sh` refuses a RAM-backed `TMPDIR`, and checks free space on
   both disks before the join (`JOIN-DISK` in the events log).
-- **No suspend, full power.** Mask `sleep.target`/`suspend.target`, set
-  `powerprofilesctl set performance` and the BIOS's highest sustained
-  power/fan mode, and set the iGPU's UMA frame buffer to its minimum (the
-  SER9 reserves 4 GiB of the 32 GB by default).
+- **No suspend, full power, no surprise reboots.** Mask `sleep.target` and
+  `suspend.target`, set `powerprofilesctl set performance` and the BIOS's
+  highest sustained power/fan mode, and pause automatic updates for the
+  week. Set the iGPU's UMA frame buffer to its minimum: the SER9 reserves
+  4 GiB of the 32 GB by default, and RAM is what limits the job pool.
 
-Setup, from the checkout, with the new disk mounted at `/mnt/build`:
+Setup, from the checkout, with the build disk mounted at `/mnt/build`:
 
 ```bash
 BUILD_DISK=/mnt/build ./contours/scripts/remote/bootstrap-fedora.sh   # dnf, tippecanoe, pmtiles, symlinks, TMPDIR, power
 npm ci && ./contours/scripts/remote/rclone-from-token.sh
 mkdir -p logs
-# Fetch the DEM first, days ahead if you can: it needs no CPU, and at home it
-# is the slow part (~17 h). Retried, for the Node HTTP crash (section 8).
-for s in oceania asia-east north-america asia-west africa europe south-america central-america rest iceland; do
-  until npx tsx scripts/fetch-dem-copernicus.ts --shard "$s" --parallel 8 >> logs/prefetch.log 2>&1; do sleep 20; done
-done
 FETCH_PARALLEL=8 nice -n 10 setsid nohup bash contours/scripts/remote/drive-world.sh > logs/drive.log 2>&1 < /dev/null &
 UPLOAD_CHUNK_SIZE=128M UPLOAD_CONCURRENCY=8 \
   nice -n 10 setsid nohup bash contours/scripts/remote/finish-world.sh > logs/finish.log 2>&1 < /dev/null &
 ```
 
-`drive-world.sh` sizes itself from the box: on 24 threads and 27 GiB it
-runs 18 cell processes, up to 4 tippecanoe jobs beside them and up to 7
-once the cell lane is done (each job peaks at ~2.5 GB RSS).
-Override with `CELL_PARALLEL`, `MAX_MERGES` and `MAX_MERGES_LATE`.
+After a reboot, mount the disk and run the same two commands: both resume
+from their markers (the driver refuses to start with the build disk
+missing). Unfinished batch jobs re-run and reuse whatever batch is on disk;
+a finished join is converted again without the shards; a validated archive
+goes straight to the upload. An interrupted upload starts the file again
+(rclone cannot resume a multipart upload).
+
+How the driver uses the box: one RAM budget (`MEM_BUDGET_GB`, MemTotal less
+3 GiB: 24 GB here) covers the cell processes (~0.4 GB each, at most
+`CELL_PARALLEL`, 18 here), tippecanoe jobs (`JOB_GB`, 3) and shard
+conversions (`pmtiles convert --no-deduplication`, ~1 GB per 50 GB of
+shard), up to `MAX_JOBS` (12 here) at once, and a job also waits for that
+much `MemAvailable`. A shard's merge is split into one job per batch, so
+asia-east's 8 batches tile side by side instead of for a day in sequence.
 `status.sh` prints the load, the average clock and the CPU temperature:
 watch the clock under sustained load, since a mini PC throttles where a
 server does not.
 
+The DEM fetch runs one shard ahead of the cells (`FETCH_AHEAD`) at 8
+streams; it roughly keeps pace with the cell lane, so fetching ahead of time
+saves only the first shard's wait (~1-3 h, not the ~17 h the whole fetch
+takes).
+
 Upload: `upload-world.sh` defaults to 32 × 256 MB parts, which suits a
-data-centre link. At home use 8 × 128 MB (above: about 1 GB buffered, each
-part a few minutes), never below ~64 MB for the world (R2 allows 10,000
-parts; the script refuses a size that cannot cover the file), and
-`UPLOAD_BWLIMIT="08:00,1M 23:00,off"` to keep the daytime uplink usable.
+data-centre link. At home use 8 × 128 MB (about 1 GB buffered, each part a
+few minutes), and `UPLOAD_BWLIMIT="08:00,1M 23:00,off"` to keep the daytime
+uplink usable (about 170 GB a day at the measured rate, ~3.6 days for the
+world).
 
 Estimate (measured links, CPU from the 2026-10 numbers; replace with real
 timings after the first run, as in 6b):
 
 | Phase | Home box |
 | --- | --- |
-| DEM fetch, 8 parallel tiles at ~8.3 MB/s | ~17 h, before the build |
-| Cells and merges, ~650 vCPU-hours at 0.75-1× the i4i.8xlarge | ~30-45 h |
+| DEM fetch, 8 parallel tiles at ~8.3 MB/s | ~17 h, overlapped with the cells |
+| Cells and merges, ~650 vCPU-hours at 0.75-1× the i4i.8xlarge | ~30-45 h (a few more if the disk gate makes the cells wait) |
 | Join, convert, validate | ~8-10 h |
-| Upload, 613 GB at the measured ~3.8 MB/s | ~45 h, more with a daytime limit |
+| Upload, 613 GB at the measured ~3.8 MB/s | ~45 h, ~3.6 days with the daytime limit |
 | End to end | ~3.5-5 days, ~2 of them at full CPU |
 
 Calibrate on one shard before committing the box for days: central-america
