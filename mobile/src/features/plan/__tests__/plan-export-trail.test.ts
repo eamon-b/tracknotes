@@ -9,7 +9,7 @@ import type { PlanDocument } from '@lib/plan-types';
 import { buildTrackFile, withFullTrack } from '@lib/track-file';
 import { placeUserWaypoints } from '@lib/user-waypoints';
 import type { TrailJson } from '../../../services/trail-assets';
-import { fullResolutionTrail, trackFileStatus } from '../../../services/track-file';
+import { resolveFullResolutionTrail, trackFileStatus } from '../../../services/track-file';
 import { resolveGuideTrail } from '../../guide/guide-trail';
 import {
   planExportTrail,
@@ -22,16 +22,17 @@ import {
 import { planRouteOf, plannableTrail } from '../use-plan-route';
 
 jest.mock('../../../services/track-file', () => ({
-  fullResolutionTrail: jest.fn(),
+  resolveFullResolutionTrail: jest.fn(),
   trackFileStatus: jest.fn(),
 }));
 
-let mockBaseUrl = 'https://data.test/trails/v1';
-jest.mock('../../../services/trail-data-updates', () => ({
-  trailDataBaseUrl: () => mockBaseUrl,
-}));
-
-const mockFull = fullResolutionTrail as jest.Mock;
+const mockResolve = resolveFullResolutionTrail as jest.Mock;
+/** What the service answers: a full trail, or why there is none. */
+const mockFull = {
+  mockResolvedValue(full: TrailJson | null, miss = 'no-track') {
+    mockResolve.mockResolvedValue(full ? { trail: full, miss: null } : { trail: null, miss });
+  },
+};
 const mockStatus = trackFileStatus as jest.Mock;
 
 /** Degrees of longitude per km on the equator. */
@@ -119,9 +120,8 @@ function fullOf(phone: TrailJson): TrailJson {
 const takingAlt = { alternates: ['Alt'] } as unknown as PlanDocument;
 
 beforeEach(() => {
-  mockFull.mockReset();
+  mockResolve.mockReset();
   mockStatus.mockReset();
-  mockBaseUrl = 'https://data.test/trails/v1';
 });
 
 describe('planExportTrail', () => {
@@ -129,19 +129,55 @@ describe('planExportTrail', () => {
     mockFull.mockResolvedValue(null);
     const phone = phoneTrail();
     const result = await planExportTrail('alpha', phone, phone, 'default', undefined);
-    expect(result).toEqual({ trail: phone, fullResolution: false });
+    expect(result).toEqual({ trail: phone, fullResolution: false, reason: 'no-track' });
     expect(result.trail).toBe(phone);
     // It asks for the track, and waits a bounded time for a download.
-    expect(mockFull).toHaveBeenCalledWith('alpha', phone, {
+    expect(mockResolve).toHaveBeenCalledWith('alpha', phone, {
       downloadWithinMs: TRACK_DOWNLOAD_WAIT_MS,
     });
   });
 
+  it('says why it fell back, as the service found things when it asked', async () => {
+    const phone = phoneTrail();
+    for (const miss of [
+      'import',
+      'no-data-url',
+      'not-downloaded',
+      'not-in-time',
+      'download-failed',
+      'mismatch',
+    ] as const) {
+      mockFull.mockResolvedValue(null, miss);
+      const result = await planExportTrail('alpha', phone, phone, 'default', undefined);
+      expect(result.reason).toBe(miss);
+    }
+    mockFull.mockResolvedValue(fullOf(phone));
+    expect((await planExportTrail('alpha', phone, phone, 'default', undefined)).reason).toBeNull();
+  });
+
+  it('says to reload when the copy on screen has no track and the one installed since has', async () => {
+    const phone = phoneTrail();
+    mockFull.mockResolvedValue(null, 'no-track');
+    mockStatus.mockReturnValue({ state: 'available', bytes: 1000 });
+    const shown = await planExportTrail('alpha', phone, phone, 'default', undefined, 'shown-md5');
+    expect(shown.reason).toBe('reload');
+    expect(mockStatus).toHaveBeenCalledWith('alpha');
+    // Not when the guide shows the installed copy, or that copy has none either.
+    expect((await planExportTrail('alpha', phone, phone, 'default', undefined)).reason).toBe(
+      'no-track',
+    );
+    mockStatus.mockReturnValue({ state: 'unavailable', reason: 'no-track' });
+    expect(
+      (await planExportTrail('alpha', phone, phone, 'default', undefined, 'shown-md5')).reason,
+    ).toBe('no-track');
+  });
+
   it('asks for the track of the copy the guide shows', async () => {
     mockFull.mockResolvedValue(null);
+    mockStatus.mockReturnValue({ state: 'unavailable', reason: 'no-track' });
     const phone = phoneTrail();
     await planExportTrail('alpha', phone, phone, 'default', undefined, 'shown-md5');
-    expect(mockFull).toHaveBeenCalledWith('alpha', phone, {
+    expect(mockResolve).toHaveBeenCalledWith('alpha', phone, {
       downloadWithinMs: TRACK_DOWNLOAD_WAIT_MS,
       trailMd5: 'shown-md5',
     });
@@ -248,7 +284,7 @@ describe('thinTrackNote', () => {
   const FACTS = "Shared from the app's reduced track: 9 points over 40.0 km, longest gap 5.0 km.";
 
   it('gives the points and the longest gap over the exported km', () => {
-    mockStatus.mockReturnValue({ state: 'unavailable' });
+    mockStatus.mockReturnValue({ state: 'unavailable', reason: 'no-track' });
     expect(thinTrackNote('alpha', phoneTrail(), 2, 27, km)).toBe(
       "Shared from the app's reduced track: 5 points over 25.0 km, longest gap 5.0 km. " +
         'No full track is published for this copy of the trail yet.',
@@ -272,12 +308,24 @@ describe('thinTrackNote', () => {
   it('says to reload when only the copy installed since has a track', () => {
     // Asked about the shown copy: none. About the installed one: there is.
     mockStatus.mockImplementation((_id: string, trailMd5?: string) =>
-      trailMd5 ? { state: 'unavailable' } : { state: 'cached', bytes: 1000 },
+      trailMd5 ? { state: 'unavailable', reason: 'no-track' } : { state: 'cached', bytes: 1000 },
     );
     expect(thinTrackNote('alpha', phoneTrail(), 0, 40, km, 'shown-md5')).toBe(
       `${FACTS} Updated guide data has downloaded: reload the guide to export its full track.`,
     );
     expect(mockStatus).toHaveBeenCalledWith('alpha', 'shown-md5');
+  });
+
+  it("is written from the export's own reason, not the phone's state afterwards", () => {
+    // The download was too slow for the export and landed behind the share sheet.
+    mockStatus.mockReturnValue({ state: 'cached', bytes: 1000 });
+    expect(thinTrackNote('alpha', phoneTrail(), 0, 40, km, null, 'not-in-time')).toBe(
+      `${FACTS} The full track was still downloading. The next export uses it once it is on the phone.`,
+    );
+    expect(mockStatus).not.toHaveBeenCalled();
+    expect(thinTrackNote('alpha', phoneTrail(), 0, 40, km, null, 'download-failed')).toBe(
+      `${FACTS} The full track could not be downloaded. The next export tries again.`,
+    );
   });
 
   it('says an import has no fuller track, without asking', () => {
@@ -288,7 +336,7 @@ describe('thinTrackNote', () => {
   });
 
   it("uses the hiker's units", () => {
-    mockStatus.mockReturnValue({ state: 'unavailable' });
+    mockStatus.mockReturnValue({ state: 'unavailable', reason: 'no-track' });
     expect(
       thinTrackNote('alpha', phoneTrail(), 0, 40, (v) => `${Math.round(v / 1.609)} mi`),
     ).toContain('9 points over 25 mi, longest gap 3 mi.');
@@ -306,36 +354,33 @@ describe('thinTrackFacts', () => {
 });
 
 describe('thinTrackReason', () => {
-  it('names each reason, for a screen to word itself', () => {
+  it('names each reason the phone can give before an export, for a screen to word itself', () => {
     expect(thinTrackReason('u_abc')).toBe('import');
     expect(thinTrackReason('c_AbCdEfGhIjKlMnOp')).toBe('import');
 
     mockStatus.mockReturnValue({ state: 'available', bytes: 1000 });
     expect(thinTrackReason('alpha')).toBe('not-downloaded');
-    // Published, but this build has nowhere to fetch it from.
-    mockBaseUrl = '';
+
+    // Published, but this build has nowhere to fetch it from: the status says so.
+    mockStatus.mockReturnValue({ state: 'unavailable', reason: 'no-data-url' });
     expect(thinTrackReason('alpha')).toBe('no-data-url');
-    mockBaseUrl = 'https://data.test/trails/v1';
+    expect(thinTrackReason('alpha', 'shown-md5')).toBe('no-data-url');
 
     mockStatus.mockReturnValue({ state: 'cached', bytes: 1000 });
     expect(thinTrackReason('alpha')).toBe('mismatch');
 
-    mockStatus.mockReturnValue({ state: 'unavailable' });
+    mockStatus.mockReturnValue({ state: 'unavailable', reason: 'no-track' });
     expect(thinTrackReason('alpha')).toBe('no-track');
     expect(thinTrackReason('alpha', 'shown-md5')).toBe('no-track');
 
     mockStatus.mockImplementation((_id: string, trailMd5?: string) =>
-      trailMd5 ? { state: 'unavailable' } : { state: 'available', bytes: 1000 },
+      trailMd5 ? { state: 'unavailable', reason: 'no-track' } : { state: 'available', bytes: 1000 },
     );
     expect(thinTrackReason('alpha', 'shown-md5')).toBe('reload');
   });
 
   it('has a sentence for every reason, and the note ends with it', () => {
-    mockStatus.mockReturnValue({ state: 'available', bytes: 1000 });
-    mockBaseUrl = '';
-    expect(thinTrackReasonText('no-data-url')).toBe(
-      'This build of the app cannot download the full track.',
-    );
+    mockStatus.mockReturnValue({ state: 'unavailable', reason: 'no-data-url' });
     expect(thinTrackNote('alpha', phoneTrail(), 0, 40, (v) => `${v.toFixed(1)} km`)).toBe(
       "Shared from the app's reduced track: 9 points over 40.0 km, longest gap 5.0 km. " +
         'This build of the app cannot download the full track.',
@@ -344,6 +389,8 @@ describe('thinTrackReason', () => {
       'import',
       'no-data-url',
       'not-downloaded',
+      'not-in-time',
+      'download-failed',
       'mismatch',
       'reload',
       'no-track',

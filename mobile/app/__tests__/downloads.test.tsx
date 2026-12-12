@@ -11,7 +11,14 @@ import React from 'react';
 import { Text } from 'react-native';
 import TestRenderer, { act, type ReactTestRenderer, type TestInstance } from 'react-test-renderer';
 import DownloadsScreen from '../guide/[trailId]/downloads';
-import { deleteTrackFile, downloadTrackFile, trackFileStatus } from '../../src/services/track-file';
+import {
+  deleteTrackFile,
+  downloadTrackFile,
+  isTrackFileWanted,
+  trackFileOnDisk,
+  trackFileStatus,
+  wantTrackFile,
+} from '../../src/services/track-file';
 
 jest.mock('../../src/theme', () => ({
   useTheme: () => ({ colors: new Proxy({}, { get: () => '#123456' }) }),
@@ -50,7 +57,10 @@ jest.mock('../../src/services/tile-manager', () => ({
 jest.mock('../../src/services/track-file', () => ({
   deleteTrackFile: jest.fn(),
   downloadTrackFile: jest.fn(async () => {}),
+  isTrackFileWanted: jest.fn(() => false),
+  trackFileOnDisk: jest.fn(() => false),
   trackFileStatus: jest.fn(),
+  wantTrackFile: jest.fn(),
 }));
 
 const mockDeleteTiles = jest.fn();
@@ -70,6 +80,16 @@ jest.mock('../../src/state/downloads-store', () => ({
 
 const mockStatus = trackFileStatus as jest.Mock;
 const mockDeleteTrack = deleteTrackFile as jest.Mock;
+const mockOnDisk = trackFileOnDisk as jest.Mock;
+const mockWanted = isTrackFileWanted as jest.Mock;
+const mockWant = wantTrackFile as jest.Mock;
+
+function texts(tree: ReactTestRenderer): string[] {
+  return tree.root
+    .findAllByType(Text)
+    .map((node) => node.props.children)
+    .filter((children): children is string => typeof children === 'string');
+}
 
 function render(): ReactTestRenderer {
   let tree!: ReactTestRenderer;
@@ -107,6 +127,9 @@ beforeEach(() => {
   mockDeleteTiles.mockReset();
   mockDeleteTrack.mockReset();
   mockStatus.mockReset();
+  mockOnDisk.mockReset().mockReturnValue(false);
+  mockWanted.mockReset().mockReturnValue(false);
+  mockWant.mockReset();
   (downloadTrackFile as jest.Mock).mockClear();
 });
 
@@ -126,8 +149,18 @@ describe('Offline maps: deleting the full-resolution track', () => {
   it('offers no delete when neither the maps nor the track are on the phone', () => {
     mockStatus.mockReturnValue({ state: 'available', bytes: 3 * 1024 * 1024 });
     expect(buttonLabels(render())).toEqual(['Download']);
-    mockStatus.mockReturnValue({ state: 'unavailable' });
+    mockStatus.mockReturnValue({ state: 'unavailable', reason: 'no-track' });
     expect(buttonLabels(render())).toEqual(['Download']);
+  });
+
+  it('offers to delete a track kept from an earlier copy of the trail', () => {
+    // The installed copy has none published yet; the older one's file is still there.
+    mockStatus.mockReturnValue({ state: 'unavailable', reason: 'no-track' });
+    mockOnDisk.mockReturnValue(true);
+    const tree = render();
+    expect(buttonLabels(tree)).toEqual(['Download', 'Delete track']);
+    press(tree, 'Delete track');
+    expect(mockDeleteTrack).toHaveBeenCalledWith('alpha');
   });
 
   it('deletes the track with the maps when both are there', () => {
@@ -146,5 +179,32 @@ describe('Offline maps: deleting the full-resolution track', () => {
     mockDownload = { state: 'absent', downloading: true, progress: 0.4 };
     mockStatus.mockReturnValue({ state: 'cached', bytes: 3 * 1024 * 1024 });
     expect(buttonLabels(render())).toEqual(['Cancel']);
+  });
+});
+
+describe('Offline maps: wanting a track that is not published yet', () => {
+  it('records that the hiker wants it on Download, though there is none to fetch', () => {
+    mockStatus.mockReturnValue({ state: 'unavailable', reason: 'no-track' });
+    const tree = render();
+    expect(texts(tree).some((text) => text.includes('Full-resolution track'))).toBe(false);
+
+    press(tree, 'Download');
+
+    expect(mockWant).toHaveBeenCalledWith('alpha');
+    expect(downloadTrackFile).not.toHaveBeenCalled();
+  });
+
+  it('says it downloads once it is published, when it is wanted', () => {
+    mockStatus.mockReturnValue({ state: 'unavailable', reason: 'no-track' });
+    mockWanted.mockReturnValue(true);
+    expect(texts(render())).toContain(
+      'Full-resolution track for GPX export: not published for this version of the guide yet. It downloads when it is.',
+    );
+  });
+
+  it('says nothing of a track for an import', () => {
+    mockStatus.mockReturnValue({ state: 'unavailable', reason: 'import' });
+    mockWanted.mockReturnValue(true);
+    expect(texts(render()).some((text) => text.includes('Full-resolution track'))).toBe(false);
   });
 });
