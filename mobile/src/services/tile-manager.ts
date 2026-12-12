@@ -19,7 +19,8 @@ import {
   type TrailTileStatus,
   type DownloadOptions,
 } from './tile-service';
-import type { MapTheme } from '../features/map/map-style';
+import type { MapBasemap, MapTheme } from '../features/map/map-style';
+import { addTopo50Layer } from './nz-topo50-style';
 
 /**
  * What `getOfflineStyle` actually managed to resolve.
@@ -92,11 +93,25 @@ export class TileManager {
    *
    * `theme` picks the basemap palette (default light); the guide map passes the
    * app theme so the offline map is dark in a dark app.
+   *
+   * `basemap` `'nz-topo50'` draws the online NZ Topo50 layer over the pack
+   * (services/nz-topo50-style): where a Topo50 tile loads it covers the pack,
+   * contours included, and where none can (no signal) the pack shows through.
+   * There is no offline Topo50 pack yet.
    */
   async getOfflineStyle(
     trailId: string,
     theme: MapTheme = 'light',
+    basemap: MapBasemap = 'default',
   ): Promise<OfflineStyleResult | null> {
+    const result = await this.getPackStyle(trailId, theme);
+    if (result && basemap === 'nz-topo50') {
+      addTopo50Layer(result.style as Parameters<typeof addTopo50Layer>[0], theme);
+    }
+    return result;
+  }
+
+  private async getPackStyle(trailId: string, theme: MapTheme): Promise<OfflineStyleResult | null> {
     if (!this.isTrailDownloaded(trailId)) return null;
 
     const base = await validateMbtilesCached(trailId, 'base.mbtiles');

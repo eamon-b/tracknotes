@@ -1,33 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type * as Leaflet from 'leaflet';
-import { addBaseLayers, isNewZealandTrail, NZ_BASE_LAYER_KEY, NZ_TOPO_50, OPEN_TOPO_MAP } from './basemaps';
-
-const trail = (country: string | undefined, points: { lat: number; lon: number }[] = []) => ({
-  config: { country },
-  track: { points },
-});
-
-describe('isNewZealandTrail', () => {
-  it('trusts a curated trail’s country', () => {
-    expect(isNewZealandTrail(trail('NZ'))).toBe(true);
-    // An AU trail is not NZ even if a stray point were inside the extent.
-    expect(isNewZealandTrail(trail('AU', [{ lat: -41.3, lon: 174.8 }]))).toBe(false);
-  });
-
-  it('places an import by its points', () => {
-    expect(isNewZealandTrail(trail(undefined, [{ lat: -45.0, lon: 168.7 }]))).toBe(true); // Queenstown
-    expect(isNewZealandTrail(trail(undefined, [{ lat: -33.9, lon: 151.2 }]))).toBe(false); // Sydney
-    expect(isNewZealandTrail(trail(undefined, []))).toBe(false);
-  });
-
-  it('prefers displayPoints when present', () => {
-    const t = {
-      config: {},
-      track: { points: [{ lat: -45, lon: 168.7 }], displayPoints: [{ lat: -33.9, lon: 151.2 }] },
-    };
-    expect(isNewZealandTrail(t)).toBe(false);
-  });
-});
+import { addBaseLayers, NZ_BASE_LAYER_KEY, NZ_TOPO_50, OPEN_TOPO_MAP } from './basemaps';
 
 /** Just enough Leaflet to see which layers go on the map and which control is added. */
 function fakeLeaflet() {

@@ -3,6 +3,7 @@ import {
   fallbackMapStyle,
   isBasemapGeometryNoise,
   isContourTileLoadFailure,
+  isTopo50TileLoadFailure,
   isRedownloadFixable,
   labelFontForSource,
   mapDegradation,
@@ -173,6 +174,40 @@ describe('labelFontForSource', () => {
 
   it('uses Noto Sans for the online Liberty style', () => {
     expect(labelFontForSource('online')).toEqual(['Noto Sans Regular']);
+  });
+});
+
+describe('mapRemountKey and the background map', () => {
+  it('remounts when the background map changes', () => {
+    expect(mapRemountKey('online', 'light', 'nz-topo50')).not.toBe(
+      mapRemountKey('online', 'light', 'default'),
+    );
+    expect(mapRemountKey('offline', 'dark', 'nz-topo50')).not.toBe(
+      mapRemountKey('offline', 'dark'),
+    );
+  });
+
+  it('treats an omitted background map as the default one', () => {
+    expect(mapRemountKey('online', 'light')).toBe(mapRemountKey('online', 'light', 'default'));
+  });
+});
+
+describe('isTopo50TileLoadFailure', () => {
+  it('matches a Topo50 tile that did not load, and nothing else', () => {
+    expect(
+      isTopo50TileLoadFailure({
+        level: 'error',
+        message:
+          'Failed to load tile 12/4033/2560=>12 for source nz-topo50: unable to resolve host',
+      }),
+    ).toBe(true);
+    expect(
+      isTopo50TileLoadFailure({
+        level: 'error',
+        message: 'Failed to load tile 12/4033/2560=>12 for source contour: 503',
+      }),
+    ).toBe(false);
+    expect(isTopo50TileLoadFailure({ level: 'error', message: 'Network unreachable' })).toBe(false);
   });
 });
 

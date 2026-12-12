@@ -309,7 +309,7 @@ describe('GuideMap', () => {
       );
     });
     await flush();
-    expect(getOfflineStyle).toHaveBeenCalledWith('heysen', 'light');
+    expect(getOfflineStyle).toHaveBeenCalledWith('heysen', 'light', 'default');
     expect(getOnline).not.toHaveBeenCalled();
     expect(mapViews(tree)).toHaveLength(1);
     expect(mapViews(tree)[0].props.mapStyle).toBe(OFFLINE_STYLE);
@@ -327,7 +327,7 @@ describe('GuideMap', () => {
       );
     });
     await flush();
-    expect(getOfflineStyle).toHaveBeenCalledWith('heysen', 'dark');
+    expect(getOfflineStyle).toHaveBeenCalledWith('heysen', 'dark', 'default');
   });
 
   it('re-resolves the style when the app flips to dark, rather than repainting a live map', async () => {
@@ -343,7 +343,7 @@ describe('GuideMap', () => {
     });
     await flush();
     expect(getOnline).toHaveBeenCalledTimes(1);
-    expect(getOnline).toHaveBeenLastCalledWith('light');
+    expect(getOnline).toHaveBeenLastCalledWith('light', 'default');
 
     // Control: a prop change on its own must not re-resolve the style.
     // (GuideMap is memo'd, and this suite stubs useTheme as a plain function
@@ -375,7 +375,7 @@ describe('GuideMap', () => {
     // light basemap and init a native map that is torn down a frame later, so
     // nothing may be mounted until the dark style is in.
     expect(getOnline).toHaveBeenCalledTimes(2);
-    expect(getOnline).toHaveBeenLastCalledWith('dark');
+    expect(getOnline).toHaveBeenLastCalledWith('dark', 'default');
     expect(mapViews(tree)).toHaveLength(0);
     // …and not even transiently: a Map mounted-then-unmounted inside the same
     // batch never shows in the committed tree, but it does render.
@@ -390,6 +390,54 @@ describe('GuideMap', () => {
     expect(mockMapRenders.slice(rendersBeforeFlip)).not.toContain(ONLINE_STYLE);
   });
 
+  it('re-resolves and remounts when the hiker switches to NZ Topo50', async () => {
+    getOnline.mockResolvedValue(ONLINE_STYLE);
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <GuideMap trailId="te_araroa" styleSource="online" displayPoints={points} />,
+      );
+    });
+    await flush();
+    const before = mapViews(tree)[0];
+
+    const TOPO_STYLE = { version: 8, sources: {}, layers: [], name: 'topo50' };
+    getOnline.mockResolvedValueOnce(TOPO_STYLE);
+    act(() => {
+      tree.update(
+        <GuideMap
+          trailId="te_araroa"
+          styleSource="online"
+          basemap="nz-topo50"
+          displayPoints={points}
+        />,
+      );
+    });
+    await flush();
+
+    expect(getOnline).toHaveBeenLastCalledWith('light', 'nz-topo50');
+    const after = mapViews(tree)[0];
+    expect(after.props.mapStyle).toBe(TOPO_STYLE);
+    // A fresh native map, not a style swapped into the live one.
+    expect(after).not.toBe(before);
+  });
+
+  it('asks the offline pack for NZ Topo50 over it when the hiker picked it', async () => {
+    getOfflineStyle.mockResolvedValue(offlineResult());
+    act(() => {
+      TestRenderer.create(
+        <GuideMap
+          trailId="te_araroa"
+          styleSource="offline"
+          basemap="nz-topo50"
+          displayPoints={points}
+        />,
+      );
+    });
+    await flush();
+    expect(getOfflineStyle).toHaveBeenCalledWith('te_araroa', 'light', 'nz-topo50');
+  });
+
   it('falls back online when an offline pack is missing at mount time', async () => {
     getOfflineStyle.mockResolvedValue(null);
     getOnline.mockResolvedValue(ONLINE_STYLE);
@@ -400,7 +448,7 @@ describe('GuideMap', () => {
       );
     });
     await flush();
-    expect(getOfflineStyle).toHaveBeenCalledWith('heysen', 'light');
+    expect(getOfflineStyle).toHaveBeenCalledWith('heysen', 'light', 'default');
     expect(getOnline).toHaveBeenCalled();
     expect(mapViews(tree)).toHaveLength(1);
   });

@@ -18,6 +18,10 @@
  *  - `showResupplyLegs` — whether the guide map draws the resupply legs
  *    (the layers sheet's switch). Off until the hiker turns it on: the
  *    coloured bands are a planning view, not how the trail is drawn.
+ *  - `nzBasemap` — the background map on a New Zealand guide: OpenFreeMap
+ *    (`'default'`) or NZ Topo50 (the layers sheet's "Background map"). One
+ *    value for every NZ guide, as the website's one localStorage key is; a
+ *    display preference of this phone, never part of a synced plan.
  *  - `currentTrailId` — the guide the walker is on right now, or null. My
  *    Guides lists it first, and a fresh launch opens straight into it, so a
  *    walker mid-trail is not scrolling past every other trail each time.
@@ -33,6 +37,7 @@ import {
   type PoiFilterState,
 } from '@lib/poi-display';
 import type { TrailPOICategory } from '@lib/trail-types';
+import type { MapBasemap } from '../features/map/map-style';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -52,6 +57,8 @@ export interface SettingsState {
   currentTrailId: string | null;
   /** Draw the resupply legs on the guide map (the layers sheet's switch). */
   showResupplyLegs: boolean;
+  /** Background map on a New Zealand guide (the layers sheet's choice). */
+  nzBasemap: MapBasemap;
 
   setUnits: (units: Units) => void;
   setDirection: (trailId: string, direction: Direction) => void;
@@ -62,6 +69,7 @@ export interface SettingsState {
   setPoiCategory: (category: TrailPOICategory, visible: boolean) => void;
   setGpsOnGuideOpen: (on: boolean) => void;
   setShowResupplyLegs: (on: boolean) => void;
+  setNzBasemap: (basemap: MapBasemap) => void;
   /** Mark a trail as the one being hiked now; null clears it. */
   setCurrentTrail: (trailId: string | null) => void;
   /** Clear the current trail only if it is `trailId` (e.g. that guide was deleted). */
@@ -79,6 +87,7 @@ export const useSettingsStore = create<SettingsState>()(
       gpsOnGuideOpen: false,
       currentTrailId: null,
       showResupplyLegs: false,
+      nzBasemap: 'default',
 
       setUnits: (units) => set({ units }),
 
@@ -118,6 +127,7 @@ export const useSettingsStore = create<SettingsState>()(
 
       setGpsOnGuideOpen: (gpsOnGuideOpen) => set({ gpsOnGuideOpen }),
       setShowResupplyLegs: (showResupplyLegs) => set({ showResupplyLegs }),
+      setNzBasemap: (nzBasemap) => set({ nzBasemap }),
       setCurrentTrail: (trailId) => set({ currentTrailId: trailId }),
 
       clearCurrentTrailIf: (trailId) =>
@@ -135,6 +145,7 @@ export const useSettingsStore = create<SettingsState>()(
         gpsOnGuideOpen: s.gpsOnGuideOpen,
         currentTrailId: s.currentTrailId,
         showResupplyLegs: s.showResupplyLegs,
+        nzBasemap: s.nzBasemap,
       }),
       // A blob written by an older build knows nothing about categories added
       // since, and a corrupted one knows nothing at all; normalising on the way
@@ -148,6 +159,9 @@ export const useSettingsStore = create<SettingsState>()(
           gpsOnGuideOpen: saved.gpsOnGuideOpen === true,
           currentTrailId: typeof saved.currentTrailId === 'string' ? saved.currentTrailId : null,
           showResupplyLegs: saved.showResupplyLegs === true,
+          // Anything but the one other choice (an older build's blob, or a
+          // value a later build added) reads as the default map.
+          nzBasemap: saved.nzBasemap === 'nz-topo50' ? 'nz-topo50' : 'default',
         };
       },
     },

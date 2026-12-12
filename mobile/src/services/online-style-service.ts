@@ -13,8 +13,9 @@
  * rectangle with a red line on it.
  */
 
-import type { MapTheme } from '../features/map/map-style';
+import type { MapBasemap, MapTheme } from '../features/map/map-style';
 import { applyNightPalette } from './night-style';
+import { topo50OnlineStyle } from './nz-topo50-style';
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 
@@ -351,8 +352,22 @@ function prepareBaseStyle(
  *
  * `theme` picks the palette (Liberty as served when light, the night repaint of
  * it when dark) and the ink the contour layers are drawn in.
+ *
+ * `basemap` `'nz-topo50'` returns the NZ Topo50 style instead (see
+ * services/nz-topo50-style): Liberty's background and glyphs, the Topo50
+ * raster, and no contours, so the contour worker is not asked about at all.
  */
-export async function getOnlineMapStyle(theme: MapTheme = 'light'): Promise<object> {
+export async function getOnlineMapStyle(
+  theme: MapTheme = 'light',
+  basemap: MapBasemap = 'default',
+): Promise<object> {
+  if (basemap === 'nz-topo50') {
+    return topo50OnlineStyle(
+      prepareBaseStyle(await fetchBaseStyle(), theme) as Parameters<typeof topo50OnlineStyle>[0],
+      theme,
+    );
+  }
+
   const contourTileUrl = getContourTileUrl();
   if (!contourTileUrl) {
     console.warn(

@@ -149,4 +149,15 @@ describe('settings-store', () => {
       'showResupplyLegs',
     );
   });
+
+  it('keeps the default background map until the hiker picks NZ Topo50, and persists it', () => {
+    const merge = useSettingsStore.persist.getOptions().merge!;
+    const state = useSettingsStore.getState();
+    expect((merge(undefined, state) as SettingsState).nzBasemap).toBe('default');
+    expect((merge({ nzBasemap: 'linz' as never }, state) as SettingsState).nzBasemap).toBe(
+      'default',
+    );
+    expect((merge({ nzBasemap: 'nz-topo50' }, state) as SettingsState).nzBasemap).toBe('nz-topo50');
+    expect(useSettingsStore.persist.getOptions().partialize!(state)).toHaveProperty('nzBasemap');
+  });
 });

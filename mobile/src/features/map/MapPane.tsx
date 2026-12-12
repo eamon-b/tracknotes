@@ -32,6 +32,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { isNewZealandTrail } from '@lib/nz-topo50';
 import { routeBreakStarts } from '@lib/route-breaks';
 import { useTheme } from '../../theme';
 import { glyphSizes, radii, spacing, touchTarget, typography } from '../../tokens';
@@ -86,6 +87,7 @@ import {
   isRedownloadFixable,
   mapDegradation,
   resolveStyleSource,
+  type MapBasemap,
   type MapDegradation,
   type MapStyleResolution,
 } from './map-style';
@@ -263,7 +265,14 @@ export function MapPane() {
   const showResupplyLegs = useSettingsStore((s) => s.showResupplyLegs);
   const setShowResupplyLegs = useSettingsStore((s) => s.setShowResupplyLegs);
   const resupplyLegs = useResupplyLegLines(showResupplyLegs);
-  const showLayers = showPoiLayers || resupplyLegs.available;
+  // The background map: on a New Zealand guide the hiker can pick NZ Topo50
+  // in the layers sheet (one per-device choice for every NZ guide); anywhere
+  // else it is always the default map, whatever the setting says.
+  const newZealand = useMemo(() => isNewZealandTrail(trail), [trail]);
+  const nzBasemap = useSettingsStore((s) => s.nzBasemap);
+  const setNzBasemap = useSettingsStore((s) => s.setNzBasemap);
+  const basemap: MapBasemap = newZealand ? nzBasemap : 'default';
+  const showLayers = showPoiLayers || resupplyLegs.available || newZealand;
   const displayPoints = trail.track.displayPoints;
   const routeBreaks = trail.track.breaks;
   const routeTrack = displayPoints as RouteTrackPoint[];
@@ -332,9 +341,12 @@ export function MapPane() {
         ? null
         : resolution.resolved
       : source;
+  // The basemap is read live, not from the resolution: a switch remounts the
+  // map, and the credit names the map being drawn.
+  const topo50 = basemap === 'nz-topo50';
   const credits = useMemo(
-    () => mapCredits(creditBasemap, trail.config.dataSource),
-    [creditBasemap, trail.config.dataSource],
+    () => mapCredits(creditBasemap, trail.config.dataSource, topo50),
+    [creditBasemap, trail.config.dataSource, topo50],
   );
 
   const planGlance = usePlanGlance();
@@ -553,6 +565,7 @@ export function MapPane() {
           trailId={trailId}
           tilePackId={packTrailId ?? undefined}
           styleSource={source}
+          basemap={basemap}
           displayPoints={displayPoints}
           breaks={routeBreaks}
           alternates={alternates}
@@ -667,9 +680,10 @@ export function MapPane() {
       {/* FAB stack — hidden whenever something else owns the bottom-right. */}
       {!building && !selectedVariant && (
         <>
-          {/* Map layers: which OSM points of interest to draw, and the resupply
-              legs. Only for trails that actually carry some POIs, an import
-              that can search for its own, or one with resupply to plan. */}
+          {/* Map layers: which OSM points of interest to draw, the resupply
+              legs and, in New Zealand, the background map. Only for trails
+              that actually carry some POIs, an import that can search for its
+              own, one with resupply to plan, or one in New Zealand. */}
           {showLayers && (
             <Pressable
               onPress={openLayers}
@@ -801,7 +815,7 @@ export function MapPane() {
           color={colors.textSecondary}
         />
         <Text style={[styles.creditsText, { color: colors.textSecondary }]} numberOfLines={1}>
-          {mapCreditLabel(creditBasemap)}
+          {mapCreditLabel(creditBasemap, topo50)}
         </Text>
       </Pressable>
 
@@ -819,6 +833,7 @@ export function MapPane() {
               ? { value: showResupplyLegs, onChange: setShowResupplyLegs }
               : undefined
           }
+          background={newZealand ? { value: nzBasemap, onChange: setNzBasemap } : undefined}
         />
       )}
     </View>
