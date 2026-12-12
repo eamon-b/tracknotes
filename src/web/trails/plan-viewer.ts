@@ -113,6 +113,7 @@ import { PlanEditQueue, type PlanEdit } from './plan-edit-queue';
 import { initPlanExport, type PlanExportController } from './plan-export-ui';
 import type { PlanExportInput } from '@lib/plan-export';
 import { bundledTrailLink, initWatchExport, watchTrailFrom, type WatchExportController } from './watch-export-ui';
+import { loadWatchPrefs, saveWatchPrefs } from './watch-export-prefs';
 import { planStopsForExport } from '@lib/watch-route';
 import {
   DAILY_HOURS_RANGE,
@@ -3232,9 +3233,9 @@ export async function initPlanViewer(
     resupplyPageLink.hidden = false;
   }
 
-  // The route and the days exactly as the page shows them; a shared plan's
-  // reader exports with their own watch settings, held for the visit only
-  // (`setUiPrefs` does not write in read-only mode).
+  // The route and the days exactly as the page shows them. The watch fields
+  // are the device's own, not the trail's, so a shared plan's reader keeps
+  // theirs too.
   watchExport = initWatchExport({
     trail: activeTrail,
     plan: () => {
@@ -3253,8 +3254,8 @@ export async function initPlanViewer(
     },
     paceKmh: baseKmh,
     link: () => bundledTrailLink(window.location),
-    prefs: () => uiPrefs.watch,
-    savePrefs: watch => setUiPrefs({ watch }),
+    prefs: loadWatchPrefs,
+    savePrefs: saveWatchPrefs,
   });
 
   exportController = initPlanExport({
