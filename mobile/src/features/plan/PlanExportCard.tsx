@@ -5,6 +5,9 @@
  * plan has none. Cancelling the share sheet is not an error (expo-sharing does
  * not say whether the sheet was used or dismissed).
  *
+ * "For your watch" opens the watch export screen (`features/watch-export`),
+ * which has its own range, limits and hand-off buttons.
+ *
  * An export may come back with a note — what the file was made from, when that
  * is the app's thinned track — which stays under the buttons until the next one.
  */
@@ -22,11 +25,14 @@ export const PLAN_EXPORT_FAILED = "Couldn't export the plan. Please try again.";
 export function PlanExportCard({
   canExportCalendar,
   onExport,
+  onForWatch,
 }: {
   /** The plan has a start date (and a planned day), so a calendar can be written. */
   canExportCalendar: boolean;
   /** Resolves with a line to show about the file just shared, if there is one. */
   onExport: (kind: PlanExportKind) => Promise<string | null | void>;
+  /** Open the "For your watch" screen; the button is left out when absent. */
+  onForWatch?: () => void;
 }) {
   const { colors } = useTheme();
   const [busy, setBusy] = useState<PlanExportKind | null>(null);
@@ -83,6 +89,24 @@ export function PlanExportCard({
         {canExportCalendar ? ICS_REEXPORT_NOTE : ICS_NEEDS_START_DATE}
       </Text>
       {note ? <Text style={[styles.hint, { color: colors.textSecondary }]}>{note}</Text> : null}
+      {onForWatch ? (
+        <>
+          <Text style={[styles.hint, { color: colors.textSecondary }]}>
+            Or put a day, a stretch or the whole route on a GPS watch.
+          </Text>
+          <View style={styles.row}>
+            <Pressable
+              onPress={onForWatch}
+              accessibilityRole="button"
+              accessibilityLabel="For your watch"
+              hitSlop={spacing.xs}
+              style={[styles.action, { borderColor: colors.border }]}
+            >
+              <Text style={[styles.actionText, { color: colors.textPrimary }]}>For your watch</Text>
+            </Pressable>
+          </View>
+        </>
+      ) : null}
       {error ? (
         <Text style={[styles.hint, { color: colors.danger }]} accessibilityRole="alert">
           {error}

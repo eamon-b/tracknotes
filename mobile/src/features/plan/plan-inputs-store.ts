@@ -18,6 +18,11 @@
  * trail on every open (and recomputes correctly on a direction flip). Pace,
  * hours and thresholds are direction-independent, so they persist safely.
  *
+ * The store also keeps the "For your watch" screen's settings (`watch`): the
+ * watch brand and the figures in that screen's fields. They are the hiker's
+ * device, not a trail's and not the plan's, so there is one set per phone,
+ * outside `byTrail`, and never in the synced `PlanDocument`.
+ *
  * Same zustand + AsyncStorage idiom as the settings store.
  */
 
@@ -32,6 +37,13 @@ import {
   usablePlanThreshold,
   type PlanThresholds,
 } from '@lib/plan-types';
+import { WATCH_BRANDS, type WatchBrandId } from '@lib/watch-brands';
+import { usableWatchBudget, type WatchBudget, type WatchFormat } from '@lib/watch-export';
+import {
+  sanitiseWatchExportPrefs,
+  watchPrefsForBrand,
+  type WatchExportPrefs,
+} from '@lib/watch-prefs';
 import { isSuggestPrefs, type SuggestPrefs } from './plan-suggest';
 
 /** Persisted, direction-independent plan preferences. */
@@ -72,6 +84,18 @@ export const MAX_DAILY_HOURS = 16;
 export interface PlanInputsState {
   /** Per-trail preferences; absent entry means DEFAULT_PREFS. */
   byTrail: Record<string, PlanPrefs>;
+  /**
+   * The "For your watch" screen's settings (`@lib/watch-prefs`), one set per
+   * phone; absent until the hiker picks a brand, which is never guessed.
+   */
+  watch?: WatchExportPrefs;
+  /** Pick the watch brand (`watchPrefsForBrand`: budget refilled, checklist kept). */
+  setWatchBrand: (brand: WatchBrandId) => void;
+  /** Set one budget field; ignored without a brand or for a figure the field cannot hold. */
+  setWatchBudget: (key: keyof WatchBudget, value: number) => void;
+  setWatchExcludeTypes: (types: readonly string[]) => void;
+  /** Set the format; ignored when the brand does not take it. */
+  setWatchFormat: (format: WatchFormat) => void;
   setDailyHours: (trailId: string, hours: number) => void;
   setPace: (trailId: string, pace: Pace) => void;
   /** Set one planning threshold, clamped into its input's range. */
@@ -94,7 +118,7 @@ export interface PlanInputsState {
 }
 
 /** Persisted map shape (what `partialize` writes / `migrate` returns). */
-type PersistedPlanInputs = Pick<PlanInputsState, 'byTrail'>;
+type PersistedPlanInputs = Pick<PlanInputsState, 'byTrail' | 'watch'>;
 
 /**
  * Migrate persisted state across schema versions. Anything absent, non-object,
@@ -106,8 +130,12 @@ type PersistedPlanInputs = Pick<PlanInputsState, 'byTrail'>;
  */
 export function migratePlanInputs(persisted: unknown, _version: number): PersistedPlanInputs {
   if (!persisted || typeof persisted !== 'object') return { byTrail: {} };
-  const byTrail = (persisted as Partial<PlanInputsState>).byTrail;
-  return { byTrail: byTrail && typeof byTrail === 'object' ? byTrail : {} };
+  const { byTrail, watch } = persisted as Partial<PlanInputsState>;
+  return {
+    byTrail: byTrail && typeof byTrail === 'object' ? byTrail : {},
+    // Carried as stored; `selectWatchPrefs` is what scrubs it.
+    ...(watch && typeof watch === 'object' ? { watch } : {}),
+  };
 }
 
 export const usePlanInputsStore = create<PlanInputsState>()(
@@ -166,11 +194,34 @@ export const usePlanInputsStore = create<PlanInputsState>()(
           delete next[trailId];
           return { byTrail: next };
         }),
+      setWatchBrand: (brand) =>
+        set((s) => {
+          const current = selectWatchPrefs(s);
+          const next = watchPrefsForBrand(brand, current);
+          return next === current ? s : { watch: next };
+        }),
+      setWatchBudget: (key, value) =>
+        set((s) => {
+          const current = selectWatchPrefs(s);
+          if (!current || !usableWatchBudget(key, value)) return s;
+          return { watch: { ...current, budget: { ...current.budget, [key]: value } } };
+        }),
+      setWatchExcludeTypes: (types) =>
+        set((s) => {
+          const current = selectWatchPrefs(s);
+          return current ? { watch: { ...current, excludeTypes: [...types] } } : s;
+        }),
+      setWatchFormat: (format) =>
+        set((s) => {
+          const current = selectWatchPrefs(s);
+          if (!current || !WATCH_BRANDS[current.brand].formats.includes(format)) return s;
+          return { watch: { ...current, format } };
+        }),
     }),
     {
       name: 'tracknotes:plan-inputs',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ byTrail: s.byTrail }),
+      partialize: (s) => ({ byTrail: s.byTrail, ...(s.watch ? { watch: s.watch } : {}) }),
       version: 1,
       migrate: migratePlanInputs,
       // Accepted tradeoff: no hydration gate. On cold start the store renders
@@ -234,6 +285,24 @@ export function selectPrefs(trailId: string) {
     }
     return merged;
   };
+}
+
+const scrubbedWatchCache = new WeakMap<object, WatchExportPrefs | null>();
+
+/**
+ * The watch export settings, or null until a brand is picked. A stored blob is
+ * untrusted, so it is read through `sanitiseWatchExportPrefs`. Returns a
+ * stable reference per stored object (see `mergedPrefsCache`).
+ */
+export function selectWatchPrefs(s: Pick<PlanInputsState, 'watch'>): WatchExportPrefs | null {
+  const stored: unknown = s.watch;
+  if (!stored || typeof stored !== 'object') return null;
+  let scrubbed = scrubbedWatchCache.get(stored);
+  if (scrubbed === undefined) {
+    scrubbed = sanitiseWatchExportPrefs(stored);
+    scrubbedWatchCache.set(stored, scrubbed);
+  }
+  return scrubbed;
 }
 
 function isStringArray(value: unknown): value is string[] {

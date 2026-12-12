@@ -13,12 +13,15 @@ import type { SqlDatabase } from '../../../db/sql-database';
 import { purgeLocalAccountData } from '../account-deletion';
 import { deleteCommentExportFile } from '../comment-export-file';
 import { deletePlanExportFile } from '../../plan/plan-export-file';
+import { deleteHandoffFiles } from '../../watch-export/handoff-file';
 
 jest.mock('../comment-export-file', () => ({ deleteCommentExportFile: jest.fn() }));
 jest.mock('../../plan/plan-export-file', () => ({ deletePlanExportFile: jest.fn() }));
+jest.mock('../../watch-export/handoff-file', () => ({ deleteHandoffFiles: jest.fn() }));
 
 const mockDeleteCommentExport = deleteCommentExportFile as jest.Mock;
 const mockDeletePlanExport = deletePlanExportFile as jest.Mock;
+const mockDeleteWatchExport = deleteHandoffFiles as jest.Mock;
 
 const ME = 'user-me';
 const OTHER = 'user-other';
@@ -50,6 +53,7 @@ beforeEach(async () => {
   db = await createMigratedTestDb();
   mockDeleteCommentExport.mockReset();
   mockDeletePlanExport.mockReset();
+  mockDeleteWatchExport.mockReset();
 });
 
 afterEach(async () => {
@@ -57,11 +61,12 @@ afterEach(async () => {
 });
 
 describe('purgeLocalAccountData', () => {
-  it('removes the cached comment and plan export files', async () => {
+  it('removes the cached comment, plan and watch export files', async () => {
     await purgeLocalAccountData(db as unknown as SqlDatabase, ME);
 
     expect(mockDeleteCommentExport).toHaveBeenCalledTimes(1);
     expect(mockDeletePlanExport).toHaveBeenCalledTimes(1);
+    expect(mockDeleteWatchExport).toHaveBeenCalledTimes(1);
   });
 
   it('finishes the purge when removing an export file fails', async () => {

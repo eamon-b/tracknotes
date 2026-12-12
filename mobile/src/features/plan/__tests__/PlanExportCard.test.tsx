@@ -49,6 +49,15 @@ async function press(r: ReactTestRenderer, label: string) {
 }
 
 describe('PlanExportCard', () => {
+  it('offers "For your watch" only where a screen opens it', async () => {
+    const onForWatch = jest.fn();
+    const without = mount({ canExportCalendar: true, onExport: jest.fn() });
+    expect(button(without, 'For your watch')).toBeUndefined();
+    const r = mount({ canExportCalendar: true, onExport: jest.fn(), onForWatch });
+    await press(r, 'For your watch');
+    expect(onForWatch).toHaveBeenCalledTimes(1);
+  });
+
   it('shows what an export says about its file, until the next export', async () => {
     const note =
       "Shared from the app's reduced track: 28 points over 25.0 km, longest gap 11.8 km.";
