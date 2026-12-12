@@ -32,7 +32,9 @@
  * place, measure, take a bearing, where am I, follow / heading-up) come in
  * through one hook, `useMapNavigation`, and draw through `NavigationChrome`,
  * `NavToolsSheet` and GuideMap's `navOverlay`; the ⦿ button cycles the map
- * between free (north up), follow and heading-up once there is a fix.
+ * between free (north up), follow and heading-up once there is a fix, and the
+ * arrow button above it (`CentreOnMeButton`) centres on the fix once, zoomed
+ * in, leaving the follow mode alone.
  *
  * The pane also translates its viewport to and from the guide's shared focus
  * window (see guide-focus): leaving the map reports the km range on screen, and
@@ -89,6 +91,7 @@ import {
 } from '../routes/route-geometry';
 import { GuideMap, type GuideMapHandle, type ViewportBounds } from './GuideMap';
 import { MapErrorBoundary } from './MapErrorBoundary';
+import { CentreOnMeButton } from './CentreOnMeButton';
 import { PoiLayersSheet } from './PoiLayersSheet';
 import { canSearchPois } from '../import/can-search-pois';
 import { MapCreditsSheet } from './MapCreditsSheet';
@@ -862,7 +865,7 @@ export function MapPane() {
               accessibilityLabel="Map layers"
               style={({ pressed }) => [
                 styles.fab,
-                { bottom: fabBottom(4) },
+                { bottom: fabBottom(5) },
                 { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
                 pressed && styles.pressed,
               ]}
@@ -879,7 +882,7 @@ export function MapPane() {
             accessibilityLabel="Navigation tools"
             style={({ pressed }) => [
               styles.fab,
-              { bottom: fabBottom(4 + (showLayers ? 1 : 0) + (planGlance.hasStops ? 1 : 0)) },
+              { bottom: fabBottom(5 + (showLayers ? 1 : 0) + (planGlance.hasStops ? 1 : 0)) },
               { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
               pressed && styles.pressed,
             ]}
@@ -900,7 +903,7 @@ export function MapPane() {
               accessibilityLabel="View plan"
               style={({ pressed }) => [
                 styles.fab,
-                { bottom: fabBottom(showLayers ? 5 : 4) },
+                { bottom: fabBottom(showLayers ? 6 : 5) },
                 { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
                 pressed && styles.pressed,
               ]}
@@ -939,7 +942,7 @@ export function MapPane() {
             accessibilityHint="Adds one at your location. Long-press the map to add one anywhere."
             style={({ pressed }) => [
               styles.fab,
-              { bottom: fabBottom(3) },
+              { bottom: fabBottom(4) },
               { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
               pressed && styles.pressed,
             ]}
@@ -964,6 +967,15 @@ export function MapPane() {
           >
             <Text style={[styles.drawIcon, { color: colors.warning }]}>✎</Text>
           </Pressable>
+
+          {/* Centre on the location arrow, zoomed in: one-shot, the follow
+              mode is left as it is. Always in its slot (so the stack never
+              jumps), greyed and inert until there is a fix, like ⦿'s grey. */}
+          <CentreOnMeButton
+            hasFix={position !== null}
+            onPress={() => mapRef.current?.centerOnMe()}
+            bottom={fabBottom(2)}
+          />
 
           {/* Start GPS, then cycle the map: free → follow → heading-up. */}
           <Pressable
@@ -1262,7 +1274,7 @@ const styles = StyleSheet.create({
   },
   drawRoute: {
     position: 'absolute',
-    bottom: spacing.xl + (touchTarget.min + spacing.sm) * 2,
+    bottom: spacing.xl + (touchTarget.min + spacing.sm) * 3,
     right: spacing.lg,
     width: touchTarget.min,
     height: touchTarget.min,

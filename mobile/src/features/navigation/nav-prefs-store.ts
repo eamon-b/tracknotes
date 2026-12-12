@@ -33,7 +33,8 @@ export const DEFAULT_NAV_PREFS: NavPrefs = {
   staleFixMinutes: 5,
   vagueFixMeters: 50,
   offRouteBuzzMeters: 100,
-  offRouteBuzzOn: true,
+  // Off until the hiker turns it on: a buzz nobody asked for is a surprise.
+  offRouteBuzzOn: false,
 };
 
 /** Each numeric input's range and step, used by the sheet's steppers and the clamp. */
