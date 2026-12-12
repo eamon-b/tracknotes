@@ -92,16 +92,20 @@ armed**, and a recording is armed in exactly these three ways:
 1. You tap "Record from here" on a guide's map: until the recording stops at
    the trail distance you chose, after you have been back on the trail for the
    number of minutes you set, or when you tap Stop.
-2. You turn on "Record when I leave the trail": while a guide has your location
-   on, to notice when you go more than 50 m from the trail, and then while that
-   recording runs.
-3. You turn on "Record in marked off-track sections": while a guide whose trail
-   data marks such sections has your location on, to notice when you enter one,
-   and then while that recording runs.
+2. On a trail where you have turned on "Record when I leave this trail": while
+   that trail's guide has your location on, to notice when you go more than
+   50 m from the trail, and then while that recording runs.
+3. On a trail where you have turned on "Record in marked off-track sections"
+   (and its trail data marks such sections): while that trail's guide has your
+   location on, to notice when you enter one, and then while that recording
+   runs.
 
-At no other time. Background use needs a permission you grant ("Always" on
+At no other time. Both automatic switches are off on every trail until you turn
+them on for that trail, and turning one on for a trail does not turn it on for
+any other; on a trail where they are off, nothing runs in the background. Background use needs a permission you grant ("Always" on
 iPhone, "Allow all the time" on Android), which the app asks for only when you
-first start a recording or turn one of these on, after explaining the above;
+first start a recording or turn one of these on for a trail, after explaining
+the above;
 without it, a breadcrumb records only while the app is open on screen. While
 the app uses your location in the background, Android shows a notification
 saying so and iPhone shows its location indicator. If the app is closed, the
@@ -112,11 +116,12 @@ stored **on your device only** and is never sent to us. It leaves the phone only
 if you export it as a GPX file to an app you choose in the share sheet, or save
 it as a guide and then share that guide as a community route (see **Community
 routes**). To stop recording, tap Stop on the Recording banner; to stop the
-automatic recordings, turn their switches off in Settings → Breadcrumb tracks,
-where you can also delete any track. You can withdraw the background permission
+automatic recordings, turn a trail's switches off from the record button on its
+map or in Settings → Breadcrumb tracks, where you can also delete any track. You can withdraw the background permission
 in your phone's settings at any time.
 
-**Off-route alerts (phone app, optional).** If you set an alert distance, the
+**Off-route alerts (phone app, optional, off by default).** If you turn them
+on and set an alert distance (it starts at 100 m), the
 app compares your position with the trail on your device and buzzes and shows a
 notification when you are further from it than that distance. With the app open
 it does this whenever your location is on; with the screen locked, only while a

@@ -18,7 +18,7 @@ import {
   useBreadcrumbStore,
   type BreadcrumbGuide,
 } from '../breadcrumb-recorder';
-import { resetOffRouteAlertsForTests } from '../off-route-alert';
+import { onOffRouteFix, resetOffRouteAlertsForTests } from '../off-route-alert';
 
 let mockDb: TestDatabase;
 jest.mock('../../../db/database', () => ({
@@ -83,6 +83,11 @@ async function feed(...updates: LocationUpdate[]) {
   await flushBreadcrumbRecorder();
 }
 
+/** Turn one automatic trigger on for one trail (the guide's, by default). */
+function optIn(kind: 'offTrail' | 'offTrackSections', trailId = 'aawt') {
+  useBreadcrumbSettingsStore.getState().setAutoRecord(trailId, trailId, kind, true);
+}
+
 function setAppState(state: 'active' | 'background') {
   Object.defineProperty(AppState, 'currentState', { value: state, configurable: true });
 }
@@ -103,8 +108,7 @@ beforeEach(async () => {
   });
   loc.hasStartedLocationUpdatesAsync.mockImplementation(async () => backgroundRunning);
   useBreadcrumbSettingsStore.setState({
-    autoRecordOffTrail: false,
-    autoRecordOffTrackSections: false,
+    autoRecordByTrail: {},
     backOnTrailMinutes: 10,
     offRouteAlertM: null,
     backgroundExplained: true,
@@ -121,7 +125,7 @@ describe('arming: background location only while armed', () => {
   });
 
   it('an automatic trigger arms only while a guide has location on', async () => {
-    useBreadcrumbSettingsStore.setState({ autoRecordOffTrail: true });
+    optIn('offTrail');
     await setBreadcrumbGuide(guide({ gpsOn: false }));
     expect(useBreadcrumbStore.getState().armed).toBe(false);
     expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled();
@@ -129,7 +133,7 @@ describe('arming: background location only while armed', () => {
     await setBreadcrumbGuide(guide({ gpsOn: true }));
     expect(useBreadcrumbStore.getState()).toMatchObject({
       armed: true,
-      watching: { offTrail: true, offTrackSections: false },
+      watching: { trailId: 'aawt', offTrail: true, offTrackSections: false },
       background: 'on',
     });
     expect(backgroundRunning).toBe(true);
@@ -146,14 +150,14 @@ describe('arming: background location only while armed', () => {
   });
 
   it('turning the trigger off disarms, as does closing the guide', async () => {
-    useBreadcrumbSettingsStore.setState({ autoRecordOffTrail: true });
+    optIn('offTrail');
     await setBreadcrumbGuide(guide());
     expect(backgroundRunning).toBe(true);
-    useBreadcrumbSettingsStore.setState({ autoRecordOffTrail: false });
+    useBreadcrumbSettingsStore.getState().clearAutoRecord('aawt');
     await refreshBreadcrumbArming();
     expect(backgroundRunning).toBe(false);
 
-    useBreadcrumbSettingsStore.setState({ autoRecordOffTrail: true });
+    optIn('offTrail');
     await refreshBreadcrumbArming();
     expect(backgroundRunning).toBe(true);
     await setBreadcrumbGuide(null);
@@ -162,7 +166,7 @@ describe('arming: background location only while armed', () => {
   });
 
   it('the section trigger is inert on a trail that marks no sections', async () => {
-    useBreadcrumbSettingsStore.setState({ autoRecordOffTrackSections: true });
+    optIn('offTrackSections');
     await setBreadcrumbGuide(guide({ sections: [] }));
     expect(useBreadcrumbStore.getState().armed).toBe(false);
     expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled();
@@ -236,7 +240,8 @@ describe('manual recording', () => {
 
 describe('automatic recording', () => {
   it('off the trail: starts at the point the hiker left, and stops once back on the trail for the minutes set', async () => {
-    useBreadcrumbSettingsStore.setState({ autoRecordOffTrail: true, backOnTrailMinutes: 5 });
+    optIn('offTrail');
+    useBreadcrumbSettingsStore.setState({ backOnTrailMinutes: 5 });
     await setBreadcrumbGuide(guide());
     await feed(at(1, 0), at(2, 1), at(3, 2, 20)); // on the trail (20 m is within 50 m)
     expect(useBreadcrumbStore.getState().recording).toBeNull();
@@ -266,12 +271,11 @@ describe('automatic recording', () => {
   });
 
   it('in a marked off-track section: starts on entering it', async () => {
-    useBreadcrumbSettingsStore.setState({
-      autoRecordOffTrackSections: true,
-      backOnTrailMinutes: 5,
-    });
+    optIn('offTrackSections');
+    useBreadcrumbSettingsStore.setState({ backOnTrailMinutes: 5 });
     await setBreadcrumbGuide(guide({ sections: [{ startKm: 1, endKm: 1.5, kind: 'pathless' }] }));
     expect(useBreadcrumbStore.getState().watching).toEqual({
+      trailId: 'aawt',
       offTrail: false,
       offTrackSections: true,
     });
@@ -286,7 +290,7 @@ describe('automatic recording', () => {
   });
 
   it('takes fixes delivered by the background task, once each', async () => {
-    useBreadcrumbSettingsStore.setState({ autoRecordOffTrail: true });
+    optIn('offTrail');
     await setBreadcrumbGuide(guide());
     const toObject = (u: LocationUpdate) => ({
       coords: {
@@ -340,10 +344,8 @@ describe('background task and launch', () => {
 
 describe('off-route alerts in the background', () => {
   it('fire with the screen locked only while a breadcrumb records', async () => {
-    useBreadcrumbSettingsStore.setState({
-      offRouteAlertM: 100,
-      autoRecordOffTrackSections: true,
-    });
+    optIn('offTrackSections');
+    useBreadcrumbSettingsStore.setState({ offRouteAlertM: 100 });
     // Armed (watching for a far-away section), nothing recording.
     await setBreadcrumbGuide(guide({ sections: [{ startKm: 20, endKm: 21, kind: 'x' }] }));
     setAppState('background');
@@ -355,5 +357,75 @@ describe('off-route alerts in the background', () => {
     await feed(at(3, 2, 420));
     await new Promise((r) => setImmediate(r));
     expect(Notifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('per-trail opt-in', () => {
+  it('everything is off by default: no trail has a trigger, and off-route alerts are off', async () => {
+    const s = useBreadcrumbSettingsStore.getInitialState();
+    expect(s.autoRecordByTrail).toEqual({});
+    expect(s.offRouteAlertM).toBeNull();
+    await setBreadcrumbGuide(guide());
+    expect(useBreadcrumbStore.getState().armed).toBe(false);
+  });
+
+  it('a trigger turned on for one trail does not arm another', async () => {
+    optIn('offTrail', 'other-trail');
+    optIn('offTrackSections', 'other-trail');
+    await setBreadcrumbGuide(guide({ sections: [{ startKm: 1, endKm: 2, kind: 'x' }] }));
+    expect(useBreadcrumbStore.getState()).toMatchObject({ armed: false, watching: null });
+    expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled();
+    expect(mockForegroundSubscribers.size).toBe(0);
+    // Leaving that trail does not start a recording here.
+    await setBreadcrumbGuide(guide({ gpsOn: true }));
+    expect(useBreadcrumbStore.getState().recording).toBeNull();
+
+    // Turned on for this trail: now it arms, for this trail only.
+    optIn('offTrail');
+    await refreshBreadcrumbArming();
+    expect(useBreadcrumbStore.getState().watching).toMatchObject({ trailId: 'aawt' });
+    expect(backgroundRunning).toBe(true);
+  });
+
+  it('the setting is kept per trail: turning one off leaves the other on', () => {
+    const st = useBreadcrumbSettingsStore.getState();
+    st.setAutoRecord('a', 'Trail A', 'offTrail', true);
+    st.setAutoRecord('b', 'Trail B', 'offTrail', true);
+    useBreadcrumbSettingsStore.getState().clearAutoRecord('a');
+    const byTrail = useBreadcrumbSettingsStore.getState().autoRecordByTrail;
+    expect(byTrail.a).toBeUndefined();
+    expect(byTrail.b).toEqual({ name: 'Trail B', offTrail: true, offTrackSections: false });
+  });
+
+  it('on a trail not opted in, nothing runs in the background and alerts are foreground-only', async () => {
+    useBreadcrumbSettingsStore.setState({ offRouteAlertM: 100 });
+    await setBreadcrumbGuide(guide());
+    expect(useBreadcrumbStore.getState().background).toBe('off');
+    expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled();
+
+    // The guide's own (foreground) fixes feed the alert: locked, silent.
+    resetOffRouteAlertsForTests();
+    expect(
+      onOffRouteFix({ offTrailM: 400, thresholdM: 100, appActive: false, recordingActive: false }),
+    ).toBe(false);
+    // Open, it fires.
+    expect(
+      onOffRouteFix({ offTrailM: 400, thresholdM: 100, appActive: true, recordingActive: false }),
+    ).toBe(true);
+    expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled();
+  });
+
+  it('an opted-in trigger without the background permission watches in the foreground only', async () => {
+    loc.getBackgroundPermissionsAsync.mockResolvedValue({ status: 'denied' } as never);
+    optIn('offTrail');
+    await setBreadcrumbGuide(guide());
+    expect(useBreadcrumbStore.getState()).toMatchObject({
+      armed: true,
+      background: 'foreground-only',
+    });
+    expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled();
+    await feed(at(1, 0), at(2, 1, 200));
+    expect(useBreadcrumbStore.getState().recording?.trigger).toBe('off-trail');
+    expect(loc.startLocationUpdatesAsync).not.toHaveBeenCalled();
   });
 });

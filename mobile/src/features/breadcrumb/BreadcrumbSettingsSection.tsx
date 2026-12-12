@@ -18,7 +18,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { OFF_TRAIL_THRESHOLD_M } from '@lib/position-on-trail';
 import { useTheme } from '../../theme';
 import { radii, spacing, touchTarget, typography } from '../../tokens';
 import {
@@ -31,15 +30,22 @@ import {
   ALWAYS_PERMISSION_NAME,
   BACKGROUND_TRIGGERS,
   FOREGROUND_ONLY_NOTE,
-  useBackgroundConsent,
+  PER_TRAIL_NOTE,
 } from './BackgroundLocationExplainer';
 import { requestOffRouteAlertPermission } from './off-route-alert';
 import { parsePositive } from './RecordSheet';
+import { TrailAutoRecordSwitches } from './TrailAutoRecordSwitches';
 
-export function BreadcrumbSettingsSection() {
+export interface BreadcrumbSettingsTrail {
+  id: string;
+  name: string;
+  sectionCount: number;
+}
+
+/** `trail`: the guide this screen was opened from, whose switches it shows. */
+export function BreadcrumbSettingsSection({ trail }: { trail?: BreadcrumbSettingsTrail | null }) {
   const { colors } = useTheme();
   const s = useBreadcrumbSettingsStore();
-  const { ensure, element } = useBackgroundConsent();
 
   const [minutesText, setMinutesText] = useState(String(s.backOnTrailMinutes));
   const [alertText, setAlertText] = useState(String(s.offRouteAlertM ?? DEFAULT_OFF_ROUTE_ALERT_M));
@@ -59,12 +65,7 @@ export function BreadcrumbSettingsSection() {
     return () => sub.remove();
   }, [readBg]);
 
-  const switchTrigger = async (which: 'offTrail' | 'sections', on: boolean) => {
-    if (on && !(await ensure())) return;
-    if (which === 'offTrail') s.setAutoRecordOffTrail(on);
-    else s.setAutoRecordOffTrackSections(on);
-    readBg();
-  };
+  const onTrails = Object.entries(s.autoRecordByTrail);
 
   const switchAlerts = async (on: boolean) => {
     if (!on) {
@@ -87,18 +88,36 @@ export function BreadcrumbSettingsSection() {
     <View style={styles.section}>
       <Text style={[styles.label, { color: colors.textSecondary }]}>Automatic recording</Text>
       <View style={panel}>
-        <Row
-          title="Record when I leave the trail"
-          detail={`Starts a breadcrumb when you go more than ${OFF_TRAIL_THRESHOLD_M} m from the trail while a guide has your location on. It begins at the point where you left.`}
-          value={s.autoRecordOffTrail}
-          onChange={(on) => void switchTrigger('offTrail', on)}
-        />
-        <Row
-          title="Record in marked off-track sections"
-          detail="Starts a breadcrumb when you enter a section the trail's data marks as off-track (only on trails that mark them)."
-          value={s.autoRecordOffTrackSections}
-          onChange={(on) => void switchTrigger('sections', on)}
-        />
+        {trail && (
+          <TrailAutoRecordSwitches
+            trailId={trail.id}
+            trailName={trail.name}
+            sectionCount={trail.sectionCount}
+          />
+        )}
+        <Text style={[styles.small, { color: colors.textSecondary }]}>
+          {onTrails.length === 0
+            ? "Off on every trail. Turn it on for a trail from the record button on that trail's map."
+            : 'On for these trails only:'}
+        </Text>
+        {onTrails.map(([id, entry]) => (
+          <View key={id} style={styles.fieldRow}>
+            <Text style={[styles.body, styles.flex, { color: colors.textPrimary }]}>
+              {entry.name}:{' '}
+              {[entry.offTrail && 'leaving the trail', entry.offTrackSections && 'marked sections']
+                .filter(Boolean)
+                .join(', ')}
+            </Text>
+            <Pressable
+              onPress={() => s.clearAutoRecord(id)}
+              accessibilityRole="button"
+              accessibilityLabel={`Turn auto-record off for ${entry.name}`}
+              style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+            >
+              <Text style={[styles.actionText, { color: colors.accent }]}>Turn off</Text>
+            </Pressable>
+          </View>
+        ))}
         <View style={styles.fieldRow}>
           <Text style={[styles.body, { color: colors.textPrimary }]}>Stop after</Text>
           <TextInput
@@ -165,7 +184,7 @@ export function BreadcrumbSettingsSection() {
           </View>
         ))}
         <Text style={[styles.small, { color: colors.textSecondary }]}>
-          Tracks stay on this phone unless you export or share one.
+          {PER_TRAIL_NOTE} Tracks stay on this phone unless you export or share one.
         </Text>
         <Pressable
           onPress={() => void Linking.openSettings()}
@@ -175,7 +194,6 @@ export function BreadcrumbSettingsSection() {
           <Text style={[styles.actionText, { color: colors.accent }]}>Open phone settings</Text>
         </Pressable>
       </View>
-      {element}
     </View>
   );
 }

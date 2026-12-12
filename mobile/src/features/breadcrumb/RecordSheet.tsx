@@ -20,6 +20,7 @@ import { SegmentedControl } from '../guide/SegmentedControl';
 import { noboKmFromDisplay, type AutoStop } from './breadcrumb-logic';
 import { startManualRecording } from './breadcrumb-recorder';
 import { useBackgroundConsent } from './BackgroundLocationExplainer';
+import { TrailAutoRecordSwitches } from './TrailAutoRecordSwitches';
 
 type StopKind = AutoStop['kind'];
 
@@ -38,6 +39,10 @@ export interface RecordSheetProps {
   /** Whether the guide shows the trail reversed, and its length (km). */
   reversed: boolean;
   lengthKm: number;
+  /** The guide's trail, for its own auto-record switches. */
+  trailId: string;
+  trailName: string;
+  sectionCount: number;
   /** Whether the guide has location on; Start turns it on when not. */
   gpsOn: boolean;
   startGps: () => Promise<void>;
@@ -69,6 +74,9 @@ export function RecordSheet(props: RecordSheetProps) {
 
 function RecordSheetBody({
   onClose,
+  trailId,
+  trailName,
+  sectionCount,
   units,
   currentKm,
   reversed,
@@ -187,11 +195,21 @@ function RecordSheetBody({
 
         {problem && <Text style={[styles.hint, { color: colors.danger }]}>{problem}</Text>}
 
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+        <TrailAutoRecordSwitches
+          trailId={trailId}
+          trailName={trailName}
+          sectionCount={sectionCount}
+        />
+
         <View style={styles.actions}>
           <Pressable
             onPress={() => {
               onClose();
-              router.push('/breadcrumbs');
+              router.push({
+                pathname: '/breadcrumbs',
+                params: { trailId, trailName, sections: String(sectionCount) },
+              });
             }}
             accessibilityRole="button"
             style={({ pressed }) => [styles.button, pressed && styles.pressed]}
@@ -229,6 +247,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   title: { ...typography.titleLarge },
+  divider: { height: StyleSheet.hairlineWidth },
   label: { ...typography.titleSmall },
   hint: { ...typography.bodySmall },
   fieldRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

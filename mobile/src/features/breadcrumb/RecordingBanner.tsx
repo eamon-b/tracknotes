@@ -41,16 +41,15 @@ export function RecordingBanner() {
   const recording = useBreadcrumbStore((s) => s.recording);
   const watching = useBreadcrumbStore((s) => s.watching);
   const background = useBreadcrumbStore((s) => s.background);
-  const setAutoOffTrail = useBreadcrumbSettingsStore((s) => s.setAutoRecordOffTrail);
-  const setAutoSections = useBreadcrumbSettingsStore((s) => s.setAutoRecordOffTrackSections);
+  const clearAutoRecord = useBreadcrumbSettingsStore((s) => s.clearAutoRecord);
 
   const onStop = useCallback(() => {
     stopRecording().catch(() => undefined);
   }, []);
+  const watchedTrail = watching?.trailId ?? null;
   const onTurnOff = useCallback(() => {
-    setAutoOffTrail(false);
-    setAutoSections(false);
-  }, [setAutoOffTrail, setAutoSections]);
+    if (watchedTrail) clearAutoRecord(watchedTrail);
+  }, [clearAutoRecord, watchedTrail]);
 
   if (!recording && !watching) return null;
 
@@ -107,7 +106,9 @@ export function RecordingBanner() {
     >
       <View style={[styles.dot, { backgroundColor: colors.warning }]} />
       <View style={styles.main}>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>Breadcrumb auto-record on</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>
+          Breadcrumb auto-record on for this trail
+        </Text>
         <Text style={[styles.detail, { color: colors.textSecondary }]}>
           Records if you {what}. {mode}.
         </Text>
@@ -115,7 +116,7 @@ export function RecordingBanner() {
       <Pressable
         onPress={onTurnOff}
         accessibilityRole="button"
-        accessibilityLabel="Turn breadcrumb auto-record off"
+        accessibilityLabel="Turn breadcrumb auto-record off for this trail"
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}
       >
         <Text style={[styles.buttonText, { color: colors.accent }]}>Turn off</Text>

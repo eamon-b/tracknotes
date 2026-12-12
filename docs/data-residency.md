@@ -41,7 +41,8 @@ Summary:
   shared waypoint placed with "Use my location", a community route's GPX
   (timestamps kept) and a published photo's EXIF GPS (see the privacy policy).
   Breadcrumb tracks recorded on the phone (in the background only while one is
-  armed) stay on the device and never reach Cloudflare unless the hiker shares
+  armed: a recording, or auto-record on a trail the hiker turned it on for)
+  stay on the device and never reach Cloudflare unless the hiker shares
   one as a community route.
   This keeps the APP footprint small regardless of region, but location is not
   absent.
