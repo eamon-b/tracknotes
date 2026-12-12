@@ -291,6 +291,36 @@ describe('withFullTrack', () => {
       ]);
     });
 
+    it('puts a waypoint at a break landing on its own side of the break', () => {
+      // Built points 5 and 6 are the two landings: one km, three km of water apart.
+      const landing = (i: number) => builtTrail().track.points[i].lat;
+      const trail = placeUserWaypoints(thinTrail(), [own('uw_north', landing(5)), own('uw_south', landing(6))]);
+      const at = (id: string) => trail.waypoints.find(wp => wp.id === id)!;
+      expect(at('uw_north').totalDistance).toBe(at('uw_south').totalDistance);
+
+      const full = withFullTrack(trail, file)!;
+      const index = (id: string) => full.waypoints.find(wp => wp.id === id)!.trackIndex;
+      expect(index('uw_north')).toBe(5);
+      expect(index('uw_south')).toBe(6);
+      // Each on the vertex it stands on, not the far shore's.
+      expect(full.track.points[index('uw_north')!].lat).toBeCloseTo(landing(5), 5);
+      expect(full.track.points[index('uw_south')!].lat).toBeCloseTo(landing(6), 5);
+    });
+
+    it('takes the vertex nearest its position of those either side of its km, and its km alone without one', () => {
+      const trail = placed();
+      // Km 3.4 lies between built points 3 and 4; the waypoint stands at point 4.
+      const moved = trail.waypoints.map(wp =>
+        wp.id === 'uw_early' ? { ...wp, totalDistance: 3.4, lat: builtTrail().track.points[4].lat } : wp
+      );
+      const index = (waypoints: typeof moved) =>
+        withFullTrack({ ...trail, waypoints }, file)!.waypoints.find(wp => wp.id === 'uw_early')!.trackIndex;
+      expect(index(moved)).toBe(4);
+      expect(index(moved.map(wp => (wp.id === 'uw_early' ? { ...wp, lat: undefined as unknown as number } : wp)))).toBe(
+        3
+      );
+    });
+
     it("is still null when one of the file's own waypoints is missing or out of order", () => {
       const trail = placed();
       expect(withFullTrack({ ...trail, waypoints: trail.waypoints.filter(wp => wp.id !== 'w_b') }, file)).toBeNull();

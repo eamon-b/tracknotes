@@ -20,6 +20,7 @@
  * RN-safe: no DOM, no Node, no crypto.
  */
 
+import { haversineDistance } from './distance';
 import { findNearestByDistance } from './track-geometry';
 
 /** The shape version of the file. A reader refuses any other. */
@@ -257,6 +258,68 @@ function fullVariants(thin: unknown[] | undefined, full: TrackFileVariant[]): un
   return out;
 }
 
+/** What is read of a waypoint the file does not know. */
+interface PlacedWaypoint {
+  id?: unknown;
+  totalDistance?: unknown;
+  lat?: unknown;
+  lon?: unknown;
+}
+
+interface FullPoint {
+  lat: number;
+  lon: number;
+  ele: number;
+  dist: number;
+}
+
+/**
+ * How far (km) a placed waypoint's km can sit from the km of the vertex it
+ * stands on: it is measured along the phone's thinned track and rounded to
+ * 0.01 km, and the two tracks' point km are rounded differently.
+ */
+const PLACED_KM_SLACK = 0.06;
+
+/**
+ * The vertex for a waypoint at a km of `points` (ascending `dist`): among the
+ * vertices within `PLACED_KM_SLACK` of that km and the one either side of
+ * them, the one nearest the waypoint's position. With no position, the one
+ * nearest in km.
+ */
+function vertexFor(points: FullPoint[], wp: PlacedWaypoint | undefined): number {
+  const km = typeof wp?.totalDistance === 'number' ? wp.totalDistance : 0;
+  const nearestKm = findNearestByDistance(points, km);
+  const lat = wp?.lat;
+  const lon = wp?.lon;
+  if (typeof lat !== 'number' || typeof lon !== 'number') return nearestKm;
+  // The first vertex for which `past` holds (it holds from there on).
+  const firstFrom = (past: (dist: number) => boolean) => {
+    let lo = 0;
+    let hi = points.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (past(points[mid].dist)) hi = mid;
+      else lo = mid + 1;
+    }
+    return lo;
+  };
+  const from = Math.max(0, firstFrom(dist => dist >= km - PLACED_KM_SLACK) - 1);
+  const to = Math.min(
+    points.length - 1,
+    firstFrom(dist => dist > km + PLACED_KM_SLACK)
+  );
+  let best = nearestKm;
+  let bestMetres = Infinity;
+  for (let i = from; i <= to; i++) {
+    const metres = haversineDistance(lat, lon, points[i].lat, points[i].lon);
+    if (metres < bestMetres) {
+      bestMetres = metres;
+      best = i;
+    }
+  }
+  return best;
+}
+
 /**
  * The phone's trail with the full-resolution track laid over it: the same
  * object shape, with `track.points`, each variant's `points` and every index
@@ -274,7 +337,10 @@ function fullVariants(thin: unknown[] | undefined, full: TrackFileVariant[]): un
  * hiker's own waypoints (and other hikers' shared ones) among the curated ones
  * before any screen sees the trail. The file's waypoints are found among them
  * by id, in order, and any other waypoint keeps everything it has and takes
- * the full-resolution vertex nearest its km.
+ * the full-resolution vertex at its km: of the vertices either side of that
+ * km, the one nearest the waypoint's own position. Km alone does not say
+ * which: the two landings of a route break share one km, and a waypoint at
+ * one of them belongs on its own shore.
  *
  * Null when the file is not for this copy of the trail: another id, a curated
  * waypoint of the file's missing or out of order, another number of breaks or
@@ -307,12 +373,11 @@ export function withFullTrack<T extends ThinTrail>(trail: T, file: TrailTrackFil
 
   // The file's waypoints, in its order, among the trail's own.
   let next = 0;
-  const waypoints = ((trail.waypoints ?? []) as Array<{ id?: unknown; totalDistance?: unknown }>).map(wp => {
+  const waypoints = ((trail.waypoints ?? []) as PlacedWaypoint[]).map(wp => {
     if (next < file.waypointIds.length && wp?.id === file.waypointIds[next]) {
       return { ...wp, trackIndex: file.waypointIndices[next++] };
     }
-    const km = typeof wp?.totalDistance === 'number' ? wp.totalDistance : 0;
-    return { ...wp, trackIndex: findNearestByDistance(points, km) };
+    return { ...wp, trackIndex: vertexFor(points, wp) };
   });
   if (next !== file.waypointIds.length) return null;
 
