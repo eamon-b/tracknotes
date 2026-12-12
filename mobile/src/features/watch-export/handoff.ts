@@ -7,8 +7,9 @@
  *    iOS `UIActivityViewController`, where the entry is "Copy to <app>" or
  *    "Save to Files".
  *  - **Open with** (Android only): `ACTION_VIEW` on a `content://` URI with
- *    read permission granted (`expo-intent-launcher`). This is what a file
- *    manager sends, and it is the only intent several makers' apps import from.
+ *    read permission granted (the app's own `modules/watch-handoff`). This is
+ *    what a file manager sends, and it is the only intent several makers' apps
+ *    import from.
  *  - **Save to device**: the Storage Access Framework on Android, the share
  *    sheet's "Save to Files" on iOS, for apps that only have an in-app picker.
  *
@@ -20,7 +21,7 @@
  * Which action comes first for a brand is `@lib/watch-brands`' `handoff`, and
  * the types a format travels under are `@lib/watch-export` `WATCH_FORMATS`
  * (`mimeType`, `viewMimeTypes`, `uti`). The only brand knowledge kept here is
- * what is Android-specific and read off an installed app (`WATCH_APP_TARGETS`).
+ * what is Android-specific and read off an installed app (`WATCH_APP_PACKAGES`).
  */
 
 import { Directory, type File } from 'expo-file-system';
@@ -28,32 +29,23 @@ import { Directory, type File } from 'expo-file-system';
 // entry point still exports the one function that wraps the file in the
 // module's own FileProvider (`<applicationId>.FileSystemFileProvider`).
 import { getContentUriAsync } from 'expo-file-system/legacy';
-import * as IntentLauncher from 'expo-intent-launcher';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 import { WATCH_BRANDS, type WatchBrandId } from '@lib/watch-brands';
 import { WATCH_FORMATS, type WatchFormat } from '@lib/watch-export';
+import { VIEW_NO_HANDLER, viewFile } from '../../../modules/watch-handoff';
 
 export type HandoffPlatform = 'android' | 'ios';
 
-/** `Intent.FLAG_GRANT_READ_URI_PERMISSION`. */
-export const FLAG_GRANT_READ_URI_PERMISSION = 0x00000001;
-const ACTION_VIEW = 'android.intent.action.VIEW';
-
 /**
- * The exported activity that takes `ACTION_VIEW` for a route file, for the
- * brands where it has been read off an installed copy of the app (COROS
- * 4.12.8). `expo-intent-launcher` can only target a component (package and
- * class), not a bare package, so "open in that app" needs the class; a brand
- * not listed gets Android's own "Open with" list.
+ * The Android package of a maker's app, for the brands where "Open with" can
+ * go straight to it (COROS 4.12.8 imports a route from `ACTION_VIEW`). The
+ * intent is confined to the package and Android picks the activity, so an
+ * update that renames the activity does not break it; a brand not listed gets
+ * Android's own list of apps.
  */
-export const WATCH_APP_TARGETS: Partial<
-  Record<WatchBrandId, { packageName: string; className: string }>
-> = {
-  coros: {
-    packageName: 'com.yf.smart.coros.dist',
-    className: 'com.yf.smart.weloopx.module.explore.ExploreDetailActivity',
-  },
+export const WATCH_APP_PACKAGES: Partial<Record<WatchBrandId, string>> = {
+  coros: 'com.yf.smart.coros.dist',
 };
 
 export type HandoffAction = 'open-with' | 'share' | 'save';
@@ -113,35 +105,44 @@ export async function shareFile(file: File, format: WatchFormat): Promise<void> 
 
 export interface OpenWithAttempt {
   mimeType: string;
-  /** Set when the intent named one app's activity; absent for the "Open with" list. */
-  target?: { packageName: string; className: string };
+  /** Set when the intent was confined to one app; absent for Android's list of apps. */
+  packageName?: string;
 }
 
 export type OpenWithResult =
   /** An activity was started with this intent; whether it imported the file is unknown. */
   | { kind: 'launched'; attempt: OpenWithAttempt }
-  /** Nothing on the phone took any of the intents tried. */
-  | { kind: 'no-handler'; tried: readonly OpenWithAttempt[]; lastError: string };
+  /** No other app on the phone takes any of the intents tried. */
+  | { kind: 'no-handler'; tried: readonly OpenWithAttempt[] }
+  /** Android refused an intent for some other reason; nothing after it was tried. */
+  | { kind: 'failed'; attempt: OpenWithAttempt; code: string; message: string };
 
-/** The intents `openWith` tries, in order: the brand's app first, then the open list per MIME type. */
+/** The intents `openWith` tries, in order: the brand's app first, then Android's list per MIME type. */
 export function openWithAttempts(format: WatchFormat, brand?: WatchBrandId): OpenWithAttempt[] {
   const mimeTypes = WATCH_FORMATS[format].viewMimeTypes;
   const attempts: OpenWithAttempt[] = [];
-  const target = brand ? WATCH_APP_TARGETS[brand] : undefined;
-  if (target) for (const mimeType of mimeTypes) attempts.push({ mimeType, target });
+  const packageName = brand ? WATCH_APP_PACKAGES[brand] : undefined;
+  if (packageName) for (const mimeType of mimeTypes) attempts.push({ mimeType, packageName });
   for (const mimeType of mimeTypes) attempts.push({ mimeType });
   return attempts;
+}
+
+function errorCode(error: unknown): string {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && code ? code : 'ERR_UNKNOWN';
 }
 
 /**
  * Android "Open with…": `ACTION_VIEW` on a `content://` URI for the file.
  *
- * With a brand whose activity is known, the first attempts name that activity
- * ("open in COROS"); a rejection (app not installed, activity renamed in an
- * update, filter mismatch) falls through to the untargeted intent, which shows
- * Android's own "Open with" list. No package-visibility `<queries>` entry is
- * needed for this, because nothing is queried: the intent is started and the
- * failure caught.
+ * With a brand whose app is known, the first attempts are confined to that
+ * app ("open in COROS"); when it is not installed, or takes no such file, the
+ * next attempt is Android's list of the other apps that do. Tracknotes opens
+ * GPX files itself, so the native module leaves it out of that list: without
+ * that, a phone with no other GPX app would open the file in Tracknotes.
+ *
+ * Only "no other app takes this" moves on to the next attempt. Any other
+ * rejection is returned as `failed`, with Android's own code and message.
  */
 export async function openWith(
   file: File,
@@ -153,21 +154,21 @@ export async function openWith(
   }
   const contentUri = await getContentUriAsync(file.uri);
   const attempts = openWithAttempts(format, brand);
-  let lastError = 'nothing tried';
   for (const attempt of attempts) {
     try {
-      await IntentLauncher.startActivityAsync(ACTION_VIEW, {
-        data: contentUri,
-        type: attempt.mimeType,
-        flags: FLAG_GRANT_READ_URI_PERMISSION,
-        ...(attempt.target ?? {}),
+      await viewFile(contentUri, attempt.mimeType, {
+        ...(attempt.packageName ? { packageName: attempt.packageName } : {}),
+        title: `Open ${file.name} with`,
       });
       return { kind: 'launched', attempt };
     } catch (error) {
-      lastError = error instanceof Error ? error.message : String(error);
+      const code = errorCode(error);
+      if (code === VIEW_NO_HANDLER) continue;
+      const message = error instanceof Error && error.message ? error.message : String(error);
+      return { kind: 'failed', attempt, code, message };
     }
   }
-  return { kind: 'no-handler', tried: attempts, lastError };
+  return { kind: 'no-handler', tried: attempts };
 }
 
 export type SaveResult =
@@ -221,12 +222,15 @@ export function openWithResultText(
   brand?: WatchBrandId,
 ): string {
   if (result.kind === 'no-handler') {
-    return `No app on this phone opens ${format.toUpperCase()} files.`;
+    return `No other app on this phone opens ${format.toUpperCase()} files this way. Try Share or Save to device.`;
   }
-  // A named activity was started, so the app is known. The untargeted intent
-  // resolves the same whether an app took it or the hiker closed Android's
-  // list, so that line claims neither.
-  const app = result.attempt.target && brand ? WATCH_BRANDS[brand].app : undefined;
+  if (result.kind === 'failed') {
+    return `Android did not open the file (${result.code}): ${result.message}`;
+  }
+  // Confined to one app, the app is known. Android's list resolves the same
+  // whether an app took the file or the hiker closed the list, so that line
+  // claims neither.
+  const app = result.attempt.packageName && brand ? WATCH_BRANDS[brand].app : undefined;
   return app
     ? `Opened in ${app}. ${UNSEEN}`
     : 'Passed to Android to open in another app. Tracknotes cannot see which app took it, or whether it imported the file.';
@@ -243,7 +247,11 @@ export function saveResultText(result: SaveResult): string {
   return SHARE_RESULT_TEXT;
 }
 
-/** Run one action on one file and say what is known about it. */
+/**
+ * Run one action on one file and say what is known about it. Throws, with the
+ * line to show, when Android refused the intent for a reason other than there
+ * being no app for it.
+ */
 export async function runHandoff(
   action: HandoffAction,
   file: File,
@@ -255,7 +263,10 @@ export async function runHandoff(
     return SHARE_RESULT_TEXT;
   }
   if (action === 'open-with') {
-    return openWithResultText(await openWith(file, format, brand), format, brand);
+    const result = await openWith(file, format, brand);
+    const text = openWithResultText(result, format, brand);
+    if (result.kind === 'failed') throw new Error(text);
+    return text;
   }
   return saveResultText(await saveToDevice(file, format));
 }

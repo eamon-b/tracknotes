@@ -1,0 +1,18 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!--
+    Lets WatchHandoffModule see which other apps open a route file, so it can
+    say "no other app" instead of showing an empty list. One entry per MIME
+    type in @lib/watch-export WATCH_FORMATS' viewMimeTypes (a Jest test in
+    mobile/src/features/watch-export keeps the two in step).
+  -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <data android:scheme="content" android:mimeType="application/gpx+xml" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <data android:scheme="content" android:mimeType="application/octet-stream" />
+    </intent>
+  </queries>
+</manifest>
