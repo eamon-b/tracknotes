@@ -13,6 +13,7 @@
  */
 
 import type { WatchBrandId } from '@lib/watch-brands';
+import { usableWatchPace } from '@lib/watch-export';
 import { sanitiseWatchExportPrefs, watchPrefsForBrand, type WatchExportPrefs } from '@lib/watch-prefs';
 
 export interface WebWatchPrefs extends WatchExportPrefs {
@@ -20,23 +21,6 @@ export interface WebWatchPrefs extends WatchExportPrefs {
   asciiNames?: boolean;
   /** The FIT pace, on a page with no pace input of its own (the trail page). */
   paceKmh?: number;
-}
-
-/**
- * What the FIT pace field takes, km/h. The bounds of an input, like the
- * planner's hours a day: a figure outside them is refused where it is typed
- * and dropped where it was stored, never swapped for another.
- */
-export const WATCH_PACE_KMH_RANGE = { min: 0.5, max: 15 } as const;
-
-/** Whether `value` is a pace the field takes. */
-export function usableWatchPace(value: unknown): value is number {
-  return (
-    typeof value === 'number' &&
-    Number.isFinite(value) &&
-    value >= WATCH_PACE_KMH_RANGE.min &&
-    value <= WATCH_PACE_KMH_RANGE.max
-  );
 }
 
 /** The dialog's fields after the hiker picks `brand` (`watchPrefsForBrand`), keeping the web's own two. */

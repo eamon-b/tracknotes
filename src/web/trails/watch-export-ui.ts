@@ -28,13 +28,17 @@ import {
   watchBrandTestedNote,
 } from '@lib/watch-brands';
 import {
+  WATCH_BUDGET_MAX,
   WATCH_BUDGET_MIN,
+  WATCH_PACE_MAX_KMH,
+  WATCH_PACE_MIN_KMH,
   WATCH_FORMATS,
   WATCH_OFF_ROUTE_NOTE,
   WATCH_PACE_NOTE,
   WATCH_WAYPOINTS_NOTE,
   exportForWatch,
   usableWatchBudget,
+  usableWatchPace,
   watchPaceModelFor,
   watchStatsText,
   type WatchBudget,
@@ -57,7 +61,7 @@ import {
 import { escapeHtml } from '../web-utils';
 import { downloadBytes, downloadText } from './plan-export-ui';
 import { watchBudgetFor } from '@lib/watch-prefs';
-import { WATCH_PACE_KMH_RANGE, usableWatchPace, webWatchPrefsForBrand, type WebWatchPrefs } from './watch-export-prefs';
+import { webWatchPrefsForBrand, type WebWatchPrefs } from './watch-export-prefs';
 
 /** A resupply leg as the dialog needs it: where it runs on the route, and the stops at its ends. */
 export interface WatchExportLeg {
@@ -196,7 +200,7 @@ const DIALOG_HTML = `<dialog id="watch-dialog" class="watch-dialog" aria-labelle
             ${BUDGET_FIELDS.map(
               f => `<div class="watch-budget-field">
               <label class="watch-label" for="${f.id}">${escapeHtml(f.label)}</label>
-              <input type="number" id="${f.id}" class="watch-input" min="${WATCH_BUDGET_MIN[f.key]}" step="1" inputmode="numeric" />
+              <input type="number" id="${f.id}" class="watch-input" min="${WATCH_BUDGET_MIN[f.key]}" max="${WATCH_BUDGET_MAX[f.key]}" step="1" inputmode="numeric" />
             </div>`
             ).join('')}
           </div>
@@ -220,7 +224,7 @@ const DIALOG_HTML = `<dialog id="watch-dialog" class="watch-dialog" aria-labelle
           <div id="watch-fit" hidden>
             <div class="watch-row">
               <label class="watch-label" for="watch-pace">Your pace (km/h)</label>
-              <input type="number" id="watch-pace" class="watch-input" min="${WATCH_PACE_KMH_RANGE.min}" max="${WATCH_PACE_KMH_RANGE.max}" step="0.1" inputmode="decimal" required />
+              <input type="number" id="watch-pace" class="watch-input" min="${WATCH_PACE_MIN_KMH}" max="${WATCH_PACE_MAX_KMH}" step="0.1" inputmode="decimal" required />
             </div>
             <div class="watch-row">
               <label class="watch-label" for="watch-start">Start time</label>
@@ -542,7 +546,9 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
 
     for (const field of BUDGET_FIELDS) {
       if (!usableWatchBudget(field.key, prefs.budget[field.key])) {
-        return fail(`${field.label} must be a whole number of at least ${WATCH_BUDGET_MIN[field.key]}.`);
+        return fail(
+          `${field.label} must be a whole number from ${WATCH_BUDGET_MIN[field.key]} to ${WATCH_BUDGET_MAX[field.key]}.`
+        );
       }
     }
 
@@ -562,7 +568,7 @@ export function initWatchExport(host: WatchExportHost): WatchExportController {
       else paceInput.setAttribute('aria-invalid', 'true');
       if (!paceOk) {
         return fail(
-          `Enter your pace, from ${WATCH_PACE_KMH_RANGE.min} to ${WATCH_PACE_KMH_RANGE.max} km/h: the file states a time at every point, and it comes from this figure.`
+          `Enter your pace, from ${WATCH_PACE_MIN_KMH} to ${WATCH_PACE_MAX_KMH} km/h: the file states a time at every point, and it comes from this figure.`
         );
       }
       const start = new Date(startInput.value).getTime();
