@@ -30,7 +30,12 @@
  */
 
 import { buildTimeIndex, hoursBetweenIndexed } from './day-calculator';
-import { encodeFitCourse, type FitCourseTiming } from './fit-course';
+import {
+  FIT_COURSE_NAME_BYTES,
+  FIT_COURSE_POINT_NAME_BYTES,
+  encodeFitCourse,
+  type FitCourseTiming,
+} from './fit-course';
 import { planExportFileName } from './plan-export';
 import { calculateElevationBetween, type ElevationPoint } from './track-geometry';
 import { waypointTypeLabel } from './waypoint-taxonomy';
@@ -270,6 +275,12 @@ export function exportForWatch(input: WatchExportInput): WatchExportFile[] {
     }
   }
 
+  // A FIT string field carries fewer bytes than a long or non-Latin name has: the limit is applied
+  // where names are shortened and made distinct, so the encoder never cuts one again and the
+  // course name returned is the one in the file.
+  const pointBytes = format === 'fit' ? { maxBytes: FIT_COURSE_POINT_NAME_BYTES } : {};
+  const courseBytes = format === 'fit' ? { maxBytes: FIT_COURSE_NAME_BYTES } : {};
+
   const route = buildWatchRoute(trail, {
     fromKm: range.fromKm,
     toKm: range.toKm,
@@ -279,7 +290,7 @@ export function exportForWatch(input: WatchExportInput): WatchExportFile[] {
     excludeTypes: input.excludeTypes,
     planStops: input.planStops,
     flagSegmentsOverM: input.flagSegmentsOverM,
-    pointNameLimit: { maxLength: pointNameChars, ascii: input.asciiNames },
+    pointNameLimit: { maxLength: pointNameChars, ascii: input.asciiNames, ...pointBytes },
   });
 
   const points = trail.track.points;
@@ -300,7 +311,7 @@ export function exportForWatch(input: WatchExportInput): WatchExportFile[] {
       to: range.toName,
       part,
     };
-    const name = courseName(nameParts, { maxLength: courseNameChars, ascii: input.asciiNames });
+    const name = courseName(nameParts, { maxLength: courseNameChars, ascii: input.asciiNames, ...courseBytes });
     const coursePoints = route.coursePoints.filter(cp => cp.stretch === s);
     const climb = climbOf(elevated, breakStarts, stretch);
 

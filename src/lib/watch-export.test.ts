@@ -212,6 +212,33 @@ describe('exportForWatch: GPX', () => {
     expect(b.wpts[1].querySelector('type')?.textContent).toBe('Lodging');
   });
 
+  it('a day that ends or starts at the ferry landing is one file, not a pair with a stub', () => {
+    const trail = fixture();
+    const landing = trail.track.points[119].dist;
+    // A stop's km a few metres either side of the landing, as rounding leaves it.
+    for (const toKm of [landing - 0.004, landing, landing + 0.004]) {
+      const files = exportForWatch({ trail, range: { fromKm: 2, toKm, day: { number: 3 } }, ...fields('garmin') });
+      expect(
+        files.map(f => f.courseName),
+        String(toKm)
+      ).toEqual(['ORT D3']);
+      expect(files[0].stats.part).toBeUndefined();
+      expect(files[0].stats.toKm).toBe(landing);
+      expect(gpxOf(files[0])).toContain('<name>Trail ends</name>');
+      expect(gpxOf(files[0])).not.toContain('Trail resumes');
+    }
+    for (const fromKm of [landing - 0.004, landing, landing + 0.004]) {
+      const files = exportForWatch({ trail, range: { fromKm, toKm: 18, day: { number: 4 } }, ...fields('garmin') });
+      expect(
+        files.map(f => f.courseName),
+        String(fromKm)
+      ).toEqual(['ORT D4']);
+      expect(files[0].stats.fromKm).toBe(landing);
+      expect(gpxOf(files[0])).toContain('<name>Trail resumes</name>');
+      expect(gpxOf(files[0])).not.toContain('<name>Trail ends</name>');
+    }
+  });
+
   it('holds each file to the track budget and reports what that cost', () => {
     const trail = fixture();
     const [file] = exportForWatch({
@@ -512,6 +539,69 @@ describe('exportForWatch: FIT', () => {
     expect(times.every((t, i) => i === 0 || t >= times[i - 1])).toBe(true);
     expect(messages.coursePointMesgs.length).toBe(climb.stats.waypointsWritten);
     expect(messages.coursePointMesgs.length).toBeGreaterThan(0);
+  });
+
+  it('the whole CDT: a course longer than the lap field holds says so, and the records keep time', () => {
+    const cdt = load('cdt') as WatchExportTrail;
+    const [file] = exportForWatch({
+      trail: cdt,
+      range: { fromKm: 0, toKm: cdt.track.totalDistance },
+      ...fields('garmin', 'fit'),
+      pace: { baseKmh: 4, model: 'climb' },
+      startTime: START,
+    });
+    expect(file.stats.estimatedHours!).toBeGreaterThan(49.8 * 24);
+    const messages = decodeFit(file);
+    expect(messages.lapMesgs[0].totalElapsedTime).toBeUndefined();
+    expect(messages.lapMesgs[0].totalTimerTime).toBeUndefined();
+    expect(messages.lapMesgs[0].totalDistance).toBeCloseTo(cdt.track.totalDistance * 1000, 0);
+    const records = messages.recordMesgs;
+    const seconds = records[records.length - 1].timestamp - records[0].timestamp;
+    expect(seconds).toBeCloseTo(file.stats.estimatedHours! * 3600, -1);
+    expect(messages.coursePointMesgs).toHaveLength(50);
+  });
+
+  it('keeps FIT names distinct and within the field, and returns the course name the file holds', () => {
+    const points = Array.from({ length: 41 }, (_, i) => ({
+      lat: 34.1 + i * 0.0009,
+      lon: 134.5,
+      ele: 20,
+      dist: i * 0.1,
+    }));
+    const temple = (i: number, name: string) => ({
+      id: `w_${i}`,
+      name,
+      type: 'accommodation',
+      lat: points[i].lat,
+      lon: 134.5,
+      totalDistance: points[i].dist,
+    });
+    const trail: WatchExportTrail = {
+      config: { name: '四国遍路徳島県の道' },
+      track: { points, totalDistance: 4 },
+      waypoints: [
+        temple(5, '霊山寺第一番札所徳島県鳴門市大麻町'),
+        temple(15, '霊山寺第一番札所徳島県板野郡板野町'),
+        temple(25, '霊山寺第一番札所徳島県阿波市土成町'),
+      ],
+    };
+    const [file] = exportForWatch({
+      trail,
+      range: { fromKm: 0, toKm: 4, fromName: '霊山寺第一番札所徳島県鳴門市', toName: '極楽寺第二番札所徳島県板野郡' },
+      ...fields('coros', 'fit'), // 24 and 16 characters, names kept unfolded: they have no Latin letters
+      pace: { baseKmh: 4, model: 'flat' },
+      startTime: START,
+    });
+    const messages = decodeFit(file);
+    const names = messages.coursePointMesgs.map(cp => cp.name as string);
+    expect(new Set(names).size).toBe(3);
+    expect(names).toEqual(['霊山寺第一番札所徳島', '霊山寺第一番札所徳島2', '霊山寺第一番札所徳島3']);
+    for (const name of names) expect(new TextEncoder().encode(name).length).toBeLessThanOrEqual(31);
+    expect(messages.courseMesgs[0].name).toBe(file.courseName);
+    expect(new TextEncoder().encode(file.courseName).length).toBeLessThanOrEqual(47);
+    // GPX has no byte limit: the same export keeps the full 16 characters.
+    const [gpx] = exportForWatch({ trail, range: { fromKm: 0, toKm: 4 }, ...fields('coros') });
+    expect(gpxOf(gpx)).toContain('<name>霊山寺第一番札所徳島県鳴門市大麻</name>');
   });
 
   it('writes a file per stretch, each starting its own clock and distance at zero', () => {
