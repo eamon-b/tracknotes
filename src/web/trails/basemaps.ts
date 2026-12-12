@@ -3,7 +3,7 @@
  *
  * Everywhere it is OpenTopoMap. A New Zealand trail also offers NZ Topo50,
  * the map New Zealand trampers carry: 20 m contours, huts, tracks and fords as
- * Toitū Te Whenua LINZ surveys them, served by LINZ Basemaps. The hiker picks
+ * Toitū Te Whenua LINZ surveys them, served by the LINZ Data Service. The hiker picks
  * one in the layers control; the choice is remembered in this browser.
  * OpenTopoMap stays the default.
  */
@@ -11,11 +11,16 @@
 import type * as Leaflet from 'leaflet';
 
 /**
- * A LINZ Basemaps API key. Basemaps keys are made for browser use and ship in
- * every page that draws one, so this is public, not a secret
- * (https://basemaps.linz.govt.nz/). It is the key the te-araroa-data map uses.
+ * A LINZ Data Service (data.linz.govt.nz) API key. The tile service takes the
+ * key in the URL, so it ships in every page that draws Topo50 and is public,
+ * not a secret. It is the key the te-araroa-data map uses.
+ * (LINZ Basemaps, basemaps.linz.govt.nz, is a different service with its own
+ * key format; it rejects this key.)
  */
-export const LINZ_BASEMAPS_KEY = '5516bfb8869b45e284a6a60b68e27eb3';
+export const LINZ_DATA_SERVICE_KEY = '5516bfb8869b45e284a6a60b68e27eb3';
+
+/** The LINZ Data Service layer "NZ Topo50 Maps". */
+export const NZ_TOPO_50_LAYER = 50767;
 
 export const OPEN_TOPO_MAP = 'OpenTopoMap';
 export const NZ_TOPO_50 = 'NZ Topo50 (LINZ)';
@@ -84,12 +89,13 @@ export function addBaseLayers(lf: typeof Leaflet, map: Leaflet.Map, opts: { newZ
   }
 
   const nzTopo = lf.tileLayer(
-    'https://basemaps.linz.govt.nz/v1/tiles/topo-raster/WebMercatorQuad/{z}/{x}/{y}.webp?api=' +
-      encodeURIComponent(LINZ_BASEMAPS_KEY),
+    `https://tiles-{s}.data-cdn.linz.govt.nz/services;key=${encodeURIComponent(LINZ_DATA_SERVICE_KEY)}` +
+      `/tiles/v4/layer=${NZ_TOPO_50_LAYER}/EPSG:3857/{z}/{x}/{y}.png`,
     {
+      subdomains: 'abcd',
       maxZoom: 17,
       attribution:
-        'NZ Topo50 &copy; <a href="https://www.linz.govt.nz/">Toitū Te Whenua LINZ</a>, ' +
+        'NZ Topo50 sourced from the <a href="https://data.linz.govt.nz/">LINZ Data Service</a>, ' +
         '<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>',
     }
   );
