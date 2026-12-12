@@ -26,8 +26,11 @@ import {
   watchBrandTestedNote,
 } from './watch-brands';
 import {
+  WATCH_BUDGET_MIN,
   WATCH_FORMATS,
   exportForWatch,
+  usableWatchBudget,
+  watchPaceModelFor,
   watchStatsText,
   type WatchExportFile,
   type WatchExportInput,
@@ -41,6 +44,7 @@ import {
   WATCH_PRESETS,
   planStopsForExport,
   rangeOfDays,
+  waypointTypesInRange,
 } from './watch-route';
 
 const TRAILS = resolve(__dirname, '../../mobile/assets/trails');
@@ -554,6 +558,118 @@ describe('the parts of a range cut by route breaks', () => {
   });
 });
 
+describe('the checklist before an export, and a plan on a range that is no set of days', () => {
+  it('waypointTypesInRange counts what the files will hold, by the same placement', () => {
+    for (const [id, fromKm, toKm] of [
+      ['te_araroa', 0, 900],
+      ['overland', 3.3, 41.7],
+      ['cdt', 1200, 1900],
+    ] as const) {
+      const trail = load(id) as WatchExportTrail;
+      const range = { fromKm, toKm };
+      const rows = waypointTypesInRange(trail, range);
+      const files = exportForWatch({ trail, range, ...fields('garmin') });
+      const fromFiles: Record<string, number> = {};
+      for (const file of files)
+        for (const [type, n] of Object.entries(file.stats.waypointsInRangeByType))
+          fromFiles[type] = (fromFiles[type] ?? 0) + n;
+      expect(Object.fromEntries(rows.map(row => [row.type, row.count]))).toEqual(fromFiles);
+      expect(rows.length).toBeGreaterThan(2);
+      // Most frequent first, each with its label.
+      expect(rows.map(row => row.count)).toEqual([...rows.map(row => row.count)].sort((a, b) => b - a));
+      expect(rows.every(row => row.label.length > 0)).toBe(true);
+    }
+  });
+
+  it('waypointTypesInRange: the far landing of a break at the range’s end is not counted', () => {
+    const trail = fixture();
+    const rows = waypointTypesInRange(trail, { fromKm: 0, toKm: trail.track.points[119].dist });
+    expect(rows.map(row => row.type).sort()).toEqual(['campsite', 'gap', 'milestone', 'water-access']);
+    expect(rows.find(row => row.type === 'gap')?.count).toBe(1);
+    expect(rows.reduce((total, row) => total + row.count, 0)).toBe(4);
+  });
+
+  it('planStopsForExport takes every day of the plan: only the stops inside the range are written', () => {
+    const trail = fixture();
+    const plan = {
+      direction: 'NOBO' as const,
+      stops: [
+        { km: 3, name: 'Ōtaki Forks', waypointId: 'w_30' },
+        { km: 9, name: '10 km', waypointId: 'w_90' },
+        { km: 16.9, name: 'Waitewaewae Hut', waypointId: 'w_170' },
+      ],
+    };
+    const days = [
+      { startKm: 0, endKm: 3 },
+      { startKm: 3, endKm: 9 },
+      { startKm: 9, endKm: 16.9 },
+      { startKm: 16.9, endKm: 19.9 },
+    ];
+    const resupplyStops = [
+      { km: 6, name: 'Creek store', optionIds: [] },
+      { km: 18, name: 'Far store', optionIds: [] },
+    ];
+    const planStops = planStopsForExport({ plan, trail, days, resupplyStops });
+    expect(planStops.map(stop => `${stop.role} ${stop.km}`)).toEqual([
+      'night-stop 3',
+      'night-stop 9',
+      'night-stop 16.9',
+      'resupply 6',
+      'resupply 18',
+    ]);
+    const roles = (file: WatchExportFile): string[] =>
+      expectWatchGpx(file)
+        .wpts.filter(w => /stop/.test(w.querySelector('desc')?.textContent ?? ''))
+        .map(w => `${w.querySelector('name')?.textContent}: ${w.querySelector('desc')?.textContent}`);
+
+    // Two waypoints (the campsite to the mile marker): both ends are stops, the hut and the far store are not in it.
+    const [between] = exportForWatch({ trail, range: { fromKm: 3, toKm: 9 }, ...fields('coros'), planStops });
+    expect(roles(between)).toEqual([
+      expect.stringMatching(/^Ōtaki Forks.*Night stop/),
+      'Creek store: Resupply stop',
+      '10 km: Night stop',
+    ]);
+    // The same files whether the days are cut to the range or not.
+    const cut = planStopsForExport({ plan, trail, days: days.slice(0, 2), resupplyStops });
+    const [again] = exportForWatch({ trail, range: { fromKm: 3, toKm: 9 }, ...fields('coros'), planStops: cut });
+    expect(gpxOf(again)).toBe(gpxOf(between));
+
+    // The whole trail: every stop, each on its own side of the break.
+    const whole = exportForWatch({ trail, range: { fromKm: 0, toKm: 19.9 }, ...fields('coros'), planStops });
+    expect(whole.map(file => roles(file).length)).toEqual([3, 2]);
+  });
+
+  it('watchPaceModelFor: plan days are timed over the climb, any other range flat', () => {
+    expect(watchPaceModelFor({ day: { number: 3, of: 12 } })).toBe('climb');
+    expect(watchPaceModelFor({ day: { number: 3, through: 5 } })).toBe('climb');
+    expect(watchPaceModelFor({})).toBe('flat');
+  });
+
+  it('the budget minimums are the ones exportForWatch enforces', () => {
+    expect(WATCH_BUDGET_MIN).toEqual({ maxTrackPoints: 2, maxCoursePoints: 0, courseNameChars: 1, pointNameChars: 1 });
+    const base = fields('coros');
+    for (const key of Object.keys(WATCH_BUDGET_MIN) as (keyof typeof WATCH_BUDGET_MIN)[]) {
+      const range = { fromKm: 0, toKm: 5 };
+      const at = { ...base.budget, [key]: WATCH_BUDGET_MIN[key] };
+      const under = { ...base.budget, [key]: WATCH_BUDGET_MIN[key] - 1 };
+      expect(usableWatchBudget(key, at[key])).toBe(true);
+      expect(usableWatchBudget(key, under[key])).toBe(false);
+      expect(() => exportForWatch({ trail: fixture(), range, ...base, budget: at })).not.toThrow();
+      expect(() => exportForWatch({ trail: fixture(), range, ...base, budget: under })).toThrow(RangeError);
+    }
+    expect(usableWatchBudget('maxTrackPoints', 12.5)).toBe(false);
+    expect(usableWatchBudget('maxTrackPoints', '500')).toBe(false);
+  });
+
+  it('a FIT travels as octet-stream, the type a phone’s apps answer', () => {
+    expect(WATCH_FORMATS.fit.mimeType).toBe('application/octet-stream');
+    expect(WATCH_FORMATS.fit.viewMimeTypes).toEqual(['application/octet-stream']);
+    expect(WATCH_FORMATS.fit.uti).toBeNull();
+    expect(WATCH_FORMATS.gpx.viewMimeTypes[0]).toBe(WATCH_FORMATS.gpx.mimeType);
+    expect(WATCH_FORMATS.gpx.uti).toBe('com.topografix.gpx');
+  });
+});
+
 describe('watchGpx', () => {
   const points = [
     { lat: -41, lon: 175, ele: 10.04 },
@@ -613,7 +729,7 @@ describe('exportForWatch: FIT', () => {
     };
     const [file] = exportForWatch(input);
     expect(exportForWatch(input)[0].contents).toEqual(file.contents); // reproducible: no clock is read
-    expect(file.mimeType).toBe('application/vnd.ant.fit');
+    expect(file.mimeType).toBe('application/octet-stream');
     expect(file.courseName).toBe('ORT D2 Ck turn');
     const messages = decodeFit(file);
     const fitStart = START - FIT_EPOCH_OFFSET;
@@ -792,6 +908,6 @@ describe('watch brands', () => {
     expect(row('suunto')).toEqual([2000, 100, 24, 16]);
     expect(row('polar')).toEqual([1500, 50, 15, 10]);
     expect(row('other')).toEqual([1000, 50, 15, 10]);
-    expect(WATCH_PRESETS.polar.olderModels.maxTrackPoints).toBe(500);
+    expect(WATCH_PRESETS.polar.olderModels!.maxTrackPoints).toBe(500);
   });
 });

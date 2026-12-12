@@ -301,7 +301,10 @@ describe('real trails', () => {
     expect(whole.coursePoints).toHaveLength(50);
 
     const heysen = load('heysen') as WatchTrail;
-    for (const maxTrackPoints of [WATCH_PRESETS.polar.maxTrackPoints, WATCH_PRESETS.polar.olderModels.maxTrackPoints]) {
+    for (const maxTrackPoints of [
+      WATCH_PRESETS.polar.maxTrackPoints,
+      WATCH_PRESETS.polar.olderModels!.maxTrackPoints,
+    ]) {
       const day = buildWatchRoute(heysen, {
         fromKm: 300,
         toKm: 325,
