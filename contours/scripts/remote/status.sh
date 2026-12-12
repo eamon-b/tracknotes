@@ -234,7 +234,7 @@ done
 hr
 echo "Resources"
 # The work dir and the tiles dir may be symlinks to a second disk (home box);
-# df follows them, and -l drops duplicate lines for a shared filesystem.
+# df follows them; the awk drops a repeated line for a shared filesystem.
 df -h "$PROJECT_ROOT" "$PROJECT_ROOT/data/tiles/contours-world" "$PROJECT_ROOT/public/data/tiles" 2>/dev/null \
   | awk 'NR==1 || !seen[$1]++' | sed 's/^/  /' || true
 free -h | sed 's/^/  /'

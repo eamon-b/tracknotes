@@ -156,6 +156,12 @@ export interface CliArgs {
   purgeDem: boolean;
   cleanWork: boolean;
   join: boolean;
+  /**
+   * --join on a small disk: delete the shard files once world.mbtiles is
+   * joined (before the world convert), keep world.mbtiles across a failed
+   * convert, and delete it once world.pmtiles validates.
+   */
+  leanDisk: boolean;
   demDir: string;
   /** Explicit override of the *effective* cell work dir (default `{base}/{name}`). */
   workDir: string | null;
@@ -185,6 +191,7 @@ export function parseArgs(argv: string[]): CliArgs {
     purgeDem: false,
     cleanWork: false,
     join: false,
+    leanDisk: false,
     demDir: DEFAULT_DEM_DIR,
     workDir: null,
     outputDir: DEFAULT_OUTPUT_DIR,
@@ -269,6 +276,9 @@ export function parseArgs(argv: string[]): CliArgs {
       case '--join':
         args.join = true;
         break;
+      case '--lean-disk':
+        args.leanDisk = true;
+        break;
       case '--dem-dir':
         args.demDir = path.resolve(requireValue('--dem-dir', argv[++i]));
         break;
@@ -310,6 +320,9 @@ export function parseArgs(argv: string[]): CliArgs {
   }
   if (args.cellsOnly && (args.batchesOnly || args.joinBatches)) {
     throw new Error('--cells-only never merges, so --batches-only/--join-batches make no sense with it');
+  }
+  if (args.leanDisk && !args.join) {
+    throw new Error('--lean-disk only applies to --join');
   }
   // Counting reads the staged tiers and nothing else; any other merge flag
   // would mean the caller expected work to be done.
@@ -1177,10 +1190,34 @@ export function canReuseConversion(conversionMtimeMs: number | null, shardMtimeM
 }
 
 /**
+ * `pmtiles convert` arguments for a shard. The shard archives are
+ * intermediates that tile-join re-reads tile by tile, so deduplication buys
+ * nothing, and its hash map is the convert's largest RAM cost.
+ */
+export const SHARD_CONVERT_ARGS = ['convert', '--no-deduplication'] as const;
+
+/**
+ * The shards a join covers: every `world_<shard>.mbtiles` in the output dir
+ * and every `world_<shard>.pmtiles` already converted into the shards dir
+ * (a small-disk driver deletes each shard's mbtiles once it is converted).
+ * Sorted, without duplicates; a test build's `world_custom` never counts.
+ */
+export function joinShardNames(outputDirFiles: string[], shardDirFiles: string[]): string[] {
+  const names = new Set<string>();
+  for (const name of worldShardNames()) {
+    const mbtiles = shardMbtilesName({ shard: name });
+    if (outputDirFiles.includes(mbtiles) || shardDirFiles.includes(mbtiles.replace(/\.mbtiles$/, '.pmtiles'))) {
+      names.add(name);
+    }
+  }
+  return [...names].sort();
+}
+
+/**
  * Convert every shard mbtiles to `.pmtiles`, all at once, reusing a
- * conversion newer than its source. Each convert is about one core of mostly
- * streaming I/O; the 2026-10 world's ten shards took ~2h20 wall clock, bounded
- * by asia-east (193 GB) alone.
+ * conversion newer than its source, or one whose source is already gone.
+ * Each convert is about one core of mostly streaming I/O; the 2026-10 world's
+ * ten shards took ~2h20 wall clock, bounded by asia-east (193 GB) alone.
  */
 async function convertShardsToPmtiles(shardFiles: string[], dir: string): Promise<string[]> {
   ensureDir(dir);
@@ -1188,6 +1225,12 @@ async function convertShardsToPmtiles(shardFiles: string[], dir: string): Promis
     shardFiles.map(async mbtiles => {
       const out = shardPmtilesPath(mbtiles, dir);
       const outMtimeMs = fs.existsSync(out) ? fs.statSync(out).mtimeMs : null;
+      if (!fs.existsSync(mbtiles)) {
+        if (outMtimeMs === null)
+          throw new Error(`${path.basename(mbtiles)}: neither the shard nor its conversion exists`);
+        console.log(`    using ${path.basename(out)} (shard mbtiles already removed)`);
+        return out;
+      }
       if (canReuseConversion(outMtimeMs, fs.statSync(mbtiles).mtimeMs)) {
         console.log(`    reusing ${path.basename(out)}`);
         return out;
@@ -1195,8 +1238,12 @@ async function convertShardsToPmtiles(shardFiles: string[], dir: string): Promis
       // Written under a temp name so a killed convert never looks finished.
       const tmp = `${out}.tmp`;
       await new Promise<void>((resolve, reject) => {
-        execFile('pmtiles', ['convert', mbtiles, tmp], { cwd: PROJECT_ROOT, maxBuffer: 50 * 1024 * 1024 }, error =>
-          error ? reject(new Error(`pmtiles convert ${path.basename(mbtiles)}: ${error.message}`)) : resolve()
+        execFile(
+          'pmtiles',
+          [...SHARD_CONVERT_ARGS, mbtiles, tmp],
+          { cwd: PROJECT_ROOT, maxBuffer: 50 * 1024 * 1024 },
+          error =>
+            error ? reject(new Error(`pmtiles convert ${path.basename(mbtiles)}: ${error.message}`)) : resolve()
         );
       });
       fs.renameSync(tmp, out);
@@ -1233,8 +1280,8 @@ export function isWorldShardFile(fileName: string): boolean {
 }
 
 /**
- * Union every shard's `world_<shard>.mbtiles` in the output dir into `world.mbtiles` and
- * convert it to `world.pmtiles`.
+ * Union every shard in the output dir into `world.mbtiles` and convert it to
+ * `world.pmtiles`.
  *
  * Cells are clipped disjoint, so tile-join only has to re-encode tiles that
  * straddle a shard border. `--no-tile-size-limit` is mandatory: without it
@@ -1244,60 +1291,79 @@ export function isWorldShardFile(fileName: string): boolean {
  * PRAGMA integrity_check on every mbtiles input, one after another on one
  * core (4.7 h of the 2026-09 join), but memory-maps pmtiles inputs unchecked
  * and joins them on ~11 cores. The output tiles are identical (checked on
- * iceland, 2026-10). The converted shards are deleted once world.pmtiles
- * validates; the shard mbtiles are kept.
+ * iceland, 2026-10). A shard may already be only a `.pmtiles` (the home-box
+ * driver converts each as it lands and drops its mbtiles).
+ *
+ * Default: the converted shards are deleted once world.pmtiles validates; the
+ * shard mbtiles are kept. With `lean` (a 2 TB disk, runbook 6c) the shard
+ * files go as soon as tile-join has succeeded, which is recorded next to
+ * world.mbtiles so a failed or killed convert resumes from it instead of
+ * needing shards that no longer exist; world.mbtiles goes once world.pmtiles
+ * validates. Disk peak: the shards plus world.mbtiles, then world.mbtiles plus
+ * world.pmtiles (and the convert's temp in $TMPDIR).
  */
-async function joinShards(outputDir: string, verbose: boolean): Promise<void> {
-  const shardFiles = fs
-    .readdirSync(outputDir)
-    .filter(isWorldShardFile)
-    .sort()
-    .map(f => path.join(outputDir, f));
-
-  if (shardFiles.length === 0) {
-    throw new Error(
-      `No world_*.mbtiles files found in ${outputDir} — build at least one shard first ` +
-        `(npx tsx contours/scripts/build-contours-world.ts --shard <name>)`
-    );
-  }
-
+async function joinShards(outputDir: string, verbose: boolean, lean: boolean): Promise<void> {
   const mbtilesPath = path.join(outputDir, 'world.mbtiles');
   const pmtilesPath = path.join(outputDir, 'world.pmtiles');
-
-  console.log(`  Joining ${shardFiles.length} shard file(s):`);
-  for (const file of shardFiles) {
-    console.log(`    ${path.basename(file)} (${formatBytes(fileSizeBytes(file))})`);
-  }
+  const joinedMarker = `${mbtilesPath}.done`;
+  const shardDir = path.join(outputDir, PMTILES_SHARDS_DIR);
 
   // A killed tile-join/convert leaves a plausible-looking file whose header was
-  // never written; never let one survive into the next attempt.
-  if (fs.existsSync(mbtilesPath)) fs.unlinkSync(mbtilesPath);
+  // never written; never let one survive into the next attempt. The one
+  // exception is a world.mbtiles whose tile-join exited 0 and was marked.
   if (fs.existsSync(pmtilesPath)) fs.unlinkSync(pmtilesPath);
+  const reuseJoined = lean && fs.existsSync(mbtilesPath) && fs.existsSync(joinedMarker);
+  if (!reuseJoined) {
+    if (fs.existsSync(joinedMarker)) fs.unlinkSync(joinedMarker);
+    if (fs.existsSync(mbtilesPath)) fs.unlinkSync(mbtilesPath);
+  }
 
-  const shardDir = path.join(outputDir, PMTILES_SHARDS_DIR);
-  console.log(`  Converting shards to pmtiles in ${shardDir}:`);
-  const shardPmtiles = await convertShardsToPmtiles(shardFiles, shardDir);
-
-  execFileSync(
-    'tile-join',
-    [
-      '-o',
-      mbtilesPath,
-      '--no-tile-size-limit',
-      '--force',
-      ...(verbose ? [] : ['-q']),
-      // Shards already serve `contour`; the renames are no-ops for them and
-      // cover a shard mbtiles a killed run left with its tier layers.
-      ...contourTierRenameArgs(),
-      ...shardPmtiles,
-    ],
-    {
-      cwd: PROJECT_ROOT,
-      stdio: ['ignore', 'inherit', 'inherit'],
+  if (reuseJoined) {
+    console.log(
+      `  Reusing ${path.basename(mbtilesPath)} (tile-join finished earlier; ${formatBytes(fileSizeBytes(mbtilesPath))})`
+    );
+  } else {
+    const names = joinShardNames(fs.readdirSync(outputDir), fs.existsSync(shardDir) ? fs.readdirSync(shardDir) : []);
+    if (names.length === 0) {
+      throw new Error(
+        `No world_*.mbtiles files found in ${outputDir} — build at least one shard first ` +
+          `(npx tsx contours/scripts/build-contours-world.ts --shard <name>)`
+      );
     }
-  );
+    const shardFiles = names.map(name => path.join(outputDir, shardMbtilesName({ shard: name })));
 
-  console.log(`  ✓ Joined mbtiles: ${mbtilesPath} (${formatBytes(fileSizeBytes(mbtilesPath))})`);
+    console.log(`  Joining ${shardFiles.length} shard(s): ${names.join(', ')}`);
+    console.log(`  Converting shards to pmtiles in ${shardDir}:`);
+    const shardPmtiles = await convertShardsToPmtiles(shardFiles, shardDir);
+
+    execFileSync(
+      'tile-join',
+      [
+        '-o',
+        mbtilesPath,
+        '--no-tile-size-limit',
+        '--force',
+        ...(verbose ? [] : ['-q']),
+        // Shards already serve `contour`; the renames are no-ops for them and
+        // cover a shard mbtiles a killed run left with its tier layers.
+        ...contourTierRenameArgs(),
+        ...shardPmtiles,
+      ],
+      {
+        cwd: PROJECT_ROOT,
+        stdio: ['ignore', 'inherit', 'inherit'],
+      }
+    );
+    console.log(`  ✓ Joined mbtiles: ${mbtilesPath} (${formatBytes(fileSizeBytes(mbtilesPath))})`);
+
+    if (lean) {
+      fs.writeFileSync(joinedMarker, `${names.join(',')}\n`);
+      for (const file of [...shardPmtiles, ...shardFiles]) {
+        if (fs.existsSync(file)) fs.unlinkSync(file);
+      }
+      console.log('  Removed the shard files (--lean-disk): a re-join needs the shards rebuilt');
+    }
+  }
 
   execFileSync('pmtiles', ['convert', mbtilesPath, pmtilesPath], {
     cwd: PROJECT_ROOT,
@@ -1307,6 +1373,10 @@ async function joinShards(outputDir: string, verbose: boolean): Promise<void> {
 
   console.log(`  ✓ PMTiles archive: ${pmtilesPath} (${formatBytes(fileSizeBytes(pmtilesPath))})`);
   fs.rmSync(shardDir, { recursive: true, force: true });
+  if (lean) {
+    fs.unlinkSync(mbtilesPath);
+    fs.unlinkSync(joinedMarker);
+  }
 }
 
 // --- Main ---
@@ -1314,7 +1384,7 @@ async function joinShards(outputDir: string, verbose: boolean): Promise<void> {
 function usage(): void {
   console.error(
     '\nUsage: npx tsx contours/scripts/build-contours-world.ts ' +
-      '(--shard NAME | --bbox W S E N | --cell ID | --join)\n' +
+      '(--shard NAME | --bbox W S E N | --cell ID | --join [--lean-disk])\n' +
       '  [--parallel N] [--force] [--merge-only] [--cells-only] [--batches-only [--batch I,J]] [--join-batches]\n' +
       '  [--skip-smooth] [--verbose]\n' +
       '  [--fetch-dem] [--purge-dem] [--dem-dir DIR] [--work-dir DIR] [--output-dir DIR] [--clean-work]'
@@ -1342,7 +1412,7 @@ async function main(): Promise<void> {
     ensureDir(args.outputDir);
     const startTime = Date.now();
     try {
-      await joinShards(args.outputDir, args.verbose);
+      await joinShards(args.outputDir, args.verbose, args.leanDisk);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.error(`\nFatal error: ${message}`);

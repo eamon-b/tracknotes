@@ -1,37 +1,36 @@
 #!/usr/bin/env bash
 #
-# The world build's last stage, unattended: wait for every shard drive-world.sh
-# is merging, free the intermediates, join the shards into world.pmtiles,
-# validate it, and upload it (the 2026-10 rebuild, #135).
+# The world build's last stage, unattended: wait for drive-world.sh to merge
+# and convert every shard, free what is left, join the shards into
+# world.pmtiles, validate it, and upload it (#135, #397).
 #
 #   setsid nohup bash contours/scripts/remote/finish-world.sh > logs/finish.log 2>&1 < /dev/null &
 #
-# Start it any time after drive-world.sh; it waits. While it waits it converts
-# each merged shard to .pmtiles (what --join joins; it reuses a conversion
-# newer than its shard), so only the last shard's convert is on the critical
-# path. Events in logs/drive-events.log: FINAL-WAIT, SHARD-CONVERT-START|OK|FAILED,
-# FINAL-ABORT, FINAL-CLEANUP, JOIN-START|OK|FAILED, VALIDATE-OK|FAILED,
-# UPLOAD-WORLD-START|OK|FAILED.
+# Start it any time after drive-world.sh; it waits for a convert-<shard>.ok
+# marker per shard (drive-world.sh converts each shard to
+# public/data/tiles/pmtiles-shards/world_<shard>.pmtiles as it lands). Events
+# in logs/drive-events.log: FINAL-WAIT, FINAL-ABORT, FINAL-CLEANUP, JOIN-DISK,
+# JOIN-START|OK|FAILED, VALIDATE-OK|FAILED, UPLOAD-WORLD-START|OK|FAILED.
 #
-# Disk: --join first converts the shards to .pmtiles (~0.9x the shard total),
-# then tile-join writes world.mbtiles (~ the shard total) and pmtiles convert
-# a temp file of similar size plus world.pmtiles, all while the shard files
-# exist. So the DEM and every merged shard's tiers and batches (2.3 TB of
-# tiers on the 2026-10 run) are deleted first; set KEEP_DEM=1 while anything
-# else (an offline-pack build) still reads data/dem-glo30.
+# Disk: the join runs with --lean-disk. tile-join writes world.mbtiles (~1.2x
+# the shard pmtiles) beside the shards, the shards are then deleted, and
+# `pmtiles convert` writes world.pmtiles (~1x) beside world.mbtiles with a
+# temp file (~1.2x) in $TMPDIR. On a box with two disks point TMPDIR at the
+# one that does not hold public/data/tiles (the home-box layout, runbook 6c);
+# the DEM is deleted first so the internal disk has the room. The script
+# refuses a RAM-backed TMPDIR at start (Fedora's /tmp is a small tmpfs) and
+# checks both disks before the join (SKIP_DISK_CHECK=1 to override).
+# KEEP_SHARDS=1 joins without --lean-disk (keeps the shards until the archive
+# validates; needs ~1x the shards more disk). KEEP_DEM=1 keeps data/dem-glo30
+# for an offline-pack build still reading it.
 #
-# The world `pmtiles convert` writes a temp file about the size of
-# world.mbtiles to $TMPDIR (default /tmp, a small tmpfs on Fedora). On a box
-# with two disks point TMPDIR at the one that does not hold public/data/tiles
-# (the home-box layout in the runbook). The script refuses a RAM-backed
-# TMPDIR at start, and checks free space before the join rather than hours
-# into it (SKIP_DISK_CHECK=1 to override).
+# Re-run it after a reboot: a validated world.pmtiles goes straight to the
+# upload, and a world.mbtiles whose tile-join finished is converted again
+# without the shards.
 
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR/../../.."
-# The cloud bootstraps write /etc/profile.d/geo.sh, bootstrap-fedora.sh the
-# per-user one (TMPDIR on a real disk).
 # shellcheck disable=SC1090,SC1091
 for geo in /etc/profile.d/geo.sh "$HOME/.config/tracknotes/geo.sh"; do [ -f "$geo" ] && . "$geo"; done
 
@@ -43,10 +42,14 @@ ev() { echo "$(date -u +%FT%TZ) $*" >> "$EV"; }
 fail() { ev "VALIDATE-FAILED $*"; exit 1; }
 T=public/data/tiles
 PS=$T/pmtiles-shards
-mkdir -p "$PS"
+P=$T/world.pmtiles
+VALIDATED="$MARK/world-validated.ok"
 
+if [ -L "$T" ] && [ ! -d "$T" ]; then
+  ev "FINAL-ABORT $T -> $(readlink "$T") is missing (build disk not mounted?)"; exit 1
+fi
 TMP_ROOT="${TMPDIR:-/tmp}"
-mkdir -p "$TMP_ROOT"
+mkdir -p "$TMP_ROOT" "$PS"
 case "$(df -PT "$TMP_ROOT" | awk 'NR==2 {print $2}')" in
   tmpfs|ramfs)
     ev "FINAL-ABORT TMPDIR=$TMP_ROOT is RAM-backed; the world convert spills ~the size of world.mbtiles there"
@@ -54,99 +57,92 @@ case "$(df -PT "$TMP_ROOT" | awk 'NR==2 {print $2}')" in
     exit 1 ;;
 esac
 
-# After a reboot or a kill: a conversion that never finished left a marker
-# (and maybe a .tmp); clear both so it is started again.
-for s in "${SHARDS[@]}"; do
-  if [ -f "$MARK/convert-$s.started" ] && [ ! -f "$PS/world_$s.pmtiles" ]; then
-    rm -f "$MARK/convert-$s.started" "$PS/world_$s.pmtiles.tmp"
-  fi
-done
-
 fs_of() { df -P "$1" | awk 'NR==2 {print $1}'; }
-free_gb_of() { echo $(( $(df -Pk "$1" | awk 'NR==2 {print $4}') / 1024 / 1024 )); }
+free_gb_of() { df -Pk "$1" | awk 'NR==2 {print int($4 / 1048576)}'; }
+gb_of() { du -sk "$@" 2> /dev/null | awk '{s += $1} END {print int(s / 1048576)}'; }
 
-# Same paths and temp-name convention as build-contours-world.ts --join.
-convert_shard() {
-  local s="$1"
-  ev "SHARD-CONVERT-START $s"
-  if pmtiles convert "$T/world_$s.mbtiles" "$PS/world_$s.pmtiles.tmp" > "logs/convert-$s.log" 2>&1 \
-      && mv "$PS/world_$s.pmtiles.tmp" "$PS/world_$s.pmtiles"; then
-    ev "SHARD-CONVERT-OK $s $(du -h "$PS/world_$s.pmtiles" | cut -f1)"
-  else
-    ev "SHARD-CONVERT-FAILED $s (--join retries it)"
-  fi
-}
+if [ -f "$VALIDATED" ] && [ -f "$P" ]; then
+  ev "FINAL-RESUME world.pmtiles validated earlier; uploading"
+else
+  rm -f "$VALIDATED"
 
-ev "FINAL-WAIT"
-while true; do
-  done_n=0
-  for s in "${SHARDS[@]}"; do
-    if [ -f "$MARK/merge-$s.failed" ]; then ev "FINAL-ABORT merge of $s failed"; exit 1; fi
-    # drive-world never merges a shard whose cells failed, so no merge marker will ever appear for it.
-    if [ -f "$MARK/cells-$s.failed" ] && [ ! -f "$MARK/cells-$s.ok" ]; then ev "FINAL-ABORT cells of $s failed"; exit 1; fi
-    if [ -f "$MARK/merge-$s.ok" ]; then
-      done_n=$((done_n + 1))
-      if [ ! -f "$MARK/convert-$s.started" ]; then touch "$MARK/convert-$s.started"; convert_shard "$s" & fi
-    fi
+  ev "FINAL-WAIT"
+  while true; do
+    done_n=0
+    for s in "${SHARDS[@]}"; do
+      for stage in cells merge convert; do
+        if [ -f "$MARK/$stage-$s.failed" ] && [ ! -f "$MARK/$stage-$s.ok" ]; then ev "FINAL-ABORT $stage of $s failed"; exit 1; fi
+      done
+      [ -f "$MARK/convert-$s.ok" ] && done_n=$((done_n + 1))
+    done
+    [ "$done_n" = "${#SHARDS[@]}" ] && break
+    # A re-run after the join already removed the shards: nothing to wait for.
+    [ -f "$T/world.mbtiles.done" ] && break
+    sleep 120
   done
-  [ "$done_n" = "${#SHARDS[@]}" ] && break
-  sleep 120
-done
-wait
 
-before=$(df -B1G --output=avail . | tail -1)
-[ "${KEEP_DEM:-0}" = 1 ] || rm -rf data/dem-glo30
-for s in "${SHARDS[@]}"; do rm -rf "data/tiles/contours-world/$s"; done
-after=$(df -B1G --output=avail . | tail -1)
-ev "FINAL-CLEANUP freed $((after - before)) GB, $after GB free"
+  before=$(( $(free_gb_of .) + $(free_gb_of "$T") ))
+  [ "${KEEP_DEM:-0}" = 1 ] || rm -rf data/dem-glo30
+  for s in "${SHARDS[@]}"; do rm -rf "data/tiles/contours-world/$s"; done
+  rm -rf "$T/convert-tmp"
+  after=$(( $(free_gb_of .) + $(free_gb_of "$T") ))
+  ev "FINAL-CLEANUP freed $((after - before)) GB; $(free_gb_of "$T") GB free for the tiles, $(free_gb_of "$TMP_ROOT") GB in TMPDIR"
 
-# What the join still has to write, from the shard total S (2026-10: S ~700 GB):
-# the shard conversions not yet made (~0.9 S), world.mbtiles (~S) and
-# world.pmtiles (~0.9 S) beside the tiles, and the convert's temp (~0.9 S)
-# in TMPDIR — the same disk, unless TMPDIR is elsewhere.
-shards_gb=0; pending_conv_gb=0
-for s in "${SHARDS[@]}"; do
-  g=$(( $(stat -c %s "$T/world_$s.mbtiles") / 1024 / 1024 / 1024 ))
-  shards_gb=$(( shards_gb + g ))
-  [ -f "$PS/world_$s.pmtiles" ] || pending_conv_gb=$(( pending_conv_gb + g * 9 / 10 ))
-done
-need_tiles_gb=$(( pending_conv_gb + shards_gb + shards_gb * 9 / 10 ))
-need_tmp_gb=$(( shards_gb * 9 / 10 ))
-if [ "$(fs_of "$TMP_ROOT")" = "$(fs_of "$T")" ]; then
-  need_tiles_gb=$(( need_tiles_gb + need_tmp_gb )); need_tmp_gb=0
+  # What the join still writes, from the shard pmtiles total S (2026-10:
+  # ~630 GB): world.mbtiles ~1.2 S beside the shards (Sept 2026: 806 GB from
+  # 763 GB of shard mbtiles, and the pmtiles shards are ~0.9 of those); then,
+  # the shards gone, world.pmtiles ~S beside it and the convert's temp ~1.2 S in TMPDIR (on the
+  # tiles disk too, if TMPDIR shares it). With KEEP_SHARDS=1 the shards stay.
+  if [ -f "$T/world.mbtiles.done" ] && [ -f "$T/world.mbtiles" ]; then
+    # Resuming a convert: world.mbtiles is already on disk, the shards gone.
+    S=$(( $(gb_of "$T/world.mbtiles") * 10 / 12 )); join_gb=0; shards_freed=0
+  else
+    S="$(gb_of "$PS" "$T"/world_*.mbtiles)"; join_gb=$(( S * 12 / 10 )); shards_freed=$S
+    [ "${KEEP_SHARDS:-0}" = 1 ] && shards_freed=0
+  fi
+  need_tmp_gb=$(( S * 12 / 10 ))
+  # Peak 1, the join: world.mbtiles. Peak 2, the convert: world.mbtiles plus
+  # world.pmtiles (plus the temp if TMPDIR shares the disk), less the shards
+  # --lean-disk deleted after the join.
+  convert_gb=$(( join_gb + S - shards_freed ))
+  if [ "$(fs_of "$TMP_ROOT")" = "$(fs_of "$T")" ]; then
+    convert_gb=$(( convert_gb + need_tmp_gb )); need_tmp_gb=0
+  fi
+  need_tiles_gb=$(( convert_gb > join_gb ? convert_gb : join_gb ))
+  tiles_free_gb="$(free_gb_of "$T")"; tmp_free_gb="$(free_gb_of "$TMP_ROOT")"
+  ev "JOIN-DISK shards ~${S} GB; tiles disk needs ~${need_tiles_gb} GB (${tiles_free_gb} free), TMPDIR needs ~${need_tmp_gb} GB (${tmp_free_gb} free)"
+  if [ "${SKIP_DISK_CHECK:-0}" != 1 ] && { [ "$tiles_free_gb" -lt "$need_tiles_gb" ] || [ "$tmp_free_gb" -lt "$need_tmp_gb" ]; }; then
+    ev "FINAL-ABORT not enough disk for the join (free space, or set TMPDIR to the other disk; SKIP_DISK_CHECK=1 to try anyway)"
+    exit 1
+  fi
+
+  ev "JOIN-START"
+  lean=(--lean-disk); [ "${KEEP_SHARDS:-0}" = 1 ] && lean=()
+  if ! npx tsx contours/scripts/build-contours-world.ts --join "${lean[@]}" > logs/world-join.log 2>&1; then
+    ev "JOIN-FAILED (tail: $(tail -1 logs/world-join.log | cut -c1-150))"; exit 1
+  fi
+  ev "JOIN-OK $(du -h "$P" | cut -f1)"
+
+  # Structure, zoom range, real tiles in three places, and the tier check: the
+  # Mt Sonder z9 tile must hold only 100 m contours (1,488 features on 2026-10).
+  pmtiles verify "$P" > logs/world-verify.log 2>&1 || fail "pmtiles verify"
+  pmtiles show "$P" > logs/world-show.txt 2>&1
+  { grep -q "min zoom: 9" logs/world-show.txt && grep -q "max zoom: 15" logs/world-show.txt; } || fail "zoom range"
+  for zxy in "15 28450 18593" "12 2126 1459" "9 265 182"; do
+    # shellcheck disable=SC2086  # z x y as three arguments
+    [ "$(pmtiles tile "$P" $zxy | wc -c)" -gt 100 ] || fail "empty tile $zxy"
+  done
+  read -r nfeat bad < <(tippecanoe-decode -c "$P" 9 444 290 2>/dev/null | grep -o '"elevation": *[0-9.-]*' \
+    | awk -F: '{e=$2+0; n++; if (e%100!=0) bad++} END {print n+0, bad+0}')
+  { [ "$nfeat" -gt 500 ] && [ "$bad" = 0 ]; } || fail "Mt Sonder z9: $nfeat features, $bad not on 100 m"
+  ev "VALIDATE-OK Mt Sonder z9 $nfeat features"
+  touch "$VALIDATED"
+
+  # Only a re-join reads these; the archive validated.
+  rm -f "$T"/world_*.mbtiles "$T/world.mbtiles" "$T/world.mbtiles.done"
 fi
-tiles_free_gb="$(free_gb_of "$T")"; tmp_free_gb="$(free_gb_of "$TMP_ROOT")"
-ev "JOIN-DISK shards ${shards_gb} GB; tiles disk needs ~${need_tiles_gb} GB (${tiles_free_gb} free), TMPDIR needs ~${need_tmp_gb} GB (${tmp_free_gb} free)"
-if [ "${SKIP_DISK_CHECK:-0}" != 1 ] && { [ "$tiles_free_gb" -lt "$need_tiles_gb" ] || [ "$tmp_free_gb" -lt "$need_tmp_gb" ]; }; then
-  ev "FINAL-ABORT not enough disk for the join (free space, or set TMPDIR to the other disk; SKIP_DISK_CHECK=1 to try anyway)"
-  exit 1
-fi
 
-ev "JOIN-START"
-if ! npx tsx contours/scripts/build-contours-world.ts --join > logs/world-join.log 2>&1; then
-  ev "JOIN-FAILED (tail: $(tail -1 logs/world-join.log | cut -c1-150))"; exit 1
-fi
-P=public/data/tiles/world.pmtiles
-ev "JOIN-OK $(du -h "$P" | cut -f1)"
-
-# Structure, zoom range, real tiles in three places, and the tier check: the
-# Mt Sonder z9 tile must hold only 100 m contours (1,488 features on 2026-10).
-pmtiles verify "$P" > logs/world-verify.log 2>&1 || fail "pmtiles verify"
-pmtiles show "$P" > logs/world-show.txt 2>&1
-{ grep -q "min zoom: 9" logs/world-show.txt && grep -q "max zoom: 15" logs/world-show.txt; } || fail "zoom range"
-for zxy in "15 28450 18593" "12 2126 1459" "9 265 182"; do
-  # shellcheck disable=SC2086  # z x y as three arguments
-  [ "$(pmtiles tile "$P" $zxy | wc -c)" -gt 100 ] || fail "empty tile $zxy"
-done
-read -r nfeat bad < <(tippecanoe-decode -c "$P" 9 444 290 2>/dev/null | grep -o '"elevation": *[0-9.-]*' \
-  | awk -F: '{e=$2+0; n++; if (e%100!=0) bad++} END {print n+0, bad+0}')
-{ [ "$nfeat" -gt 500 ] && [ "$bad" = 0 ]; } || fail "Mt Sonder z9: $nfeat features, $bad not on 100 m"
-ev "VALIDATE-OK Mt Sonder z9 $nfeat features"
-
-# The shard files and world.mbtiles only matter for a re-join; the archive
-# validated (and --join already removed the converted shards).
-rm -f "$T"/world_*.mbtiles "$T/world.mbtiles"
-
+# rclone cannot resume a multipart upload: a re-run starts the file again.
 ev "UPLOAD-WORLD-START"
 if ./contours/scripts/remote/upload-world.sh > logs/upload-world.log 2>&1; then
   ev "UPLOAD-WORLD-OK"

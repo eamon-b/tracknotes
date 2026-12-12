@@ -10,6 +10,7 @@ import {
   canReuseBatch,
   canReuseConversion,
   isWorldShardFile,
+  joinShardNames,
   joinBatchesProblems,
   mergeModeFor,
   outOfRangeBatches,
@@ -294,6 +295,28 @@ describe('batch files and labels', () => {
       expect(outOfRangeBatches([1, 3, 4], 3)).toEqual([3, 4]);
       expect(outOfRangeBatches([0], 0)).toEqual([0]);
     });
+  });
+});
+
+describe('joinShardNames (--join)', () => {
+  it('unions shard mbtiles and already-converted shard pmtiles, sorted', () => {
+    expect(
+      joinShardNames(
+        ['world_oceania.mbtiles', 'world_custom.mbtiles', 'world.mbtiles', 'pmtiles-shards'],
+        ['world_asia-east.pmtiles', 'world_oceania.pmtiles', 'world_asia-east.pmtiles.tmp']
+      )
+    ).toEqual(['asia-east', 'oceania']);
+  });
+
+  it('ignores test builds and half-written conversions', () => {
+    expect(joinShardNames(['world_custom.mbtiles'], ['world_europe.pmtiles.tmp', 'world_custom.pmtiles'])).toEqual([]);
+  });
+});
+
+describe('--lean-disk', () => {
+  it('goes with --join only', () => {
+    expect(parseArgs(['--join', '--lean-disk']).leanDisk).toBe(true);
+    expect(() => parseArgs(['--shard', 'oceania', '--lean-disk'])).toThrow(/--lean-disk only applies to --join/);
   });
 });
 

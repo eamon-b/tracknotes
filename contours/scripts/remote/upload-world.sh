@@ -22,8 +22,8 @@
 #   PMTILES_FILE   local archive path         (default public/data/tiles/world.pmtiles)
 #   OBJECT_KEY     remote key                 (default contours/world.pmtiles)
 #   CONTOUR_WORKER_URL  worker base URL for the /health check
-#   UPLOAD_CHUNK_SIZE   multipart part size  (default 256M; at least ~64M for the
-#                       world, R2 allows 10,000 parts)
+#   UPLOAD_CHUNK_SIZE   multipart part size  (default 256M; rclone raises it
+#                       itself if the file would need over 10,000 parts)
 #   UPLOAD_CONCURRENCY  parts in flight      (default 32; rclone buffers
 #                       chunk x concurrency in RAM)
 #   UPLOAD_BWLIMIT      rclone --bwlimit, e.g. "08:00,1M 23:00,off" (default none)
@@ -31,6 +31,8 @@
 # On a home uplink (~4 MB/s) use few, smaller parts, so a dropped connection
 # costs minutes rather than a half-hour part each:
 #   UPLOAD_CHUNK_SIZE=128M UPLOAD_CONCURRENCY=8 ./contours/scripts/remote/upload-world.sh
+# rclone cannot resume an interrupted multipart upload: a re-run starts the
+# file again, so keep the box up (and on the same connection) until it is done.
 #
 # ---------------------------------------------------------------------------
 # rclone remote setup (do this once, on the build box)
@@ -205,18 +207,6 @@ fi
 
 local_bytes="$(wc -c < "$PMTILES_FILE")"
 
-# R2 (like S3) takes at most 10,000 parts; rclone would otherwise fail at the
-# end of a day-long upload. Refuse a part size that cannot cover the file.
-chunk_bytes="$(numfmt --from=iec "${UPLOAD_CHUNK_SIZE%i}" 2>/dev/null || echo 0)"
-if [ "$chunk_bytes" -le 0 ]; then
-  echo "Error: UPLOAD_CHUNK_SIZE=$UPLOAD_CHUNK_SIZE is not a size like 128M." >&2
-  exit 1
-fi
-if [ $(( (local_bytes + chunk_bytes - 1) / chunk_bytes )) -gt 10000 ]; then
-  echo "Error: $UPLOAD_CHUNK_SIZE parts would need more than R2's 10,000 for $local_bytes bytes;" >&2
-  echo "raise UPLOAD_CHUNK_SIZE to at least $(( local_bytes / 10000 / 1048576 + 1 ))M." >&2
-  exit 1
-fi
 echo ""
 echo "Uploading:"
 echo "  from: $PMTILES_FILE ($(du -h "$PMTILES_FILE" | cut -f1), $local_bytes bytes)"
