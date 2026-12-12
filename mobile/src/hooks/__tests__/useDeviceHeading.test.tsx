@@ -1,0 +1,97 @@
+/**
+ * useDeviceHeading: the compass runs only while enabled, publishes a heading
+ * only once it has turned a few degrees, and falls back to null (the dot) when
+ * the reading is uncalibrated.
+ */
+
+import React from 'react';
+import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
+import * as Location from 'expo-location';
+import { headingDelta, useDeviceHeading } from '../useDeviceHeading';
+import { facingFromReading, type CompassReading } from '../../services/location-service';
+
+const watchHeading = Location.watchHeadingAsync as jest.Mock;
+
+describe('facingFromReading', () => {
+  it('prefers true north, falling back to magnetic', () => {
+    expect(facingFromReading({ trueHeading: 90, magHeading: 80, accuracy: 3 })).toBe(90);
+    expect(facingFromReading({ trueHeading: -1, magHeading: 80, accuracy: 3 })).toBe(80);
+  });
+
+  it('is null for an uncalibrated or missing reading', () => {
+    expect(facingFromReading({ trueHeading: 90, magHeading: 80, accuracy: 0 })).toBeNull();
+    expect(facingFromReading({ trueHeading: -1, magHeading: -1, accuracy: 3 })).toBeNull();
+  });
+
+  it('wraps 360 to 0', () => {
+    expect(facingFromReading({ trueHeading: 360, magHeading: 0, accuracy: 2 })).toBe(0);
+  });
+});
+
+describe('headingDelta', () => {
+  it('measures the short way round', () => {
+    expect(headingDelta(350, 10)).toBe(20);
+    expect(headingDelta(10, 350)).toBe(20);
+    expect(headingDelta(0, 180)).toBe(180);
+  });
+});
+
+describe('useDeviceHeading', () => {
+  let emit: (r: CompassReading) => void;
+  let remove: jest.Mock;
+  let result: number | null;
+
+  function Probe({ enabled }: { enabled: boolean }) {
+    result = useDeviceHeading(enabled);
+    return null;
+  }
+
+  beforeEach(() => {
+    remove = jest.fn();
+    watchHeading.mockReset();
+    watchHeading.mockImplementation((cb: (r: CompassReading) => void) => {
+      emit = cb;
+      return Promise.resolve({ remove });
+    });
+  });
+
+  const flush = () => act(async () => {});
+  const reading = (deg: number, accuracy = 3) => ({ trueHeading: deg, magHeading: deg, accuracy });
+
+  it('leaves the compass off while disabled', async () => {
+    act(() => {
+      TestRenderer.create(<Probe enabled={false} />);
+    });
+    await flush();
+    expect(watchHeading).not.toHaveBeenCalled();
+    expect(result).toBeNull();
+  });
+
+  it('ignores jitter, follows real turns, and stops the sensor when disabled', async () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(<Probe enabled />);
+    });
+    await flush();
+
+    act(() => emit(reading(100)));
+    expect(result).toBe(100);
+    act(() => emit(reading(101.5)));
+    expect(result).toBe(100);
+    act(() => emit(reading(110)));
+    expect(result).toBe(110);
+    // Across north counts the short way: 359° → 1° is a 2° wobble, 359° → 5° a turn.
+    act(() => emit(reading(359)));
+    act(() => emit(reading(1)));
+    expect(result).toBe(359);
+    act(() => emit(reading(5)));
+    expect(result).toBe(5);
+    // Losing calibration drops back to the dot.
+    act(() => emit(reading(45, 0)));
+    expect(result).toBeNull();
+
+    act(() => tree.update(<Probe enabled={false} />));
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(result).toBeNull();
+  });
+});

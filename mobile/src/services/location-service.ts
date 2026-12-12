@@ -268,3 +268,40 @@ function reconcileAutoBattery(): void {
     batteryListener = null;
   }
 }
+
+/**
+ * One compass reading from the OS, as `Location.watchHeadingAsync` reports it.
+ * `trueHeading` is -1 until the OS knows where it is (it needs the declination);
+ * `accuracy` is Expo's 0–3 calibration level on both platforms (on iOS, 0 means
+ * more than 50° of uncertainty).
+ */
+export interface CompassReading {
+  trueHeading: number;
+  magHeading: number;
+  accuracy: number;
+}
+
+/**
+ * The direction the phone is facing, in degrees clockwise from north, or null
+ * when the compass cannot say: true north when the OS has it, magnetic north
+ * otherwise. An uncalibrated reading (accuracy 0) is null rather than a
+ * confident arrow pointing the wrong way.
+ */
+export function facingFromReading(reading: CompassReading): number | null {
+  if (reading.accuracy <= 0) return null;
+  const deg = reading.trueHeading >= 0 ? reading.trueHeading : reading.magHeading;
+  if (!Number.isFinite(deg) || deg < 0) return null;
+  return deg % 360;
+}
+
+/**
+ * Watch the compass. Separate from the shared position watch: the heading
+ * comes from the magnetometer, not GPS, so it reports which way the hiker is
+ * facing even when standing still. Resolves to a handle whose `remove()` stops
+ * the sensor.
+ */
+export function watchCompass(
+  callback: (reading: CompassReading) => void,
+): Promise<{ remove: () => void }> {
+  return Location.watchHeadingAsync(callback);
+}

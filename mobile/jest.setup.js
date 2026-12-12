@@ -175,6 +175,7 @@ jest.mock('expo-location', () => ({
   ),
   requestForegroundPermissionsAsync: jest.fn(() => Promise.resolve({ status: 'granted' })),
   watchPositionAsync: jest.fn(() => Promise.resolve({ remove: jest.fn() })),
+  watchHeadingAsync: jest.fn(() => Promise.resolve({ remove: jest.fn() })),
   Accuracy: {
     Lowest: 1,
     Low: 2,

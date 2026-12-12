@@ -68,6 +68,21 @@ const GLYPHS = Object.fromEntries(
   Object.entries(MAP_GLYPHS).map(([name, body]) => [name, body.replaceAll('currentColor', INK)]),
 );
 
+/**
+ * The GPS puck's facing arrow, one PNG per map theme. Unlike the glyphs it is
+ * not ink on a badge: the arrow *is* the marker, so its fill is baked in — the
+ * theme's `gps` colour (palette.infoLight / infoDark in src/tokens/colors.ts;
+ * keep them in step) — with the puck's white outline. Drawn pointing up (north)
+ * around the canvas centre, which is the point MapLibre rotates it about and
+ * anchors on the fix.
+ */
+const USER_ARROW_FILL = { 'user-arrow-light': '#1F6FB2', 'user-arrow-dark': '#6BB8F0' };
+for (const [name, fill] of Object.entries(USER_ARROW_FILL)) {
+  GLYPHS[name] =
+    `<path d="M48 12 L76 80 L48 64 L20 80 Z" fill="${fill}" stroke="#FFFFFF" ` +
+    `stroke-width="8" stroke-linejoin="round"/>`;
+}
+
 function svgDocument(body) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}">${body}</svg>`;
 }

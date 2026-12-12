@@ -7,6 +7,16 @@ describe('buildUserLocationGeoJSON', () => {
     expect(f.properties?.accuracy).toBe(12);
   });
 
+  it('carries the heading only when the compass has one', () => {
+    expect(buildUserLocationGeoJSON(0, 0, 5, 270).properties).toEqual({
+      accuracy: 5,
+      heading: 270,
+    });
+    // Absent, not null: the puck's layers switch on ['has', 'heading'].
+    expect(buildUserLocationGeoJSON(0, 0, 5, null).properties).not.toHaveProperty('heading');
+    expect(buildUserLocationGeoJSON(0, 0, 5).properties).not.toHaveProperty('heading');
+  });
+
   it('defaults a null accuracy to zero', () => {
     const f = buildUserLocationGeoJSON(0, 0, null);
     expect(f.properties?.accuracy).toBe(0);
