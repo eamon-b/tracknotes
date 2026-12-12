@@ -149,6 +149,12 @@ Their waypoints have since been reviewed by hand (2026-10: towns and trail ends 
 Where their climate locations sit off the trail's height (a river camp under a slope, a range crossing the terrain model smooths down, a coastal point on a sea cell), `climateLocations[].elevation` makes `fetch-climate.ts` correct the temperatures to that height.
 The six guidebook trails' locations were checked the same way in 2026-10: points on sea cells, up to 14 km off the line or hundreds of metres below the ground they stand for were moved onto the trail, and unrepresented high ground (Baw Baw, Paddys River Dam, Brinkley Bluff) was added.
 
+**New Zealand open-data trails.**
+The New Zealand walks other than Te Araroa are built from DOC's open data with heights from LINZ's 8 m DEM by `scripts/build-doc-trail.ts` (`docs/architecture/build-scripts.md`), and unlike the Australian ones their generator and recipe are committed: each folder has a `doc-source.json` naming the DOC segments of every route, the DOC places to add or drop and the hand waypoints (trailheads, towns, passes, private huts), each hand coordinate taken from DOC or OSM data.
+Regenerate with `npm run build:doc-trail -- <id>` after a recipe change or when DOC's data moves, and diff the waypoints against the committed GPX before replacing it, since descriptions may since have been reviewed in the GPX.
+Their `dataSource` credits DOC (Crown Copyright: Department of Conservation Te Papa Atawhai, CC BY 4.0) and LINZ (CC BY 4.0), and OpenStreetMap where a recipe uses OSM points.
+The plan behind the list of walks is `plans/nz-walks.md`.
+
 **Heysen Trail: the Georgetown re-route (#301).**
 Since January 2026 the Friends of the Heysen Trail route bypasses sections 34–36 while the Georgetown wind farm is built (expected to take 2–3 years), with section 35 and Curnows Hut closed.
 The Friends' GPX files are now a members-only download with no licence we could find, so the bundled `Map 5A` track keeps its old points up to the divergence about 750 m north of Baderloo and from Georgetown on, and between them carries our own line, traced from the Friends' public [re-route map](https://heysentrail.asn.au/wp-content/uploads/2026/01/Georgetown-Re-route.pdf) (January 2026).

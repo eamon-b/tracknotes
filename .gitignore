@@ -67,3 +67,6 @@ logs/
 
 # Overpass answers cached by fetch-access.ts
 data/osm-ways-cache/
+
+# DOC open-data and LINZ DEM index caches (build-doc-trail.ts)
+.cache/

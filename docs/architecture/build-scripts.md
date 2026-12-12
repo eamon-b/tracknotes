@@ -215,6 +215,16 @@ keep this file in step with the code it describes.
   It fails on a gap of more than 50 m at a join, an unknown side trip or an untyped waypoint.
   The generator's per-track notes are not carried (the GPX parser drops `<trk><desc>`).
   `npx tsx scripts/process-three-passes.ts [nepal-dir] [output.gpx]`, then rebuild.
+- `build-doc-trail.ts` - `npm run build:doc-trail -- <id>… | --all`: builds a New Zealand trail's GPX from open data, from the recipe committed beside it in `data/trails/<id>/doc-source.json` (format in the script's header).
+  Track lines come from DOC's open track centrelines and the waypoints from DOC's open huts and campsites layers (`scripts/lib/doc-open-data.ts`: the `DOC_*_Open_Data` feature services, CC BY 4.0, cached whole under `.cache/doc/` for 30 days, `--refresh` to re-fetch);
+  the older `DOC_Tracks_EAM`/`DOC_Huts`/`DOC_Campsites` services are deprecated since DOC's April 2026 URL changes.
+  Heights come from LINZ's contour-interpolated 8 m DEM (`scripts/lib/linz-dem.ts`, public COGs in NZTM2000 read by range request, `scripts/lib/nztm.ts` for the projection), not Copernicus GLO-30: it is bare earth under the forest canopy GLO-30 reads as climb, and it covers Fiordland and Rakiura, where the 1 m LiDAR DEM has holes.
+  Each route's segments are named by DOC FlocID (or objectId, where several features share one), joined in the order given and turned to fit, trimmed with `from`/`to`, with `parts` picking parts of a MultiLineString and `points` bridging what DOC does not map;
+  a join longer than `maxGapM` (default 80 m) fails unless that piece allows it.
+  The line is densified to 30 m and its heights smoothed over five samples, as for the Australian open-data trails.
+  DOC huts and campsites within `docPlaces.bufferM` of any route join the waypoints with a description from their bunks, site counts and facilities; closed ones are reported and left out.
+  It prints each route's length, its joins over 20 m and any retrace the build would warn about (a circuit must close within 0.5 km of its start).
+  `--find <regex>` and `--near <lat,lon,km>` list DOC segments (with their parts), huts and campsites for writing a recipe.
 - `publish-trail-data.ts` - Over-the-air trail data (`npm run publish:trail-data`; runbook: `docs/trail-data-updates.md`).
   Checks `mobile/assets/trails/index.json` matches its files byte for byte, then uploads each file to R2 at content-addressed `trails/v1/<id>.<md5[0..12]>.json` (only keys the live catalog lacks) and `trails/v1/catalog.json` **last**.
   Each trail's full-resolution track file goes up the same way at `trails/v1/<id>.track.<trackMd5[0..12]>.json`, by its own key, with `trackMd5`/`trackBytes`/`trackKey` in its catalog entry after the fields older app builds read.

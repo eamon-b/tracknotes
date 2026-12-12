@@ -18,6 +18,7 @@
     "build": "npm run sync:te-araroa && npm run fetch:climate && npm run build:trails && tsc && vite build",
     "build:app": "tsx scripts/build-app.ts",
     "build:trails": "tsx scripts/build-trails.ts",
+    "build:doc-trail": "tsx scripts/build-doc-trail.ts",
     "sync:te-araroa": "tsx scripts/sync-te-araroa.ts",
     "fetch:climate": "tsx scripts/fetch-climate.ts",
     "fetch:pois": "tsx scripts/fetch-pois.ts",
