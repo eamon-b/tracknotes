@@ -326,7 +326,6 @@ function ToolRow({
  * until changed) with − / + steps.
  */
 export function NavSettingsSection({ units }: { units: DistanceUnit }) {
-  const { colors } = useTheme();
   const prefs = useNavPrefsStore();
   const metres = (m: number) => formatShortDistance(m, units);
   return (
