@@ -28,6 +28,12 @@
  * as a dotted line (GuideMap's breadcrumb layer) and the button is hidden, the
  * Recording banner over the panes carrying Stop.
  *
+ * The navigation tools (`features/navigation`: back to the trail, go to a
+ * place, measure, take a bearing, where am I, follow / heading-up) come in
+ * through one hook, `useMapNavigation`, and draw through `NavigationChrome`,
+ * `NavToolsSheet` and GuideMap's `navOverlay`; the ⦿ button cycles the map
+ * between free (north up), follow and heading-up once there is a fix.
+ *
  * The pane also translates its viewport to and from the guide's shared focus
  * window (see guide-focus): leaving the map reports the km range on screen, and
  * arriving fits the camera to whatever range the previous pane was showing.
@@ -59,7 +65,9 @@ import { usePlannedRouteMap } from '../plan/use-planned-route-map';
 import { useResupplyLegLines } from '../plan/use-resupply-leg-lines';
 import { useGuidePaneFocus, type MapPoint } from '../guide/GuideFocusContext';
 import { useGuidePositionContext } from '../guide/GuidePositionContext';
-import { useDeviceHeading } from '../../hooks/useDeviceHeading';
+import { useMapNavigation } from '../navigation/use-map-navigation';
+import { NavigationChrome } from '../navigation/NavigationChrome';
+import { NavToolsSheet } from '../navigation/NavToolsSheet';
 import {
   boundsForKmRange,
   boundsForPath,
@@ -277,8 +285,20 @@ export function MapPane() {
   const plannedResupplyIds = usePlannedResupplyIds(trailId, plannedRouteTrail);
 
   const { position, accuracy, status, start, currentKm, isTracking } = useGuidePositionContext();
-  // The compass runs only while there is a puck for it to turn.
-  const heading = useDeviceHeading(position !== null);
+  // The navigation tools, and the compass (which runs only while there is a
+  // puck to turn or a bearing to take).
+  const nav = useMapNavigation();
+  const heading = nav.heading;
+  const [navOpen, setNavOpen] = useState(false);
+  const onLocateButton = useCallback(() => {
+    if (!position) {
+      void start();
+      return;
+    }
+    // Free → follow → heading-up → free, turned back to north up.
+    if (nav.mapMode === 'heading-up') mapRef.current?.northUp();
+    nav.cycleMapMode();
+  }, [position, start, nav]);
 
   // The breadcrumb being recorded, if any: drawn dotted, and it hides the
   // record button (the banner over the panes has Stop).
@@ -528,11 +548,13 @@ export function MapPane() {
   // The active route stays active while drawing: `routeOverlay` already shows
   // only the builder's points in builder mode, so a cancel brings the route
   // the hiker had on back without having to remember and re-activate it.
+  const stopMeasuring = nav.stopMeasuring;
   const startBuilding = useCallback(() => {
+    stopMeasuring(); // one tool owns map taps at a time
     setSelectedVariantId(null); // the builder owns the bottom of the screen
     setBuilderPoints([]);
     setBuilding(true);
-  }, []);
+  }, [stopMeasuring]);
 
   const cancelBuilding = useCallback(() => {
     setBuilding(false);
@@ -706,6 +728,10 @@ export function MapPane() {
           currentPosition={position}
           accuracy={accuracy}
           heading={heading}
+          puckStale={nav.fixQuality.stale || nav.fixQuality.vague}
+          followMode={nav.mapMode === 'free' ? null : nav.mapMode}
+          onUserPan={nav.onUserPan}
+          navOverlay={nav.overlay}
           favoriteIds={favoriteSet}
           plannedResupplyIds={plannedResupplyIds ?? undefined}
           plannedStopIds={plannedStopIds}
@@ -718,9 +744,9 @@ export function MapPane() {
           accessPath={accessPath}
           breadcrumb={breadcrumb}
           routeOverlay={routeOverlay}
-          builderMode={building}
-          onMapPress={onMapPress}
-          onMapLongPress={building ? undefined : onMapLongPress}
+          builderMode={building || nav.measuring}
+          onMapPress={building ? onMapPress : nav.onMeasureTap}
+          onMapLongPress={building || nav.measuring ? undefined : onMapLongPress}
           onStyleResolved={onStyleResolved}
           onVisibleBoundsChange={onVisibleBoundsChange}
           onCameraChange={onCameraChange}
@@ -788,6 +814,8 @@ export function MapPane() {
         {/* Scale: always on, below the status pill so nothing at the bottom
             of the screen (builder bar, variant card) can ever cover it. */}
         <ScaleBar ref={scaleBarRef} unit={units} />
+
+        {!building && <NavigationChrome nav={nav} />}
       </View>
 
       {/* Map key for the track classes — suppressed while the builder toolbar or
@@ -842,6 +870,26 @@ export function MapPane() {
               <Text style={[styles.buttonIcon, { color: colors.accent }]}>◫</Text>
             </Pressable>
           )}
+
+          {/* Navigation tools: where am I, go to, measure, bearing, settings.
+              Tops the stack. */}
+          <Pressable
+            onPress={() => setNavOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Navigation tools"
+            style={({ pressed }) => [
+              styles.fab,
+              { bottom: fabBottom(4 + (showLayers ? 1 : 0) + (planGlance.hasStops ? 1 : 0)) },
+              { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+              pressed && styles.pressed,
+            ]}
+          >
+            <MaterialCommunityIcons
+              name="compass-outline"
+              size={glyphSizes.lg}
+              color={colors.accent}
+            />
+          </Pressable>
 
           {/* The plan at a glance — only once there is one to glance at. Sits on
               top of the stack, above the layers button when there is one. */}
@@ -917,22 +965,43 @@ export function MapPane() {
             <Text style={[styles.drawIcon, { color: colors.warning }]}>✎</Text>
           </Pressable>
 
-          {/* Center on me: pan to the GPS fix, or start GPS if not yet tracking */}
+          {/* Start GPS, then cycle the map: free → follow → heading-up. */}
           <Pressable
-            onPress={() => (position ? mapRef.current?.centerOnMe() : start())}
+            onPress={onLocateButton}
             accessibilityRole="button"
-            accessibilityLabel={position ? 'Center map on my location' : 'Show my location'}
+            accessibilityLabel={
+              !position
+                ? 'Show my location'
+                : nav.mapMode === 'free'
+                  ? 'Follow my location'
+                  : nav.mapMode === 'follow'
+                    ? 'Turn the map to the way I face'
+                    : 'Stop following, north up'
+            }
+            accessibilityState={{ selected: nav.mapMode !== 'free' }}
             style={({ pressed }) => [
               styles.centerOnMe,
               { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
               pressed && styles.pressed,
             ]}
           >
-            <Text
-              style={[styles.buttonIcon, { color: position ? colors.gps : colors.textSecondary }]}
-            >
-              {status === 'acquiring' ? '⋯' : '⦿'}
-            </Text>
+            {position ? (
+              <MaterialCommunityIcons
+                name={
+                  nav.mapMode === 'heading-up'
+                    ? 'compass'
+                    : nav.mapMode === 'follow'
+                      ? 'crosshairs-gps'
+                      : 'crosshairs'
+                }
+                size={glyphSizes.lg}
+                color={colors.gps}
+              />
+            ) : (
+              <Text style={[styles.buttonIcon, { color: colors.textSecondary }]}>
+                {status === 'acquiring' ? '⋯' : '⦿'}
+              </Text>
+            )}
           </Pressable>
 
           {/* Recenter: re-fit the camera to the trail bounds */}
@@ -950,6 +1019,18 @@ export function MapPane() {
           </Pressable>
         </>
       )}
+
+      <NavToolsSheet
+        visible={navOpen}
+        onClose={() => setNavOpen(false)}
+        position={position}
+        units={units}
+        waypoints={trail.waypoints}
+        pois={pois}
+        onGoTo={nav.setTarget}
+        onMeasure={nav.startMeasuring}
+        onLandmark={nav.landmark.openTool}
+      />
 
       <PlanGlanceSheet
         visible={planOpen}

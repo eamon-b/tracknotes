@@ -229,6 +229,16 @@ jest.mock('expo-secure-store', () => {
   };
 });
 
+jest.mock('expo-keep-awake', () => ({
+  activateKeepAwakeAsync: jest.fn(() => Promise.resolve()),
+  deactivateKeepAwake: jest.fn(() => Promise.resolve()),
+  useKeepAwake: jest.fn(),
+}));
+
+jest.mock('expo-clipboard', () => ({
+  setStringAsync: jest.fn(() => Promise.resolve(true)),
+}));
+
 jest.mock('expo-network', () => ({
   getNetworkStateAsync: jest.fn(() =>
     Promise.resolve({ isConnected: true, isInternetReachable: true, type: 'WIFI' }),

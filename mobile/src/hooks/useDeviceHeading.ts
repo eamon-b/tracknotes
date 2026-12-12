@@ -21,8 +21,26 @@ export function headingDelta(a: number, b: number): number {
   return d > 180 ? 360 - d : d;
 }
 
-export function useDeviceHeading(enabled: boolean): number | null {
-  const [heading, setHeading] = useState<number | null>(null);
+/** The compass as the map's tools read it. */
+export interface CompassState {
+  /** Degrees clockwise from north, or null (off, absent or uncalibrated). */
+  heading: number | null;
+  /**
+   * The sensor is reporting but says it is uncalibrated (Expo's accuracy 0):
+   * worth a "figure-8" hint. False while it is off, absent, or calibrated, so
+   * a phone with no compass is never nagged.
+   */
+  uncalibrated: boolean;
+}
+
+const COMPASS_OFF: CompassState = { heading: null, uncalibrated: false };
+
+/**
+ * The compass while `enabled`: the heading (published in `HEADING_STEP_DEG`
+ * steps) and whether the sensor reports itself uncalibrated.
+ */
+export function useCompass(enabled: boolean): CompassState {
+  const [state, setState] = useState<CompassState>(COMPASS_OFF);
 
   useEffect(() => {
     if (!enabled) return;
@@ -31,9 +49,15 @@ export function useDeviceHeading(enabled: boolean): number | null {
     watchCompass((reading) => {
       if (cancelled) return;
       const next = facingFromReading(reading);
-      setHeading((prev) => {
-        if (next === null || prev === null) return next;
-        return headingDelta(prev, next) >= HEADING_STEP_DEG ? next : prev;
+      const uncalibrated = reading.accuracy <= 0;
+      setState((prev) => {
+        let heading = next;
+        if (next !== null && prev.heading !== null) {
+          heading = headingDelta(prev.heading, next) >= HEADING_STEP_DEG ? next : prev.heading;
+        }
+        // Same answer: keep the object, so nothing downstream re-renders.
+        if (heading === prev.heading && uncalibrated === prev.uncalibrated) return prev;
+        return { heading, uncalibrated };
       });
     }).then(
       (sub) => {
@@ -46,11 +70,16 @@ export function useDeviceHeading(enabled: boolean): number | null {
     return () => {
       cancelled = true;
       handle?.remove();
-      setHeading(null);
+      setState(COMPASS_OFF);
     };
   }, [enabled]);
 
   // The cleanup clears the state too, but only after the render that turned
   // the compass off; never hand back a stale heading in that render.
-  return enabled ? heading : null;
+  return enabled ? state : COMPASS_OFF;
+}
+
+/** The heading alone (see `useCompass`). */
+export function useDeviceHeading(enabled: boolean): number | null {
+  return useCompass(enabled).heading;
 }
