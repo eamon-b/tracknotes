@@ -134,6 +134,10 @@ export function MapPane() {
   // be holding those files open while that happens.
   const source = resolveStyleSource(download?.state, { downloading: download?.downloading });
   const offline = source === 'offline';
+  // Whether there is a network, for the background map below. Each switch it
+  // causes remounts the map (which keeps its camera), so a signal coming and
+  // going is settled first.
+  const online = useIsOnline(NETWORK_SETTLE_MS);
   const downloading = download?.downloading ?? false;
 
   const startDownload = useDownloadsStore((s) => s.startDownload);
@@ -278,10 +282,10 @@ export function MapPane() {
   const setNzBasemap = useSettingsStore((s) => s.setNzBasemap);
   // Drawn: the pick, except that with a downloaded pack and no network the
   // pack's own map shows (`effectiveBasemap`); the sheet keeps showing the pick.
-  // Each switch remounts the map (it keeps its camera), so a signal coming and
-  // going is settled first.
-  const online = useIsOnline(NETWORK_SETTLE_MS);
-  const basemap: MapBasemap = effectiveBasemap(newZealand ? nzBasemap : 'default', source, online);
+  const basemap = useMemo<MapBasemap>(
+    () => effectiveBasemap(newZealand ? nzBasemap : 'default', source, online),
+    [newZealand, nzBasemap, source, online],
+  );
   const showLayers = showPoiLayers || resupplyLegs.available || newZealand;
   const displayPoints = trail.track.displayPoints;
   const routeBreaks = trail.track.breaks;
