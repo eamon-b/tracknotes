@@ -165,7 +165,7 @@ describe('TileManager', () => {
       layers: { id: string; paint?: Record<string, unknown> }[];
     };
 
-    // The pack, contours included, stays under it for wherever Topo50 cannot load.
+    // The pack, contours included, stays under it for wherever a Topo50 tile fails.
     expect(style.layers.map((l) => l.id)).toEqual(['background', 'contour-index', 'nz-topo50']);
     expect(Object.keys(style.sources)).toEqual(['basemap', 'contour', 'nz-topo50']);
     expect(style.layers[2].paint).toEqual({ 'raster-brightness-max': 0.8 });

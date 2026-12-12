@@ -114,7 +114,9 @@ export function trailDataCredit(dataSource: unknown): CreditLine | null {
  * `topo50` is true when NZ Topo50 was drawn (the hiker's pick on an NZ guide).
  * Online it replaces OpenFreeMap and the contours, which are not drawn; over an
  * offline pack it comes first and the pack's credits stay, since the pack
- * shows wherever a Topo50 tile cannot load. The bare fallback has no Topo50.
+ * shows wherever a Topo50 tile fails to load. The bare fallback has no Topo50.
+ * Offline with no network the pane draws the pack alone, so `topo50` is false
+ * then (`effectiveBasemap`).
  */
 export function mapCredits(
   basemap: CreditBasemap,

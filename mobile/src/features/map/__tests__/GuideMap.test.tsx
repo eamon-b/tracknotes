@@ -1034,7 +1034,7 @@ describe('GuideMap', () => {
     ]);
   });
 
-  it('leaves the region handler off when nobody is listening', async () => {
+  it('leaves the per-frame camera handler off when nobody is listening', async () => {
     getOnline.mockResolvedValue(ONLINE_STYLE);
     let tree!: ReactTestRenderer;
     act(() => {
@@ -1043,8 +1043,56 @@ describe('GuideMap', () => {
       );
     });
     await flush();
-    expect(mapViews(tree)[0].props.onRegionDidChange).toBeUndefined();
     expect(mapViews(tree)[0].props.onRegionIsChanging).toBeUndefined();
+  });
+
+  it('mounts the next map where the hiker left the camera, not back at the whole route', async () => {
+    getOnline.mockResolvedValue(ONLINE_STYLE);
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <GuideMap trailId="te_araroa" styleSource="online" displayPoints={points} />,
+      );
+    });
+    await flush();
+    const camera = () => tree.root.findAll((n) => nodeType(n) === 'Camera')[0];
+    expect(camera().props.initialViewState).toHaveProperty('bounds');
+
+    act(() => {
+      (mapViews(tree)[0].props.onRegionDidChange as (e: unknown) => void)({
+        nativeEvent: {
+          center: [172.1, -42.3],
+          zoom: 13.5,
+          bearing: 10,
+          pitch: 0,
+          bounds: [172, -42.4, 172.2, -42.2],
+        },
+      });
+    });
+    act(() => {
+      tree.update(
+        <GuideMap
+          trailId="te_araroa"
+          styleSource="online"
+          basemap="nz-topo50"
+          displayPoints={points}
+        />,
+      );
+    });
+    await flush();
+    expect(camera().props.initialViewState).toEqual({
+      center: [172.1, -42.3],
+      zoom: 13.5,
+      bearing: 10,
+      pitch: 0,
+    });
+
+    // Another route: the old view means nothing there.
+    act(() => {
+      tree.update(<GuideMap trailId="heysen" styleSource="online" displayPoints={[...points]} />);
+    });
+    await flush();
+    expect(camera().props.initialViewState).toHaveProperty('bounds');
   });
 
   it('renders the route overlay source when a routeOverlay is supplied', async () => {

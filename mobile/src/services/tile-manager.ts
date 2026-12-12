@@ -95,9 +95,11 @@ export class TileManager {
    * app theme so the offline map is dark in a dark app.
    *
    * `basemap` `'nz-topo50'` draws the online NZ Topo50 layer over the pack
-   * (services/nz-topo50-style): where a Topo50 tile loads it covers the pack,
-   * contours included, and where none can (no signal) the pack shows through.
-   * There is no offline Topo50 pack yet.
+   * (services/nz-topo50-style), covering it, contours included.
+   * It is asked for only while the device is online: without a signal MapLibre
+   * overzooms cached Topo50 tiles over the whole pack rather than letting it
+   * show through, so the map pane passes `'default'` then
+   * (`effectiveBasemap` in features/map/map-style).
    */
   async getOfflineStyle(
     trailId: string,
