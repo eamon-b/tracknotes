@@ -21,7 +21,6 @@
 
 import { dayDaylight } from './daylight';
 import { hashString } from './gpx-import';
-import { escapeXml } from './gpx-parser';
 import { KM_EPSILON, stopsToActive, type PlanDirection } from './plan-direction';
 import { addDays, startZeroDateOffset, startZeroDaysOf } from './plan-editor';
 import type { ComputedDay, PlanStop } from './plan-types';
@@ -29,6 +28,7 @@ import { legsArrivingAtStops, type ResupplyLeg, type ResupplyStop } from './resu
 import { routeBreakStarts, sliceAcrossRouteBreaks } from './route-breaks';
 import type { RouteBreak } from './trail-types';
 import { findNearestByDistance } from './track-geometry';
+import { xmlText } from './xml-text';
 
 // ---------------------------------------------------------------------------
 // Inputs
@@ -99,29 +99,6 @@ const defaultElevation = (m: number): string => `${Math.round(m)} m`;
 // Shared helpers
 // ---------------------------------------------------------------------------
 
-/**
- * Whether a character (one code point) may appear in an XML 1.0 document. A
- * lone surrogate comes out of `for…of` as a single unit and is refused too.
- */
-function isXmlChar(char: string): boolean {
-  const code = char.codePointAt(0) ?? 0;
-  if (code === 0x9 || code === 0xa || code === 0xd) return true;
-  if (code < 0x20) return false;
-  if (code >= 0xd800 && code <= 0xdfff) return false;
-  return code !== 0xfffe && code !== 0xffff;
-}
-
-/**
- * Text for an XML element or attribute: stripped of what XML cannot carry,
- * then escaped by `gpx-parser`'s `escapeXml`.
- */
-export function xmlText(value: unknown): string {
-  if (value == null) return '';
-  let clean = '';
-  for (const char of String(value)) if (isXmlChar(char)) clean += char;
-  return escapeXml(clean);
-}
-
 /** A stop of the plan in the active direction, matched to the day it ends. */
 function stopEndingDay(stops: readonly PlanStop[], day: ComputedDay): PlanStop | undefined {
   return stops.find(stop => Math.abs(stop.km - day.endKm) <= KM_EPSILON);
@@ -191,20 +168,32 @@ function zeroDaysAt(legs: readonly ResupplyLeg[] | undefined, km: number): numbe
   return leg?.zeroDays ?? 0;
 }
 
-/**
- * A safe file name for a plan's export: the plan's (else the trail's) name
- * slugged, then the extension. `tracknotes-plan` when nothing usable is left.
- */
-export function planExportFileName(name: string, extension: 'gpx' | 'ics'): string {
-  const slug = String(name ?? '')
+/** The file kinds an export is written as: the plan's GPX and calendar, and a watch's FIT course. */
+export type PlanExportExtension = 'gpx' | 'ics' | 'fit';
+
+function fileSlug(text: string, maxLength: number): string {
+  return String(text ?? '')
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 60)
+    .slice(0, maxLength)
     .replace(/-+$/g, '');
-  return `${slug || 'tracknotes-plan'}.${extension}`;
+}
+
+/**
+ * A safe file name for an export: the plan's (else the trail's) name slugged,
+ * then the extension. `tracknotes-plan` when nothing usable is left.
+ *
+ * `suffix` is slugged and added after the name ("-watch"), so a file for a
+ * watch is told apart from the plan's own GPX in a downloads folder; it is
+ * never cut off by a long name.
+ */
+export function planExportFileName(name: string, extension: PlanExportExtension, suffix?: string): string {
+  const slug = fileSlug(name, 60) || 'tracknotes-plan';
+  const tail = suffix ? fileSlug(suffix, 20) : '';
+  return `${slug}${tail ? `-${tail}` : ''}.${extension}`;
 }
 
 function planTitle(input: PlanExportInput): string {

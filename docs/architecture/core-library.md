@@ -33,7 +33,7 @@ Shared processing modules (used by both web and mobile):
 - `comments-api-types.ts` - Wire types for the comments API, imported by the app and the worker.
   Plain types only: no runtime imports, no DOM or Node globals
 - `moderation-attention.ts` - `needsAttention`: which reported or reviewed comments and shared waypoints still need an admin, shared by the moderation page and the comments API's counts route (`GET /v1/admin/moderation/counts`, which the daily moderation check `scripts/moderation-queue.ts` reads, and whose tests check its SQL agrees)
-- `gpx-optimizer.ts` - `douglasPeuckerIndices` (the one Douglas-Peucker; `community-checks` keeps a budgeted copy of its own), elevation spike removal and smoothing, `calculateElevationStats`/`cumulativeElevationChange` (the hysteresis climb) and `GPX_OPTIMIZER_DEFAULTS` (spike threshold, smoothing window).
+- `gpx-optimizer.ts` - `douglasPeuckerIndices` (the one Douglas-Peucker; `community-checks` keeps a budgeted copy of its own) and its `perpendicularDistance` (metres from a point to a segment, exported so `watch-route` measures a simplification's error with the same function that made it), elevation spike removal and smoothing, `calculateElevationStats`/`cumulativeElevationChange` (the hysteresis climb) and `GPX_OPTIMIZER_DEFAULTS` (spike threshold, smoothing window).
   The gpx-tools optimise/batch/serialise pipeline it was ported with is gone: nothing called it
 - `track-simplify.ts` - Target-point-count simplification + coordinate truncation (the mobile point budget); `simplifyTrack` is `douglasPeuckerIndices` mapped back to the points
 - `track-classification.ts` - Classify main/alternate/side-trip/**terminus** tracks.
@@ -267,15 +267,58 @@ Shared processing modules (used by both web and mobile):
   `stopIssueText`/`stopIssueWhere`/`stopIssuesNotice`/`STOP_ISSUES_HINT` are the shared wording (the notice names a trail data update only when a data-derived reason is present);
   callers pass `dataUpdatedAt` exactly as they passed it to `refreshStopKms`;
   both planners show the notice above the days, each stop with its reason and Remove, and the reason on the day card a placed one ends
-- `plan-export.ts` - A plan as files (spec: issue #233 "Exporting a plan"): `planToGpx` (GPX 1.1: one `<trk>` of the route as planned — the caller passes the active trail, alternates spliced in by `plannedRouteTrail` and reversed for SOBO, the same one it hands `computePlanDays` — from the first day's start to the end of the last or of the unplanned tail, one `<trkseg>` per stretch via `sliceAcrossRouteBreaks`; a `<wpt>` `night-stop` per stop a day ends at and a `<wpt>` `resupply` per passed `ResupplyStop`, at the place's own position when known, km/nights/booking/note/zero days in `<desc>`; `xmlText` escapes and strips what XML 1.0 cannot carry) and `planToIcs` (RFC 5545, null without a start date — `canExportIcs`: one all-day `VEVENT` per walking day, "Day N: A → B, X km", and one per rest day from the camp plan's `restDays`, dated exactly as `computePlanDays` dates them, plus one "Zero day before day 1" per whole start zero day from the start date (`startZeroDayDates`; a half day is said on day 1's event, and `startZeroDaysText` puts the figure in the GPX `<desc>` and the printed heading); CRLF, `foldIcsLine` at 75 octets without splitting a UTF-8 sequence, `icsText` escaping, UIDs from `hashString(trailId|planId)` + day so a re-import updates rather than duplicates, `DTSTAMP` passed in).
+- `plan-export.ts` - A plan as files (spec: issue #233 "Exporting a plan"): `planToGpx` (GPX 1.1: one `<trk>` of the route as planned — the caller passes the active trail, alternates spliced in by `plannedRouteTrail` and reversed for SOBO, the same one it hands `computePlanDays` — from the first day's start to the end of the last or of the unplanned tail, one `<trkseg>` per stretch via `sliceAcrossRouteBreaks`; a `<wpt>` `night-stop` per stop a day ends at and a `<wpt>` `resupply` per passed `ResupplyStop`, at the place's own position when known, km/nights/booking/note/zero days in `<desc>`; all text through `xml-text`'s `xmlText`) and `planToIcs` (RFC 5545, null without a start date — `canExportIcs`: one all-day `VEVENT` per walking day, "Day N: A → B, X km", and one per rest day from the camp plan's `restDays`, dated exactly as `computePlanDays` dates them, plus one "Zero day before day 1" per whole start zero day from the start date (`startZeroDayDates`; a half day is said on day 1's event, and `startZeroDaysText` puts the figure in the GPX `<desc>` and the printed heading); CRLF, `foldIcsLine` at 75 octets without splitting a UTF-8 sequence, `icsText` escaping, UIDs from `hashString(trailId|planId)` + day so a re-import updates rather than duplicates, `DTSTAMP` passed in).
   A shorter re-export does not cancel the events that dropped out (nothing records what was exported before), so both export UIs show `ICS_REEXPORT_NOTE` beside the calendar export: delete the old events before importing a shorter plan (#284).
   A GPX night stop's `<desc>` starts "After day N" (with "(night of YYYY-MM-DD)" when the plan has a start date), never "Night N", which reads wrong once there are rest days.
   **Resupply zero days do not move the dates** (the same contract as `computeResupplyLegs`' `arrival`): the arriving day's description names the resupply and any zero days beyond the nights planned there, so the hiker can add nights.
   Both take the caller's formatters (`formatDistance`/`formatElevation`; metric by default).
   Takes computed days and legs, never re-derives them;
-  `planExportFileName` slugs the plan name.
+  `planExportFileName(name, extension, suffix?)` slugs the plan name for a `gpx`, `ics` or `fit` file, with an optional slugged suffix after it (the watch export's `-watch`).
   Web: `src/web/trails/plan-export-ui.ts`;
   phone: `features/plan/plan-export-share.ts`
+- `xml-text.ts` - `xmlText`: text for an XML element or attribute, stripped of what XML 1.0 cannot carry and then escaped by `gpx-parser`'s `escapeXml`.
+  Shared by the two hand-built GPX writers, `plan-export` and `watch-gpx`
+- `watch-route.ts` - The format-neutral core of the watch export (spec: `plans/watch-export.md`): a km range of the route as pieces a watch file is written from.
+  The caller passes the trail as walked — alternates spliced in by `plannedRouteTrail` and reversed for SOBO, exactly what `planToGpx` takes — and every km is that trail's active route km;
+  nothing here reverses, splices or reads a stored km.
+  `sliceRoute` cuts the range into one stretch per side of each route break (`sliceAcrossRouteBreaks`), with the two ends interpolated at the exact km so consecutive days share an endpoint, and never interpolates across a break.
+  `simplifyToBudget` holds stretches to a hard point count (bisection over `douglasPeuckerIndices`, pinned points kept while the budget allows) and reports the measured error;
+  `findLongSegments` reports the longest step of the source track and never adds a point.
+  `chooseCoursePoints` takes the on-route waypoints in range (`trail.waypoints` only: `offTrailWaypoints` and POIs are not part of the input shape) that pass the caller's type checklist, plus the plan's night and resupply stops (`planStopsForExport`, always kept, whatever their type), and cuts them to the cap by priority tier, thinning the tier that overflows evenly along the route;
+  `snapCoursePoints` puts each on a kept track point, so a `<wpt>` written from one sits exactly on the track.
+  A waypoint's `trackIndex` is used only when it names a point of the track handed in (its km within the two steps either side): the phone's thinned trails keep the full track's indices, and those are placed by km instead.
+  The two landings of a route break share a km, so a waypoint there goes to the landing nearer the place itself, and a stretch never takes the far landing's waypoint.
+  `WAYPOINT_SYMBOLS` is the one mapping table, a `Record` over `WaypointType` plus the two plan roles with a column per format (FIT `course_point`, its fallback for old firmware, Suunto's GPX `<type>`, Garmin's GPX `<sym>`), read through `symbolsForWaypointType`.
+  A turn-off (`isAccessWaypoint`, decided before any family lookup) always takes the plain turn-off symbols, so a `water-access` is never water on a watch;
+  `baseWaypointType()` is used for its cap priority only.
+  The `fitLegacy` column is `fit-course`'s `legacyCoursePointType` of the `fit` column, held equal by a test.
+  `shortenName` (bracketed asides, then what follows a spaced dash, then abbreviations, then a cut that never splits a character), `courseName` ("TA D012 Ōtaki→Waikanae", stepping down to "TA D012 Waikanae" and "TA D012", lettered a/b per stretch of a range cut by a break) and `distinctNames` (a numeric suffix on names that come out equal) fit names to a watch;
+  with `ascii` a name with no Latin letters is kept rather than folded to nothing.
+  `WATCH_PRESETS` (Garmin 10,000 points / 50 waypoints, COROS, Suunto, Polar with its older-models figure, Other) and `DEFAULT_EXCLUDED_WAYPOINT_TYPES` (`waypoint`, `milestone`) are the initial values of visible, editable fields and are never read here on the hiker's behalf: the budgets and `excludeTypes` are required parameters.
+  `buildWatchRoute` runs the steps in order, with the budget and cap applied per stretch
+- `fit-course.ts` - `encodeFitCourse`: a dependency-free FIT course (file type 6) encoder following Garmin's course recipe — `file_id`, `course`, `lap`, timer start, records with each `course_point` where the route reaches it, timer stop.
+  `Uint8Array` and `DataView` only: UTF-8 is encoded by hand (`utf8Truncated`), and there is no `TextEncoder`, `Buffer`, `crypto` or `Date`, so the same input always encodes to the same bytes.
+  `COURSE_POINT_TYPE` is the profile's whole `course_point` enum (held to `@garmin/fitsdk`'s by a test; the SDK is a dev dependency, used only to read files back).
+  Times come from `timing` (`speedKmh` or one `elapsedSeconds` per point) and `startTime`, both the caller's: the encoder has no default pace.
+  It cuts names only to what the fields carry (47 and 31 bytes);
+  fitting a name to a watch is `watch-route`'s.
+  `gaps: 'timer-events'` and an untimed course stay for device experiments and are not reachable from `watch-export`
+- `watch-gpx.ts` - `watchGpx`: one stretch of route as the GPX a watch app imports.
+  Exactly one `<trk>` with one `<trkseg>`, `<ele>` where the point has one, no `<time>`, and one `<link>` to the trail page in `<metadata>` when it is an http(s) URL.
+  Each `<wpt>` is written from the track point it sits on and through the same coordinate formatter (6 decimals), with Suunto's word in `<type>`, a Garmin symbol name in `<sym>` (`sym: false` leaves it out) and, in `<desc>`, the full name when the watch's was cut, the plan's role and the distance off the route.
+  It is its own writer: `planToGpx` and the trail GPX are the planning and archive exports
+- `watch-export.ts` - `exportForWatch(input)`: the one entry point both platforms call, from a trail, a km range (with the day number and end names the course name is built from), the screen's budget fields, the type checklist, the ASCII-names option and a format to one `{ fileName, mimeType, contents, courseName, stats }` per continuous stretch.
+  A route break is always a file boundary, so a range cut by one gives lettered files, each with the whole budget.
+  `contents` is GPX text or FIT bytes (`WATCH_FORMATS`: GPX for every brand, FIT for Garmin by USB cable).
+  FIT requires `pace` (`baseKmh` with `model: 'flat'`, or `'climb'` for the day calculator's `hoursBetweenIndexed` over the trail's own climb, so a plan day's course ends at the day card's hours) and `startTime`, and throws without them;
+  GPX carries no times.
+  `stats` are facts for the screen with no threshold applied: source and written points, the measured maximum error, the longest gap between source points, waypoints in range and written, what the checklist and the cap left out by type, and distance and climb from the trail's own figures (`calculateElevationBetween`) rather than the thinned line.
+  `watchStatsText` is the shared wording of those lines, and `WATCH_WAYPOINTS_NOTE`/`WATCH_PACE_NOTE`/`WATCH_OFF_ROUTE_NOTE` the notes both screens show.
+  The off-route walk to a stop is not part of the course: the course point sits at the turn-off
+- `watch-brands.ts` - `WATCH_BRANDS`: per brand (Garmin, COROS, Suunto, Polar, Apple Watch, Samsung, Amazfit, Huawei, Other), the `WATCH_PRESETS` row that fills the budget fields, the formats offered, the usual hand-off on each platform and the steps that remain in the vendor's app, with a fallback and a note on models.
+  Every brand is `testedByUs: false` until its device test (`plans/watch-export.md` section 6), and `watchBrandTestedNote` gives the "Not yet tested by us" line a UI shows beside the steps.
+  `UNSUPPORTED_WATCHES` lists the watches with no route import.
+  The brand is the hiker's choice, kept per device, never guessed from installed apps
 - `day-suggest.ts` - `suggestDays`: the N best alternative plans for the next K nights from a km, over caller-supplied candidates.
   It runs a k-best DP ranked by mean squared, range-scaled deviation from distance/ascent/hours targets, and a final walk out to the range end is held to maximums only.
   The criteria are the hiker's: `assertSearchable` refuses a set with no maximum rather than capping it.

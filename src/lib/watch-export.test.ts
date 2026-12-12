@@ -1,0 +1,577 @@
+/**
+ * The watch export end to end: `exportForWatch` → files, read back with the
+ * repo's own GPX parser and with Garmin's FIT SDK.
+ *
+ * Real trails come from the committed phone assets (`mobile/assets/trails/`),
+ * since `public/data/generated/` is gitignored.
+ */
+
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { Decoder, Stream } from '@garmin/fitsdk';
+import { describe, expect, it } from 'vitest';
+
+import { FIT_EPOCH_OFFSET } from './fit-course';
+import { parseGpx } from './gpx-parser';
+import { plannableAlternates, plannedRouteFor, plannedRouteTrail } from './plan-alternates';
+import { computePlanDays } from './plan-editor';
+import type { PlanDocument } from './plan-types';
+import { calculateElevationBetween } from './track-geometry';
+import { createReversedTrail } from './trail-reverse';
+import {
+  WATCH_BRANDS,
+  WATCH_BRAND_ORDER,
+  WATCH_NOT_TESTED_NOTE,
+  isWatchBrandId,
+  watchBrandTestedNote,
+} from './watch-brands';
+import {
+  WATCH_FORMATS,
+  exportForWatch,
+  watchStatsText,
+  type WatchExportFile,
+  type WatchExportInput,
+  type WatchExportTrail,
+} from './watch-export';
+import { watchGpx } from './watch-gpx';
+import {
+  DEFAULT_EXCLUDED_WAYPOINT_TYPES,
+  SUUNTO_WAYPOINT_TYPES,
+  WATCH_PRESETS,
+  planStopsForExport,
+  rangeOfDays,
+} from './watch-route';
+
+const TRAILS = resolve(__dirname, '../../mobile/assets/trails');
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type BuiltTrail = any;
+const cache = new Map<string, BuiltTrail>();
+function load(id: string): BuiltTrail {
+  if (!cache.has(id)) cache.set(id, JSON.parse(readFileSync(resolve(TRAILS, `${id}.json`), 'utf8')));
+  return cache.get(id);
+}
+
+const START = Date.UTC(2027, 0, 1, 20, 0, 0) / 1000;
+
+/** The export screen's fields as they stand when a brand is first picked. */
+function fields(brand: keyof typeof WATCH_BRANDS, format: 'gpx' | 'fit' = 'gpx') {
+  const preset = WATCH_PRESETS[WATCH_BRANDS[brand].preset];
+  return {
+    budget: {
+      maxTrackPoints: preset.maxTrackPoints,
+      maxCoursePoints: preset.maxCoursePoints,
+      courseNameChars: preset.courseNameChars,
+      pointNameChars: preset.pointNameChars,
+    },
+    format,
+    excludeTypes: DEFAULT_EXCLUDED_WAYPOINT_TYPES,
+    asciiNames: WATCH_FORMATS[format].asciiNames,
+  } satisfies Partial<WatchExportInput>;
+}
+
+/** A 20 km fixture: points 100 m apart with a climb, a route break before point 120, and five waypoints. */
+function fixture(): WatchExportTrail {
+  const points = Array.from({ length: 201 }, (_, i) => ({
+    lat: -41 - i * 0.0009 - (i >= 120 ? 0.03 : 0),
+    lon: 175 + Math.sin(i / 9) * 0.002,
+    ele: 300 + Math.sin(i / 15) * 120,
+    dist: Math.round((i >= 120 ? i - 1 : i) * 100) / 1000,
+  }));
+  const at = (i: number, name: string, type: string, extra: object = {}) => ({
+    id: `w_${i}`,
+    name,
+    type,
+    lat: points[i].lat,
+    lon: points[i].lon + 0.0001,
+    totalDistance: points[i].dist,
+    trackIndex: i,
+    ...extra,
+  });
+  return {
+    config: { name: 'Ōtaki Ridge Track', shortName: 'ORT' },
+    track: { points, totalDistance: points[200].dist, breaks: [{ index: 120 }] },
+    waypoints: [
+      at(30, 'Ōtaki Forks <Campsite> & "Shelter"', 'campsite'),
+      at(60, 'Creek turn-off', 'water-access', { offTrailKm: 0.8 }),
+      at(90, '10 km', 'milestone'),
+      at(119, 'Trail ends - Harbour', 'gap'),
+      at(120, 'Trail resumes - Harbour', 'gap'),
+      at(170, 'Waitewaewae Hut', 'hut'),
+    ],
+  };
+}
+
+function gpxOf(file: WatchExportFile): string {
+  expect(typeof file.contents).toBe('string');
+  return file.contents as string;
+}
+
+/** What every watch GPX must be, checked on the parsed document and through the repo's parser. */
+function expectWatchGpx(file: WatchExportFile): { trkpts: string[]; wpts: Element[] } {
+  const xml = gpxOf(file);
+  expect(file.fileName).toMatch(/^[a-z0-9-]+-watch\.gpx$/);
+  expect(file.mimeType).toBe('application/gpx+xml');
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  expect(doc.querySelector('parsererror')).toBeNull();
+  expect(doc.querySelectorAll('trk')).toHaveLength(1);
+  expect(doc.querySelectorAll('trkseg')).toHaveLength(1);
+  expect(doc.querySelectorAll('rte')).toHaveLength(0);
+  expect(doc.querySelectorAll('time')).toHaveLength(0); // a time is a pace claim
+  const key = (el: Element): string => `${el.getAttribute('lat')},${el.getAttribute('lon')}`;
+  const trkpts = [...doc.querySelectorAll('trkpt')].map(key);
+  const onTrack = new Set(trkpts);
+  const wpts = [...doc.querySelectorAll('wpt')];
+  for (const wpt of wpts) {
+    // Suunto's rule, as written: the same coordinate text as a track point.
+    expect(onTrack.has(key(wpt)), wpt.querySelector('name')?.textContent ?? '').toBe(true);
+    expect(SUUNTO_WAYPOINT_TYPES).toContain(wpt.querySelector('type')?.textContent);
+    expect(wpt.querySelector('sym')?.textContent).toBeTruthy();
+  }
+
+  const parsed = parseGpx(xml);
+  expect(parsed.tracks).toHaveLength(1);
+  expect(parsed.tracks[0].segments).toHaveLength(1);
+  expect(parsed.tracks[0].segments[0].points).toHaveLength(file.stats.trackPoints);
+  expect(parsed.tracks[0].name).toBe(file.courseName);
+  expect(parsed.metadataName).toBe(file.courseName);
+  expect(parsed.waypoints).toHaveLength(file.stats.waypointsWritten);
+  const parsedPoints = new Set(parsed.tracks[0].segments[0].points.map(p => `${p.lat},${p.lon}`));
+  for (const wpt of parsed.waypoints) expect(parsedPoints.has(`${wpt.lat},${wpt.lon}`)).toBe(true);
+  return { trkpts, wpts };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Mesg = Record<string, any>;
+function decodeFit(file: WatchExportFile): Record<string, Mesg[]> {
+  expect(file.contents).toBeInstanceOf(Uint8Array);
+  expect(file.fileName).toMatch(/^[a-z0-9-]+-watch\.fit$/);
+  const bytes = Array.from(file.contents as Uint8Array);
+  expect(Decoder.isFIT(Stream.fromByteArray(bytes))).toBe(true);
+  const decoder = new Decoder(Stream.fromByteArray(bytes));
+  expect(decoder.checkIntegrity()).toBe(true);
+  const { messages, errors } = decoder.read({ convertDateTimesToDates: false });
+  expect(errors).toEqual([]);
+  return messages as Record<string, Mesg[]>;
+}
+
+describe('exportForWatch: GPX', () => {
+  it('writes one file per stretch of a range cut by a route break, lettered', () => {
+    const trail = fixture();
+    const files = exportForWatch({
+      trail,
+      range: { fromKm: 2.05, toKm: 18, day: { number: 3, of: 12 }, fromName: 'Ōtaki Forks', toName: 'Waitewaewae Hut' },
+      ...fields('coros'),
+      link: 'https://tracknotes.info/trails/otaki-ridge.html',
+    });
+    expect(files).toHaveLength(2);
+    expect(files.map(f => f.courseName)).toEqual(['ORT D03a Waitewaewae Hut', 'ORT D03b Waitewaewae Hut']);
+    expect(files.map(f => f.fileName)).toEqual([
+      'ort-d03a-otaki-forks-waitewaewae-hut-watch.gpx',
+      'ort-d03b-otaki-forks-waitewaewae-hut-watch.gpx',
+    ]);
+    expect(files.map(f => f.stats.part)).toEqual([
+      { index: 0, count: 2 },
+      { index: 1, count: 2 },
+    ]);
+
+    const [a, b] = files.map(expectWatchGpx);
+    // Neither file holds a point of the other side: the ferry is never a line.
+    const south = (key: string): boolean => Number(key.split(',')[0]) < -41.13;
+    expect(a.trkpts.some(south)).toBe(false);
+    expect(b.trkpts.every(south)).toBe(true);
+    // The range's exact ends are interpolated; the break's own points end and start the files.
+    expect(files[0].stats.fromKm).toBeCloseTo(2.05, 9);
+    expect(files[0].stats.toKm).toBe(trail.track.points[119].dist);
+    expect(files[1].stats.fromKm).toBe(trail.track.points[120].dist);
+    expect(files[1].stats.toKm).toBeCloseTo(18, 9);
+    expect(files[0].stats.distanceKm + files[1].stats.distanceKm).toBeCloseTo(18 - 2.05, 6);
+
+    // Waypoints: each landing in its own file, the mile marker left out by the checklist.
+    const names = (wpts: Element[]): (string | null | undefined)[] =>
+      wpts.map(w => w.querySelector('name')?.textContent);
+    expect(names(a.wpts)).toEqual(['Ōtaki Forks <Cam', 'Creek turn-off', 'Trail ends']);
+    expect(names(b.wpts)).toEqual(['Trail resumes', 'Waitewaewae Hut']);
+    expect(files[0].stats).toMatchObject({
+      waypointsInRange: 4,
+      waypointsWritten: 3,
+      excludedByType: { milestone: 1 },
+    });
+    expect(files[0].stats.cappedByType).toEqual({});
+
+    // Text is escaped, the cut name's full form is in <desc>, and the link is on the trail's page.
+    const xml = gpxOf(files[0]);
+    expect(xml).toContain('<name>Ōtaki Forks &lt;Cam</name>');
+    expect(xml).toContain('<desc>Ōtaki Forks &lt;Campsite&gt; &amp; &quot;Shelter&quot;</desc>');
+    expect(xml).toContain('<link href="https://tracknotes.info/trails/otaki-ridge.html"/>');
+    // A turn-off is a crossroads on the route, never the water it leads to; the walk off is said, not drawn.
+    const turnOff = a.wpts[1];
+    expect(turnOff.querySelector('type')?.textContent).toBe('Crossroads');
+    expect(turnOff.querySelector('sym')?.textContent).not.toMatch(/water/i);
+    expect(turnOff.querySelector('desc')?.textContent).toBe('800 m off route');
+    expect(a.wpts[0].querySelector('type')?.textContent).toBe('Camping');
+    expect(b.wpts[1].querySelector('type')?.textContent).toBe('Lodging');
+  });
+
+  it('holds each file to the track budget and reports what that cost', () => {
+    const trail = fixture();
+    const [file] = exportForWatch({
+      trail,
+      range: { fromKm: 0, toKm: 11.9 },
+      ...fields('other'),
+      budget: { maxTrackPoints: 25, maxCoursePoints: 2, courseNameChars: 15, pointNameChars: 10 },
+      excludeTypes: [],
+    });
+    expectWatchGpx(file);
+    expect(file.courseName).toBe('ORT');
+    expect(file.stats.sourcePoints).toBe(120);
+    expect(file.stats.trackPoints).toBeLessThanOrEqual(25);
+    expect(file.stats.maxErrorM).toBeGreaterThan(0);
+    expect(file.stats.longestSourceSegmentM).toBeGreaterThan(95);
+    expect(file.stats.longestSourceSegmentM).toBeLessThan(110);
+    expect(file.stats.waypointsMoved).toBe(0);
+    // Climb is the trail's own figure for the stretch, not the thinned line's.
+    const own = calculateElevationBetween(0, 11.9, trail.track.points as never);
+    expect([file.stats.ascentM, file.stats.descentM]).toEqual([own.gain, own.loss]);
+    // Four in range, two kept: water's rank and the trail break's survive the cap.
+    expect(file.stats).toMatchObject({ waypointsInRange: 4, waypointsWritten: 2 });
+    expect(file.stats.cappedByType).toEqual({ campsite: 1, milestone: 1 });
+
+    const text = watchStatsText(file.stats);
+    expect(text.accuracy).toMatch(/^\d+ of 120 points, within \d+ m of the Tracknotes track$/);
+    expect(text.longestGap).toMatch(/^Longest gap between points in the trail data: 1\d\d m$/);
+    expect(text.waypoints).toBe('2 of 4 waypoints. Left out: Campsite × 1, Mile marker × 1 (over the waypoint limit)');
+    expect(text.moved).toBeUndefined();
+
+    const whole = exportForWatch({ trail, range: { fromKm: 0, toKm: 5 }, ...fields('garmin') })[0];
+    expect(whole.stats.maxErrorM).toBe(0);
+    expect(watchStatsText(whole.stats, m => `${Math.round(m * 3.28084)} ft`)).toMatchObject({
+      accuracy: 'All 51 points of the Tracknotes track',
+      waypoints: '1 of 1 waypoints',
+    });
+  });
+
+  it('takes the hiker’s figures as given, and refuses unusable ones', () => {
+    const trail = fixture();
+    const base = { trail, range: { fromKm: 0, toKm: 5 }, ...fields('garmin') };
+    // The checklist is the caller's: with nothing excluded the mile marker is written.
+    const all = exportForWatch({ ...base, range: { fromKm: 8, toKm: 10 }, excludeTypes: [] });
+    expect(all[0].stats.waypointsWritten).toBe(1);
+    expect(exportForWatch({ ...base, range: { fromKm: 8, toKm: 10 } })[0].stats.waypointsWritten).toBe(0);
+    // No waypoints at all is a valid choice.
+    const none = exportForWatch({ ...base, budget: { ...base.budget, maxCoursePoints: 0 } });
+    expect(none[0].stats.waypointsWritten).toBe(0);
+    expect(gpxOf(none[0])).not.toContain('<wpt');
+    expect(() => exportForWatch({ ...base, budget: { ...base.budget, maxTrackPoints: 1 } })).toThrow(RangeError);
+    expect(() => exportForWatch({ ...base, budget: { ...base.budget, maxTrackPoints: NaN } })).toThrow(RangeError);
+    expect(() => exportForWatch({ ...base, budget: { ...base.budget, courseNameChars: 0 } })).toThrow(RangeError);
+    // A range with no route in it gives no files.
+    expect(exportForWatch({ ...base, range: { fromKm: 50, toKm: 60 } })).toEqual([]);
+    // Elevation is optional: no <ele>, and no climb claimed.
+    const flat = { ...trail, track: { ...trail.track, points: trail.track.points.map(({ ele: _ele, ...p }) => p) } };
+    const [bare] = exportForWatch({ ...base, trail: flat });
+    expect(gpxOf(bare)).not.toContain('<ele>');
+    expect([bare.stats.ascentM, bare.stats.descentM]).toEqual([null, null]);
+  });
+
+  it('names a day from the plan, with the night stop kept whatever its type', () => {
+    const trail = fixture();
+    const plan = {
+      direction: 'NOBO' as const,
+      stops: [{ km: 9, name: '10 km', waypointId: 'w_90' }],
+    };
+    const days = [{ startKm: 0, endKm: 9 }];
+    const planStops = planStopsForExport({ plan, trail, days });
+    const [file] = exportForWatch({
+      trail,
+      range: { ...rangeOfDays(days)!, day: { number: 1, of: 2 }, fromName: 'Start', toName: '10 km' },
+      ...fields('suunto'),
+      planStops,
+    });
+    expect(file.courseName).toBe('ORT D1 Start→10 km');
+    expect(file.fileName).toBe('ort-d1-start-10-km-watch.gpx');
+    const { wpts } = expectWatchGpx(file);
+    const last = wpts[wpts.length - 1];
+    // The mile marker is unticked, but the plan names it: it is written, with the plan's role.
+    expect(last.querySelector('name')?.textContent).toBe('10 km');
+    expect(last.querySelector('desc')?.textContent).toBe('Night stop');
+    expect(file.stats.excludedByType).toEqual({});
+  });
+
+  it('SOBO: the reversed Overland Track, a plan day in walking order', () => {
+    const stored = load('overland');
+    const trail = createReversedTrail(stored) as WatchExportTrail;
+    const hut = (stored.waypoints as { id: string; name: string; type: string; totalDistance: number }[]).find(
+      wp => wp.type === 'hut' && wp.totalDistance > 30
+    )!;
+    // Stored km is NOBO-absolute; the day comes back in active (reversed) km.
+    const plan = {
+      id: 'plan-1',
+      trailId: 'overland',
+      name: 'Test plan',
+      direction: 'SOBO',
+      startDate: null,
+      stops: [{ waypointId: hut.id, km: hut.totalDistance, name: hut.name, nights: 1 }],
+      updatedAt: '2026-12-13T00:00:00.000Z',
+      version: 1,
+    } as PlanDocument;
+    const days = computePlanDays(trail as never, plan, { baseKmh: 4 });
+    expect(days).toHaveLength(2);
+    const [file] = exportForWatch({
+      trail,
+      range: { ...rangeOfDays([days[0]])!, day: { number: 1, of: days.length }, toName: days[0].endName },
+      ...fields('garmin'),
+      planStops: planStopsForExport({ plan, trail, days: [days[0]] }),
+    });
+    const { trkpts, wpts } = expectWatchGpx(file);
+    // The first point walked is the stored trail's last, and the file ends at the hut.
+    const lastStored = stored.track.points[stored.track.points.length - 1];
+    expect(trkpts[0]).toBe(`${lastStored.lat.toFixed(6)},${lastStored.lon.toFixed(6)}`);
+    expect(file.stats.fromKm).toBe(0);
+    expect(file.stats.toKm).toBeCloseTo(trail.track.totalDistance - hut.totalDistance, 1);
+    const night = wpts[wpts.length - 1];
+    expect(night.querySelector('desc')?.textContent).toContain('Night stop');
+    expect(night.querySelector('type')?.textContent).toBe('Lodging');
+    // It sits where the hut is, not at its mirror image.
+    expect(Math.abs(Number(night.getAttribute('lat')) - (hut as unknown as { lat: number }).lat)).toBeLessThan(0.005);
+    expect(file.courseName.length).toBeLessThanOrEqual(WATCH_PRESETS.garmin.courseNameChars);
+    expect(file.courseName).toMatch(/^OT D1 /);
+  });
+
+  it('a spliced alternate: the file follows the alternate the plan takes', () => {
+    const stored = load('te_araroa');
+    const alternate = plannableAlternates(stored).find(a => a.distanceKm > 15)!;
+    const plan = { alternates: [alternate.name], stops: [] } as unknown as PlanDocument;
+    const trail = plannedRouteTrail(stored, plannedRouteFor(stored, plan)) as WatchExportTrail;
+    const files = exportForWatch({
+      trail,
+      range: { fromKm: alternate.startKm - 2, toKm: alternate.startKm + alternate.distanceKm + 2 },
+      ...fields('garmin'),
+      excludeTypes: [],
+    });
+    expect(files).toHaveLength(1);
+    const { trkpts } = expectWatchGpx(files[0]);
+    const key = (p: { lat: number; lon: number }): string => `${p.lat.toFixed(6)},${p.lon.toFixed(6)}`;
+    // Points of the alternate's own line are in the file…
+    const altPoints: { lat: number; lon: number }[] = stored.alternates[alternate.index].points;
+    expect(trkpts).toContain(key(altPoints[Math.floor(altPoints.length / 2)]));
+    // …and the main route it bypasses is not.
+    const bypassed = stored.track.points.find(
+      (p: { dist: number }) => p.dist > (alternate.startKm + alternate.endKm) / 2
+    );
+    expect(trkpts).not.toContain(key(bypassed));
+  });
+
+  it('Te Araroa across its first route break: two files from the phone’s thinned copy', () => {
+    const trail = load('te_araroa') as WatchExportTrail;
+    const brk = trail.track.breaks![0];
+    const before = trail.track.points[brk.index - 1];
+    const files = exportForWatch({
+      trail,
+      range: { fromKm: before.dist - 6.2, toKm: before.dist + 5.3 },
+      ...fields('garmin'),
+      excludeTypes: [],
+    });
+    expect(files).toHaveLength(2);
+    expect(files.map(f => f.courseName)).toEqual(['Te Araroa a', 'Te Araroa b']);
+    const [a, b] = files.map(expectWatchGpx);
+    const name = (wpt: Element): string => wpt.querySelector('name')?.textContent ?? '';
+    expect(a.wpts.map(name).filter(n => /^Trail (ends|resumes)/.test(n))).toEqual(['Trail ends']);
+    expect(b.wpts.map(name).filter(n => /^Trail (ends|resumes)/.test(n))).toEqual(['Trail resumes']);
+    // The source is coarse here, and the stats say so as a fact.
+    expect(files[0].stats.longestSourceSegmentM).toBeGreaterThan(300);
+  });
+
+  it('never reads POIs or off-trail waypoints', () => {
+    const stored = load('overland');
+    expect(stored.pois.length).toBeGreaterThan(0);
+    expect(stored.offTrailWaypoints.length).toBeGreaterThan(0);
+    const [file] = exportForWatch({
+      trail: stored,
+      range: { fromKm: 0, toKm: 1e9 },
+      ...fields('coros'),
+      excludeTypes: [],
+    });
+    const { wpts } = expectWatchGpx(file);
+    expect(wpts).toHaveLength(stored.waypoints.length);
+    expect(file.stats.waypointsInRange).toBe(stored.waypoints.length);
+  });
+});
+
+describe('watchGpx', () => {
+  const points = [
+    { lat: -41, lon: 175, ele: 10.04 },
+    { lat: -41.001, lon: 175.0000004 },
+    { lat: -41.002, lon: 175, ele: null },
+  ];
+
+  it('writes elevation where there is one, strips what XML cannot carry, and can leave <sym> out', () => {
+    const cp = {
+      name: 'Tank\u0000 & shed',
+      shortName: 'Tank\u0000 & shed',
+      index: 1,
+      roles: [],
+      symbols: { fit: 'water', fitLegacy: 'water', suunto: 'Water_point', gpxSym: 'Drinking Water' },
+      offRouteM: 120,
+    } as const;
+    const xml = watchGpx({ name: 'A <b>', points, coursePoints: [cp], link: 'javascript:alert(1)', sym: false });
+    expect(xml).toContain('<name>A &lt;b&gt;</name>');
+    expect(xml).not.toContain('<link');
+    expect(xml).toContain('<trkpt lat="-41.000000" lon="175.000000"><ele>10</ele></trkpt>');
+    expect(xml).toContain('<trkpt lat="-41.001000" lon="175.000000"/>');
+    expect(xml).toContain('<wpt lat="-41.001000" lon="175.000000">');
+    expect(xml).toContain('<name>Tank &amp; shed</name>');
+    expect(xml).toContain('<desc>120 m off route</desc>');
+    expect(xml).not.toContain('<sym>');
+    expect(xml).toContain('<type>Water_point</type>');
+    expect(watchGpx({ name: 'A', points, coursePoints: [cp], formatDistance: km => `${km * 1000} metres` })).toContain(
+      '<desc>120 metres off route</desc>'
+    );
+  });
+
+  it('refuses a stretch it cannot write', () => {
+    expect(() => watchGpx({ name: 'A', points: points.slice(0, 1) })).toThrow(/two points/);
+    expect(() => watchGpx({ name: 'A', points: [points[0], { lat: NaN, lon: 1 }] })).toThrow(/non-finite/);
+    const stray = { name: 'X', shortName: 'X', index: 9, roles: [], offRouteM: 0, symbols: {} as never };
+    expect(() => watchGpx({ name: 'A', points, coursePoints: [stray] })).toThrow(/not on a point/);
+  });
+});
+
+describe('exportForWatch: FIT', () => {
+  it('needs the hiker’s pace and a start time, and has no default for either', () => {
+    const base = { trail: fixture(), range: { fromKm: 0, toKm: 5 }, ...fields('garmin', 'fit') };
+    expect(() => exportForWatch(base)).toThrow(/pace/);
+    expect(() => exportForWatch({ ...base, startTime: START })).toThrow(/pace/);
+    expect(() => exportForWatch({ ...base, startTime: START, pace: { baseKmh: 0, model: 'flat' } })).toThrow(/pace/);
+    expect(() => exportForWatch({ ...base, pace: { baseKmh: 4, model: 'flat' } })).toThrow(/startTime/);
+  });
+
+  it('round-trips a stretch through Garmin’s decoder, timed from a flat pace', () => {
+    const trail = fixture();
+    const input = {
+      trail,
+      range: { fromKm: 2, toKm: 8, day: { number: 2, of: 5 }, toName: 'Creek turn-off' },
+      ...fields('garmin', 'fit'),
+      pace: { baseKmh: 4, model: 'flat' as const },
+      startTime: START,
+    };
+    const [file] = exportForWatch(input);
+    expect(exportForWatch(input)[0].contents).toEqual(file.contents); // reproducible: no clock is read
+    expect(file.mimeType).toBe('application/vnd.ant.fit');
+    expect(file.courseName).toBe('ORT D2 Ck turn');
+    const messages = decodeFit(file);
+    const fitStart = START - FIT_EPOCH_OFFSET;
+    expect(messages.fileIdMesgs[0]).toMatchObject({ type: 'course', timeCreated: fitStart });
+    expect(messages.courseMesgs).toEqual([{ name: 'ORT D2 Ck turn', sport: 'hiking' }]);
+    expect(messages.recordMesgs).toHaveLength(file.stats.trackPoints);
+    expect(messages.recordMesgs[0].distance).toBe(0);
+    expect(messages.lapMesgs[0].totalDistance).toBeCloseTo(6000, 1);
+    expect(messages.lapMesgs[0].totalTimerTime).toBeCloseTo(5400, 1); // 6 km at 4 km/h
+    expect(file.stats.estimatedHours).toBeCloseTo(1.5, 9);
+    expect(messages.lapMesgs[0].totalAscent).toBe(file.stats.ascentM);
+    // Course points: on the route, typed from the one table, the turn-off generic. Names folded for FIT.
+    expect(messages.coursePointMesgs.map(cp => [cp.name, cp.type, Math.round(cp.distance)])).toEqual([
+      ['Otaki Forks <Ca', 'campsite', 1000],
+      ['Creek turn-off', 'generic', 4000],
+    ]);
+    expect(messages.coursePointMesgs[1].timestamp).toBe(fitStart + 3600);
+
+    const legacy = decodeFit(exportForWatch({ ...input, fitLegacyTypes: true })[0]);
+    expect(legacy.coursePointMesgs.map(cp => cp.type)).toEqual(['generic', 'generic']);
+  });
+
+  it('times a course with the day calculator’s climb, to the hours the day card gives', () => {
+    const stored = load('overland') as WatchExportTrail;
+    const hut = stored.waypoints!.find(wp => wp.type === 'hut' && wp.totalDistance > 15)!;
+    const plan = {
+      id: 'plan-1',
+      trailId: 'overland',
+      name: 'Test plan',
+      direction: 'NOBO',
+      startDate: null,
+      stops: [{ waypointId: hut.id, km: hut.totalDistance, name: hut.name, nights: 1 }],
+      updatedAt: '2026-12-13T00:00:00.000Z',
+      version: 1,
+    } as PlanDocument;
+    const [day] = computePlanDays(stored as never, plan, { baseKmh: 3.5 });
+    const input = {
+      trail: stored,
+      range: { ...rangeOfDays([day])!, day: { number: 1 }, toName: day.endName },
+      ...fields('garmin', 'fit'),
+      startTime: START,
+    };
+    const [climb] = exportForWatch({ ...input, pace: { baseKmh: 3.5, model: 'climb' } });
+    const [flat] = exportForWatch({ ...input, pace: { baseKmh: 3.5, model: 'flat' } });
+    expect(flat.stats.estimatedHours).toBeCloseTo(day.endKm / 3.5, 6);
+    expect(climb.stats.estimatedHours!).toBeGreaterThan(flat.stats.estimatedHours!);
+    // The day card's figure is rounded to 0.1 h and includes any walk off the route; this day has none.
+    expect(day.offTrailKm ?? 0).toBe(0);
+    expect(Math.abs(climb.stats.estimatedHours! - day.estimatedHours)).toBeLessThanOrEqual(0.051);
+    const messages = decodeFit(climb);
+    expect(messages.lapMesgs[0].totalTimerTime).toBeCloseTo(climb.stats.estimatedHours! * 3600, 0);
+    const times = messages.recordMesgs.map(r => r.timestamp as number);
+    expect(times.every((t, i) => i === 0 || t >= times[i - 1])).toBe(true);
+    expect(messages.coursePointMesgs.length).toBe(climb.stats.waypointsWritten);
+    expect(messages.coursePointMesgs.length).toBeGreaterThan(0);
+  });
+
+  it('writes a file per stretch, each starting its own clock and distance at zero', () => {
+    const files = exportForWatch({
+      trail: fixture(),
+      range: { fromKm: 0, toKm: 19.9 },
+      ...fields('garmin', 'fit'),
+      pace: { baseKmh: 5, model: 'flat' },
+      startTime: START,
+    });
+    expect(files.map(f => f.courseName)).toEqual(['ORT a', 'ORT b']);
+    expect(files.map(f => f.fileName)).toEqual(['ort-a-watch.fit', 'ort-b-watch.fit']);
+    for (const file of files) {
+      const messages = decodeFit(file);
+      expect(messages.eventMesgs).toHaveLength(2); // start and stop: no break is ever inside a file
+      expect(messages.recordMesgs[0].distance).toBe(0);
+      expect(messages.recordMesgs[0].timestamp).toBe(START - FIT_EPOCH_OFFSET);
+      expect(messages.lapMesgs[0].totalDistance).toBeCloseTo(file.stats.distanceKm * 1000, 1);
+    }
+  });
+});
+
+describe('watch brands', () => {
+  it('lists every brand once, each with a preset, GPX first, and steps', () => {
+    expect([...WATCH_BRAND_ORDER].sort()).toEqual(Object.keys(WATCH_BRANDS).sort());
+    expect(WATCH_BRAND_ORDER.slice(0, 4)).toEqual(['garmin', 'coros', 'suunto', 'polar']);
+    for (const id of WATCH_BRAND_ORDER) {
+      const brand = WATCH_BRANDS[id];
+      expect(brand.id).toBe(id);
+      expect(WATCH_PRESETS[brand.preset], id).toBeDefined();
+      expect(brand.formats[0], id).toBe('gpx');
+      expect(brand.steps.length, id).toBeGreaterThan(0);
+      // FIT is Garmin's alone, and comes with its own steps.
+      expect(brand.formats.includes('fit'), id).toBe(id === 'garmin');
+      expect(brand.fitSteps !== undefined, id).toBe(id === 'garmin');
+    }
+    expect(isWatchBrandId('coros')).toBe(true);
+    expect(isWatchBrandId('toString')).toBe(false);
+    expect(isWatchBrandId(undefined)).toBe(false);
+  });
+
+  it('says a brand is not yet tested by us until it has been', () => {
+    for (const id of WATCH_BRAND_ORDER) {
+      expect(WATCH_BRANDS[id].testedByUs, id).toBe(false);
+      expect(watchBrandTestedNote(WATCH_BRANDS[id])).toBe(WATCH_NOT_TESTED_NOTE);
+    }
+    expect(WATCH_NOT_TESTED_NOTE).toMatch(/^Not yet tested by us/);
+    expect(watchBrandTestedNote({ testedByUs: true })).toBeNull();
+  });
+
+  it('keeps the presets to the plan’s table', () => {
+    const row = (id: keyof typeof WATCH_PRESETS): number[] => {
+      const p = WATCH_PRESETS[id];
+      return [p.maxTrackPoints, p.maxCoursePoints, p.courseNameChars, p.pointNameChars];
+    };
+    expect(row('garmin')).toEqual([10000, 50, 15, 15]);
+    expect(row('coros')).toEqual([5000, 199, 24, 16]);
+    expect(row('suunto')).toEqual([2000, 100, 24, 16]);
+    expect(row('polar')).toEqual([1500, 50, 15, 10]);
+    expect(row('other')).toEqual([1000, 50, 15, 10]);
+    expect(WATCH_PRESETS.polar.olderModels.maxTrackPoints).toBe(500);
+  });
+});

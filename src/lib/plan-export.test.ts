@@ -21,9 +21,9 @@ import {
   planExportFileName,
   planToGpx,
   planToIcs,
-  xmlText,
   type PlanExportInput,
 } from './plan-export';
+import { xmlText } from './xml-text';
 
 const opts = { idFactory: () => 'plan-1', now: () => '2026-09-20T00:00:00.000Z' };
 const DTSTAMP = '2026-11-05T08:30:00.000Z';
@@ -296,5 +296,9 @@ describe('helpers', () => {
     expect(planExportFileName('Heysen Trail — Spring 2027!', 'gpx')).toBe('heysen-trail-spring-2027.gpx');
     expect(planExportFileName('Été', 'ics')).toBe('ete.ics');
     expect(planExportFileName('   ', 'ics')).toBe('tracknotes-plan.ics');
+    // A suffix follows the name and is never cut off by a long one; `fit` is the watch export's.
+    expect(planExportFileName('TA D012 Ōtaki→Waikanae', 'fit', 'watch')).toBe('ta-d012-otaki-waikanae-watch.fit');
+    expect(planExportFileName('x'.repeat(80), 'gpx', 'Watch!')).toBe(`${'x'.repeat(60)}-watch.gpx`);
+    expect(planExportFileName('霊山寺', 'gpx', 'watch')).toBe('tracknotes-plan-watch.gpx');
   });
 });
