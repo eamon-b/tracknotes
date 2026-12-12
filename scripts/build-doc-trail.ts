@@ -404,9 +404,15 @@ async function docApiDetails(
     if (entry.status && entry.status !== 'OPEN') {
       console.log(`  DOC API: ${kind} "${name}" is ${entry.status} there, OPEN in the open data`);
     }
-    const bunks = kind === 'hut' ? feature.attrs.WEB_HUT_BUNKS?.match(/^([1-9]\d*)/)?.[1] : undefined;
-    if (bunks && entry.count !== null && Number(bunks) !== entry.count) {
-      console.log(`  DOC API: hut "${name}" has ${entry.count} bunks there, ${bunks} in the open data (kept)`);
+    const openCount =
+      kind === 'hut'
+        ? Number(feature.attrs.WEB_HUT_BUNKS?.match(/^(\d+)/)?.[1] ?? 0)
+        : Number(feature.attrs.WEB_NUM_SITES_NON_POWER ?? 0) + Number(feature.attrs.WEB_NUM_SITES_POWER ?? 0);
+    if (openCount > 0 && entry.count !== null && openCount !== entry.count) {
+      const unit = kind === 'hut' ? 'bunks' : 'sites';
+      console.log(
+        `  DOC API: ${kind} "${name}" has ${entry.count} ${unit} there, ${openCount} in the open data (the API's used)`
+      );
     }
   }
   return out;

@@ -214,7 +214,8 @@ export function facilitiesPhrase(list: string | undefined): string | null {
 
 /**
  * A one-paragraph description of a DOC hut or campsite from its attributes,
- * with what DOC's API adds (`api`): its category and count where the open
+ * with what DOC's API adds (`api`): its count (preferred to the open data's,
+ * which is kept only where the API has none), its category where the open
  * data has none, whether it is bookable, and its DOC page.
  */
 export function describeDocPlace(feature: DocFeature, kind: 'hut' | 'campsite', api?: DocApiPlace): string {
@@ -226,16 +227,16 @@ export function describeDocPlace(feature: DocFeature, kind: 'hut' | 'campsite', 
       : subType
         ? `DOC ${subType.replace(/ Hut$/, '').toLowerCase()} hut`
         : 'DOC hut';
-    // DOC writes `0 each` where it has no count.
-    const bunks = feature.attrs.WEB_HUT_BUNKS?.match(/^([1-9]\d*)/)?.[1] ?? api?.count ?? undefined;
+    // The API's count first (it is what DOC's pages show); DOC's open data writes `0 each` where it has none.
+    const bunks = api?.count ?? feature.attrs.WEB_HUT_BUNKS?.match(/^([1-9]\d*)/)?.[1];
     parts.push(bunks ? `${capitalise(category)}, ${bunks} bunks.` : `${capitalise(category)}.`);
     const facilities = facilitiesPhrase(feature.attrs.WEB_FACILITIES_HUT);
     if (facilities) parts.push(`Facilities: ${facilities}.`);
   } else {
     const category = feature.attrs.WEB_CATEGORY_CAMP ?? feature.subType ?? api?.category;
     const sites =
-      Number(feature.attrs.WEB_NUM_SITES_NON_POWER ?? '0') + Number(feature.attrs.WEB_NUM_SITES_POWER ?? '0') ||
-      (api?.count ?? 0);
+      api?.count ??
+      Number(feature.attrs.WEB_NUM_SITES_NON_POWER ?? '0') + Number(feature.attrs.WEB_NUM_SITES_POWER ?? '0');
     const head = category ? `DOC ${category.toLowerCase()} campsite` : 'DOC campsite';
     parts.push(sites > 0 ? `${capitalise(head)}, ${sites} sites.` : `${capitalise(head)}.`);
     const facilities = facilitiesPhrase(feature.attrs.WEB_FACILITIES_CAMP);

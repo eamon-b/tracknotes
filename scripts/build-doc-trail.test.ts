@@ -230,9 +230,22 @@ describe('DOC place descriptions', () => {
     matchedBy: 'assetId',
   };
 
-  it("adds the API's booking and page, keeping the open data's count", () => {
+  it("prefers the API's count, and adds its booking and page", () => {
     expect(describeDocPlace(hut, 'hut', api)).toBe(
-      'DOC great walk hut, 54 bunks. Facilities: cooking, heating, mattresses, lighting, flush toilets, untreated tap water (DOC advises boiling the water). Bookable. DOC page: https://www.doc.govt.nz/link/abc.aspx'
+      'DOC great walk hut, 55 bunks. Facilities: cooking, heating, mattresses, lighting, flush toilets, untreated tap water (DOC advises boiling the water). Bookable. DOC page: https://www.doc.govt.nz/link/abc.aspx'
+    );
+  });
+
+  it("keeps the open data's count where the API has none", () => {
+    expect(describeDocPlace(hut, 'hut', { ...api, count: null, bookable: null, url: null })).toMatch(
+      /^DOC great walk hut, 54 bunks\./
+    );
+    const camp: DocFeature = {
+      ...hut,
+      attrs: { WEB_CATEGORY_CAMP: 'Basic', WEB_NUM_SITES_NON_POWER: '12', WEB_NUM_SITES_POWER: '0' },
+    };
+    expect(describeDocPlace(camp, 'campsite', { ...api, count: 9, url: null })).toBe(
+      'DOC basic campsite, 9 sites. Bookable.'
     );
   });
 
