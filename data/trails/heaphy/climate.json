@@ -1,0 +1,377 @@
+{
+  "generatedAt": "2026-12-12T20:27:24.269Z",
+  "dataYears": {
+    "start": 1994,
+    "end": 2023
+  },
+  "locations": [
+    {
+      "name": "Brown Hut",
+      "lat": -40.8504,
+      "lon": 172.4472,
+      "elevation": 139,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 13.6,
+          "avgTempMax": 20.1,
+          "avgPrecipitation": 170.2,
+          "avgRainyDays": 12.7
+        },
+        {
+          "month": 2,
+          "avgTempMin": 14,
+          "avgTempMax": 20.3,
+          "avgPrecipitation": 161.4,
+          "avgRainyDays": 10.7
+        },
+        {
+          "month": 3,
+          "avgTempMin": 12.7,
+          "avgTempMax": 18.8,
+          "avgPrecipitation": 169.2,
+          "avgRainyDays": 12.2
+        },
+        {
+          "month": 4,
+          "avgTempMin": 10.8,
+          "avgTempMax": 16.5,
+          "avgPrecipitation": 201,
+          "avgRainyDays": 13.8
+        },
+        {
+          "month": 5,
+          "avgTempMin": 9.2,
+          "avgTempMax": 14.3,
+          "avgPrecipitation": 237.3,
+          "avgRainyDays": 15.2
+        },
+        {
+          "month": 6,
+          "avgTempMin": 7.1,
+          "avgTempMax": 12.2,
+          "avgPrecipitation": 230.2,
+          "avgRainyDays": 14.4
+        },
+        {
+          "month": 7,
+          "avgTempMin": 6.1,
+          "avgTempMax": 11.3,
+          "avgPrecipitation": 221.3,
+          "avgRainyDays": 14.4
+        },
+        {
+          "month": 8,
+          "avgTempMin": 6.4,
+          "avgTempMax": 11.8,
+          "avgPrecipitation": 236.8,
+          "avgRainyDays": 16.4
+        },
+        {
+          "month": 9,
+          "avgTempMin": 7.5,
+          "avgTempMax": 13.1,
+          "avgPrecipitation": 245.9,
+          "avgRainyDays": 16.9
+        },
+        {
+          "month": 10,
+          "avgTempMin": 8.6,
+          "avgTempMax": 14.5,
+          "avgPrecipitation": 257,
+          "avgRainyDays": 16.8
+        },
+        {
+          "month": 11,
+          "avgTempMin": 10.1,
+          "avgTempMax": 16.1,
+          "avgPrecipitation": 222,
+          "avgRainyDays": 14.7
+        },
+        {
+          "month": 12,
+          "avgTempMin": 12.3,
+          "avgTempMax": 18.3,
+          "avgPrecipitation": 234.5,
+          "avgRainyDays": 15.7
+        }
+      ]
+    },
+    {
+      "name": "Perry Saddle Hut",
+      "lat": -40.9009,
+      "lon": 172.4029,
+      "elevation": 888,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 9,
+          "avgTempMax": 16.4,
+          "avgPrecipitation": 183.9,
+          "avgRainyDays": 14.2
+        },
+        {
+          "month": 2,
+          "avgTempMin": 9.3,
+          "avgTempMax": 16.6,
+          "avgPrecipitation": 171.3,
+          "avgRainyDays": 12.2
+        },
+        {
+          "month": 3,
+          "avgTempMin": 7.9,
+          "avgTempMax": 14.9,
+          "avgPrecipitation": 177.5,
+          "avgRainyDays": 13.5
+        },
+        {
+          "month": 4,
+          "avgTempMin": 5.9,
+          "avgTempMax": 12.3,
+          "avgPrecipitation": 203.8,
+          "avgRainyDays": 14
+        },
+        {
+          "month": 5,
+          "avgTempMin": 4.3,
+          "avgTempMax": 9.9,
+          "avgPrecipitation": 242.1,
+          "avgRainyDays": 15.6
+        },
+        {
+          "month": 6,
+          "avgTempMin": 2.2,
+          "avgTempMax": 7.6,
+          "avgPrecipitation": 227.1,
+          "avgRainyDays": 14.7
+        },
+        {
+          "month": 7,
+          "avgTempMin": 1.1,
+          "avgTempMax": 6.7,
+          "avgPrecipitation": 226.2,
+          "avgRainyDays": 15.4
+        },
+        {
+          "month": 8,
+          "avgTempMin": 1.4,
+          "avgTempMax": 7.3,
+          "avgPrecipitation": 237.6,
+          "avgRainyDays": 16.9
+        },
+        {
+          "month": 9,
+          "avgTempMin": 2.6,
+          "avgTempMax": 8.9,
+          "avgPrecipitation": 263,
+          "avgRainyDays": 17.9
+        },
+        {
+          "month": 10,
+          "avgTempMin": 3.9,
+          "avgTempMax": 10.5,
+          "avgPrecipitation": 285.6,
+          "avgRainyDays": 18.7
+        },
+        {
+          "month": 11,
+          "avgTempMin": 5.4,
+          "avgTempMax": 12.3,
+          "avgPrecipitation": 247,
+          "avgRainyDays": 17.3
+        },
+        {
+          "month": 12,
+          "avgTempMin": 7.6,
+          "avgTempMax": 14.6,
+          "avgPrecipitation": 250.4,
+          "avgRainyDays": 17.5
+        }
+      ]
+    },
+    {
+      "name": "James Mackay Hut",
+      "lat": -40.8861,
+      "lon": 172.2169,
+      "elevation": 703,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 10.4,
+          "avgTempMax": 15.5,
+          "avgPrecipitation": 193.5,
+          "avgRainyDays": 14.8
+        },
+        {
+          "month": 2,
+          "avgTempMin": 10.7,
+          "avgTempMax": 15.8,
+          "avgPrecipitation": 181,
+          "avgRainyDays": 12.6
+        },
+        {
+          "month": 3,
+          "avgTempMin": 9.5,
+          "avgTempMax": 14.5,
+          "avgPrecipitation": 182.5,
+          "avgRainyDays": 14.3
+        },
+        {
+          "month": 4,
+          "avgTempMin": 7.7,
+          "avgTempMax": 12.4,
+          "avgPrecipitation": 210.4,
+          "avgRainyDays": 14.9
+        },
+        {
+          "month": 5,
+          "avgTempMin": 6.2,
+          "avgTempMax": 10.5,
+          "avgPrecipitation": 260.4,
+          "avgRainyDays": 16.8
+        },
+        {
+          "month": 6,
+          "avgTempMin": 4.3,
+          "avgTempMax": 8.5,
+          "avgPrecipitation": 240.9,
+          "avgRainyDays": 16.6
+        },
+        {
+          "month": 7,
+          "avgTempMin": 3.3,
+          "avgTempMax": 7.6,
+          "avgPrecipitation": 239.5,
+          "avgRainyDays": 16.6
+        },
+        {
+          "month": 8,
+          "avgTempMin": 3.4,
+          "avgTempMax": 7.8,
+          "avgPrecipitation": 253.3,
+          "avgRainyDays": 17.4
+        },
+        {
+          "month": 9,
+          "avgTempMin": 4.3,
+          "avgTempMax": 9,
+          "avgPrecipitation": 280.7,
+          "avgRainyDays": 18.4
+        },
+        {
+          "month": 10,
+          "avgTempMin": 5.4,
+          "avgTempMax": 10.2,
+          "avgPrecipitation": 296.5,
+          "avgRainyDays": 19.5
+        },
+        {
+          "month": 11,
+          "avgTempMin": 6.8,
+          "avgTempMax": 11.7,
+          "avgPrecipitation": 266.7,
+          "avgRainyDays": 17.7
+        },
+        {
+          "month": 12,
+          "avgTempMin": 8.9,
+          "avgTempMax": 13.8,
+          "avgPrecipitation": 250.3,
+          "avgRainyDays": 17.7
+        }
+      ]
+    },
+    {
+      "name": "Heaphy Hut",
+      "lat": -40.9866,
+      "lon": 172.1107,
+      "elevation": 16,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 13.7,
+          "avgTempMax": 18.4,
+          "avgPrecipitation": 195.1,
+          "avgRainyDays": 15.4
+        },
+        {
+          "month": 2,
+          "avgTempMin": 14,
+          "avgTempMax": 18.8,
+          "avgPrecipitation": 156,
+          "avgRainyDays": 12.7
+        },
+        {
+          "month": 3,
+          "avgTempMin": 12.8,
+          "avgTempMax": 17.6,
+          "avgPrecipitation": 174.2,
+          "avgRainyDays": 14.3
+        },
+        {
+          "month": 4,
+          "avgTempMin": 11.1,
+          "avgTempMax": 15.6,
+          "avgPrecipitation": 202.9,
+          "avgRainyDays": 15.1
+        },
+        {
+          "month": 5,
+          "avgTempMin": 9.6,
+          "avgTempMax": 13.8,
+          "avgPrecipitation": 249.1,
+          "avgRainyDays": 17
+        },
+        {
+          "month": 6,
+          "avgTempMin": 7.6,
+          "avgTempMax": 11.8,
+          "avgPrecipitation": 240.9,
+          "avgRainyDays": 16.7
+        },
+        {
+          "month": 7,
+          "avgTempMin": 6.7,
+          "avgTempMax": 10.9,
+          "avgPrecipitation": 242.7,
+          "avgRainyDays": 16.7
+        },
+        {
+          "month": 8,
+          "avgTempMin": 6.8,
+          "avgTempMax": 11.1,
+          "avgPrecipitation": 237.3,
+          "avgRainyDays": 17.8
+        },
+        {
+          "month": 9,
+          "avgTempMin": 7.7,
+          "avgTempMax": 12.1,
+          "avgPrecipitation": 279.1,
+          "avgRainyDays": 18.5
+        },
+        {
+          "month": 10,
+          "avgTempMin": 8.8,
+          "avgTempMax": 13.3,
+          "avgPrecipitation": 288.4,
+          "avgRainyDays": 19.9
+        },
+        {
+          "month": 11,
+          "avgTempMin": 10.1,
+          "avgTempMax": 14.7,
+          "avgPrecipitation": 243.6,
+          "avgRainyDays": 17.8
+        },
+        {
+          "month": 12,
+          "avgTempMin": 12.2,
+          "avgTempMax": 16.8,
+          "avgPrecipitation": 239.8,
+          "avgRainyDays": 18
+        }
+      ]
+    }
+  ]
+}

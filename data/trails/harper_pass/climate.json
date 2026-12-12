@@ -1,0 +1,377 @@
+{
+  "generatedAt": "2026-12-12T20:27:08.921Z",
+  "dataYears": {
+    "start": 1994,
+    "end": 2023
+  },
+  "locations": [
+    {
+      "name": "Aickens",
+      "lat": -42.76687,
+      "lon": 171.62362,
+      "elevation": 260,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 11.2,
+          "avgTempMax": 19.3,
+          "avgPrecipitation": 327.4,
+          "avgRainyDays": 16.7
+        },
+        {
+          "month": 2,
+          "avgTempMin": 11.6,
+          "avgTempMax": 19.5,
+          "avgPrecipitation": 260,
+          "avgRainyDays": 14
+        },
+        {
+          "month": 3,
+          "avgTempMin": 9.9,
+          "avgTempMax": 17.6,
+          "avgPrecipitation": 260.2,
+          "avgRainyDays": 14.9
+        },
+        {
+          "month": 4,
+          "avgTempMin": 7.6,
+          "avgTempMax": 14.5,
+          "avgPrecipitation": 282.6,
+          "avgRainyDays": 14.6
+        },
+        {
+          "month": 5,
+          "avgTempMin": 5.3,
+          "avgTempMax": 11.8,
+          "avgPrecipitation": 311,
+          "avgRainyDays": 16.5
+        },
+        {
+          "month": 6,
+          "avgTempMin": 2.6,
+          "avgTempMax": 8.9,
+          "avgPrecipitation": 270.7,
+          "avgRainyDays": 14.6
+        },
+        {
+          "month": 7,
+          "avgTempMin": 1.5,
+          "avgTempMax": 8.1,
+          "avgPrecipitation": 251.7,
+          "avgRainyDays": 14.3
+        },
+        {
+          "month": 8,
+          "avgTempMin": 2.4,
+          "avgTempMax": 9.4,
+          "avgPrecipitation": 255.9,
+          "avgRainyDays": 16.8
+        },
+        {
+          "month": 9,
+          "avgTempMin": 3.9,
+          "avgTempMax": 11.4,
+          "avgPrecipitation": 362.9,
+          "avgRainyDays": 18.1
+        },
+        {
+          "month": 10,
+          "avgTempMin": 5.6,
+          "avgTempMax": 13.2,
+          "avgPrecipitation": 389.2,
+          "avgRainyDays": 20.6
+        },
+        {
+          "month": 11,
+          "avgTempMin": 7.4,
+          "avgTempMax": 15.3,
+          "avgPrecipitation": 363.6,
+          "avgRainyDays": 18.6
+        },
+        {
+          "month": 12,
+          "avgTempMin": 9.9,
+          "avgTempMax": 17.6,
+          "avgPrecipitation": 380.6,
+          "avgRainyDays": 19.7
+        }
+      ]
+    },
+    {
+      "name": "Locke Stream Hut",
+      "lat": -42.739865,
+      "lon": 171.830212,
+      "elevation": 500,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 10.5,
+          "avgTempMax": 18.4,
+          "avgPrecipitation": 265.1,
+          "avgRainyDays": 16.3
+        },
+        {
+          "month": 2,
+          "avgTempMin": 10.9,
+          "avgTempMax": 18.5,
+          "avgPrecipitation": 210.7,
+          "avgRainyDays": 12.7
+        },
+        {
+          "month": 3,
+          "avgTempMin": 9.2,
+          "avgTempMax": 16.6,
+          "avgPrecipitation": 208.5,
+          "avgRainyDays": 14.2
+        },
+        {
+          "month": 4,
+          "avgTempMin": 7,
+          "avgTempMax": 13.5,
+          "avgPrecipitation": 233.7,
+          "avgRainyDays": 14.3
+        },
+        {
+          "month": 5,
+          "avgTempMin": 4.9,
+          "avgTempMax": 10.8,
+          "avgPrecipitation": 259.5,
+          "avgRainyDays": 16.3
+        },
+        {
+          "month": 6,
+          "avgTempMin": 2.3,
+          "avgTempMax": 7.8,
+          "avgPrecipitation": 225.6,
+          "avgRainyDays": 14.9
+        },
+        {
+          "month": 7,
+          "avgTempMin": 1.3,
+          "avgTempMax": 6.8,
+          "avgPrecipitation": 217.9,
+          "avgRainyDays": 14.8
+        },
+        {
+          "month": 8,
+          "avgTempMin": 2,
+          "avgTempMax": 8,
+          "avgPrecipitation": 212.4,
+          "avgRainyDays": 16.7
+        },
+        {
+          "month": 9,
+          "avgTempMin": 3.4,
+          "avgTempMax": 10.1,
+          "avgPrecipitation": 295.6,
+          "avgRainyDays": 17.9
+        },
+        {
+          "month": 10,
+          "avgTempMin": 4.9,
+          "avgTempMax": 12,
+          "avgPrecipitation": 319.3,
+          "avgRainyDays": 20.5
+        },
+        {
+          "month": 11,
+          "avgTempMin": 6.6,
+          "avgTempMax": 14.2,
+          "avgPrecipitation": 297.1,
+          "avgRainyDays": 18.4
+        },
+        {
+          "month": 12,
+          "avgTempMin": 9.1,
+          "avgTempMax": 16.6,
+          "avgPrecipitation": 295.1,
+          "avgRainyDays": 18.8
+        }
+      ]
+    },
+    {
+      "name": "Harper Pass",
+      "lat": -42.72802,
+      "lon": 171.88279,
+      "elevation": 962,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 7.8,
+          "avgTempMax": 15.7,
+          "avgPrecipitation": 187.4,
+          "avgRainyDays": 16.5
+        },
+        {
+          "month": 2,
+          "avgTempMin": 8.1,
+          "avgTempMax": 15.8,
+          "avgPrecipitation": 160.9,
+          "avgRainyDays": 12.8
+        },
+        {
+          "month": 3,
+          "avgTempMin": 6.5,
+          "avgTempMax": 13.8,
+          "avgPrecipitation": 154.6,
+          "avgRainyDays": 13.3
+        },
+        {
+          "month": 4,
+          "avgTempMin": 4.4,
+          "avgTempMax": 10.7,
+          "avgPrecipitation": 169.8,
+          "avgRainyDays": 13.7
+        },
+        {
+          "month": 5,
+          "avgTempMin": 2.3,
+          "avgTempMax": 7.9,
+          "avgPrecipitation": 196.3,
+          "avgRainyDays": 15.8
+        },
+        {
+          "month": 6,
+          "avgTempMin": -0.3,
+          "avgTempMax": 4.8,
+          "avgPrecipitation": 174.8,
+          "avgRainyDays": 14.4
+        },
+        {
+          "month": 7,
+          "avgTempMin": -1.4,
+          "avgTempMax": 3.7,
+          "avgPrecipitation": 174.1,
+          "avgRainyDays": 14.4
+        },
+        {
+          "month": 8,
+          "avgTempMin": -0.7,
+          "avgTempMax": 4.9,
+          "avgPrecipitation": 161.6,
+          "avgRainyDays": 16.1
+        },
+        {
+          "month": 9,
+          "avgTempMin": 0.7,
+          "avgTempMax": 7.2,
+          "avgPrecipitation": 221.2,
+          "avgRainyDays": 17.3
+        },
+        {
+          "month": 10,
+          "avgTempMin": 2.1,
+          "avgTempMax": 9.2,
+          "avgPrecipitation": 242.9,
+          "avgRainyDays": 19.5
+        },
+        {
+          "month": 11,
+          "avgTempMin": 3.9,
+          "avgTempMax": 11.4,
+          "avgPrecipitation": 233.9,
+          "avgRainyDays": 18.2
+        },
+        {
+          "month": 12,
+          "avgTempMin": 6.4,
+          "avgTempMax": 13.9,
+          "avgPrecipitation": 216.9,
+          "avgRainyDays": 18.4
+        }
+      ]
+    },
+    {
+      "name": "Hope Kiwi Lodge",
+      "lat": -42.642031,
+      "lon": 172.237401,
+      "elevation": 640,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 9.5,
+          "avgTempMax": 18,
+          "avgPrecipitation": 106.3,
+          "avgRainyDays": 13.3
+        },
+        {
+          "month": 2,
+          "avgTempMin": 9.9,
+          "avgTempMax": 18.1,
+          "avgPrecipitation": 90.5,
+          "avgRainyDays": 10.6
+        },
+        {
+          "month": 3,
+          "avgTempMin": 8.2,
+          "avgTempMax": 16,
+          "avgPrecipitation": 86.4,
+          "avgRainyDays": 10.7
+        },
+        {
+          "month": 4,
+          "avgTempMin": 6.1,
+          "avgTempMax": 12.9,
+          "avgPrecipitation": 98.9,
+          "avgRainyDays": 12.1
+        },
+        {
+          "month": 5,
+          "avgTempMin": 4,
+          "avgTempMax": 10.1,
+          "avgPrecipitation": 109.5,
+          "avgRainyDays": 13.2
+        },
+        {
+          "month": 6,
+          "avgTempMin": 1.4,
+          "avgTempMax": 6.8,
+          "avgPrecipitation": 121.8,
+          "avgRainyDays": 13.7
+        },
+        {
+          "month": 7,
+          "avgTempMin": 0.3,
+          "avgTempMax": 5.8,
+          "avgPrecipitation": 116.4,
+          "avgRainyDays": 13
+        },
+        {
+          "month": 8,
+          "avgTempMin": 1,
+          "avgTempMax": 7.1,
+          "avgPrecipitation": 104.9,
+          "avgRainyDays": 14.2
+        },
+        {
+          "month": 9,
+          "avgTempMin": 2.5,
+          "avgTempMax": 9.5,
+          "avgPrecipitation": 129.7,
+          "avgRainyDays": 15.8
+        },
+        {
+          "month": 10,
+          "avgTempMin": 3.9,
+          "avgTempMax": 11.5,
+          "avgPrecipitation": 150.5,
+          "avgRainyDays": 16.8
+        },
+        {
+          "month": 11,
+          "avgTempMin": 5.7,
+          "avgTempMax": 13.7,
+          "avgPrecipitation": 136.2,
+          "avgRainyDays": 15.9
+        },
+        {
+          "month": 12,
+          "avgTempMin": 8.2,
+          "avgTempMax": 16.2,
+          "avgPrecipitation": 121.4,
+          "avgRainyDays": 15.7
+        }
+      ]
+    }
+  ]
+}
