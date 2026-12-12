@@ -39,3 +39,4 @@ export function readZoomTiles(
   read: RangeReader,
   zoom: number
 ): Promise<Array<{ x: number; y: number; data: Uint8Array }>>;
+export function readMetadata(read: RangeReader): Promise<Record<string, string>>;
