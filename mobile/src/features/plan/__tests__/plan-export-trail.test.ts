@@ -11,12 +11,24 @@ import { placeUserWaypoints } from '@lib/user-waypoints';
 import type { TrailJson } from '../../../services/trail-assets';
 import { fullResolutionTrail, trackFileStatus } from '../../../services/track-file';
 import { resolveGuideTrail } from '../../guide/guide-trail';
-import { planExportTrail, thinTrackNote, TRACK_DOWNLOAD_WAIT_MS } from '../plan-export-trail';
+import {
+  planExportTrail,
+  thinTrackFacts,
+  thinTrackNote,
+  thinTrackReason,
+  thinTrackReasonText,
+  TRACK_DOWNLOAD_WAIT_MS,
+} from '../plan-export-trail';
 import { planRouteOf, plannableTrail } from '../use-plan-route';
 
 jest.mock('../../../services/track-file', () => ({
   fullResolutionTrail: jest.fn(),
   trackFileStatus: jest.fn(),
+}));
+
+let mockBaseUrl = 'https://data.test/trails/v1';
+jest.mock('../../../services/trail-data-updates', () => ({
+  trailDataBaseUrl: () => mockBaseUrl,
 }));
 
 const mockFull = fullResolutionTrail as jest.Mock;
@@ -109,6 +121,7 @@ const takingAlt = { alternates: ['Alt'] } as unknown as PlanDocument;
 beforeEach(() => {
   mockFull.mockReset();
   mockStatus.mockReset();
+  mockBaseUrl = 'https://data.test/trails/v1';
 });
 
 describe('planExportTrail', () => {
@@ -279,5 +292,63 @@ describe('thinTrackNote', () => {
     expect(
       thinTrackNote('alpha', phoneTrail(), 0, 40, (v) => `${Math.round(v / 1.609)} mi`),
     ).toContain('9 points over 25 mi, longest gap 3 mi.');
+  });
+});
+
+describe('thinTrackFacts', () => {
+  it('is the numbers alone, with nothing about sharing or where a track comes from', () => {
+    expect(thinTrackFacts(phoneTrail(), 0, 40, (v) => `${v.toFixed(1)} km`)).toBe(
+      '9 points over 40.0 km, longest gap 5.0 km',
+    );
+    // It reads the trail it is given and asks nothing of the phone.
+    expect(mockStatus).not.toHaveBeenCalled();
+  });
+});
+
+describe('thinTrackReason', () => {
+  it('names each reason, for a screen to word itself', () => {
+    expect(thinTrackReason('u_abc')).toBe('import');
+    expect(thinTrackReason('c_AbCdEfGhIjKlMnOp')).toBe('import');
+
+    mockStatus.mockReturnValue({ state: 'available', bytes: 1000 });
+    expect(thinTrackReason('alpha')).toBe('not-downloaded');
+    // Published, but this build has nowhere to fetch it from.
+    mockBaseUrl = '';
+    expect(thinTrackReason('alpha')).toBe('no-data-url');
+    mockBaseUrl = 'https://data.test/trails/v1';
+
+    mockStatus.mockReturnValue({ state: 'cached', bytes: 1000 });
+    expect(thinTrackReason('alpha')).toBe('mismatch');
+
+    mockStatus.mockReturnValue({ state: 'unavailable' });
+    expect(thinTrackReason('alpha')).toBe('no-track');
+    expect(thinTrackReason('alpha', 'shown-md5')).toBe('no-track');
+
+    mockStatus.mockImplementation((_id: string, trailMd5?: string) =>
+      trailMd5 ? { state: 'unavailable' } : { state: 'available', bytes: 1000 },
+    );
+    expect(thinTrackReason('alpha', 'shown-md5')).toBe('reload');
+  });
+
+  it('has a sentence for every reason, and the note ends with it', () => {
+    mockStatus.mockReturnValue({ state: 'available', bytes: 1000 });
+    mockBaseUrl = '';
+    expect(thinTrackReasonText('no-data-url')).toBe(
+      'This build of the app cannot download the full track.',
+    );
+    expect(thinTrackNote('alpha', phoneTrail(), 0, 40, (v) => `${v.toFixed(1)} km`)).toBe(
+      "Shared from the app's reduced track: 9 points over 40.0 km, longest gap 5.0 km. " +
+        'This build of the app cannot download the full track.',
+    );
+    for (const reason of [
+      'import',
+      'no-data-url',
+      'not-downloaded',
+      'mismatch',
+      'reload',
+      'no-track',
+    ] as const) {
+      expect(thinTrackReasonText(reason)).toMatch(/\.$/);
+    }
   });
 });
