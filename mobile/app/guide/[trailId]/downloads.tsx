@@ -76,7 +76,7 @@ import {
   downloadTrackFile,
   trackFileStatus,
 } from '../../../src/services/track-file';
-import { useTrackFileStore } from '../../../src/state/track-file-store';
+import { useTrackFileDownloading, useTrackFileStatus } from '../../../src/hooks/useTrackFileStatus';
 import { useDownloadsStore, type TrailDownload } from '../../../src/state/downloads-store';
 
 const TILE_BASE_URL = process.env.EXPO_PUBLIC_TILE_BASE_URL ?? '';
@@ -180,13 +180,8 @@ export default function DownloadsScreen() {
     (!plan.corridor || (corridor != null && !corridor.tooLarge));
 
   // The guide's own full-resolution track (never a borrowed pack's trail).
-  const trackRevision = useTrackFileStore((s) => s.revision);
-  const trackDownloading = useTrackFileStore((s) => !!s.downloading[trailId]);
-  const track = useMemo(
-    () => trackFileStatus(trailId),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the revision moves the disk
-    [trailId, trackRevision],
-  );
+  const track = useTrackFileStatus(trailId);
+  const trackDownloading = useTrackFileDownloading(trailId);
   const [trackError, setTrackError] = useState(false);
   const fetchTrack = () => {
     if (trackFileStatus(trailId).state !== 'available') return;

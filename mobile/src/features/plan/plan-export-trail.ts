@@ -15,6 +15,7 @@ import { describeTrackFidelity, trackFidelity } from '@lib/track-file';
 import type { TrailJson } from '../../services/trail-assets';
 import { isCatalogTrailId } from '../../services/trail-catalog';
 import { fullResolutionTrail, trackFileStatus } from '../../services/track-file';
+import { trailDataBaseUrl } from '../../services/trail-data-updates';
 import type { Direction } from '../../state/settings-store';
 import { resolveGuideTrail } from '../guide/guide-trail';
 import { planRouteOf, plannableTrail } from './use-plan-route';
@@ -63,27 +64,71 @@ export async function planExportTrail(
 }
 
 /**
- * Why an export had to use the thinned track, as a sentence; empty when there
- * is nothing useful to add.
+ * Why a trail has no full-resolution track to export from right now:
+ *
+ * - `import`: an imported or community route; none is ever published.
+ * - `no-data-url`: one is published, but this build has no data URL to fetch it from.
+ * - `not-downloaded`: one is published for this copy and is not on the phone.
+ * - `mismatch`: it is on the phone and did not fit the trail it was laid over.
+ * - `reload`: none for the copy on screen, but there is for the copy installed since.
+ * - `no-track`: none is published for this copy of the trail.
  */
-function thinTrackReason(trailId: string, trailMd5?: string | null): string {
-  if (!isCatalogTrailId(trailId)) return 'An imported or community route has no fuller track.';
+export type ThinTrackReason =
+  'import' | 'no-data-url' | 'not-downloaded' | 'mismatch' | 'reload' | 'no-track';
+
+/**
+ * Why an export of this trail uses (or would use) the thinned track. It reads
+ * the phone's state as it is, so it can be asked before anything is exported;
+ * `mismatch` is only the answer after an export that found the track cached
+ * and still fell back.
+ *
+ * @param trailMd5 the copy of the trail the guide shows (`useGuide().dataVersion`);
+ *   absent, the copy the app reads now
+ */
+export function thinTrackReason(trailId: string, trailMd5?: string | null): ThinTrackReason {
+  if (!isCatalogTrailId(trailId)) return 'import';
   const shown = trackFileStatus(trailId, trailMd5).state;
-  if (shown === 'available') return "The full track downloads with this trail's offline maps.";
-  // On the phone and still not used: it did not fit the trail it was laid over.
-  if (shown === 'cached') {
-    return 'The full track on this phone does not match this copy of the trail, so it was not used.';
-  }
-  // Nothing for the copy on screen, but there is for the one installed since.
-  if (trailMd5 && trackFileStatus(trailId).state !== 'unavailable') {
-    return 'Updated guide data has downloaded: reload the guide to export its full track.';
-  }
-  return 'No full track is published for this copy of the trail yet.';
+  if (shown === 'cached') return 'mismatch';
+  if (shown === 'available') return trailDataBaseUrl() ? 'not-downloaded' : 'no-data-url';
+  if (trailMd5 && trackFileStatus(trailId).state !== 'unavailable') return 'reload';
+  return 'no-track';
+}
+
+const REASON_TEXT: Record<ThinTrackReason, string> = {
+  import: 'An imported or community route has no fuller track.',
+  'no-data-url': 'This build of the app cannot download the full track.',
+  'not-downloaded': "The full track downloads with this trail's offline maps.",
+  mismatch:
+    'The full track on this phone does not match this copy of the trail, so it was not used.',
+  reload: 'Updated guide data has downloaded: reload the guide to export its full track.',
+  'no-track': 'No full track is published for this copy of the trail yet.',
+};
+
+/**
+ * {@link ThinTrackReason} as the sentence the Plan screen shows. A screen with
+ * its own way to fetch the track words `not-downloaded` itself.
+ */
+export function thinTrackReasonText(reason: ThinTrackReason): string {
+  return REASON_TEXT[reason];
 }
 
 /**
- * What to say after an export from the thinned track: the points and the
- * longest gap over the exported km, and why the full track was not used.
+ * What the thinned track is made of over a stretch, and nothing else: "9
+ * points over 40.0 km, longest gap 5.0 km". No verb and no advice, so it reads
+ * the same before an export as after one, on any screen.
+ */
+export function thinTrackFacts(
+  trail: TrailJson,
+  fromKm: number,
+  toKm: number,
+  formatDistance: (km: number) => string,
+): string {
+  return describeTrackFidelity(trackFidelity(trail, fromKm, toKm), formatDistance);
+}
+
+/**
+ * What the Plan screen says after an export from the thinned track:
+ * {@link thinTrackFacts}, and {@link thinTrackReason} as a sentence.
  *
  * @param trailMd5 the copy of the trail the guide shows (`useGuide().dataVersion`);
  *   absent, the copy the app reads now
@@ -96,6 +141,7 @@ export function thinTrackNote(
   formatDistance: (km: number) => string,
   trailMd5?: string | null,
 ): string {
-  const facts = describeTrackFidelity(trackFidelity(trail, fromKm, toKm), formatDistance);
-  return `Shared from the app's reduced track: ${facts}. ${thinTrackReason(trailId, trailMd5)}`;
+  const facts = thinTrackFacts(trail, fromKm, toKm, formatDistance);
+  const reason = thinTrackReasonText(thinTrackReason(trailId, trailMd5));
+  return `Shared from the app's reduced track: ${facts}. ${reason}`;
 }
