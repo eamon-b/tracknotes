@@ -167,6 +167,12 @@ describe('formatShortDistance', () => {
   it('reads metres for metric users and feet for imperial ones', () => {
     expect(formatShortDistance(120.4, 'km')).toBe('120 m');
     expect(formatShortDistance(120, 'mi')).toBe('394 ft');
-    expect(formatShortDistance(1000, 'mi')).toBe('3,281 ft');
+    expect(formatShortDistance(999, 'mi')).toBe('3,278 ft');
+  });
+
+  it('switches to the distance unit from a kilometre on', () => {
+    expect(formatShortDistance(1000, 'km')).toBe('1.0 km');
+    expect(formatShortDistance(238_131, 'km')).toBe('238.1 km');
+    expect(formatShortDistance(1000, 'mi')).toBe('0.6 mi');
   });
 });
