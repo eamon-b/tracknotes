@@ -292,7 +292,13 @@ function fileHtml(file: WatchExportFile, index: number): string {
     facts.push(`+${Math.round(stats.ascentM)} m / −${Math.round(stats.descentM)} m`);
   }
   if (stats.estimatedHours !== undefined) facts.push(`${stats.estimatedHours.toFixed(1)} h at your pace`);
-  const lines = [text.accuracy, text.longestGap, text.waypoints, ...(text.moved ? [text.moved] : [])];
+  const lines = [
+    text.accuracy,
+    text.longestGap,
+    text.waypoints,
+    ...(text.moved ? [text.moved] : []),
+    ...(text.atStart ? [text.atStart] : []),
+  ];
   return `<li class="watch-file">
       <div class="watch-file-head">
         <span class="watch-file-name">${escapeHtml(file.courseName)}</span>
