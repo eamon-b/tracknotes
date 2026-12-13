@@ -22609,14 +22609,16 @@
       "name": "Tapotupotu Road end",
       "type": "trailhead",
       "lat": -34.43725,
-      "lon": 172.71491
+      "lon": 172.71491,
+      "retired": true
     },
     {
       "id": "w_283e2f85",
       "name": "Kapowairua (Spirits Bay) Campground",
       "type": "campsite",
       "lat": -34.428145,
-      "lon": 172.863379
+      "lon": 172.863379,
+      "retired": true
     },
     {
       "id": "w_2cbc312e",
@@ -22637,14 +22639,16 @@
       "name": "Pandora",
       "type": "poi",
       "lat": -34.45311,
-      "lon": 172.7805
+      "lon": 172.7805,
+      "retired": true
     },
     {
       "id": "w_77711fd1",
       "name": "Kapowairua road end",
       "type": "trailhead",
       "lat": -34.42668,
-      "lon": 172.86222
+      "lon": 172.86222,
+      "retired": true
     },
     {
       "id": "w_8296159c",
@@ -22658,7 +22662,8 @@
       "name": "Tapotupotu Campground",
       "type": "campsite",
       "lat": -34.437696,
-      "lon": 172.716452
+      "lon": 172.716452,
+      "retired": true
     },
     {
       "id": "w_a502b113",

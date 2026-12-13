@@ -5,117 +5,35 @@
     {
       "name": "Main route",
       "start": [
-        -34.42668,
-        172.86222
+        -34.43219,
+        172.68283
       ],
       "segments": [
-        "TEPAKICT-TK04",
         {
           "points": [
             [
-              -34.437585,
-              172.716768
+              -34.43219,
+              172.68283
             ],
             [
-              -34.437502,
-              172.71648
+              -34.43104,
+              172.68264
             ],
             [
-              -34.437498,
-              172.716299
+              -34.4302,
+              172.68164
             ],
             [
-              -34.437474,
-              172.716034
+              -34.4295,
+              172.68164
             ],
             [
-              -34.437426,
-              172.715866
-            ],
-            [
-              -34.43737,
-              172.715649
-            ],
-            [
-              -34.437321,
-              172.715418
-            ],
-            [
-              -34.437261,
-              172.714975
-            ],
-            [
-              -34.437199,
-              172.714826
-            ],
-            [
-              -34.437198,
-              172.714332
-            ],
-            [
-              -34.437218,
-              172.714099
-            ],
-            [
-              -34.43722,
-              172.713839
-            ],
-            [
-              -34.437297,
-              172.713173
-            ],
-            [
-              -34.43712,
-              172.713108
-            ],
-            [
-              -34.436922,
-              172.713084
-            ],
-            [
-              -34.436759,
-              172.71307
-            ],
-            [
-              -34.436598,
-              172.712956
-            ],
-            [
-              -34.436417,
-              172.712802
-            ],
-            [
-              -34.436128,
-              172.712513
-            ],
-            [
-              -34.435891,
-              172.712303
-            ],
-            [
-              -34.435676,
-              172.712049
-            ],
-            [
-              -34.435358,
-              172.711825
-            ],
-            [
-              -34.43508,
-              172.711761
-            ],
-            [
-              -34.434888,
-              172.711576
-            ],
-            [
-              -34.434821,
-              172.711535
+              -34.42889,
+              172.68202
             ]
           ],
-          "note": "Tapotupotu Bay: Tapotupotu Road and the campground paths between the two DOC tracks (OpenStreetMap ways 218042272, 1125519050, 464490357, 464490356, 464490355)"
+          "note": "Cape Reinga car park up the DOC Lighthouse Track (TERERENG-TK01 vertices) to the junction where the Tapotupotu track, closed, used to come in"
         },
-        "TEPAKICT-TK05",
         {
           "points": [
             [
@@ -432,67 +350,15 @@
           ]
         }
       ]
-    },
-    {
-      "name": "Terminus: Cape Reinga car park",
-      "segments": [
-        {
-          "points": [
-            [
-              -34.42889,
-              172.68202
-            ],
-            [
-              -34.4295,
-              172.68164
-            ],
-            [
-              -34.4302,
-              172.68164
-            ],
-            [
-              -34.43104,
-              172.68264
-            ],
-            [
-              -34.43219,
-              172.68283
-            ]
-          ],
-          "note": "DOC Lighthouse Track (TERERENG-TK01) vertices from the Tapotupotu track end to the car park; given as points because a trimmed two-part segment came out doubled back"
-        }
-      ]
     }
   ],
   "docPlaces": {
     "bufferM": 400,
     "exclude": [
-      "Tapotupotu Campground (Icon)",
       "Twilight Basic Campsite (Icon)"
     ]
   },
   "waypoints": [
-    {
-      "name": "Kapowairua road end",
-      "lat": -34.42668,
-      "lon": 172.86222,
-      "type": "trailhead",
-      "desc": "East end of the track at the end of Spirits Bay Road, about 16 km from State Highway 1 at Waitiki Landing by Te Hapua and Spirits Bay roads."
-    },
-    {
-      "name": "Pandora",
-      "lat": -34.45311,
-      "lon": 172.7805,
-      "type": "poi",
-      "desc": "Whangākea/Pandora, a bay on the east section between Kapowairua and Tapotupotu; DOC lists its campsite as closed."
-    },
-    {
-      "name": "Tapotupotu Road end",
-      "lat": -34.43725,
-      "lon": 172.71491,
-      "type": "trailhead",
-      "desc": "End of Tapotupotu Road at the Tapotupotu Bay campground, about 3 km of gravel road from State Highway 1."
-    },
     {
       "name": "Te Rerenga Wairua / Cape Reinga",
       "lat": -34.42658,
@@ -505,7 +371,7 @@
       "lat": -34.43219,
       "lon": 172.68283,
       "type": "trailhead",
-      "desc": "Car park at the end of State Highway 1, with toilets and visitor information; Te Araroa starts at the lighthouse above."
+      "desc": "Car park at the end of State Highway 1, with toilets and visitor information, and the start of the track; Te Araroa starts at the lighthouse above."
     },
     {
       "name": "Ninety Mile Beach (Scott Point)",
@@ -526,21 +392,14 @@
       "lat": -34.52492,
       "lon": 172.77389,
       "type": "trailhead",
-      "desc": "Car park and toilets at the end of Te Paki Stream Road, about 4 km of gravel from State Highway 1, beside the Te Paki sand dunes; west end of the track."
+      "desc": "Car park and toilets at the end of Te Paki Stream Road, about 4 km of gravel from State Highway 1, beside the Te Paki sand dunes; south end of the track."
     },
     {
       "name": "Waitiki Landing",
       "lat": -34.5166,
       "lon": 172.83971,
       "type": "town",
-      "desc": "Settlement on State Highway 1 at the Te Hapua Road turn-off for Kapowairua; about 9 km by road from Te Paki Stream."
-    },
-    {
-      "name": "Tapotupotu Campground",
-      "lat": -34.437696,
-      "lon": 172.716452,
-      "type": "campsite",
-      "desc": "DOC standard campsite, 25 sites. Facilities: boat launching, tent sites, shower - cold, non-flush toilets, untreated tap water, wheelchair access (assistance) (DOC advises boiling the water)."
+      "desc": "Settlement on State Highway 1, the nearest to the track; about 9 km by road from Te Paki Stream."
     },
     {
       "name": "Twilight Campsite",
