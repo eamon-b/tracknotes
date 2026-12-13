@@ -44,7 +44,18 @@
     <!-- Header bar -->
     <div id="plan-header">
       {{PLAN_HEADER_TRAIL}}
-      <input type="text" id="plan-name-input" placeholder="Plan name…" maxlength="80" />
+      <!-- The trail's named plans (plan-switcher.ts); removed on a shared plan. -->
+      <details id="plan-switcher" class="plan-export plan-switcher">
+        <summary class="plan-header-btn" id="plan-switcher-summary">Plans</summary>
+        <div class="plan-export-menu" role="group" aria-label="Your plans for this trail">
+          <ul id="plan-switcher-list" class="plan-switcher-list"></ul>
+          <button type="button" id="plan-new" class="plan-export-item">New plan</button>
+          <button type="button" id="plan-duplicate" class="plan-export-item">Duplicate this plan</button>
+          <button type="button" id="plan-delete" class="plan-export-item">Delete this plan…</button>
+          <p id="plan-switcher-note" class="plan-export-note" hidden></p>
+        </div>
+      </details>
+      <input type="text" id="plan-name-input" placeholder="Plan name…" maxlength="80" aria-label="Plan name" />
       <div id="plan-date-group">
         <label for="plan-start-date" style="font-size:0.875rem;">Start:</label>
         <input type="date" id="plan-start-date" />

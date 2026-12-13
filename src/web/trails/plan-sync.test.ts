@@ -66,6 +66,8 @@ interface Reply {
 let requests: Recorded[] = [];
 /** Answers one request; `null` means "throw, as a dead network does". */
 let handler: (req: Recorded) => Reply | null;
+/** Times the page asked to reload (to open another of the trail's plans). */
+let reloads = 0;
 /** Hold a `PUT` open this long, so a test can press Share while one is in the air. */
 let putDelayMs = 0;
 
@@ -205,6 +207,12 @@ async function boot(trailId = TRAIL_ID): Promise<void> {
   document.documentElement.innerHTML = html.replace(/<!DOCTYPE html>/i, '').replace(/<\/?html[^>]*>/gi, '');
 
   vi.resetModules();
+  // The page reloads to change plans (#400); jsdom cannot, so it is counted.
+  const { planPage } = await import('./plan-reload');
+  reloads = 0;
+  planPage.reload = () => {
+    reloads += 1;
+  };
   const { initPlanViewer } = await import('./plan-viewer');
   await initPlanViewer(trailId, makeTrail() as never);
   // The boot read happens after the first render; let it and its follow-up land.
@@ -399,6 +407,11 @@ describe('a linked browser', () => {
 
   it('keeps the local plan when it is the newer one', async () => {
     linkedSession();
+    // This browser holds the plan too, edited since the server's copy.
+    localStorage.setItem(
+      `trail-plan-doc-${TRAIL_ID}`,
+      JSON.stringify(serverDoc({ name: 'My Fixture plan', stops: [], updatedAt: '2026-06-01T00:00:00.000Z' }))
+    );
     handler = req => {
       if (req.method === 'GET') {
         return {
@@ -567,13 +580,14 @@ describe('a page that was away', () => {
     expect(putsOf()).toHaveLength(1);
 
     // The phone edits the plan while this tab sits in the background.
-    held = serverDoc({ updatedAt: '2026-07-02T09:00:00.000Z' });
+    const id = storedPlan().id;
+    held = serverDoc({ id, updatedAt: '2026-07-02T09:00:00.000Z' });
     requests = [];
     document.dispatchEvent(new Event('visibilitychange'));
     await vi.advanceTimersByTimeAsync(0);
 
     expect($('days-list').textContent).toContain('High Hut');
-    expect(storedPlan().id).toBe('plan-server');
+    expect(storedPlan().id).toBe(id);
     expect(putsOf()).toHaveLength(0);
   });
 
@@ -586,7 +600,7 @@ describe('a page that was away', () => {
     // A stamp from the year 2000: older than anything this browser holds, and
     // adopted all the same — nothing here is at stake, so the server's copy is
     // simply what the account holds.
-    held = serverDoc({ updatedAt: '2000-01-01T00:00:00.000Z' });
+    held = serverDoc({ id: storedPlan().id, updatedAt: '2000-01-01T00:00:00.000Z' });
     requests = [];
     document.dispatchEvent(new Event('visibilitychange'));
     await vi.advanceTimersByTimeAsync(0);
@@ -633,7 +647,7 @@ describe('an edit made here while the phone was writing too', () => {
     let held: PlanDocument | null = null;
     await bootThenIdle(() => held);
     // The phone wrote while this tab was idle, and its stamp is the newer one.
-    held = serverDoc({ updatedAt: '2099-01-01T00:00:00.000Z' });
+    held = serverDoc({ id: storedPlan().id, updatedAt: '2099-01-01T00:00:00.000Z' });
 
     openStopsTab();
     clickStop('Salida');
@@ -649,7 +663,7 @@ describe('an edit made here while the phone was writing too', () => {
   it('says so when the edit made here wins', async () => {
     let held: PlanDocument | null = null;
     await bootThenIdle(() => held);
-    held = serverDoc({ updatedAt: '2000-01-01T00:00:00.000Z' });
+    held = serverDoc({ id: storedPlan().id, updatedAt: '2000-01-01T00:00:00.000Z' });
 
     openStopsTab();
     clickStop('Salida');
@@ -782,26 +796,28 @@ describe('a page reading back what it wrote', () => {
 
 describe('an edit still inside the save debounce when the server is read', () => {
   /** Boot synced, edit, and read the server before the 800 ms save fires. */
-  async function editThenPull(phone: PlanDocument): Promise<void> {
+  async function editThenPull(phone: Partial<PlanDocument>): Promise<string> {
     linkedSession();
     let held: PlanDocument | null = null;
     handler = serverHolding(() => held);
     await boot();
     requests = [];
+    const id = storedPlan().id;
 
     openStopsTab();
     clickStop('Salida');
     await vi.advanceTimersByTimeAsync(300);
     // The phone wrote meanwhile; the tab comes back into view.
-    held = phone;
+    held = serverDoc({ ...phone, id });
     document.dispatchEvent(new Event('visibilitychange'));
     await vi.advanceTimersByTimeAsync(0);
     // Whatever the debounce would have done afterwards has had its chance.
     await settle();
+    return id;
   }
 
   it('counts as an edit, and goes up when it is the newer copy', async () => {
-    await editThenPull(serverDoc({ updatedAt: '2000-01-01T00:00:00.000Z' }));
+    await editThenPull({ updatedAt: '2000-01-01T00:00:00.000Z' });
 
     expect(putsOf()).toHaveLength(1);
     expect((putsOf()[0].body as PlanDocument).stops.map(stop => stop.name)).toEqual(['Salida']);
@@ -810,12 +826,12 @@ describe('an edit still inside the save debounce when the server is read', () =>
   });
 
   it('is replaced out loud, and not written back, when the phone’s copy is newer', async () => {
-    await editThenPull(serverDoc({ updatedAt: '2099-01-01T00:00:00.000Z' }));
+    const id = await editThenPull({ updatedAt: '2099-01-01T00:00:00.000Z' });
 
     expect(putsOf()).toHaveLength(0);
     expect($('sync-status').textContent).toMatch(/^Replaced by the copy from your phone/);
     // The debounce did not fire afterwards and save the page's stale copy over it.
-    expect(storedPlan().id).toBe('plan-server');
+    expect(storedPlan().id).toBe(id);
     expect(storedPlan().stops.map(stop => stop.name)).toEqual(['High Hut']);
   });
 });
@@ -854,6 +870,10 @@ describe('unlinking with a PUT in the air', () => {
 describe('a server document this page cannot read', () => {
   it('is ignored whole, and said so', async () => {
     linkedSession();
+    localStorage.setItem(
+      `trail-plan-doc-${TRAIL_ID}`,
+      JSON.stringify(serverDoc({ name: 'My Fixture plan', stops: [], updatedAt: '2026-06-01T00:00:00.000Z' }))
+    );
     const broken = { ...serverDoc(), stops: 'all of them' };
     handler = req => {
       if (req.method === 'GET') {
@@ -1097,5 +1117,172 @@ describe('a build with no API base url', () => {
     expect(document.getElementById('share-btn')).toBeNull();
     expect(document.getElementById('link-dialog')).toBeNull();
     expect(requests).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Several plans per trail (#400)
+// ---------------------------------------------------------------------------
+
+describe('a trail with several plans', () => {
+  const OTHERS_KEY = `trail-plan-others-${TRAIL_ID}`;
+  const DELETED_KEY = `trail-plan-deleted-${TRAIL_ID}`;
+  const others = (): PlanDocument[] => JSON.parse(localStorage.getItem(OTHERS_KEY) ?? '[]') as PlanDocument[];
+  const tombstone = (id: string, updatedAt: string) => ({ id, trailId: TRAIL_ID, deleted: true, updatedAt });
+
+  /** A server holding these feed rows; PUTs and DELETEs accepted and recorded. */
+  function feedServer(rows: () => unknown[]): (req: Recorded) => Reply {
+    return req => {
+      if (req.method === 'GET' && req.path.startsWith('/v1/plans?')) {
+        return { status: 200, body: { plans: rows(), nextCursor: null, syncedAt: 'now' } };
+      }
+      if (req.method === 'PUT') {
+        return { status: 200, body: entryFor(req.body as PlanDocument, '2026-07-01T10:00:00.000Z') };
+      }
+      if (req.method === 'DELETE') return { status: 204 };
+      throw new Error(`unscripted ${req.method} ${req.path}`);
+    };
+  }
+
+  const active = serverDoc({ id: 'plan-active', name: 'Fast', updatedAt: '2026-06-01T00:00:00.000Z' });
+
+  it('reads the whole feed, tombstones and all', async () => {
+    linkedSession();
+    localStorage.setItem(`trail-plan-doc-${TRAIL_ID}`, JSON.stringify(active));
+    handler = feedServer(() => [entryFor(active, active.updatedAt)]);
+    await boot();
+    expect(requests[0].path).toContain('since=1970-01-01');
+  });
+
+  it('opens the account’s newest plan on a page this browser never planned, and lists the rest', async () => {
+    linkedSession();
+    const older = serverDoc({ id: 'plan-old', name: 'Older', updatedAt: '2026-01-01T00:00:00.000Z' });
+    const newer = serverDoc({ id: 'plan-new', name: 'Newer', updatedAt: '2026-02-01T00:00:00.000Z' });
+    handler = feedServer(() => [entryFor(older, older.updatedAt), entryFor(newer, newer.updatedAt)]);
+
+    await boot();
+
+    expect(storedPlan().id).toBe('plan-new');
+    expect(($('plan-name-input') as HTMLInputElement).value).toBe('Newer');
+    expect(others().map(p => p.id)).toEqual(['plan-old']);
+    // The empty plan the page opened with never went up beside them.
+    expect(putsOf()).toHaveLength(0);
+  });
+
+  it('lists a plan made on the phone without touching the one on the page', async () => {
+    linkedSession();
+    localStorage.setItem(`trail-plan-doc-${TRAIL_ID}`, JSON.stringify(active));
+    const phone = serverDoc({ id: 'plan-phone', name: 'Slow', updatedAt: '2026-06-02T00:00:00.000Z' });
+    handler = feedServer(() => [entryFor(active, active.updatedAt), entryFor(phone, phone.updatedAt)]);
+
+    await boot();
+
+    expect(storedPlan().id).toBe('plan-active');
+    expect(($('plan-name-input') as HTMLInputElement).value).toBe('Fast');
+    expect(others().map(p => p.name)).toEqual(['Slow']);
+    expect(putsOf()).toHaveLength(0);
+  });
+
+  it('sends a plan made here that the server has not seen, and stamps it', async () => {
+    linkedSession();
+    localStorage.setItem(`trail-plan-doc-${TRAIL_ID}`, JSON.stringify(active));
+    const madeHere = serverDoc({ id: 'plan-here', name: 'Copy', updatedAt: '2026-06-03T00:00:00.000Z' });
+    localStorage.setItem(OTHERS_KEY, JSON.stringify([madeHere]));
+    handler = feedServer(() => [entryFor(active, active.updatedAt)]);
+
+    await boot();
+
+    expect(putsOf().map(r => r.path)).toEqual(['/v1/plans/plan-here']);
+    expect(others()[0].updatedAt).toBe('2026-07-01T10:00:00.000Z');
+  });
+
+  it('drops a listed plan the phone deleted after it last changed', async () => {
+    linkedSession();
+    localStorage.setItem(`trail-plan-doc-${TRAIL_ID}`, JSON.stringify(active));
+    const gone = serverDoc({ id: 'plan-gone', name: 'Gone', updatedAt: '2026-06-03T00:00:00.000Z' });
+    localStorage.setItem(OTHERS_KEY, JSON.stringify([gone]));
+    handler = feedServer(() => [
+      entryFor(active, active.updatedAt),
+      tombstone('plan-gone', '2026-06-04T00:00:00.000Z'),
+    ]);
+
+    await boot();
+
+    expect(others()).toEqual([]);
+    expect(putsOf()).toHaveLength(0);
+  });
+
+  it('sends the deletes made here, and stops owing them', async () => {
+    linkedSession();
+    localStorage.setItem(`trail-plan-doc-${TRAIL_ID}`, JSON.stringify(active));
+    localStorage.setItem(DELETED_KEY, JSON.stringify(['plan-deleted', 'plan-never-sent']));
+    const deleted = serverDoc({ id: 'plan-deleted', name: 'Deleted here' });
+    handler = feedServer(() => [entryFor(active, active.updatedAt), entryFor(deleted, deleted.updatedAt)]);
+
+    await boot();
+
+    const deletes = requests.filter(r => r.method === 'DELETE');
+    // Only the one the server holds: the other never went up.
+    expect(deletes.map(r => r.path)).toEqual(['/v1/plans/plan-deleted']);
+    expect(localStorage.getItem(DELETED_KEY)).toBeNull();
+    // And it is not listed again from the read that predates the delete.
+    expect(others()).toEqual([]);
+  });
+
+  it('moves to another plan when the one on the page was deleted on the phone', async () => {
+    linkedSession();
+    localStorage.setItem(`trail-plan-doc-${TRAIL_ID}`, JSON.stringify(active));
+    const other = serverDoc({ id: 'plan-other', name: 'Slow', updatedAt: '2026-06-02T00:00:00.000Z' });
+    handler = feedServer(() => [
+      entryFor(other, other.updatedAt),
+      tombstone('plan-active', '2026-06-05T00:00:00.000Z'),
+    ]);
+
+    await boot();
+
+    expect(reloads).toBe(1);
+    expect(storedPlan().id).toBe('plan-other');
+    // The server told this page of the delete; it owes it nothing.
+    expect(localStorage.getItem(DELETED_KEY)).toBeNull();
+    expect(putsOf()).toHaveLength(0);
+  });
+
+  it('keeps and re-sends the plan on the page when it changed after the phone deleted it', async () => {
+    linkedSession();
+    const edited = { ...active, updatedAt: '2026-06-09T00:00:00.000Z' };
+    localStorage.setItem(`trail-plan-doc-${TRAIL_ID}`, JSON.stringify(edited));
+    handler = feedServer(() => [tombstone('plan-active', '2026-06-05T00:00:00.000Z')]);
+
+    await boot();
+
+    expect(reloads).toBe(0);
+    expect(putsOf().map(r => r.path)).toEqual(['/v1/plans/plan-active']);
+  });
+
+  it('never adopts the id of a server still keeping one plan per trail while it holds others', async () => {
+    linkedSession();
+    localStorage.setItem(`trail-plan-doc-${TRAIL_ID}`, JSON.stringify(active));
+    const second = serverDoc({ id: 'plan-second', name: 'Second', updatedAt: '2026-06-02T00:00:00.000Z' });
+    localStorage.setItem(OTHERS_KEY, JSON.stringify([second]));
+    handler = req => {
+      if (req.method === 'GET') return { status: 200, body: { plans: [], nextCursor: null, syncedAt: 'now' } };
+      if (req.method === 'PUT') {
+        return {
+          status: 409,
+          body: { error: { code: 'plan_exists', message: 'This trail already has a plan' }, existingId: 'plan-second' },
+        };
+      }
+      throw new Error(`unscripted ${req.method} ${req.path}`);
+    };
+
+    await boot();
+
+    // Each plan tried once under its own id; none re-sent under another's.
+    for (const put of putsOf()) expect((put.body as PlanDocument).id).toBe(put.path.slice('/v1/plans/'.length));
+    expect(putsOf().some(r => r.path === '/v1/plans/plan-second' && (r.body as PlanDocument).name === 'Fast')).toBe(
+      false
+    );
+    expect(storedPlan().id).toBe('plan-active');
+    expect($('sync-status').textContent).toMatch(/plan_exists/);
   });
 });

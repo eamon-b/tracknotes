@@ -321,7 +321,7 @@ describe('the shared plan page', () => {
     expect($('copy-to-plans').hidden).toBe(false);
   });
 
-  it('asks before copying over a plan kept only in this browser, and gives the button back', async () => {
+  it('copies the plan as a new plan of the reader’s, beside one kept only in this browser (#400)', async () => {
     linkBrowser();
     // Made before this browser was linked: the account has never seen it.
     const local = sharedDoc({ id: 'mine', name: 'My own walk', updatedAt: '2026-05-01T00:00:00.000Z' });
@@ -337,26 +337,31 @@ describe('the shared plan page', () => {
     button.click();
     for (let i = 0; i < 12; i++) await Promise.resolve();
 
-    expect(asked).toHaveLength(1);
-    expect(asked[0]).toMatch(/This browser already has a plan/);
-    expect(planCalls).toEqual(['GET']);
-    expect(JSON.parse(localStorage.getItem(`trail-plan-doc-${TRAIL_ID}`)!)).toEqual(local);
-    // Cancel is not a failure to copy: the reader can still change their mind.
-    expect(button.disabled).toBe(false);
+    // Nothing is replaced, so there is nothing to ask.
+    expect(asked).toHaveLength(0);
+    expect(planCalls).toEqual(['GET', 'PUT']);
+    const active = JSON.parse(localStorage.getItem(`trail-plan-doc-${TRAIL_ID}`)!) as PlanDocument;
+    expect(active.id).not.toBe('mine');
+    expect(active.id).not.toBe('plan-1');
+    expect(active.name).toBe('Mallory’s walk');
+    expect(active.stops.map(stop => stop.name)).toEqual(['Salida']);
+    const others = JSON.parse(localStorage.getItem(`trail-plan-others-${TRAIL_ID}`)!) as PlanDocument[];
+    expect(others).toEqual([local]);
   });
 
-  it('gives the button back when the reader keeps the plan their account holds', async () => {
+  it('names the copy apart from a plan of the same name, and leaves the account’s plan alone', async () => {
     linkBrowser();
-    accountPlan = sharedDoc({ id: 'theirs-already', name: 'From the phone' });
-    window.confirm = () => false;
+    accountPlan = sharedDoc({ id: 'theirs-already', name: 'Mallory’s walk' });
     await boot();
 
     const button = $('copy-to-plans') as HTMLButtonElement;
     button.click();
     for (let i = 0; i < 12; i++) await Promise.resolve();
 
-    expect(planCalls).toEqual(['GET']);
-    expect(button.disabled).toBe(false);
+    expect(planCalls).toEqual(['GET', 'PUT']);
+    expect(requests.some(url => url.endsWith('/v1/plans/theirs-already'))).toBe(false);
+    const active = JSON.parse(localStorage.getItem(`trail-plan-doc-${TRAIL_ID}`)!) as PlanDocument;
+    expect(active.name).toBe('Mallory’s walk 2');
   });
 
   it('fetches the trail relative to the page, so a sub-path deployment works', async () => {

@@ -138,9 +138,7 @@ describe('PUT /v1/plans/:id', () => {
     // Writing either one leaves the other exactly as it was.
     expect((await putPlan(device, first, planBody(first, { name: 'Faster' }))).status).toBe(200);
     const listed = (await (await listPlans(device)).json()) as PlansSyncResponse;
-    const names = Object.fromEntries(
-      listed.plans.map((p) => [p.id, 'document' in p ? p.document.name : null])
-    );
+    const names = Object.fromEntries(listed.plans.map((p) => [p.id, 'document' in p ? p.document.name : null]));
     expect(names).toEqual({ [first]: 'Faster', [second]: 'Slow' });
   });
 

@@ -20,16 +20,17 @@
  */
 
 import { initPlanViewer } from './trails/plan-viewer';
-import { loadPlanDocument, loadPlanState, savePlanDocument } from './trails/plan-state';
+import { addPlan, loadPlanList } from './trails/plan-state';
 import { SITE_ROOT, generatedDataUrl, getQueryParam } from './web-utils';
 import { ApiError, getApiBase } from './api/client';
 import { loadSession } from './api/session';
-import { fetchMyPlan, fetchSharedPlan, putPlan } from './api/plans';
+import { fetchMyPlans, fetchSharedPlan, putPlan } from './api/plans';
+import { newPlanName } from '@lib/plan-list';
 import { fetchCommunityTrail, getCommunityRoute } from './api/community';
 import { isPlanDocument } from '@lib/plan-editor';
 import { isCommunityRouteId } from '@lib/community-types';
 import type { SharedPlanResponse } from '@lib/comments-api-types';
-import type { PlanDocument } from '@lib/plan-types';
+import { PLAN_LIMITS, type PlanDocument } from '@lib/plan-types';
 
 function byId<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
@@ -108,16 +109,14 @@ async function loadTrail(trailId: string): Promise<Record<string, unknown> | nul
 }
 
 /**
- * Copy the shared plan into the reader's own account.
+ * Copy the shared plan into the reader's own account, as a new plan of theirs
+ * for the trail (#400) — beside any plans they already have, never over one.
  *
- * A new id, because the reader's copy is their document and not the owner's;
- * unless they already have a plan for this trail, in which case the copy takes
- * over that id after they confirm — the server allows exactly one live plan per
- * trail per user, so any other id would be refused as `plan_exists`.
- *
- * "Already have a plan" covers this browser as well as the account: a plan
- * that never synced (made before the browser was linked) lives only in
- * `localStorage`, and the copy is written over it there.
+ * A new id, because the reader's copy is their document and not the owner's,
+ * and the shared plan's name, numbered if the reader already has a plan of
+ * that name. It goes to the server first (where the per-trail limit is
+ * enforced), then into this browser as the trail's active plan, so the plan
+ * page opens on it.
  */
 async function copyToMyPlans(shared: SharedPlanResponse): Promise<void> {
   const session = loadSession();
@@ -126,37 +125,34 @@ async function copyToMyPlans(shared: SharedPlanResponse): Promise<void> {
   const button = byId<HTMLButtonElement>('copy-to-plans');
   if (button) button.disabled = true;
   // The button stays disabled only once the page is on its way to the copy;
-  // a Cancel or a failure hands it back.
+  // a failure hands it back.
   let leaving = false;
   try {
-    const existing = await fetchMyPlan(session, shared.trailId);
-    const hasLocalPlan = loadPlanDocument(shared.trailId) !== null || loadPlanState(shared.trailId) !== null;
-    if (existing.entry || hasLocalPlan) {
-      const confirmed = window.confirm(
-        existing.entry
-          ? 'You already have a plan for this trail. Replace it with this shared one?'
-          : 'This browser already has a plan for this trail. Replace it with this shared one?'
-      );
-      if (!confirmed) return;
-    }
-    const id = existing.entry ? existing.entry.id : crypto.randomUUID();
-
+    const mine = await fetchMyPlans(session, shared.trailId);
+    const known = [...mine.live.map(entry => entry.document), ...loadPlanList(shared.trailId)];
     const copy: PlanDocument = {
       ...shared.document,
-      id,
+      id: crypto.randomUUID(),
       trailId: shared.trailId,
+      name: newPlanName(known, shared.document.name || 'Shared plan'),
       updatedAt: new Date().toISOString(),
     };
     const stored = await putPlan(session, copy);
-    // Written locally too, so the trail's own plan page opens on it straight
-    // away instead of waiting for its first sync.
-    savePlanDocument(shared.trailId, stored.document);
+    // Written locally too, as the active plan, so the trail's own plan page
+    // opens on it straight away instead of waiting for its first sync; the
+    // plan that was active stays in this browser's list.
+    addPlan(shared.trailId, stored.document);
     leaving = true;
     window.location.href = `./trails/${encodeURIComponent(shared.trailId)}/plan.html`;
   } catch (err) {
     const sharedBy = byId('shared-by');
     if (sharedBy) {
-      sharedBy.textContent = err instanceof ApiError ? `Could not copy: ${err.code}` : 'Could not reach the server.';
+      sharedBy.textContent =
+        err instanceof ApiError && err.code === 'plan_limit'
+          ? `Could not copy: you already have ${PLAN_LIMITS.plansPerTrailMax} plans for this trail. Delete one first.`
+          : err instanceof ApiError
+            ? `Could not copy: ${err.code}`
+            : 'Could not reach the server.';
     }
   } finally {
     if (button && !leaving) button.disabled = false;

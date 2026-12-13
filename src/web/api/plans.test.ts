@@ -1,9 +1,9 @@
 /**
  * The plans half of the API client.
  *
- * Two things here are worth pinning down. `fetchMyPlan` has to walk the whole
- * delta feed — the plan for the trail in hand can be on any page, and a later
- * page can tombstone what an earlier one offered. And `putPlan` must never
+ * Two things here are worth pinning down. `fetchMyPlans` has to walk the whole
+ * feed from its start — the trail's plans can be on any page, a later page can
+ * tombstone what an earlier one offered, and the tombstones have to come too. And `putPlan` must never
  * send `updatedAt`: that stamp is the server's, and a client that sent its own
  * would win every last-writer-wins conflict by having a fast clock.
  */
@@ -11,7 +11,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { PlanDocument } from '@lib/plan-types';
 import { PLAN_SCHEMA } from '@lib/plan-types';
-import { fetchMyPlan, fetchSharedPlan, putPlan, sharePlan, unsharePlan } from './plans';
+import { deletePlan, fetchMyPlans, fetchSharedPlan, putPlan, sharePlan, unsharePlan } from './plans';
 import type { WebSession } from './session';
 
 const SESSION: WebSession = {
@@ -69,49 +69,54 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('fetchMyPlan', () => {
-  it('walks every page of the feed to find this trail', async () => {
-    const wanted = doc();
+describe('fetchMyPlans', () => {
+  it('walks every page of the feed from its start, keeping every plan for this trail', async () => {
+    const fast = doc({ id: 'fast', name: 'Fast' });
+    const slow = doc({ id: 'slow', name: 'Slow' });
     const { impl, calls } = mockFetch([
       {
         status: 200,
         body: {
-          plans: [entry(doc({ id: 'other', trailId: 'larapinta' }))],
+          plans: [entry(doc({ id: 'other', trailId: 'larapinta' })), entry(fast)],
           nextCursor: 'cur-2',
           syncedAt: '2026-02-01T00:00:00.000Z',
         },
       },
       {
         status: 200,
-        body: { plans: [entry(wanted)], nextCursor: null, syncedAt: '2026-02-01T00:00:01.000Z' },
+        body: { plans: [entry(slow)], nextCursor: null, syncedAt: '2026-02-01T00:00:01.000Z' },
       },
     ]);
 
-    const result = await fetchMyPlan(SESSION, 'heysen', { fetchImpl: impl });
+    const result = await fetchMyPlans(SESSION, 'heysen', { fetchImpl: impl });
 
-    expect(result.entry?.document).toEqual(wanted);
-    expect(result.syncedAt).toBe('2026-02-01T00:00:01.000Z');
+    expect(result.live.map(e => e.document)).toEqual([fast, slow]);
+    expect(result.deleted.size).toBe(0);
+    // The first page's clock, as the phone keeps it.
+    expect(result.syncedAt).toBe('2026-02-01T00:00:00.000Z');
     expect(calls).toHaveLength(2);
-    // The trailing slash of the configured base is not doubled into the path.
-    expect(calls[0].url).toBe('https://api.example.test/v1/plans?limit=200');
+    // The trailing slash of the configured base is not doubled into the path,
+    // and the read starts at the beginning of the feed so tombstones come too.
+    expect(calls[0].url).toBe('https://api.example.test/v1/plans?since=1970-01-01T00%3A00%3A00.000Z&limit=200');
     expect(calls[1].url).toContain('cursor=cur-2');
     expect((calls[0].init.headers as Record<string, string>).Authorization).toBe('Bearer tok_secret');
   });
 
   it('returns nothing when the trail has no plan', async () => {
     const { impl } = mockFetch([{ status: 200, body: { plans: [], nextCursor: null, syncedAt: 'now' } }]);
-    await expect(fetchMyPlan(SESSION, 'heysen', { fetchImpl: impl })).resolves.toMatchObject({
-      entry: null,
-    });
+    const result = await fetchMyPlans(SESSION, 'heysen', { fetchImpl: impl });
+    expect(result.live).toEqual([]);
+    expect(result.deleted.size).toBe(0);
   });
 
-  it('lets a later tombstone undo an earlier page', async () => {
+  it('reports each plan once, as its latest state: a later tombstone undoes an earlier entry', async () => {
     const { impl } = mockFetch([
       {
         status: 200,
         body: {
           plans: [
             entry(doc()),
+            entry(doc({ id: 'kept' })),
             { id: 'plan-1', trailId: 'heysen', deleted: true, updatedAt: '2026-03-01T00:00:00.000Z' },
           ],
           nextCursor: null,
@@ -119,9 +124,19 @@ describe('fetchMyPlan', () => {
         },
       },
     ]);
-    await expect(fetchMyPlan(SESSION, 'heysen', { fetchImpl: impl })).resolves.toMatchObject({
-      entry: null,
-    });
+    const result = await fetchMyPlans(SESSION, 'heysen', { fetchImpl: impl });
+    expect(result.live.map(e => e.id)).toEqual(['kept']);
+    expect([...result.deleted]).toEqual([['plan-1', '2026-03-01T00:00:00.000Z']]);
+  });
+});
+
+describe('deletePlan', () => {
+  it('sends an authenticated DELETE for the one plan', async () => {
+    const { impl, calls } = mockFetch([{ status: 204 }]);
+    await deletePlan(SESSION, 'plan-1', { fetchImpl: impl });
+    expect(calls[0].url).toBe('https://api.example.test/v1/plans/plan-1');
+    expect(calls[0].init.method).toBe('DELETE');
+    expect((calls[0].init.headers as Record<string, string>).Authorization).toBe('Bearer tok_secret');
   });
 });
 

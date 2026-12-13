@@ -5,11 +5,20 @@
  *
  * It is a separate module from `plan-viewer.ts` because the viewer's job is
  * the map, the days and the stops — everything here is about a token and a
- * `PUT`. The viewer hands over four things and nothing else: the document as
+ * `PUT`. The viewer hands over a few things and nothing else: the document as
  * it stands (`getPlan`), a way to take the server's copy (`adoptServerPlan`,
  * which re-renders), a way to stamp the server's id/timestamp onto the
- * document without re-rendering or provoking another save (`stampPlan`), and
- * a way to settle an edit still inside its save debounce (`flushPendingSave`).
+ * document without re-rendering or provoking another save (`stampPlan`), a
+ * way to settle an edit still inside its save debounce (`flushPendingSave`),
+ * whether the document has been stored at all (`isStored`), and what to do
+ * when the server says it was deleted elsewhere (`onActivePlanDeleted`).
+ *
+ * A hiker may keep several named plans per trail (#400); the page edits one,
+ * the active plan, and this arm keeps that one in step exactly as it kept the
+ * trail's only plan before. On every read it also settles the trail's other
+ * plans in `plan-state` with the server, quietly and last-writer-wins: a plan
+ * made on the phone appears in the plan list, one deleted there leaves it, a
+ * plan made or duplicated here goes up, and a delete made here is sent.
  *
  * The order of operations never changes: the local `localStorage` write has
  * already happened when `onLocalSave()` is called, so a plan is never lost to
@@ -31,6 +40,7 @@
  */
 
 import type { PlanDocument } from '@lib/plan-types';
+import type { PlanSyncEntry } from '@lib/comments-api-types';
 import { isPlanDocument } from '@lib/plan-editor';
 import { ApiError, NetworkError, getApiBase } from '../api/client';
 import {
@@ -43,8 +53,9 @@ import {
   unlinkThisBrowser,
   type WebSession,
 } from '../api/session';
-import { fetchMyPlan, putPlan, sharePlan, unsharePlan } from '../api/plans';
+import { deletePlan, fetchMyPlans, putPlan, sharePlan, unsharePlan, type MyPlansResult } from '../api/plans';
 import { linkErrorMessage } from '../link-browser';
+import { loadOtherPlans, pendingPlanDeletes, removePlan, settlePlanDelete, upsertOtherPlan } from './plan-state';
 
 /** What the sync arm needs of the page it is bolted to. */
 export interface PlanSyncHost {
@@ -72,14 +83,35 @@ export interface PlanSyncHost {
    * the debounce).
    */
   flushPendingSave(): boolean;
+  /**
+   * Whether the document on the page is in `localStorage` at all. False only
+   * for the fresh plan a page opens with on a trail this browser has never
+   * planned: the first read then opens the account's plan for the trail
+   * instead of sending an empty one up beside it.
+   */
+  isStored(): boolean;
+  /**
+   * The server deleted the plan on the page (on the phone, or in another
+   * browser), after this page's copy was last changed. The page drops it and
+   * opens another of the trail's plans.
+   */
+  onActivePlanDeleted(): void;
 }
 
 export interface PlanSyncController {
   /** Called by `commitSave` once the local write has happened. */
   onLocalSave(): void;
+  /**
+   * Send the page's plan if it has edits the server has not confirmed, and
+   * settle when that (and anything already in the air) has landed or failed.
+   * The Plans menu waits on it before the page moves to another plan, so the
+   * plan it leaves goes up from here, with this page's bookkeeping, rather
+   * than being weighed against the server's copy by clock on the next boot.
+   */
+  settle(): Promise<void>;
 }
 
-const NO_OP: PlanSyncController = { onLocalSave() {} };
+const NO_OP: PlanSyncController = { onLocalSave() {}, settle: async () => {} };
 
 /** True for an id minted by the GPX importer: its plan never leaves this browser. */
 function isImportedTrail(trailId: string): boolean {
@@ -178,7 +210,12 @@ export function initPlanSync(host: PlanSyncHost): PlanSyncController {
   let lastPullAt: number | null = null;
   /** A conflict the reader should keep seeing after the sync settles. */
   let conflictNote: string | null = null;
-  /** 409 `plan_exists` adopts the server's id once per push — never in a loop. */
+  /**
+   * 409 `plan_exists` adopts the server's id once per push — never in a loop.
+   * Only a server still keeping one plan per trail says it (migration 0016 is
+   * applied by hand), and it is adopted only while this browser holds no other
+   * plan for the trail: with others, the id it names may be one of them.
+   */
   let adoptedExistingId = false;
   /**
    * Backoff attempts spent on the refusal in hand; reset by a `PUT` that lands
@@ -247,12 +284,43 @@ export function initPlanSync(host: PlanSyncHost): PlanSyncController {
     setStatus('Syncing…');
     const readWith = session;
     try {
-      const { entry } = await fetchMyPlan(readWith, host.trailId);
-      pulling = false;
+      const result = await fetchMyPlans(readWith, host.trailId);
       // Unlinked (or relinked) while the read was in the air: its answer is
       // about a session this page no longer holds.
-      if (session !== readWith) return;
+      if (session !== readWith) {
+        pulling = false;
+        return;
+      }
       lastPullAt = Date.now();
+      // An edit still inside the viewer's save debounce is an unsynced local
+      // edit like any other: stored and counted before anything is compared.
+      if (host.flushPendingSave()) {
+        localEdits = true;
+        conflictNote = null;
+      }
+      await sendDeletes(readWith, result);
+      if (session !== readWith) {
+        pulling = false;
+        return;
+      }
+
+      const entry = result.live.find(e => e.id === host.getPlan().id) ?? null;
+      let openedServerPlan = false;
+      if (!entry && !localEdits && !host.isStored()) {
+        // A page opened on a trail this browser never planned shows a fresh,
+        // empty plan. The account's newest plan for the trail opens instead,
+        // rather than the empty one going up beside it.
+        const newest = newestReadable(result.live);
+        if (newest) {
+          adopt(newest.document);
+          openedServerPlan = true;
+        }
+      }
+
+      await settleOthers(readWith, result);
+      pulling = false;
+      if (session !== readWith || openedServerPlan) return;
+
       if (entry && !isPlanDocument(entry.document)) {
         // Everything off the wire is data, not instructions: a document this
         // page cannot read is dropped whole rather than half-adopted, and the
@@ -260,11 +328,117 @@ export function initPlanSync(host: PlanSyncHost): PlanSyncController {
         setStatus('Sync failed: the server sent a plan this page cannot read', 'warn');
         return;
       }
+      if (!entry) {
+        const deletedAt = result.deleted.get(host.getPlan().id);
+        if (deletedAt !== undefined && !localEdits && isNewer(deletedAt, host.getPlan().updatedAt)) {
+          // Deleted elsewhere after this copy was last changed: the delete
+          // wins, as it does on the phone. A copy changed here since is newer,
+          // and goes back up below.
+          host.onActivePlanDeleted();
+          return;
+        }
+      }
       await reconcile(entry?.document ?? null);
     } catch (err) {
       pulling = false;
       if (session !== readWith) return;
       handleFailure(err);
+    }
+  }
+
+  /** The most recently changed of these entries whose document this page can read. */
+  function newestReadable(entries: readonly PlanSyncEntry[]): PlanSyncEntry | null {
+    let best: PlanSyncEntry | null = null;
+    for (const candidate of entries) {
+      if (!isPlanDocument(candidate.document)) continue;
+      if (best === null || isNewer(candidate.updatedAt, best.updatedAt)) best = candidate;
+    }
+    return best;
+  }
+
+  /**
+   * Send the deletes this browser still owes the server, and leave the plans
+   * they name out of `result.live` (the read may predate them). A delete the
+   * server already has, or a plan it never had, is settled without a request.
+   * One that fails stays owed for the next read; a network failure or a
+   * refused token stops the round.
+   */
+  async function sendDeletes(sentWith: WebSession, result: MyPlansResult): Promise<void> {
+    const owed = pendingPlanDeletes(host.trailId);
+    if (owed.length === 0) return;
+    const liveOnServer = new Set(result.live.map(e => e.id));
+    const owedSet = new Set(owed);
+    result.live = result.live.filter(e => !owedSet.has(e.id));
+    for (const id of owed) {
+      if (!liveOnServer.has(id)) {
+        settlePlanDelete(host.trailId, id);
+        continue;
+      }
+      try {
+        await deletePlan(sentWith, id);
+        settlePlanDelete(host.trailId, id);
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) {
+          settlePlanDelete(host.trailId, id);
+          continue;
+        }
+        if (err instanceof NetworkError || (err instanceof ApiError && err.status === 401)) throw err;
+        // Anything else: owed until the next read.
+      }
+    }
+  }
+
+  /**
+   * Bring the trail's other plans (`plan-state`'s list, never the page's own)
+   * in step with the server, last writer wins:
+   *
+   *  - a plan the server has and this browser does not joins the list;
+   *  - a newer server copy replaces this browser's, and a newer copy here (one
+   *    edited while it was the active plan, before it went up) is sent;
+   *  - a plan here the server does not have is sent — it was made or
+   *    duplicated here — unless the server deleted it after it last changed,
+   *    in which case it leaves the list.
+   *
+   * Requests go one at a time and a failure leaves that plan for the next
+   * read; a network failure or a refused token stops the round.
+   */
+  async function settleOthers(sentWith: WebSession, result: MyPlansResult): Promise<void> {
+    const activeId = host.getPlan().id;
+    const owed = new Set(pendingPlanDeletes(host.trailId));
+    const local = new Map(loadOtherPlans(host.trailId).map(plan => [plan.id, plan]));
+    const toSend: PlanDocument[] = [];
+
+    for (const entry of result.live) {
+      if (entry.id === activeId || owed.has(entry.id)) continue;
+      if (!isPlanDocument(entry.document)) continue;
+      const mine = local.get(entry.id);
+      local.delete(entry.id);
+      if (!mine || isNewer(entry.updatedAt, mine.updatedAt)) {
+        upsertOtherPlan(host.trailId, { ...entry.document, updatedAt: entry.updatedAt });
+      } else if (mine.updatedAt !== entry.updatedAt) {
+        toSend.push(mine);
+      }
+    }
+    for (const mine of local.values()) {
+      if (mine.id === activeId) continue;
+      const deletedAt = result.deleted.get(mine.id);
+      if (deletedAt !== undefined && isNewer(deletedAt, mine.updatedAt)) {
+        removePlan(host.trailId, mine.id, false);
+      } else {
+        toSend.push(mine);
+      }
+    }
+
+    for (const plan of toSend) {
+      if (session !== sentWith) return;
+      try {
+        const stored = await putPlan(sentWith, plan);
+        upsertOtherPlan(host.trailId, { ...plan, updatedAt: stored.updatedAt });
+      } catch (err) {
+        if (err instanceof NetworkError || (err instanceof ApiError && err.status === 401)) throw err;
+        // A refusal (a plan over the per-trail limit, a write budget spent)
+        // leaves the plan here, to go up on a later read.
+      }
     }
   }
 
@@ -296,12 +470,8 @@ export function initPlanSync(host: PlanSyncHost): PlanSyncController {
    * news and never a conflict.
    */
   async function reconcile(serverDoc: PlanDocument | null): Promise<void> {
-    if (host.flushPendingSave()) {
-      localEdits = true;
-      conflictNote = null;
-    }
     if (!serverDoc) {
-      // The server holds no plan for this trail, so ours is the only copy.
+      // The server does not hold this plan, so ours is the only copy.
       await push();
       return;
     }
@@ -437,12 +607,16 @@ export function initPlanSync(host: PlanSyncHost): PlanSyncController {
   }
 
   /**
-   * 409 `plan_exists`: this browser's document is the same plan by a different
-   * name, so it takes the id the server named rather than becoming a second
-   * plan. True when the id was taken and the document should go again.
+   * 409 `plan_exists`, from a server still keeping one plan per trail: this
+   * browser's only plan for the trail is the same plan by a different id, so
+   * it takes the id the server named rather than becoming a second plan. True
+   * when the id was taken and the document should go again. A browser holding
+   * other plans for the trail never adopts — the named id could be one of
+   * them, and sending this document under it would overwrite it.
    */
   function adoptExistingId(err: unknown): boolean {
     if (adoptedExistingId) return false;
+    if (loadOtherPlans(host.trailId).length > 0) return false;
     if (!(err instanceof ApiError) || err.status !== 409 || err.code !== 'plan_exists') return false;
     const existingId = (err.body as { existingId?: unknown } | undefined)?.existingId;
     if (typeof existingId !== 'string') return false;
@@ -732,6 +906,11 @@ export function initPlanSync(host: PlanSyncHost): PlanSyncController {
   if (session) void pull();
 
   return {
+    async settle(): Promise<void> {
+      if (!session) return;
+      if (currentPush) await currentPush;
+      if (localEdits) await push();
+    },
     onLocalSave(): void {
       if (!session) return;
       localEdits = true;
