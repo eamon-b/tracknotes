@@ -184,10 +184,10 @@
     "states": [
       "NT"
     ],
-    "dataVersion": "2026-11-18",
-    "updatedAt": "2026-11-18T10:11:59.344Z",
-    "md5": "c19b530bfd8961ef3324c3f84fd1b760",
-    "bytes": 777010,
+    "dataVersion": "2026-12-13",
+    "updatedAt": "2026-12-13T03:23:46.544Z",
+    "md5": "863170e4f2b837ee92ef55df49ab6b73",
+    "bytes": 777279,
     "trackMd5": "ac875c24a71a9220153f1ede76630f6d",
     "trackBytes": 436641
   },
@@ -295,10 +295,10 @@
     "states": [
       "QLD"
     ],
-    "dataVersion": "2026-11-23",
-    "updatedAt": "2026-11-23T07:24:26.356Z",
-    "md5": "6c6a77136ec8eb2705ae2c9f999d43ec",
-    "bytes": 91305,
+    "dataVersion": "2026-12-13",
+    "updatedAt": "2026-12-13T03:23:46.544Z",
+    "md5": "299cee18ed9192b94d00419ef307ba26",
+    "bytes": 91845,
     "trackMd5": "90d5bae59ac89e720b9f67d7e95f563a",
     "trackBytes": 15298
   },
@@ -325,10 +325,10 @@
     "lengthKm": 215.4,
     "country": "NP",
     "states": [],
-    "dataVersion": "2026-11-23",
-    "updatedAt": "2026-11-23T07:23:02.091Z",
-    "md5": "38fe97b15712266624cdb642a6e66f7e",
-    "bytes": 971170,
+    "dataVersion": "2026-12-13",
+    "updatedAt": "2026-12-13T03:23:46.544Z",
+    "md5": "d49bb415115f242f1984cabe17225830",
+    "bytes": 972280,
     "trackMd5": "5cd0cbdc851d78af8ecc7cf062b92c53",
     "trackBytes": 227186
   }
