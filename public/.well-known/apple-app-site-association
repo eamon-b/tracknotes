@@ -2,7 +2,7 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["APPLE_TEAM_ID.com.tracknotes.app"],
+        "appIDs": ["VS985ZJ8PK.com.tracknotes.app"],
         "components": [
           {
             "/": "/shared-plan.html",
