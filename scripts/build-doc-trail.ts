@@ -274,7 +274,7 @@ export function assembleRoute(
     const explicit =
       typeof refs[k] === 'object' &&
       refs[k] !== null &&
-      ('reverse' in (refs[k] as object) || 'from' in (refs[k] as object));
+      ('reverse' in (refs[k] as object) || 'from' in (refs[k] as object) || 'to' in (refs[k] as object));
     if (!explicit && !('points' in (typeof refs[k] === 'object' ? (refs[k] as object) : {}))) {
       if (current) {
         if (dist(current, line[line.length - 1]) < dist(current, line[0])) line = [...line].reverse();

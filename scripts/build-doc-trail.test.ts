@@ -137,6 +137,45 @@ describe('assembleRoute', () => {
       [0, 0.001],
     ]);
   });
+
+  it('keeps a piece trimmed by `to` alone in the order it was drawn', () => {
+    // C leaves 22 m from where A ends and loops back to 6 m from it, so the
+    // automatic orientation would turn it round.
+    const loop = snapshot([
+      {
+        flocId: 'A',
+        lines: [
+          [
+            [0, 0],
+            [0, 0.01],
+          ],
+        ],
+      },
+      {
+        flocId: 'C',
+        lines: [
+          [
+            [0, 0.0103],
+            [0.01, 0.0103],
+            [0.01, 0.0101],
+            [0, 0.01005],
+            [-0.01, 0.01005],
+          ],
+        ],
+      },
+    ]);
+    const { line } = assembleRoute(
+      loop,
+      { name: 'Main route', segments: ['A', { flocId: 'C', to: [0, 0.01005] }] },
+      80
+    );
+    expect(line.slice(2)).toEqual([
+      [0, 0.0103],
+      [0.01, 0.0103],
+      [0.01, 0.0101],
+      [0, 0.01005],
+    ]);
+  });
 });
 
 describe('densify and smooth', () => {
