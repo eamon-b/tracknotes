@@ -390,6 +390,65 @@ describe('the resupply page', () => {
   });
 });
 
+describe('the resupply page when another tab changes the active plan (#400)', () => {
+  const DOC = `trail-plan-doc-${TRAIL_ID}`;
+  const OTHERS = `trail-plan-others-${TRAIL_ID}`;
+  let reloads = 0;
+
+  /** Boot with a stored plan; jsdom cannot reload, so reloads are counted. */
+  async function bootStored(): Promise<Record<string, unknown>> {
+    await bootResupply();
+    const { planPage } = await import('./plan-reload');
+    reloads = 0;
+    planPage.reload = () => {
+      reloads += 1;
+    };
+    pick(radio('tbody.is-decision', 'w_003'));
+    flushSave();
+    return storedDoc();
+  }
+
+  it('starts again, and never writes back the plan, when the planner deletes it', async () => {
+    await bootStored();
+
+    window.localStorage.removeItem(DOC);
+    window.dispatchEvent(new StorageEvent('storage', { key: DOC, newValue: null }));
+    pick(radio('tbody.is-decision', 'w_002'));
+    flushSave();
+
+    expect(reloads).toBe(1);
+    expect(window.localStorage.getItem(DOC)).toBeNull();
+  });
+
+  it('never writes back a deleted plan from a save that lands before the storage event', async () => {
+    await bootStored();
+
+    pick(radio('tbody.is-decision', 'w_002'));
+    window.localStorage.removeItem(DOC);
+    flushSave();
+
+    expect(reloads).toBe(1);
+    expect(window.localStorage.getItem(DOC)).toBeNull();
+  });
+
+  it('keeps an edit with its own plan when another tab switched plans before it saved', async () => {
+    const own = await bootStored();
+
+    pick(radio('tbody.is-decision', 'w_002'));
+    const other = { ...own, id: 'other-plan', name: 'Other', resupplyStops: [] };
+    window.localStorage.setItem(OTHERS, JSON.stringify([own, other]));
+    window.localStorage.setItem(DOC, JSON.stringify(other));
+    flushSave();
+
+    expect(reloads).toBe(1);
+    expect(storedDoc()).toEqual(other);
+    const kept = (JSON.parse(window.localStorage.getItem(OTHERS) ?? '[]') as Array<Record<string, unknown>>).find(
+      p => p.id === own.id
+    );
+    expect(kept?.resupplyStops).not.toEqual(own.resupplyStops);
+  });
+});
+
 // ---------------------------------------------------------------------------
 // The planner's side of the link
 // ---------------------------------------------------------------------------

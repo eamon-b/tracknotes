@@ -144,7 +144,41 @@ let booted = false;
 let bootRoot: HTMLElement | null = null;
 
 function pageIsLive(): boolean {
-  return bootRoot === null || bootRoot.isConnected;
+  return !leaving && (bootRoot === null || bootRoot.isConnected);
+}
+
+/**
+ * The page is starting again on another plan, because another tab switched
+ * plans or deleted this one (#400). From here nothing is saved: the edit
+ * queue's base is the plan that was active, so a save would replay this page's
+ * edits onto the plan that replaced it, or write back the plan just deleted.
+ */
+let leaving = false;
+
+/** Stop saving and start the page again on the active plan. */
+function leavePage(): void {
+  cancelPendingSave();
+  leaving = true;
+  planPage.reload();
+}
+
+/**
+ * Whether a save may land on the active plan in storage. A page that never
+ * stored its plan (a fresh one, on a trail this browser never planned) may
+ * replay its edits on whatever another tab stored first, as before #400.
+ * Otherwise the stored plan must be this page's: another id means another tab
+ * switched plans, and no document at all means it deleted this one.
+ */
+function isOwnStoredPlan(stored: PlanDocument | null): boolean {
+  if (editQueue.isBase(null)) return true;
+  return stored !== null && stored.id === storedPlan.id;
+}
+
+/** Store the page's edits into the plan they were made on, if it is still among the trail's others. */
+function keepEditsWithOwnPlan(): void {
+  if (loadOtherPlans(trailId).some(other => other.id === storedPlan.id)) {
+    upsertOtherPlan(trailId, stampPlanData(storedPlan, trail.dataUpdatedAt));
+  }
 }
 
 let cachedGroups: ResupplyOptionGroup[] = [];
@@ -524,6 +558,9 @@ function commitSave(): void {
   if (!pageIsLive()) return;
   saveDebounceTimer = null;
   const ok = writeLocal();
+  // The active plan changed under the page before the save could land: the
+  // page is leaving, and nothing goes to the server from it.
+  if (!pageIsLive()) return;
   setSaveStatus(ok ? 'saved' : 'error');
   syncController?.onLocalSave();
 }
@@ -533,7 +570,17 @@ function commitSave(): void {
  * since they were made, so its changes are kept too.
  */
 function writeLocal(): boolean {
-  const next = editQueue.resolveForSave(storedPlan, loadPlanDocument(trailId));
+  const stored = loadPlanDocument(trailId);
+  if (!isOwnStoredPlan(stored)) {
+    // Another tab switched plans or deleted this one, and its `storage` event
+    // has not reached the page yet (a save from the debounce or `pagehide`,
+    // or a page restored from the back/forward cache). The edits are never
+    // replayed onto the plan now active, nor write back a deleted one.
+    keepEditsWithOwnPlan();
+    leavePage();
+    return false;
+  }
+  const next = editQueue.resolveForSave(storedPlan, stored);
   const moved = next !== storedPlan;
   const stamped = stampPlanData(next, trail.dataUpdatedAt);
   if (stamped !== storedPlan) adoptPlan(stamped);
@@ -599,6 +646,8 @@ function planSyncHost(): PlanSyncHost {
       if (saveDebounceTimer === null) return false;
       cancelPendingSave();
       const ok = writeLocal();
+      // Refused because the plan changed under the page: nothing to reconcile.
+      if (!pageIsLive()) return false;
       setSaveStatus(ok ? 'saved' : 'error');
       return true;
     },
@@ -609,7 +658,7 @@ function planSyncHost(): PlanSyncHost {
       if (!pageIsLive()) return;
       cancelPendingSave();
       removePlan(trailId, storedPlan.id, false);
-      planPage.reload();
+      leavePage();
     },
   };
 }
@@ -624,17 +673,14 @@ function onStorage(event: StorageEvent): void {
   const kind = planStorageKind(event.key, trailId);
   if (kind === 'document') {
     const doc = loadPlanDocument(trailId);
-    if (doc && doc.id !== storedPlan.id) {
+    if (doc === null ? !editQueue.isBase(null) : doc.id !== storedPlan.id) {
       // The planner switched to another of the trail's plans (#400), or
-      // deleted this one: this page works on the active plan, so it starts
-      // again on it. An edit still in the debounce stays with its own plan.
-      if (saveDebounceTimer !== null) {
-        cancelPendingSave();
-        if (loadOtherPlans(trailId).some(other => other.id === storedPlan.id)) {
-          upsertOtherPlan(trailId, stampPlanData(storedPlan, trail.dataUpdatedAt));
-        }
-      }
-      planPage.reload();
+      // deleted this one (the trail's last plan leaves no document at all):
+      // this page works on the active plan, so it starts again on it, and
+      // saves nothing more until then. An edit still in the debounce stays
+      // with its own plan.
+      if (saveDebounceTimer !== null) keepEditsWithOwnPlan();
+      leavePage();
       return;
     }
     if (!doc || editQueue.isBase(doc)) return;
