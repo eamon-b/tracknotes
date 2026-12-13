@@ -130,6 +130,7 @@ const NETWORK_SETTLE_MS = 5000;
 import { useBreadcrumbStore } from '../breadcrumb/breadcrumb-recorder';
 import { RecordSheet } from '../breadcrumb/RecordSheet';
 import { readOffTrackSections } from '../breadcrumb/breadcrumb-logic';
+import { fabSlots } from './fab-slots';
 
 /** Same env var the Offline Maps screen uses; empty disables re-download. */
 const TILE_BASE_URL = process.env.EXPO_PUBLIC_TILE_BASE_URL ?? '';
@@ -511,6 +512,11 @@ export function MapPane() {
   );
 
   const planGlance = usePlanGlance();
+  const slots = fabSlots({
+    showLayers,
+    hasPlan: planGlance.hasStops,
+    showRecord: !isRecording,
+  });
   const [planOpen, setPlanOpen] = useState(false);
   const openPlan = useCallback(() => setPlanOpen(true), []);
   const closePlan = useCallback(() => setPlanOpen(false), []);
@@ -876,7 +882,8 @@ export function MapPane() {
         />
       )}
 
-      {/* FAB stack — hidden whenever something else owns the bottom-right. */}
+      {/* FAB stack — hidden whenever something else owns the bottom-right.
+          Every button's slot comes from `fabSlots`, so none can overlap. */}
       {!building && !selectedVariant && (
         <>
           {/* Map layers: which OSM points of interest to draw, the resupply
@@ -890,7 +897,7 @@ export function MapPane() {
               accessibilityLabel="Map layers"
               style={({ pressed }) => [
                 styles.fab,
-                { bottom: fabBottom(5) },
+                { bottom: fabBottom(slots.layers ?? 0) },
                 { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
                 pressed && styles.pressed,
               ]}
@@ -907,7 +914,7 @@ export function MapPane() {
             accessibilityLabel="Navigation tools"
             style={({ pressed }) => [
               styles.fab,
-              { bottom: fabBottom(5 + (showLayers ? 1 : 0) + (planGlance.hasStops ? 1 : 0)) },
+              { bottom: fabBottom(slots.navTools) },
               { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
               pressed && styles.pressed,
             ]}
@@ -919,8 +926,8 @@ export function MapPane() {
             />
           </Pressable>
 
-          {/* The plan at a glance — only once there is one to glance at. Sits on
-              top of the stack, above the layers button when there is one. */}
+          {/* The plan at a glance — only once there is one to glance at. Sits
+              above the layers button when there is one. */}
           {planGlance.hasStops && (
             <Pressable
               onPress={openPlan}
@@ -928,7 +935,7 @@ export function MapPane() {
               accessibilityLabel="View plan"
               style={({ pressed }) => [
                 styles.fab,
-                { bottom: fabBottom(showLayers ? 6 : 5) },
+                { bottom: fabBottom(slots.plan ?? 0) },
                 { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
                 pressed && styles.pressed,
               ]}
@@ -937,7 +944,7 @@ export function MapPane() {
             </Pressable>
           )}
 
-          {/* Record a breadcrumb from here: on top of the stack, above
+          {/* Record a breadcrumb from here: under Navigation tools, above
               whichever of the layers and plan buttons are shown. */}
           {!isRecording && (
             <Pressable
@@ -946,7 +953,7 @@ export function MapPane() {
               accessibilityLabel="Record a breadcrumb from here"
               style={({ pressed }) => [
                 styles.fab,
-                { bottom: fabBottom(4 + (showLayers ? 1 : 0) + (planGlance.hasStops ? 1 : 0)) },
+                { bottom: fabBottom(slots.record ?? 0) },
                 { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
                 pressed && styles.pressed,
               ]}
@@ -967,7 +974,7 @@ export function MapPane() {
             accessibilityHint="Adds one at your location. Long-press the map to add one anywhere."
             style={({ pressed }) => [
               styles.fab,
-              { bottom: fabBottom(4) },
+              { bottom: fabBottom(slots.addWaypoint) },
               { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
               pressed && styles.pressed,
             ]}
@@ -999,7 +1006,7 @@ export function MapPane() {
           <CentreOnMeButton
             hasFix={position !== null}
             onPress={() => mapRef.current?.centerOnMe()}
-            bottom={fabBottom(2)}
+            bottom={fabBottom(slots.centreOnMe)}
           />
 
           {/* Start GPS, then cycle the map: free → follow → heading-up. */}
