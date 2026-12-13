@@ -47,7 +47,7 @@ export interface OfflineStyleResult {
   topo50: Topo50Drawn;
   /**
    * What Topo50 layers the style holds, for the map's remount key: e.g.
-   * `pack:north+online:south`; empty when none.
+   * `online+pack:north`; empty when none.
    */
   topo50Key: string;
 }
@@ -132,8 +132,10 @@ export class TileManager {
    * With `basemap` `'nz-topo50'` (services/nz-topo50-style):
    *  - every downloaded section pack in `topo50PackIds` that validates is drawn
    *    on top, online or not: it is the same map without the data;
-   *  - online, the LINZ tiles are drawn under them for the sections not on the
-   *    phone (bounded to each), or over the whole vector pack when none is;
+   *  - online, the LINZ tiles are drawn under them over all of New Zealand,
+   *    so the map off a pack's corridor, and on an island not downloaded, is
+   *    Topo50 as it would be with no pack (or over the vector pack when no
+   *    section is usable);
    *  - offline, no LINZ layer at all (see {@link OfflineStyleOptions.online});
    *  - section packs with no vector pack draw on the offline template's
    *    background (`'pack-only'`).
@@ -174,16 +176,13 @@ export class TileManager {
 
     const style = (vector?.style ??
       buildTopo50PackBase(await provisionGlyphs(), theme)) as Parameters<typeof addTopo50Layer>[0];
+    // Online, the LINZ layer goes under the packs over all of New Zealand: a
+    // pack holds only the corridor, so off it (or on an island not downloaded)
+    // LINZ is what draws Topo50. Where a pack has the tile it is drawn on top.
     const key: string[] = [];
     if (online) {
-      for (const section of sections) {
-        if (ready.includes(section)) continue;
-        addTopo50Layer(style, theme, {
-          id: `nz-topo50-${section.section}`,
-          bounds: section.bounds,
-        });
-        key.push(`online:${section.section}`);
-      }
+      addTopo50Layer(style, theme);
+      key.push('online');
     }
     for (const section of ready) {
       addTopo50PackLayer(style, theme, {

@@ -76,18 +76,6 @@ describe('topo50OnlineStyle', () => {
 });
 
 describe('Topo50 for downloaded section packs', () => {
-  it('bounds an online layer to a section when asked, under its own id', () => {
-    const style = addTopo50Layer(liberty(), 'light', {
-      id: 'nz-topo50-south',
-      bounds: { minLat: -47.4, maxLat: -40.4, minLon: 166.3, maxLon: 174.5 },
-    });
-    expect(style.sources['nz-topo50-south']).toMatchObject({
-      type: 'raster',
-      bounds: [166.3, -47.4, 174.5, -40.4],
-    });
-    expect(style.layers.at(-1)).toMatchObject({ id: 'nz-topo50-south', source: 'nz-topo50-south' });
-  });
-
   it('adds a pack as one 256 px raster mbtiles source per zoom on top, dimmed at night', () => {
     const url = 'mbtiles:///docs/tiles/te_araroa.topo50-north/topo50-2.mbtiles';
     const before = liberty().layers.length;

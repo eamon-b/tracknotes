@@ -13,10 +13,10 @@
  *    no contour layers — Topo50 prints its own 20 m contours, and a second set
  *    from another DEM would disagree with them;
  *  - over the downloaded vector pack's style (tile-manager), the LINZ tiles
- *    ({@link addTopo50Layer}) only while the device is online: with no
- *    network MapLibre overzooms cached Topo50 tiles into a blur over the whole
- *    pack rather than letting it show; and the downloaded section packs
- *    ({@link addTopo50PackLayer}) above them, online or not;
+ *    ({@link addTopo50Layer}, all of New Zealand) only while the device is
+ *    online: with no network MapLibre overzooms cached Topo50 tiles into a
+ *    blur over the whole pack rather than letting it show; and the downloaded
+ *    section packs ({@link addTopo50PackLayer}) above them, online or not;
  *  - a section pack with no vector pack under it: the offline template's
  *    background (tile-service `buildTopo50PackBase`) and the pack.
  *
@@ -30,7 +30,6 @@ import {
   NZ_TOPO_50_CREDIT,
   NZ_TOPO_50_SUBDOMAINS,
   nzTopo50TileUrl,
-  type LatLonBounds,
 } from '@lib/nz-topo50';
 import type { MapTheme } from '../features/map/map-style';
 
@@ -56,18 +55,6 @@ type StyleDoc = Record<string, unknown> & {
   layers: { id: string; type?: string }[];
 };
 
-/** Where an online Topo50 layer may ask for tiles, and what it is called. */
-export interface Topo50OnlineOptions {
-  /**
-   * Source and layer id (default {@link TOPO50_SOURCE_ID}). One per section
-   * when only some sections are downloaded; each id starts `nz-topo50`, which
-   * the map's tile-failure log filter matches.
-   */
-  id?: string;
-  /** Default: all of New Zealand. */
-  bounds?: LatLonBounds;
-}
-
 /**
  * Add the online Topo50 source and layer on top of every layer already in
  * `style` (the app's own overlays are added after, by the map component, so
@@ -78,19 +65,15 @@ export interface Topo50OnlineOptions {
  * from whatever lower-zoom Topo50 tiles it has cached, scaled up, so it never
  * lets the map under it show through.
  */
-export function addTopo50Layer<T extends StyleDoc>(
-  style: T,
-  theme: MapTheme,
-  { id = TOPO50_SOURCE_ID, bounds = NZ_BOUNDS }: Topo50OnlineOptions = {},
-): T {
+export function addTopo50Layer<T extends StyleDoc>(style: T, theme: MapTheme): T {
+  const id = TOPO50_SOURCE_ID;
   style.sources[id] = {
     type: 'raster',
     tiles: NZ_TOPO_50_SUBDOMAINS.map((s) => nzTopo50TileUrl(s)),
     tileSize: 256,
     maxzoom: TOPO50_MAX_ZOOM,
-    // No requests for tiles outside the area asked for: New Zealand, where the
-    // layer has anything, or a section not downloaded to the phone.
-    bounds: [bounds.minLon, bounds.minLat, bounds.maxLon, bounds.maxLat],
+    // No requests for tiles outside New Zealand, where the layer has nothing.
+    bounds: [NZ_BOUNDS.minLon, NZ_BOUNDS.minLat, NZ_BOUNDS.maxLon, NZ_BOUNDS.maxLat],
     attribution: NZ_TOPO_50_CREDIT,
   };
   style.layers.push({
