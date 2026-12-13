@@ -1,24 +1,17 @@
 /**
- * The location readout: every offline format shown, what3words only with a
- * key and only after a tap, and a copy that falls back to the share sheet.
+ * The location readout: every offline format shown, no what3words, the
+ * Emergency+ pointer only in Australia, and copying a line.
  */
 
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { Linking, Platform, Text } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { LocationReadout } from '../LocationReadout';
-import { fetchThreeWordAddress } from '../what3words';
+import { EMERGENCY_PLUS_URL, LocationReadout } from '../LocationReadout';
 
 jest.mock('../../../theme', () => ({
   useTheme: () => ({ colors: new Proxy({}, { get: () => '#123456' }) }),
 }));
-jest.mock('../what3words', () => ({
-  ...jest.requireActual('../what3words'),
-  isW3wEnabled: jest.fn(() => mockW3wOn),
-  fetchThreeWordAddress: jest.fn(),
-}));
-let mockW3wOn = false;
 
 const texts = (tree: ReactTestRenderer) =>
   tree.root.findAllByType(Text).map((t) => [t.props.children].flat().join(''));
@@ -32,8 +25,7 @@ const byLabel = (tree: ReactTestRenderer, label: string) =>
 describe('LocationReadout', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('shows decimal, DMS, NZTM and a Plus Code, and no what3words without a key', () => {
-    mockW3wOn = false;
+  it('shows decimal, DMS, NZTM and a Plus Code, with no what3words and no Emergency+ in NZ', () => {
     let tree!: ReactTestRenderer;
     act(() => {
       tree = TestRenderer.create(<LocationReadout lat={-41.2865} lon={174.7762} />);
@@ -44,24 +36,26 @@ describe('LocationReadout', () => {
     expect(all).toContain('NZTM2000 grid');
     expect(all).toContain('Plus Code');
     expect(all).not.toContain('what3words');
+    expect(all).not.toContain('Emergency+');
   });
 
-  it('fetches what3words only on the tap', async () => {
-    mockW3wOn = true;
-    (fetchThreeWordAddress as jest.Mock).mockResolvedValue({ ok: true, words: 'a.b.c' });
+  it('in Australia points to Emergency+ and opens its store page', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     let tree!: ReactTestRenderer;
     act(() => {
-      tree = TestRenderer.create(<LocationReadout lat={-41.2865} lon={174.7762} />);
+      tree = TestRenderer.create(<LocationReadout lat={-33.87} lon={151.21} />);
     });
-    expect(fetchThreeWordAddress).not.toHaveBeenCalled();
-    const show = byLabel(tree, 'Show the what3words address (sends this position to what3words)');
-    await act(async () => (show.props.onPress as () => Promise<void>)());
-    expect(fetchThreeWordAddress).toHaveBeenCalledWith(-41.2865, 174.7762);
-    expect(texts(tree)).toContain('///a.b.c');
+    const all = texts(tree).join('\n');
+    expect(all).toContain('MGA2020 grid');
+    expect(all).toContain('call 000');
+    const get = byLabel(tree, 'Get Emergency+ from the app store');
+    await act(async () => (get.props.onPress as () => void)());
+    expect(open).toHaveBeenCalledWith(
+      Platform.OS === 'ios' ? EMERGENCY_PLUS_URL.ios : EMERGENCY_PLUS_URL.android,
+    );
   });
 
   it('copies a line to the clipboard', async () => {
-    mockW3wOn = false;
     let tree!: ReactTestRenderer;
     act(() => {
       tree = TestRenderer.create(<LocationReadout lat={-41.2865} lon={174.7762} />);

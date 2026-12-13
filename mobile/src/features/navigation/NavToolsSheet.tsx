@@ -5,7 +5,7 @@
  *
  * A plain bottom-anchored `Modal`, the app's one sheet pattern (see
  * `PoiLayersSheet`). The position shown is the one when the sheet opened, so
- * the figures (and a what3words lookup) hold still while being read out;
+ * the figures hold still while being read out;
  * "Update" takes the latest fix.
  */
 
