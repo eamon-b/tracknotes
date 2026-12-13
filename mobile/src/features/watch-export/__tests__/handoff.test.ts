@@ -15,7 +15,10 @@ import { WATCH_BRANDS, WATCH_BRAND_ORDER } from '@lib/watch-brands';
 import { WATCH_FORMATS } from '@lib/watch-export';
 import * as WatchHandoff from '../../../../modules/watch-handoff';
 import {
+  SAVE_FOLDER_HINT,
   SHARE_RESULT_TEXT,
+  documentNameFromUri,
+  uniqueFileName,
   handoffActions,
   openWith,
   openWithAttempts,
@@ -89,6 +92,11 @@ jest.mock('expo-file-system', () => {
       for (const uri of [...files.keys()]) if (uri.startsWith(`${this.uri}/`)) files.delete(uri);
     }
     create() {}
+    list() {
+      return [...files.keys()]
+        .filter((uri) => uri.startsWith(`${this.uri}/`))
+        .map((uri) => new File(uri));
+    }
     createFile(name: string) {
       return new File(this, name);
     }
@@ -260,7 +268,7 @@ describe('openWith', () => {
     });
     // An error with no code (a build without the module throws one with a code) is still a failure.
     viewFile.mockRejectedValue(new Error('boom'));
-    await expect(openWith(fitFile(), 'fit')).resolves.toMatchObject({
+    await expect(openWith(gpxFile(), 'gpx')).resolves.toMatchObject({
       kind: 'failed',
       code: 'ERR_UNKNOWN',
       message: 'boom',
@@ -275,8 +283,19 @@ describe('openWith', () => {
 });
 
 describe('openWithAttempts', () => {
-  it('sends a FIT as octet-stream only: no app filters on application/vnd.ant.fit', () => {
-    expect(openWithAttempts('fit')).toEqual([{ mimeType: 'application/octet-stream' }]);
+  it('has no intent for a FIT: Android could only offer it to every app that takes any bytes', () => {
+    // Seen on a phone: Podcast Addict, AnkiDroid and Wallet in the list, and COROS opening an empty map.
+    expect(WATCH_FORMATS.fit.openWith).toBe(false);
+    for (const id of WATCH_BRAND_ORDER) expect(openWithAttempts('fit', id)).toEqual([]);
+    expect(openWithAttempts('fit')).toEqual([]);
+  });
+
+  it('opening a FIT anyway finds nothing to try and starts nothing', async () => {
+    await expect(openWith(fitFile(), 'fit', 'garmin')).resolves.toEqual({
+      kind: 'no-handler',
+      tried: [],
+    });
+    expect(viewFile).not.toHaveBeenCalled();
   });
 
   it('only confines the intent for a brand whose app has been seen to take it', () => {
@@ -301,6 +320,66 @@ describe('saveToDevice', () => {
     expect(files.get('content://downloads/tree/Routes/day-3.fit')).toEqual(
       new Uint8Array([14, 16, 0]),
     );
+  });
+
+  it('numbers a repeat save before the extension, and says the name it used', async () => {
+    // Left to Android the second file is "day-3.fit (1)", which nothing reads as a FIT.
+    const folder = new FileSystem.Directory('content://downloads/tree/Routes');
+    pickDirectory.mockResolvedValue(folder);
+    await saveToDevice(fitFile(), 'fit');
+    const second = await saveToDevice(fitFile(), 'fit');
+    expect(second).toMatchObject({ kind: 'saved', name: 'day-3-2.fit' });
+    expect(saveResultText(second)).toBe('Saved day-3-2.fit to the folder you picked.');
+    const third = await saveToDevice(fitFile(), 'fit');
+    expect(third).toMatchObject({ name: 'day-3-3.fit' });
+    expect(
+      [...files.keys()].filter((uri) => uri.startsWith('content://downloads/')).sort(),
+    ).toEqual([
+      'content://downloads/tree/Routes/day-3-2.fit',
+      'content://downloads/tree/Routes/day-3-3.fit',
+      'content://downloads/tree/Routes/day-3.fit',
+    ]);
+    pickDirectory.mockReset();
+  });
+
+  it('reads names off Android’s own document URIs, where the id is the path', async () => {
+    const tree =
+      'content://com.android.externalstorage.documents/tree/primary%3ADownload%2FTracknotes';
+    const folder = new FileSystem.Directory(tree);
+    files.set(`${tree}/document/primary%3ADownload%2FTracknotes%2Fday-3.gpx`, 'old');
+    pickDirectory.mockResolvedValueOnce(folder);
+    await expect(saveToDevice(gpxFile(), 'gpx')).resolves.toMatchObject({ name: 'day-3-2.gpx' });
+    expect(
+      documentNameFromUri(`${tree}/document/primary%3ADownload%2FTracknotes%2Fday-3.gpx`),
+    ).toBe('day-3.gpx');
+    expect(documentNameFromUri('content://x/document/%E0%A4%A')).toBeNull();
+  });
+
+  it('reports the name the provider gave when it renamed the file anyway', async () => {
+    const folder = new FileSystem.Directory('content://cloud/tree/abc');
+    // A folder that cannot be listed, and a provider that renames on a clash.
+    jest.spyOn(folder, 'list').mockImplementation(() => {
+      throw new Error('not supported');
+    });
+    jest
+      .spyOn(folder, 'createFile')
+      .mockImplementation(() => new FileSystem.File('content://cloud/tree/abc/day-3.gpx (1)'));
+    pickDirectory.mockResolvedValueOnce(folder);
+    const result = await saveToDevice(gpxFile(), 'gpx');
+    expect(saveResultText(result)).toBe('Saved day-3.gpx (1) to the folder you picked.');
+    // An opaque id says nothing: the name asked for is all that is known.
+    jest
+      .spyOn(folder, 'createFile')
+      .mockImplementation(() => new FileSystem.File('content://cloud/tree/abc/doc%3D8841'));
+    pickDirectory.mockResolvedValueOnce(folder);
+    await expect(saveToDevice(gpxFile(), 'gpx')).resolves.toMatchObject({ name: 'day-3.gpx' });
+  });
+
+  it('picks the next free name whatever the case, and leaves a free name alone', () => {
+    expect(uniqueFileName('a.gpx', [])).toBe('a.gpx');
+    expect(uniqueFileName('a.gpx', ['A.GPX', 'a-2.gpx'])).toBe('a-3.gpx');
+    expect(uniqueFileName('a.gpx', ['a.gpx (1)'])).toBe('a.gpx');
+    expect(SAVE_FOLDER_HINT).toMatch(/does not allow the Download folder itself/);
   });
 
   it('reports a dismissed picker as cancelled, not as an error', async () => {
@@ -335,6 +414,11 @@ describe('handoffActions', () => {
       expect(handoffActions('android', brand)).toEqual(['save', 'open-with', 'share']);
     }
     expect(handoffActions('android', 'apple-watch')[0]).toBe('share');
+    // A FIT has no "Open with": Share and Save stay, in the brand's order.
+    expect(handoffActions('android', 'garmin', 'fit')).toEqual(['share', 'save']);
+    expect(handoffActions('android', 'garmin', 'gpx')).toEqual(['open-with', 'share', 'save']);
+    expect(handoffActions('android', 'samsung', 'gpx')).toEqual(['save', 'open-with', 'share']);
+    expect(handoffActions('ios', 'garmin', 'fit')).toEqual(['share']);
     for (const id of WATCH_BRAND_ORDER) {
       expect([...handoffActions('android', id)].sort()).toEqual(['open-with', 'save', 'share']);
       // The first button is the shared table's answer, not a second opinion.

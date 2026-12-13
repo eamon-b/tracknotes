@@ -198,7 +198,7 @@ describe('Offline maps: wanting a track that is not published yet', () => {
     mockStatus.mockReturnValue({ state: 'unavailable', reason: 'no-track' });
     mockWanted.mockReturnValue(true);
     expect(texts(render())).toContain(
-      'Full-resolution track for GPX export: not published for this version of the guide yet. It downloads when it is.',
+      'Full-resolution track for exports: not published for this version of the guide yet. It downloads when it is.',
     );
   });
 

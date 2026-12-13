@@ -80,7 +80,13 @@ import { sectionFromRouteParams, sectionOnRoute } from '../plan/today-plan';
 import { usePlanBasis } from '../plan/use-plan-glance';
 import { usePlanRoute } from '../plan/use-plan-route';
 import { resupplyGroupsFor } from '../plan/use-planned-resupply';
-import { HANDOFF_ACTION_LABELS, handoffActions, runHandoff, type HandoffAction } from './handoff';
+import {
+  HANDOFF_ACTION_LABELS,
+  SAVE_FOLDER_HINT,
+  handoffActions,
+  runHandoff,
+  type HandoffAction,
+} from './handoff';
 import { writeHandoffFiles } from './handoff-file';
 import {
   WATCH_RANGE_LABELS,
@@ -291,9 +297,12 @@ export function WatchExportScreen() {
     needsPace ? [paceKmh, startTime] : null,
     units,
   ]);
-  const shown = prepared && prepared.key === key && basisAtPrepare === basis ? prepared : null;
+  // Nothing is offered while a new file is being made: the last one's cards
+  // would sit under the spinner as if they were its result.
+  const shown =
+    !busy && prepared && prepared.key === key && basisAtPrepare === basis ? prepared : null;
   // Files were made and no longer match what the screen shows: say so in their place.
-  const stale = prepared !== null && shown === null;
+  const stale = !busy && prepared !== null && shown === null;
 
   // A brand's figures replace the last brand's, typed ones included.
   const pickBrand = (id: WatchBrandId) => {
@@ -487,7 +496,11 @@ export function WatchExportScreen() {
 
   const preset: WatchPreset | null = brand ? WATCH_PRESETS[brand.preset] : null;
   // Anything that is not Android has the share sheet alone.
-  const actions = handoffActions(Platform.OS === 'android' ? 'android' : 'ios', watch?.brand);
+  const actions = handoffActions(
+    Platform.OS === 'android' ? 'android' : 'ios',
+    watch?.brand,
+    shown?.format ?? format,
+  );
   const day = days[choice.dayIndex];
   const from = waypointOptions[choice.fromIdx];
   const to = waypointOptions[choice.toIdx];
@@ -789,7 +802,7 @@ export function WatchExportScreen() {
             </Text>
           ) : null}
           {problem ? <Text style={hint}>{problem}</Text> : null}
-          {stale && !busy ? (
+          {stale ? (
             <Text
               style={[styles.hint, { color: colors.textPrimary }]}
               accessibilityLiveRegion="polite"
@@ -842,6 +855,9 @@ export function WatchExportScreen() {
                     </Pressable>
                   ))}
                 </View>
+                {Platform.OS === 'android' && actions.includes('save') ? (
+                  <Text style={hint}>{SAVE_FOLDER_HINT}</Text>
+                ) : null}
                 {result ? (
                   <Text
                     style={[
