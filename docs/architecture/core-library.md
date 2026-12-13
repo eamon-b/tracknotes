@@ -237,7 +237,9 @@ Shared processing modules (used by both web and mobile):
   `PlanState` is legacy, read only by the web migration (`migratePlanState`).
   `PLAN_SCHEMA` (the plan-field revision this build's clients send as `planSchema` on every `PUT /v1/plans/:id`) and `PLAN_FIELD_SCHEMA` (the revision each optional field is known from: `dataUpdatedAt`, `resupplyZeroDays`, `startZeroDays` are 1) let the worker keep a field an older client leaves out rather than read its absence as a clear (#283);
   a new optional field takes the next revision and raises `PLAN_SCHEMA` in the change that teaches the clients it.
+- `plan-list.ts` - A trail's several named plans (#400), for both platforms' switchers: `planLabel` (the plan's name, or the trail's for an unnamed one), `sortPlans` (by label, numbers in order, then id), `newPlanName` and `copyPlanName` (a name no other plan of the trail has: "My Heysen plan 2", "Fast (copy)"), `nextActivePlan` (the most recently updated of the rest, opened after a delete) and `canAddPlan` (under `PLAN_LIMITS.plansPerTrailMax`, 20, which the API enforces too).
 - `plan-editor.ts` - The pure plan editor both platforms drive (spec: `plans/day-planner.md`): `toggleStop`,
+  `duplicatePlan(plan, name)` (a deep copy under a new id and a fresh clock, for "Duplicate" on both platforms; #400),
   `replaceStopsInRange` (applying a suggestion),
   `setNights`/`setStopNote`/`setStopBooked`,
   start date and direction,

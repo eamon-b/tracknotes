@@ -74,6 +74,10 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
 - `trails/plan-shell.html` - The one copy of the plan page's `#plan-shell` markup (header + three panels).
   `build-trails.ts` inlines it into `plan-template.html` and the `plan-shell` Vite plugin inlines it into `my-plan.html` at the `<!-- @plan-shell -->` marker, with per-page header fills from `scripts/lib/plan-shell.ts`
 - `trails/plan-viewer.ts` - Interactive plan viewer.
+  The header's "Plans" menu (`trails/plan-switcher.ts`, `#plan-switcher` in `plan-shell.html`; removed on a shared plan) lists the trail's plans by `sortPlans` (names set as text, never HTML), opens another, and has New, Duplicate and Delete (asks first; deletes from every synced device), with a note at the `plansPerTrailMax` cap;
+  the name box renames the plan shown.
+  Each of those first commits the pending save and lets the sync arm push it (`PlanSyncController.settle`), then reloads the page (`trails/plan-reload.ts` `planPage.reload`, stubbed by the tests), so the viewer and its edit queue never hold two plans;
+  another tab switching plans reloads this one too, after keeping this page's unsaved edits in the plan they were made to.
   Beside the start date, a 0.5-step "Zero days before day 1" box (`#plan-start-zero-days`) writes `startZeroDays` (`setStartZeroDays`; blank is none, an entry is rounded to the half day and held in 0..`zeroDaysMax`, an unreadable one keeps the stored figure, and the box then shows what is in force);
   every day card's date moves on by its whole days (`computePlanDays`), a line above Day 1 says how many, and a shared (read-only) plan shows it in the header text instead of the box.
   A day card whose stretch crosses off-track sections adds a muted line, "3.2 km off-track: glacier, rock-hopping" (`offTrackLine`, `@lib/off-track` `offTrackBetween` over `activeTrail()`'s sections, which the splice and the reversal have already put in route km), and says nothing more.
@@ -160,6 +164,9 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
 - `trails/plan-state.ts` - Plan state management: the `PlanDocument` under `trail-plan-doc-<id>`, the one-off migration of the legacy `PlanState` (`trail-plan-<id>`, left in place), and `PlanUiPrefs` under `trail-plan-ui-<id>` — the Stops tab's "show all" switch, the header's pace and hours/day, the planning thresholds (dry stretch beside the water carries, food per day and long carry in the Resupply tab), and the next-days inputs (`suggest`).
   Pace and hours are per browser, not part of the document (the phone keeps its own in `plan-inputs-store`), and the migration carries a legacy save's values into the prefs.
   `loadPlanState` rejects a record whose *shape* is wrong, but drops only an unusable `pace`/`dailyHours`.
+  A trail may hold several named plans (#400): the one the page shows stays under `trail-plan-doc-<id>`, so a browser's existing plan needs no migration, and the others are kept whole under `trail-plan-others-<id>` (`loadOtherPlans`, which drops entries of the wrong shape, repeats and the active id);
+  `activatePlan` swaps one in (others written first, so a failed write loses nothing), `addPlan` stores a new one as active, and `removePlan` deletes one, opening `@lib/plan-list` `nextActivePlan` when it was the active one and recording the delete in `trail-plan-deleted-<id>` (`pendingPlanDeletes`/`settlePlanDelete`) for the sync arm to send, except on a `u_` trail.
+  `planStorageKind` tells a `storage` event's key apart (`document`, `others`, `prefs`).
   The inputs' initial values and parsing (`INITIAL_PACE`, `INITIAL_DAILY_HOURS`, `DAILY_HOURS_RANGE`, `prefPace`/`prefDailyHours`/`prefThreshold`, `parseDailyHours`/`parseThreshold`) live here so the planner and the resupply page read the same figures
 - `upload.html` / `upload.ts` - User GPX import: drag-drop → `importGpx` → report (+ optional elevation backfill) → IndexedDB.
   A file picked while an earlier one is still being read makes the earlier one stale (`handleFile`'s token, checked after each await), so its report or error never lands over the newer file's, as the elevation fetch already did
@@ -170,8 +177,12 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
 - `trails/plan-sync.ts`, `api/` (`client.ts`, `session.ts`, `plans.ts`; `comments.ts` is the waypoint editor's read-only comments client) - The plan page's sync arm, on only when `VITE_API_BASE_URL` is set (the comments/plans API origin; public, ships in the bundle; unset = local-only planner with the Sync/Share controls removed).
   A browser links to the phone's identity by entering the code the phone mints (Settings → Linked browsers);
   the linked token lives in `localStorage` `tracknotes.webSession`, only ever rides in the `Authorization` header, and can be unlinked from the page.
-  Imported (`u_`) trails never sync
+  Imported (`u_`) trails never sync.
+  With several plans per trail (#400) the pull reads the account's whole feed for the trail (`fetchMyPlans`, from the epoch, so tombstones come too): it sends the deletes `plan-state` recorded (`deletePlan`), stores the other plans last-writer-wins beside the active one, drops those the server deleted, and closes the page's plan (opening the next) when another device deleted it with no edit here since;
+  a page with nothing saved for the trail opens the account's newest plan, and a 409 `plan_exists` (an API not yet migrated) is adopted only while the browser holds no other plan
 - `shared-plan.html` / `shared-plan.ts` - Read-only view of a shared plan (`?s=<shareId>`, public `GET /v1/shared/plans/:id`), with "Open in Tracknotes" (`tracknotes://plan/<shareId>`) and "Copy to my plans".
+  The copy is added as another of the hiker's plans for the trail under a new id, named apart from the ones the browser and the account hold (`newPlanName`), so nothing is replaced and nothing is asked;
+  at the per-trail cap the API's `plan_limit` says so.
   A plan on a community route (a phone syncs those) loads the route from the API's detail and public `trailUrl`, as `community-route.html` does, and offers no copy, since this site has no plan page for a route.
   The worker's `SITE_BASE` var builds the share URL and must point at the deployed site
 - `api/community.ts` - Typed client for the community-routes API;

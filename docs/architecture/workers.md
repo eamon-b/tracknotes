@@ -398,6 +398,14 @@ Activity is tracked per token (`device_tokens.last_seen_at`, rolled by `getUser`
 
 `src/plans.ts` (migration `0004`): D1 `plans` holds each `PlanDocument` whole in `document_json`, so a new document field needs no migration — but `validatePlanDocument` (`src/validation.ts`) rebuilds the stored document **field by field**, so a field it does not name is silently dropped on `PUT /v1/plans/:id` and lost on the next sync.
 A new field therefore ships as a worker change first (validated, then copied onto `document`), deployed before any client sends it.
+**Several plans per trail** (#400, migration `0016`): an account may hold up to `PLAN_LIMITS.plansPerTrailMax` (20) live plans on one trail, each its own id and `name`;
+a PUT that would add one more is 409 `plan_limit` (an update to a plan already live on that trail never counts).
+Until `0016` the partial unique index `idx_plans_user_trail_live` allowed one live plan per (user, trail), and a PUT under a new id was 409 `plan_exists` naming the live one, which clients adopted;
+`0016` drops it, so `plan_exists` is now sent only by a database the migration has not reached (`planExistsOrRethrow` still maps the index's refusal to it).
+`0016` is a `DROP INDEX`, which the deploy workflow refuses, so it is applied by hand (`docs/deploys.md`, "Migrations");
+the new worker is safe before it (the index's refusal is still `plan_exists`) and the old worker after it (its own pre-check still finds a live plan and answers `plan_exists`).
+Builds from before #400 PUT and DELETE only the id they hold, so they never touch an account's other plans;
+the phone's copy of them converges on the plan most recently updated, and they adopt `plan_exists` only while the index is there.
 Each field is refused with a 400 (`planError`) rather than trimmed.
 `resupplyZeroDays` (zero days per resupply stop, by option id) is checked against `PLAN_LIMITS.resupplyZeroDaysMax` (500 entries), keys against the waypoint-id pattern (4-64 of `[a-z0-9_-]`) and values with `@lib/plan-types` `isStoredZeroDays` (half-day steps, 0.5 to `zeroDaysMax` 14) — `invalid_resupply_zero_days`;
 an empty map is stored as none.
