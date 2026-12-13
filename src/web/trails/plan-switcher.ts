@@ -34,6 +34,14 @@ export interface PlanSwitcherHost {
    * once the document is stored and any request for it has landed or failed.
    */
   persist(): Promise<void>;
+  /**
+   * The change is about to be made: store any edit made while `persist`
+   * waited, then save nothing more (the reload's `pagehide` included) — the
+   * page's edits belong to the plan it was on, not the one about to be active.
+   */
+  leave(): void;
+  /** The change was refused: the page carries on and saves again. */
+  resume(): void;
   /** Ask before deleting (the browser's `confirm`; a test answers it). */
   confirm(message: string): boolean;
   /** uuid source for a new plan's id (tests pass a predictable one). */
@@ -111,7 +119,9 @@ export function initPlanSwitcher(host: PlanSwitcherHost): PlanSwitcherController
     render();
     try {
       await host.persist();
+      host.leave();
       if (!action()) {
+        host.resume();
         busy = false;
         setNote(failure);
         render();
@@ -119,6 +129,7 @@ export function initPlanSwitcher(host: PlanSwitcherHost): PlanSwitcherController
       }
       planPage.reload();
     } catch {
+      host.resume();
       busy = false;
       setNote(failure);
       render();
@@ -126,6 +137,14 @@ export function initPlanSwitcher(host: PlanSwitcherHost): PlanSwitcherController
   }
 
   function switchTo(id: string): void {
+    if (busy) return;
+    if (!loadOtherPlans(host.trailId).some(plan => plan.id === id)) {
+      // Deleted on another device, and dropped by a read since the list was
+      // drawn: there is nothing to open.
+      render();
+      setNote('That plan is no longer here: it was deleted on another device.');
+      return;
+    }
     void change(() => activatePlan(host.trailId, id), 'Could not open that plan: this browser would not store it.');
   }
 
@@ -153,10 +172,12 @@ export function initPlanSwitcher(host: PlanSwitcherHost): PlanSwitcherController
     const current = host.current();
     const label = planLabel(current, host.fallbackName);
     const others = plans().length - 1;
+    // An imported trail (`u_`) never syncs: its plans are in this browser only.
+    const where = host.trailId.startsWith('u_') ? 'this browser' : 'every device it is synced to';
     const message =
       others > 0
-        ? `Delete “${label}”? Its stops and dates go from every device it is synced to.`
-        : `Delete “${label}”? It is your only plan for this trail, so the page starts a new, empty one.`;
+        ? `Delete “${label}”? Its stops and dates go from ${where}.`
+        : `Delete “${label}”? It is your only plan for this trail, so it goes from ${where} and the page starts a new, empty one.`;
     if (!host.confirm(message)) return;
     void change(() => {
       removePlan(host.trailId, current.id, true);

@@ -1127,7 +1127,15 @@ describe('a build with no API base url', () => {
 describe('a trail with several plans', () => {
   const OTHERS_KEY = `trail-plan-others-${TRAIL_ID}`;
   const DELETED_KEY = `trail-plan-deleted-${TRAIL_ID}`;
-  const others = (): PlanDocument[] => JSON.parse(localStorage.getItem(OTHERS_KEY) ?? '[]') as PlanDocument[];
+  /** The names the Plans menu lists, as drawn. */
+  const listedPlans = (): string[] =>
+    [...$('plan-switcher-list').querySelectorAll('button')].map(b => b.textContent ?? '');
+  /** The other plans as the page reads them: the active plan keeps a copy in the same record. */
+  const others = (): PlanDocument[] =>
+    (JSON.parse(localStorage.getItem(OTHERS_KEY) ?? '[]') as PlanDocument[]).filter(
+      p =>
+        p.id !== (JSON.parse(localStorage.getItem(`trail-plan-doc-${TRAIL_ID}`) ?? 'null') as PlanDocument | null)?.id
+    );
   const tombstone = (id: string, updatedAt: string) => ({ id, trailId: TRAIL_ID, deleted: true, updatedAt });
 
   /** A server holding these feed rows; PUTs and DELETEs accepted and recorded. */
@@ -1165,6 +1173,9 @@ describe('a trail with several plans', () => {
     expect(storedPlan().id).toBe('plan-new');
     expect(($('plan-name-input') as HTMLInputElement).value).toBe('Newer');
     expect(others().map(p => p.id)).toEqual(['plan-old']);
+    // The Plans menu says so without being opened (the pull ran after it was drawn).
+    expect($('plan-switcher-summary').textContent).toBe('Plans (2)');
+    expect(listedPlans()).toEqual(['Newer', 'Older']);
     // The empty plan the page opened with never went up beside them.
     expect(putsOf()).toHaveLength(0);
   });
@@ -1180,6 +1191,7 @@ describe('a trail with several plans', () => {
     expect(storedPlan().id).toBe('plan-active');
     expect(($('plan-name-input') as HTMLInputElement).value).toBe('Fast');
     expect(others().map(p => p.name)).toEqual(['Slow']);
+    expect(listedPlans()).toEqual(['Fast', 'Slow']);
     expect(putsOf()).toHaveLength(0);
   });
 
@@ -1209,6 +1221,8 @@ describe('a trail with several plans', () => {
     await boot();
 
     expect(others()).toEqual([]);
+    expect(listedPlans()).toEqual(['Fast']);
+    expect($('plan-switcher-summary').textContent).toBe('Plans');
     expect(putsOf()).toHaveLength(0);
   });
 

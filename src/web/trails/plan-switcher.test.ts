@@ -114,7 +114,11 @@ const listed = (): string[] => [...$('plan-switcher-list').querySelectorAll('but
 const currentListed = (): string | null =>
   $('plan-switcher-list').querySelector('button[aria-current="true"]')?.textContent ?? null;
 const stored = (): PlanDocument => JSON.parse(localStorage.getItem(DOC_KEY) ?? 'null') as PlanDocument;
-const others = (): PlanDocument[] => JSON.parse(localStorage.getItem(OTHERS_KEY) ?? '[]') as PlanDocument[];
+/** The other plans as the page reads them: the active plan keeps a copy in the same record. */
+const others = (): PlanDocument[] =>
+  (JSON.parse(localStorage.getItem(OTHERS_KEY) ?? '[]') as PlanDocument[]).filter(
+    p => p.id !== (JSON.parse(localStorage.getItem(DOC_KEY) ?? 'null') as PlanDocument | null)?.id
+  );
 
 beforeEach(() => {
   (HTMLCanvasElement.prototype as unknown as { getContext: () => unknown }).getContext = () =>
@@ -217,6 +221,71 @@ describe('the Plans menu', () => {
     expect(others().find(p => p.id === 'a')?.name).toBe('Fast and light');
   });
 
+  describe('an edit made while the change is under way (#400 review)', () => {
+    /** The browser's reload fires `pagehide` on the page it leaves. */
+    function reloadFiresPageHide(): void {
+      void import('./plan-reload').then(({ planPage }) => {
+        planPage.reload = () => {
+          reloads += 1;
+          window.dispatchEvent(new Event('pagehide'));
+        };
+      });
+    }
+
+    /** Type into the name box while the change waits on the network. */
+    function typeName(value: string): void {
+      const name = $<HTMLInputElement>('plan-name-input');
+      name.value = value;
+      name.dispatchEvent(new Event('input'));
+    }
+
+    it('lands on the plan it was made on, not on the plan switched to', async () => {
+      localStorage.setItem(DOC_KEY, JSON.stringify(plan('a', 'Fast')));
+      localStorage.setItem(OTHERS_KEY, JSON.stringify([plan('b', 'Slow')]));
+      await boot();
+      reloadFiresPageHide();
+      await vi.advanceTimersByTimeAsync(0);
+
+      $('plan-switcher-list').querySelector<HTMLButtonElement>('button[data-plan-id="b"]')!.click();
+      typeName('Fast and light');
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(reloads).toBe(1);
+      expect(stored().id).toBe('b');
+      expect(stored().name).toBe('Slow');
+      expect(others().find(p => p.id === 'a')?.name).toBe('Fast and light');
+    });
+
+    it('never writes back the only plan it just deleted', async () => {
+      localStorage.setItem(DOC_KEY, JSON.stringify(plan('a', 'Fast')));
+      await boot();
+      reloadFiresPageHide();
+      await vi.advanceTimersByTimeAsync(0);
+
+      $<HTMLButtonElement>('plan-delete').click();
+      typeName('Fast and light');
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(reloads).toBe(1);
+      expect(localStorage.getItem(DOC_KEY)).toBeNull();
+    });
+  });
+
+  it('stops saving once another tab deleted the only plan, and starts again', async () => {
+    localStorage.setItem(DOC_KEY, JSON.stringify(plan('a', 'Fast')));
+    await boot();
+
+    localStorage.removeItem(DOC_KEY);
+    window.dispatchEvent(new StorageEvent('storage', { key: DOC_KEY, newValue: null }));
+    const name = $<HTMLInputElement>('plan-name-input');
+    name.value = 'Fast and light';
+    name.dispatchEvent(new Event('input'));
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(reloads).toBe(1);
+    expect(localStorage.getItem(DOC_KEY)).toBeNull();
+  });
+
   it('renames the plan on the page through the name field, and lists it by its new name', async () => {
     localStorage.setItem(DOC_KEY, JSON.stringify(plan('a', 'Fast')));
     localStorage.setItem(OTHERS_KEY, JSON.stringify([plan('b', 'Slow')]));
@@ -301,6 +370,52 @@ describe('the Plans menu', () => {
     await boot();
     expect(($('plan-name-input') as HTMLInputElement).value).toBe('My Fixture plan');
     expect(listed()).toEqual(['My Fixture plan']);
+  });
+
+  it('says a plan deleted elsewhere is gone, and redraws, rather than reloading onto nothing', async () => {
+    localStorage.setItem(DOC_KEY, JSON.stringify(plan('a', 'Fast')));
+    localStorage.setItem(OTHERS_KEY, JSON.stringify([plan('b', 'Slow')]));
+    await boot();
+    // Deleted on another device and dropped by a pull this list has not seen.
+    localStorage.removeItem(OTHERS_KEY);
+
+    $('plan-switcher-list').querySelector<HTMLButtonElement>('button[data-plan-id="b"]')!.click();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(reloads).toBe(0);
+    expect(stored().id).toBe('a');
+    expect(listed()).toEqual(['Fast']);
+    expect($('plan-switcher-note').textContent).toMatch(/no longer/);
+  });
+
+  it('words the delete for an imported trail, which is on this browser only', async () => {
+    vi.resetModules();
+    const { initPlanSwitcher } = await import('./plan-switcher');
+    document.body.innerHTML = `<details id="plan-switcher"><summary id="plan-switcher-summary"></summary>
+      <ul id="plan-switcher-list"></ul><button id="plan-new"></button><button id="plan-duplicate"></button>
+      <button id="plan-delete"></button><p id="plan-switcher-note" hidden></p></details>`;
+    const asked: string[] = [];
+    const current = plan('a', 'Fast', { trailId: 'u_mine' });
+    localStorage.setItem('trail-plan-doc-u_mine', JSON.stringify(current));
+    localStorage.setItem('trail-plan-others-u_mine', JSON.stringify([plan('b', 'Slow', { trailId: 'u_mine' })]));
+    initPlanSwitcher({
+      trailId: 'u_mine',
+      fallbackName: 'Mine',
+      newPlanBase: 'My plan',
+      current: () => current,
+      persist: async () => {},
+      leave: () => {},
+      resume: () => {},
+      confirm: message => {
+        asked.push(message);
+        return false;
+      },
+    });
+
+    $<HTMLButtonElement>('plan-delete').click();
+
+    expect(asked[0]).not.toMatch(/synced/);
+    expect(asked[0]).toMatch(/this browser/);
   });
 
   it('lists names as text, never markup', async () => {

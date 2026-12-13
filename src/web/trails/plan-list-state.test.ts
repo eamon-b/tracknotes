@@ -215,3 +215,35 @@ describe('storage keys', () => {
     expect(localStorage.getItem(`trail-plan-others-${imported}`)).toBeNull();
   });
 });
+
+describe('a copy of the active plan among the others (#400 review)', () => {
+  // A tab still running the bundle from before several plans writes only the
+  // active key: it can put another plan there, and the plan that was active
+  // must still be somewhere.
+  it('keeps the active plan listed once something else overwrites the active key', () => {
+    savePlanDocument(TRAIL, plan('a', 'Plan a'));
+    expect(addPlan(TRAIL, plan('b', 'Plan b'))).toBe(true);
+    savePlanDocument(TRAIL, { ...plan('b', 'Plan b'), name: 'B, edited' });
+
+    // The old tab adopts plan A from the server into the active key.
+    localStorage.setItem(`trail-plan-doc-${TRAIL}`, JSON.stringify(plan('a', 'Plan a')));
+
+    expect(loadPlanList(TRAIL).map(p => p.id)).toEqual(['a', 'b']);
+    expect(loadOtherPlans(TRAIL).find(p => p.id === 'b')?.name).toBe('B, edited');
+  });
+
+  it('adds no list for a trail with one plan', () => {
+    savePlanDocument(TRAIL, plan('a', 'Plan a'));
+    expect(localStorage.getItem(`trail-plan-others-${TRAIL}`)).toBeNull();
+  });
+
+  it('drops the copy with the plan when it is deleted', () => {
+    savePlanDocument(TRAIL, plan('a', 'Plan a'));
+    addPlan(TRAIL, plan('b', 'Plan b'));
+    removePlan(TRAIL, 'b', true);
+    expect(loadPlanList(TRAIL).map(p => p.id)).toEqual(['a']);
+    removePlan(TRAIL, 'a', true);
+    expect(loadPlanList(TRAIL)).toEqual([]);
+    expect(localStorage.getItem(`trail-plan-others-${TRAIL}`)).toBeNull();
+  });
+});

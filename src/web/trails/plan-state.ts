@@ -106,10 +106,30 @@ export function savePlanDocument(trailId: string, plan: PlanDocument): boolean {
   try {
     assertPlanDocumentWithinLimits(plan);
     localStorage.setItem(DOCUMENT_KEY(trailId), JSON.stringify(plan));
-    return true;
   } catch {
     return false;
   }
+  mirrorActivePlan(trailId, plan);
+  return true;
+}
+
+/**
+ * Keep a copy of the active plan among the others, while the trail has any
+ * (#400). A tab still running the bundle from before several plans writes
+ * only the active key — its edits replayed onto whatever plan is there, or a
+ * server plan it adopts — and the plan that was active must not live only
+ * under that key. `loadOtherPlans` leaves the copy of the active id out, so
+ * the copy shows only once another plan has taken the key. A trail with one
+ * plan keeps no list, as before. Best effort: a refused write costs the copy,
+ * never the save.
+ */
+function mirrorActivePlan(trailId: string, plan: PlanDocument): void {
+  const stored = readArray(OTHERS_KEY(trailId));
+  if (stored.length === 0) return;
+  const index = stored.findIndex(entry => isPlanDocument(entry) && entry.id === plan.id);
+  if (index === -1) stored.push(plan);
+  else stored[index] = plan;
+  writeJson(OTHERS_KEY(trailId), stored);
 }
 
 /** Forget the stored document (the legacy key, if any, is left alone). */
@@ -172,7 +192,10 @@ export function loadOtherPlans(trailId: string): PlanDocument[] {
   return plans;
 }
 
-/** Store the trail's other plans; false when storage refused them. */
+/**
+ * Store the trail's other plans; false when storage refused them. While there
+ * are any, the active plan's copy is kept with them (`mirrorActivePlan`).
+ */
 export function saveOtherPlans(trailId: string, plans: readonly PlanDocument[]): boolean {
   if (plans.length === 0) {
     try {
@@ -182,7 +205,9 @@ export function saveOtherPlans(trailId: string, plans: readonly PlanDocument[]):
       return false;
     }
   }
-  return writeJson(OTHERS_KEY(trailId), plans);
+  const active = loadPlanDocument(trailId);
+  const withActive = active && !plans.some(plan => plan.id === active.id) ? [...plans, active] : plans;
+  return writeJson(OTHERS_KEY(trailId), withActive);
 }
 
 /** Every plan this browser holds for the trail: the active one (if stored) first. */
@@ -266,6 +291,7 @@ export function removePlan(trailId: string, id: string, record: boolean): PlanDo
   const next = nextActivePlan(others, id);
   if (!next) {
     clearPlanDocument(trailId);
+    saveOtherPlans(trailId, []);
     return null;
   }
   // As `activatePlan`: the next plan is written as active before it leaves

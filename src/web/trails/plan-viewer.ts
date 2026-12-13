@@ -279,7 +279,23 @@ let planSwitcher: PlanSwitcherController | null = null;
 let bootShell: HTMLElement | null = null;
 
 function pageIsLive(): boolean {
-  return bootShell === null || bootShell.isConnected;
+  return !leaving && (bootShell === null || bootShell.isConnected);
+}
+
+/**
+ * The page is starting again on another plan (#400): a switch, a delete, or
+ * another tab's. From here nothing is saved — not a late edit, not the
+ * `pagehide` the reload fires — because the edit queue's base is the plan
+ * that was active, and a save now would replay this page's edits onto the
+ * plan that replaced it, or write back the plan just deleted.
+ */
+let leaving = false;
+
+/** Stop saving and start the page again on the active plan. */
+function leavePage(): void {
+  cancelPendingSave();
+  leaving = true;
+  planPage.reload();
 }
 
 /** `initPlanViewer` has run on this page — see the guard there. */
@@ -2604,14 +2620,16 @@ function onStorage(event: StorageEvent): void {
   const kind = planStorageKind(event.key, trail.config.id);
   if (kind === 'document') {
     const doc = loadPlanDocument(trail.config.id);
-    if (doc && doc.id !== storedPlan.id) {
-      // Another tab switched to another of the trail's plans (or deleted this
-      // one): this page's unsaved edits belong to the plan it was on, so they
-      // are saved where they belong and the page starts again on the new one.
+    if (doc === null || doc.id !== storedPlan.id) {
+      // Another tab switched to another of the trail's plans, or deleted this
+      // one (the trail's last plan leaves no document at all): this page's
+      // unsaved edits belong to the plan it was on, so they are saved where
+      // they belong, never written back as the active plan, and the page
+      // starts again on whatever is active now.
       onActivePlanChangedElsewhere();
       return;
     }
-    if (!doc || editQueue.isBase(doc)) return;
+    if (editQueue.isBase(doc)) return;
     adoptStoredPlan(editQueue.rebase(doc));
     refreshAfterOutsideChange();
   } else if (kind === 'others') {
@@ -2632,13 +2650,12 @@ function onStorage(event: StorageEvent): void {
  */
 function onActivePlanChangedElsewhere(): void {
   if (saveDebounceTimer !== null) {
-    cancelPendingSave();
     const others = loadOtherPlans(trail.config.id);
     if (others.some(other => other.id === storedPlan.id)) {
       upsertOtherPlan(trail.config.id, stampPlanData(storedPlan, trail.dataUpdatedAt));
     }
   }
-  planPage.reload();
+  leavePage();
 }
 
 /** Redraw after the document changed under the page, not through one of its controls. */
@@ -3102,7 +3119,11 @@ function planSyncHost(trailId: string): PlanSyncHost {
       cancelPendingSave();
       // The server already has the delete: nothing is owed it.
       removePlan(trail.config.id, storedPlan.id, false);
-      planPage.reload();
+      leavePage();
+    },
+    onPlanListChanged(): void {
+      if (!pageIsLive()) return;
+      planSwitcher?.refresh();
     },
   };
 }
@@ -3126,6 +3147,19 @@ function planSwitcherHost(trailId: string): Parameters<typeof initPlanSwitcher>[
         editQueue.saved(storedPlan);
       }
       await syncController?.settle();
+    },
+    leave(): void {
+      // An edit made while `persist` waited on the network is still the plan
+      // on the page's: stored into it now, before the change moves the
+      // active key. Then nothing more is saved until the reload.
+      if (saveDebounceTimer !== null) {
+        cancelPendingSave();
+        commitSave();
+      }
+      leaving = true;
+    },
+    resume(): void {
+      leaving = false;
     },
     confirm: message => window.confirm(message),
   };
