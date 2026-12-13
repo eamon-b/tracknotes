@@ -3,14 +3,16 @@
  * with what it has recorded, when it will stop and a Stop button; or, armed
  * for an automatic trigger with nothing recording yet, what it is watching
  * for and a button to turn that off. It also says whether recording carries
- * on with the screen off or only while the app is open.
+ * on with the screen off or only while the app is open, and in the second
+ * case links to the phone's settings, where background location is allowed
+ * (the app asks for it only once).
  *
  * Shown above the guide's panes and on My Guides, so it is never more than a
  * screen away while the app uses location for a breadcrumb.
  */
 
 import React, { useCallback } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatDistance } from '@lib/format-distance';
 import { useTheme } from '../../theme';
 import { radii, spacing, touchTarget, typography } from '../../tokens';
@@ -53,14 +55,26 @@ export function RecordingBanner() {
 
   if (!recording && !watching) return null;
 
-  // Nothing about the screen until arming knows: while it starts (and the
-  // notification prompt is up) neither answer is true yet.
+  // Nothing about the screen until arming knows: while it starts neither
+  // answer is true yet.
   const mode =
-    background === 'on'
-      ? ' Also with the screen off.'
-      : background === 'starting'
-        ? ''
-        : ' Only while Tracknotes is open on screen.';
+    background === 'on' ? (
+      ' Also with the screen off.'
+    ) : background === 'starting' ? (
+      ''
+    ) : (
+      <>
+        {' Only while Tracknotes is open on screen. '}
+        <Text
+          onPress={() => void Linking.openSettings()}
+          accessibilityRole="link"
+          accessibilityLabel="Open phone settings to allow recording with the screen off"
+          style={{ color: colors.accent }}
+        >
+          Phone settings
+        </Text>
+      </>
+    );
 
   if (recording) {
     return (

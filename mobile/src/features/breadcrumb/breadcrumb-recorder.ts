@@ -91,8 +91,8 @@ export interface ActiveRecording {
 
 /**
  * Whether background updates run while armed. `starting` is the moment
- * between arming and knowing: the permission check, the notification prompt
- * and the service start, so the banner claims neither mode until it knows.
+ * between arming and knowing: the permission check and the service start, so
+ * the banner claims neither mode until it knows.
  */
 export type BackgroundMode = 'on' | 'starting' | 'foreground-only' | 'off';
 
@@ -137,8 +137,15 @@ let hintIndex: number | undefined;
 let lastKept: BreadcrumbFix | null = null;
 let autoStopState: AutoStopState = initialAutoStopState();
 let foregroundSubscribed = false;
+/**
+ * The notice the Android notification actually shows. A restart from the
+ * background cannot change it (expo-location only rebuilds the notification
+ * with the app on screen), so this is only updated from the foreground, and a
+ * stale one is put right when the app comes back (`onAppStateChange`).
+ */
 let noticeShown: string | null = null;
 let profileUnsub: (() => void) | null = null;
+let appStateSub: { remove: () => void } | null = null;
 
 /** Every state change runs through this chain, one at a time. */
 let chain: Promise<void> = Promise.resolve();
@@ -174,23 +181,30 @@ function watchableTriggers(): BreadcrumbStatus['watching'] {
     : null;
 }
 
+/**
+ * What the Android notification says. It depends only on what the hiker set
+ * with the app open (the guide, its triggers), never on whether a recording is
+ * running: an automatic recording starts and stops with the phone locked,
+ * where the notification text cannot be changed, so a text that named the
+ * state would go stale exactly when the hiker cannot see the app.
+ */
 function noticeFor(): BackgroundNotice {
-  const { recording, watching } = useBreadcrumbStore.getState();
-  if (recording) {
+  const triggers = watchableTriggers();
+  if (!triggers) {
     return {
       title: 'Recording your breadcrumb track',
       body: 'Tracknotes is recording where you walk, on this phone only. To stop, open Tracknotes and tap Stop on the Recording banner.',
     };
   }
   const what =
-    watching?.offTrail && watching.offTrackSections
+    triggers.offTrail && triggers.offTrackSections
       ? 'leave the trail or enter a marked off-track section'
-      : watching?.offTrackSections
+      : triggers.offTrackSections
         ? 'enter a marked off-track section'
         : 'leave the trail';
   return {
     title: 'Breadcrumb auto-record is on',
-    body: `Tracknotes will record a breadcrumb if you ${what} on ${guide?.trailName ?? 'this trail'}. To stop, open Tracknotes and turn auto-record off for this trail.`,
+    body: `Tracknotes records a breadcrumb, on this phone only, when you ${what} on ${guide?.trailName ?? 'this trail'}, and while you record one yourself. To stop, open Tracknotes: tap Stop on the Recording banner, or turn auto-record off for this trail.`,
   };
 }
 
@@ -207,6 +221,9 @@ const backgroundCallback = (updates: LocationUpdate[]) => {
 
 async function arm(): Promise<void> {
   setBackgroundLocationHandler(backgroundCallback);
+  if (!appStateSub && typeof AppState.addEventListener === 'function') {
+    appStateSub = AppState.addEventListener('change', onAppStateChange);
+  }
   if (!foregroundSubscribed) {
     foregroundSubscribed = true;
     try {
@@ -216,6 +233,11 @@ async function arm(): Promise<void> {
       throw e;
     }
   }
+  await startBackgroundIfAllowed();
+}
+
+/** Start the background updates if the hiker allowed them; else say so. */
+async function startBackgroundIfAllowed(): Promise<void> {
   const permission = await getBackgroundPermissionStatus().catch(() => 'denied' as const);
   if (permission === 'granted') {
     await refreshBackground(true);
@@ -229,6 +251,21 @@ async function arm(): Promise<void> {
   }
 }
 
+/**
+ * Back on screen while armed: put a notification text right that changed
+ * while the phone was locked, and pick up background location the hiker has
+ * just allowed in the phone's settings.
+ */
+function onAppStateChange(state: string): void {
+  if (state !== 'active') return;
+  enqueue(async () => {
+    const { armed, background } = useBreadcrumbStore.getState();
+    if (!armed) return;
+    if (background === 'on') await refreshBackground();
+    else if (background === 'foreground-only') await startBackgroundIfAllowed();
+  }).catch(ignore);
+}
+
 /** Start the background updates, or restart them when the notice changed. */
 async function refreshBackground(force = false): Promise<void> {
   const notice = noticeFor();
@@ -236,7 +273,8 @@ async function refreshBackground(force = false): Promise<void> {
   if (!force && key === noticeShown) return;
   try {
     await startBackgroundLocation(notice);
-    noticeShown = key;
+    // Off screen the restart keeps whatever text was showing.
+    if (appActive()) noticeShown = key;
     patch({ background: 'on' });
   } catch (e) {
     noticeShown = null;
@@ -251,6 +289,8 @@ async function disarm(): Promise<void> {
   setBackgroundLocationHandler(null);
   profileUnsub?.();
   profileUnsub = null;
+  appStateSub?.remove();
+  appStateSub = null;
   noticeShown = null;
   await stopBackgroundLocation().catch(() => undefined);
   if (foregroundSubscribed) {
@@ -534,6 +574,8 @@ export async function resetBreadcrumbRecorderForTests(): Promise<void> {
   noticeShown = null;
   profileUnsub?.();
   profileUnsub = null;
+  appStateSub?.remove();
+  appStateSub = null;
   setBackgroundLocationHandler(null);
   chain = Promise.resolve();
   useBreadcrumbStore.setState(INITIAL_STATUS, true);
