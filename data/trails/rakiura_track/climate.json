@@ -1,0 +1,193 @@
+{
+  "generatedAt": "2026-12-13T01:33:29.235Z",
+  "dataYears": {
+    "start": 1994,
+    "end": 2023
+  },
+  "locations": [
+    {
+      "name": "Oban",
+      "lat": -46.89799,
+      "lon": 168.12878,
+      "elevation": 8,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 11.1,
+          "avgTempMax": 16.8,
+          "avgPrecipitation": 117.2,
+          "avgRainyDays": 15.9
+        },
+        {
+          "month": 2,
+          "avgTempMin": 11.3,
+          "avgTempMax": 17,
+          "avgPrecipitation": 95.6,
+          "avgRainyDays": 13.5
+        },
+        {
+          "month": 3,
+          "avgTempMin": 10.5,
+          "avgTempMax": 15.6,
+          "avgPrecipitation": 105.7,
+          "avgRainyDays": 14.6
+        },
+        {
+          "month": 4,
+          "avgTempMin": 9.3,
+          "avgTempMax": 13.6,
+          "avgPrecipitation": 103.5,
+          "avgRainyDays": 14.5
+        },
+        {
+          "month": 5,
+          "avgTempMin": 8.1,
+          "avgTempMax": 11.8,
+          "avgPrecipitation": 112.8,
+          "avgRainyDays": 16.6
+        },
+        {
+          "month": 6,
+          "avgTempMin": 6.3,
+          "avgTempMax": 9.7,
+          "avgPrecipitation": 93.2,
+          "avgRainyDays": 14.9
+        },
+        {
+          "month": 7,
+          "avgTempMin": 5.7,
+          "avgTempMax": 9.2,
+          "avgPrecipitation": 94.2,
+          "avgRainyDays": 15.2
+        },
+        {
+          "month": 8,
+          "avgTempMin": 6,
+          "avgTempMax": 10.1,
+          "avgPrecipitation": 91.6,
+          "avgRainyDays": 15.8
+        },
+        {
+          "month": 9,
+          "avgTempMin": 6.7,
+          "avgTempMax": 11.4,
+          "avgPrecipitation": 118.4,
+          "avgRainyDays": 17
+        },
+        {
+          "month": 10,
+          "avgTempMin": 7.4,
+          "avgTempMax": 12.4,
+          "avgPrecipitation": 133.1,
+          "avgRainyDays": 19.7
+        },
+        {
+          "month": 11,
+          "avgTempMin": 8.3,
+          "avgTempMax": 13.7,
+          "avgPrecipitation": 127.5,
+          "avgRainyDays": 18.3
+        },
+        {
+          "month": 12,
+          "avgTempMin": 10,
+          "avgTempMax": 15.7,
+          "avgPrecipitation": 124.3,
+          "avgRainyDays": 17.9
+        }
+      ]
+    },
+    {
+      "name": "North Arm Hut",
+      "lat": -46.88298,
+      "lon": 168.01843,
+      "elevation": 15,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 11,
+          "avgTempMax": 16.8,
+          "avgPrecipitation": 117.2,
+          "avgRainyDays": 15.9
+        },
+        {
+          "month": 2,
+          "avgTempMin": 11.3,
+          "avgTempMax": 16.9,
+          "avgPrecipitation": 95.6,
+          "avgRainyDays": 13.5
+        },
+        {
+          "month": 3,
+          "avgTempMin": 10.5,
+          "avgTempMax": 15.5,
+          "avgPrecipitation": 105.7,
+          "avgRainyDays": 14.6
+        },
+        {
+          "month": 4,
+          "avgTempMin": 9.3,
+          "avgTempMax": 13.6,
+          "avgPrecipitation": 103.5,
+          "avgRainyDays": 14.5
+        },
+        {
+          "month": 5,
+          "avgTempMin": 8.1,
+          "avgTempMax": 11.7,
+          "avgPrecipitation": 112.8,
+          "avgRainyDays": 16.6
+        },
+        {
+          "month": 6,
+          "avgTempMin": 6.3,
+          "avgTempMax": 9.7,
+          "avgPrecipitation": 93.2,
+          "avgRainyDays": 14.9
+        },
+        {
+          "month": 7,
+          "avgTempMin": 5.6,
+          "avgTempMax": 9.1,
+          "avgPrecipitation": 94.2,
+          "avgRainyDays": 15.2
+        },
+        {
+          "month": 8,
+          "avgTempMin": 6,
+          "avgTempMax": 10,
+          "avgPrecipitation": 91.6,
+          "avgRainyDays": 15.8
+        },
+        {
+          "month": 9,
+          "avgTempMin": 6.6,
+          "avgTempMax": 11.4,
+          "avgPrecipitation": 118.4,
+          "avgRainyDays": 17
+        },
+        {
+          "month": 10,
+          "avgTempMin": 7.3,
+          "avgTempMax": 12.4,
+          "avgPrecipitation": 133.1,
+          "avgRainyDays": 19.7
+        },
+        {
+          "month": 11,
+          "avgTempMin": 8.3,
+          "avgTempMax": 13.6,
+          "avgPrecipitation": 127.5,
+          "avgRainyDays": 18.3
+        },
+        {
+          "month": 12,
+          "avgTempMin": 9.9,
+          "avgTempMax": 15.6,
+          "avgPrecipitation": 124.3,
+          "avgRainyDays": 17.9
+        }
+      ]
+    }
+  ]
+}
