@@ -39,13 +39,16 @@ export type HandoffPlatform = 'android' | 'ios';
 
 /**
  * The Android package of a maker's app, for the brands where "Open with" can
- * go straight to it (COROS 4.12.8 imports a route from `ACTION_VIEW`). The
- * intent is confined to the package and Android picks the activity, so an
- * update that renames the activity does not break it; a brand not listed gets
- * Android's own list of apps.
+ * go straight to it, and the formats that app has been seen to import that
+ * way (COROS 4.12.8 imports a GPX from `ACTION_VIEW`; handed a FIT it opens
+ * an empty map). The intent is confined to the package and Android picks the
+ * activity, so an update that renames the activity does not break it; a
+ * brand not listed gets Android's own list of apps.
  */
-export const WATCH_APP_PACKAGES: Partial<Record<WatchBrandId, string>> = {
-  coros: 'com.yf.smart.coros.dist',
+export const WATCH_APP_PACKAGES: Partial<
+  Record<WatchBrandId, { packageName: string; formats: readonly WatchFormat[] }>
+> = {
+  coros: { packageName: 'com.yf.smart.coros.dist', formats: ['gpx'] },
 };
 
 export type HandoffAction = 'open-with' | 'share' | 'save';
@@ -59,7 +62,10 @@ export const HANDOFF_ACTION_LABELS: Record<HandoffAction, string> = {
 /**
  * The actions to offer, first choice first.
  *
- * Android gets all three, because no single one reaches every maker's app; the
+ * Android gets all three, because no single one reaches every maker's app,
+ * less "Open with" when there is no intent worth sending for the format
+ * (`openWithAttempts`: a FIT, which Android can only offer to every app that
+ * takes arbitrary bytes). The
  * brand's usual way in (`WATCH_BRANDS[brand].handoff.android`) goes first, so
  * a brand whose app only imports from its own picker, or only its website,
  * starts with Save. iOS has only the share sheet: "Copy to <app>" and "Save to
@@ -69,12 +75,20 @@ export const HANDOFF_ACTION_LABELS: Record<HandoffAction, string> = {
 export function handoffActions(
   platform: HandoffPlatform,
   brand?: WatchBrandId,
+  format?: WatchFormat,
 ): readonly HandoffAction[] {
   if (platform === 'ios') return ['share'];
   const usual = brand ? WATCH_BRANDS[brand].handoff.android : 'open-with';
-  if (usual === 'share') return ['share', 'open-with', 'save'];
-  if (usual === 'save-then-import' || usual === 'website') return ['save', 'open-with', 'share'];
-  return ['open-with', 'share', 'save'];
+  const ordered: HandoffAction[] =
+    usual === 'share'
+      ? ['share', 'open-with', 'save']
+      : usual === 'save-then-import' || usual === 'website'
+        ? ['save', 'open-with', 'share']
+        : ['open-with', 'share', 'save'];
+  if (format && openWithAttempts(format, brand).length === 0) {
+    return ordered.filter((action) => action !== 'open-with');
+  }
+  return ordered;
 }
 
 /** The platform the hand-off runs on; throws on one with no hand-off (web). */
@@ -117,13 +131,22 @@ export type OpenWithResult =
   /** Android refused an intent for some other reason; nothing after it was tried. */
   | { kind: 'failed'; attempt: OpenWithAttempt; code: string; message: string };
 
-/** The intents `openWith` tries, in order: the brand's app first, then Android's list per MIME type. */
+/**
+ * The intents `openWith` tries, in order: the brand's app first, where it is
+ * known to import this format, then Android's list per MIME type, where the
+ * format is one Android can find readers for (`WATCH_FORMATS[format].openWith`).
+ * Empty when neither applies: there is then no "Open with" to offer.
+ */
 export function openWithAttempts(format: WatchFormat, brand?: WatchBrandId): OpenWithAttempt[] {
-  const mimeTypes = WATCH_FORMATS[format].viewMimeTypes;
+  const info = WATCH_FORMATS[format];
   const attempts: OpenWithAttempt[] = [];
-  const packageName = brand ? WATCH_APP_PACKAGES[brand] : undefined;
-  if (packageName) for (const mimeType of mimeTypes) attempts.push({ mimeType, packageName });
-  for (const mimeType of mimeTypes) attempts.push({ mimeType });
+  const app = brand ? WATCH_APP_PACKAGES[brand] : undefined;
+  if (app && app.formats.includes(format)) {
+    // With no type of its own to view under, a file goes to a named app under its own type.
+    const types = info.viewMimeTypes.length > 0 ? info.viewMimeTypes : [info.mimeType];
+    for (const mimeType of types) attempts.push({ mimeType, packageName: app.packageName });
+  }
+  if (info.openWith) for (const mimeType of info.viewMimeTypes) attempts.push({ mimeType });
   return attempts;
 }
 
@@ -172,15 +195,69 @@ export async function openWith(
 }
 
 export type SaveResult =
-  /** Written through the Storage Access Framework; `uri` is the new document. */
+  /** Written through the Storage Access Framework; `uri` is the new document, `name` what it is called there. */
   | { kind: 'saved'; uri: string; name: string }
   | { kind: 'cancelled' }
   /** iOS: the share sheet was shown, where "Save to Files" lives; nothing more is known. */
   | { kind: 'share-sheet-shown' };
 
+/**
+ * What to tell the hiker before Android's folder picker opens: the picker
+ * refuses the Download folder itself (and the storage root) with "Can't use
+ * this folder", which reads as a dead end without it.
+ */
+export const SAVE_FOLDER_HINT =
+  'Save to device asks for a folder. Pick or create one, such as Download/Tracknotes: Android does not allow the Download folder itself.';
+
 /** Both platforms' pickers reject with "… cancelled by the user". */
 function isPickerCancellation(error: unknown): boolean {
   return error instanceof Error && /cancell?ed/i.test(error.message);
+}
+
+/**
+ * A document's name read off its URI, or null when the URI does not carry
+ * one. Android's own storage provider (internal storage, SD cards) uses the
+ * path as the document id, so the last segment is the name; a cloud
+ * provider's id is opaque.
+ */
+export function documentNameFromUri(uri: string): string | null {
+  let tail = uri.slice(uri.lastIndexOf('/') + 1);
+  try {
+    tail = decodeURIComponent(tail);
+  } catch {
+    return null;
+  }
+  const name = tail.slice(Math.max(tail.lastIndexOf('/'), tail.lastIndexOf(':')) + 1);
+  return name || null;
+}
+
+/**
+ * `fileName`, or `stem-2.ext`, `stem-3.ext`… when the folder already has that
+ * name. Left to the provider, a second `day-3.gpx` becomes `day-3.gpx (1)`,
+ * which no app reads as a GPX.
+ */
+export function uniqueFileName(fileName: string, taken: Iterable<string>): string {
+  const used = new Set([...taken].map((name) => name.toLowerCase()));
+  if (!used.has(fileName.toLowerCase())) return fileName;
+  const dot = fileName.lastIndexOf('.');
+  const stem = dot > 0 ? fileName.slice(0, dot) : fileName;
+  const ext = dot > 0 ? fileName.slice(dot) : '';
+  for (let n = 2; ; n++) {
+    const candidate = `${stem}-${n}${ext}`;
+    if (!used.has(candidate.toLowerCase())) return candidate;
+  }
+}
+
+/** The names already in a picked folder, as far as its URIs give them; none when it cannot be listed. */
+function namesIn(folder: Directory): string[] {
+  try {
+    return folder
+      .list()
+      .map((entry) => documentNameFromUri(entry.uri))
+      .filter((name): name is string => name !== null);
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -189,8 +266,11 @@ function isPickerCancellation(error: unknown): boolean {
  * (Polar Flow).
  *
  * Android: the hiker picks a folder, and the file is created in it through
- * SAF, so no storage permission is involved. iOS: the share sheet, whose
- * "Save to Files" entry does the same job.
+ * SAF, so no storage permission is involved. A name the folder already has
+ * gets a number before the extension. The result's `name` is the one the
+ * document ended up with where its URI says (a provider may still rename it),
+ * otherwise the one asked for. iOS: the share sheet, whose "Save to Files"
+ * entry does the same job.
  */
 export async function saveToDevice(file: File, format: WatchFormat): Promise<SaveResult> {
   if (handoffPlatform() === 'ios') {
@@ -204,9 +284,14 @@ export async function saveToDevice(file: File, format: WatchFormat): Promise<Sav
     if (isPickerCancellation(error)) return { kind: 'cancelled' };
     throw error;
   }
-  const saved = folder.createFile(file.name, WATCH_FORMATS[format].mimeType);
+  const asked = uniqueFileName(file.name, namesIn(folder));
+  const saved = folder.createFile(asked, WATCH_FORMATS[format].mimeType);
   await saved.write(await file.bytes());
-  return { kind: 'saved', uri: saved.uri, name: file.name };
+  // Trust the URI's name only when it is recognisably this file's.
+  const stem = asked.slice(0, asked.lastIndexOf('.'));
+  const fromUri = documentNameFromUri(saved.uri);
+  const name = fromUri && fromUri.startsWith(stem) ? fromUri : asked;
+  return { kind: 'saved', uri: saved.uri, name };
 }
 
 // ---------------------------------------------------------------------------

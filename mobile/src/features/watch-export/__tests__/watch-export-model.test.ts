@@ -332,12 +332,21 @@ describe('watchExportInput', () => {
     // Neither note without cause, and both the library's own sentences when it has one.
     const noted = (stats: Partial<typeof file.stats>) =>
       watchFileLines({ ...file, stats: { ...file.stats, ...stats } }, 'km');
-    const quiet = noted({ waypointsMoved: 0, waypointsOnFirstPoint: 0 });
-    expect(quiet.join(' ')).not.toMatch(/moved|first point/);
-    const both = noted({ waypointsMoved: 2, waypointsOnFirstPoint: 1 });
-    expect(both.slice(quiet.length)).toEqual([
+    const quiet = noted({
+      waypointsMoved: 0,
+      waypointsOnFirstPoint: 0,
+      waypointsSharingAPosition: 0,
+    });
+    expect(quiet.join(' ')).not.toMatch(/moved|first point|share/);
+    const all = noted({
+      waypointsMoved: 2,
+      waypointsOnFirstPoint: 1,
+      waypointsSharingAPosition: 2,
+    });
+    expect(all.slice(quiet.length)).toEqual([
       expect.stringMatching(/^2 waypoints were moved/),
       expect.stringMatching(/^1 waypoint is on the first point of the route/),
+      expect.stringMatching(/^2 waypoints share a point of the route/),
     ]);
   });
 

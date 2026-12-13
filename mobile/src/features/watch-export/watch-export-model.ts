@@ -388,5 +388,6 @@ export function watchFileLines(file: WatchExportFile, units: Units): string[] {
     text.waypoints,
     ...(text.moved ? [text.moved] : []),
     ...(text.atStart ? [text.atStart] : []),
+    ...(text.shared ? [text.shared] : []),
   ];
 }

@@ -209,15 +209,15 @@ export default function DownloadsScreen() {
   const trackText =
     track.state === 'unavailable'
       ? track.reason === 'no-track' && trackWanted
-        ? 'Full-resolution track for GPX export: not published for this version of the guide yet. It downloads when it is.'
+        ? 'Full-resolution track for exports: not published for this version of the guide yet. It downloads when it is.'
         : null
       : track.state === 'cached'
-        ? `Full-resolution track for GPX export: on device (${formatBytes(track.bytes)})`
+        ? `Full-resolution track for exports: on device (${formatBytes(track.bytes)})`
         : trackDownloading
-          ? 'Full-resolution track for GPX export: downloading…'
+          ? 'Full-resolution track for exports: downloading…'
           : trackError
-            ? "Full-resolution track for GPX export: couldn't download. The next download tries again."
-            : `Full-resolution track for GPX export: not on device (${formatBytes(track.bytes)}), downloads with the maps`;
+            ? "Full-resolution track for exports: couldn't download. The next download tries again."
+            : `Full-resolution track for exports: not on device (${formatBytes(track.bytes)}), downloads with the maps`;
 
   // Something of the maps is on the phone to delete. The track can be there
   // without it (fetched by an export), and is then offered for deletion alone.
