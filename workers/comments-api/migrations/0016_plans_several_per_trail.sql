@@ -6,10 +6,11 @@
 -- already lives in the document, and the sync feed is per user, not per trail.
 --
 -- This is a DROP, so *Deploy comments API* refuses it and it is applied by
--- hand (docs/deploys.md, "Migrations are additive"): from `main`,
--- `cd workers/comments-api && npm run migrate:remote && npm run deploy`, then
--- `scripts/probe-comments-api.sh`. It is safe for the worker still running
--- between the two commands: dropping an index takes nothing away that the old
+-- hand (docs/deploys.md, "Migrations are additive"), from the PR's branch and
+-- just *before* the PR merges: `cd workers/comments-api && npm run
+-- migrate:remote`. The merge's deploy run then finds nothing to apply and
+-- deploys the new worker. It is safe for the old worker still running until
+-- then: dropping an index takes nothing away that the old
 -- code reads, and the old code still checks for a second live plan itself
 -- before every write, so only a race could slip one past it. The new worker
 -- also runs correctly before it is applied: it answers the index's refusal

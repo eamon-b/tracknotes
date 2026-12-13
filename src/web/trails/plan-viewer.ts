@@ -2571,6 +2571,9 @@ function commitSave(): void {
   saveDebounceTimer = null;
   if (readOnly) return;
   const ok = writeLocal();
+  // The active plan changed under the page before the save could land: the
+  // page is leaving, and nothing goes to the server from it.
+  if (!pageIsLive()) return;
   setSaveStatus(ok ? 'saved' : 'error');
   syncController?.onLocalSave();
 }
@@ -2596,7 +2599,17 @@ function onPageHide(): void {
  */
 function writeLocal({ stamp = true }: { stamp?: boolean } = {}): boolean {
   const id = trail.config.id;
-  const next = editQueue.resolveForSave(storedPlan, loadPlanDocument(id));
+  const stored = loadPlanDocument(id);
+  if (!isOwnStoredPlan(stored)) {
+    // Another tab switched plans or deleted this one, and its `storage` event
+    // has not reached the page yet (a save from the debounce or `pagehide`,
+    // or a page restored from the back/forward cache). The edits are never
+    // replayed onto the plan now active, nor write back a deleted one.
+    keepEditsWithOwnPlan();
+    leavePage();
+    return false;
+  }
+  const next = editQueue.resolveForSave(storedPlan, stored);
   const moved = next !== storedPlan;
   // Saved against this page's data: a device on older data then leaves the
   // stops where this data has the places (`refreshStopKms`). Not on the sync
@@ -2649,13 +2662,28 @@ function onStorage(event: StorageEvent): void {
  * page starts again on the active plan.
  */
 function onActivePlanChangedElsewhere(): void {
-  if (saveDebounceTimer !== null) {
-    const others = loadOtherPlans(trail.config.id);
-    if (others.some(other => other.id === storedPlan.id)) {
-      upsertOtherPlan(trail.config.id, stampPlanData(storedPlan, trail.dataUpdatedAt));
-    }
-  }
+  if (saveDebounceTimer !== null) keepEditsWithOwnPlan();
   leavePage();
+}
+
+/**
+ * Whether a save may land on the active plan in storage. A page that never
+ * stored its plan (a fresh one, on a trail this browser never planned) may
+ * replay its edits on whatever another tab stored first, as before #400.
+ * Otherwise the stored plan must be this page's: another id means another tab
+ * switched plans, and no document at all means it deleted this one.
+ */
+function isOwnStoredPlan(stored: PlanDocument | null): boolean {
+  if (editQueue.isBase(null)) return true;
+  return stored !== null && stored.id === storedPlan.id;
+}
+
+/** Store the page's edits into the plan they were made on, if it is still among the trail's others. */
+function keepEditsWithOwnPlan(): void {
+  const others = loadOtherPlans(trail.config.id);
+  if (others.some(other => other.id === storedPlan.id)) {
+    upsertOtherPlan(trail.config.id, stampPlanData(storedPlan, trail.dataUpdatedAt));
+  }
 }
 
 /** Redraw after the document changed under the page, not through one of its controls. */
@@ -3108,6 +3136,8 @@ function planSyncHost(trailId: string): PlanSyncHost {
       // The local write `commitSave` would have made, minus its `onLocalSave`:
       // the sync arm is asking because it is about to reconcile this edit.
       const ok = writeLocal({ stamp: false });
+      // Refused because the plan changed under the page: nothing to reconcile.
+      if (!pageIsLive()) return false;
       setSaveStatus(ok ? 'saved' : 'error');
       return true;
     },

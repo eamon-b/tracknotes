@@ -286,6 +286,42 @@ describe('the Plans menu', () => {
     expect(localStorage.getItem(DOC_KEY)).toBeNull();
   });
 
+  describe("a save that lands before another tab's storage event (#400 re-review)", () => {
+    it('never writes back a plan another tab deleted', async () => {
+      localStorage.setItem(DOC_KEY, JSON.stringify(plan('a', 'Fast')));
+      await boot();
+
+      const name = $<HTMLInputElement>('plan-name-input');
+      name.value = 'Fast and light';
+      name.dispatchEvent(new Event('input'));
+      // The other tab deletes the trail's only plan; its event has not arrived.
+      localStorage.removeItem(DOC_KEY);
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(reloads).toBe(1);
+      expect(localStorage.getItem(DOC_KEY)).toBeNull();
+    });
+
+    it('keeps the edit with its own plan, not on the plan another tab switched to', async () => {
+      localStorage.setItem(DOC_KEY, JSON.stringify(plan('a', 'Fast')));
+      localStorage.setItem(OTHERS_KEY, JSON.stringify([plan('b', 'Slow')]));
+      await boot();
+
+      const name = $<HTMLInputElement>('plan-name-input');
+      name.value = 'Fast and light';
+      name.dispatchEvent(new Event('input'));
+      // The other tab switches to b; its event has not arrived.
+      localStorage.setItem(OTHERS_KEY, JSON.stringify([plan('a', 'Fast'), plan('b', 'Slow')]));
+      localStorage.setItem(DOC_KEY, JSON.stringify(plan('b', 'Slow')));
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(reloads).toBe(1);
+      expect(stored().id).toBe('b');
+      expect(stored().name).toBe('Slow');
+      expect(others().find(p => p.id === 'a')?.name).toBe('Fast and light');
+    });
+  });
+
   it('renames the plan on the page through the name field, and lists it by its new name', async () => {
     localStorage.setItem(DOC_KEY, JSON.stringify(plan('a', 'Fast')));
     localStorage.setItem(OTHERS_KEY, JSON.stringify([plan('b', 'Slow')]));
