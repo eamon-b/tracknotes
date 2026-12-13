@@ -402,8 +402,9 @@ A new field therefore ships as a worker change first (validated, then copied ont
 a PUT that would add one more is 409 `plan_limit` (an update to a plan already live on that trail never counts).
 Until `0016` the partial unique index `idx_plans_user_trail_live` allowed one live plan per (user, trail), and a PUT under a new id was 409 `plan_exists` naming the live one, which clients adopted;
 `0016` drops it, so `plan_exists` is now sent only by a database the migration has not reached (`planExistsOrRethrow` still maps the index's refusal to it).
-`0016` is a `DROP INDEX`, which the deploy workflow refuses, so it is applied by hand (`docs/deploys.md`, "Migrations");
-the new worker is safe before it (the index's refusal is still `plan_exists`) and the old worker after it (its own pre-check still finds a live plan and answers `plan_exists`).
+`0016` is a `DROP INDEX`, which the deploy workflow refuses, so it is applied by hand, before the merge (`docs/deploys.md`, "Migrations");
+the new worker runs on the old schema (the index's refusal is still `plan_exists`), and the old worker on the new one while no account has two live plans on a trail (its own pre-check refuses a second).
+That last holds only until the new worker has taken a second plan: the old worker checks for a clash on every PUT, updates included, so after that a rollback past #400 answers `plan_exists` to every write on those trails, and a phone from before #400 then adopts the sibling's id.
 Builds from before #400 PUT and DELETE only the id they hold, so they never touch an account's other plans;
 the phone's copy of them converges on the plan most recently updated, and they adopt `plan_exists` only while the index is there.
 Each field is refused with a 400 (`planError`) rather than trimmed.
