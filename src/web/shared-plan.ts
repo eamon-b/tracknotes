@@ -20,7 +20,14 @@
  */
 
 import { initPlanViewer } from './trails/plan-viewer';
-import { addPlan, loadPlanList } from './trails/plan-state';
+import {
+  addPlan,
+  loadOrMigratePlan,
+  loadPlanDocument,
+  loadPlanList,
+  loadPlanState,
+  type PlanTrailSource,
+} from './trails/plan-state';
 import { SITE_ROOT, generatedDataUrl, getQueryParam } from './web-utils';
 import { ApiError, getApiBase } from './api/client';
 import { loadSession } from './api/session';
@@ -118,7 +125,7 @@ async function loadTrail(trailId: string): Promise<Record<string, unknown> | nul
  * enforced), then into this browser as the trail's active plan, so the plan
  * page opens on it.
  */
-async function copyToMyPlans(shared: SharedPlanResponse): Promise<void> {
+async function copyToMyPlans(shared: SharedPlanResponse, trail: PlanTrailSource): Promise<void> {
   const session = loadSession();
   if (!session) return;
 
@@ -128,6 +135,13 @@ async function copyToMyPlans(shared: SharedPlanResponse): Promise<void> {
   // a failure hands it back.
   let leaving = false;
   try {
+    // A plan from before the day planner is still only under its legacy key
+    // until the plan page first opens it. Migrated now, it is listed beside
+    // the copy; left alone, the copy would take the active key and the plan
+    // page would never look for it again.
+    if (!loadPlanDocument(shared.trailId) && loadPlanState(shared.trailId)) {
+      loadOrMigratePlan(shared.trailId, trail);
+    }
     const mine = await fetchMyPlans(session, shared.trailId);
     const known = [...mine.live.map(entry => entry.document), ...loadPlanList(shared.trailId)];
     const copy: PlanDocument = {
@@ -211,7 +225,7 @@ async function init(): Promise<void> {
   const copyBtn = byId<HTMLButtonElement>('copy-to-plans');
   if (copyBtn && loadSession() && !isCommunityRouteId(shared.trailId)) {
     copyBtn.hidden = false;
-    copyBtn.addEventListener('click', () => void copyToMyPlans(shared));
+    copyBtn.addEventListener('click', () => void copyToMyPlans(shared, trail as unknown as PlanTrailSource));
   }
 
   await initPlanViewer(shared.trailId, trail as never, {

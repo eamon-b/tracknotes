@@ -96,6 +96,12 @@ export interface PlanSyncHost {
    * opens another of the trail's plans.
    */
   onActivePlanDeleted(): void;
+  /**
+   * A read changed the trail's other plans (stored one from another device,
+   * dropped one deleted there) or opened the account's plan on the page: a
+   * list of them on screen (the planner's Plans menu) is drawn again.
+   */
+  onPlanListChanged?(): void;
 }
 
 export interface PlanSyncController {
@@ -319,6 +325,7 @@ export function initPlanSync(host: PlanSyncHost): PlanSyncController {
 
       await settleOthers(readWith, result);
       pulling = false;
+      host.onPlanListChanged?.();
       if (session !== readWith || openedServerPlan) return;
 
       if (entry && !isPlanDocument(entry.document)) {

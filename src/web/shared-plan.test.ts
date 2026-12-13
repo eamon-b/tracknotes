@@ -346,7 +346,28 @@ describe('the shared plan page', () => {
     expect(active.name).toBe('Mallory’s walk');
     expect(active.stops.map(stop => stop.name)).toEqual(['Salida']);
     const others = JSON.parse(localStorage.getItem(`trail-plan-others-${TRAIL_ID}`)!) as PlanDocument[];
-    expect(others).toEqual([local]);
+    // The active plan keeps a copy among the others too (#400 review).
+    expect(others.filter(plan => plan.id !== active.id)).toEqual([local]);
+  });
+
+  it('keeps a plan from before the day planner, listed beside the copy, rather than hiding it', async () => {
+    linkBrowser();
+    localStorage.setItem(
+      `trail-plan-${TRAIL_ID}`,
+      JSON.stringify({ name: 'My old walk', startDate: null, stops: [{ km: 45, name: 'High Hut', nights: 1 }] })
+    );
+    await boot();
+
+    ($('copy-to-plans') as HTMLButtonElement).click();
+    for (let i = 0; i < 12; i++) await Promise.resolve();
+
+    const active = JSON.parse(localStorage.getItem(`trail-plan-doc-${TRAIL_ID}`)!) as PlanDocument;
+    expect(active.name).toBe('Mallory’s walk');
+    const others = (JSON.parse(localStorage.getItem(`trail-plan-others-${TRAIL_ID}`) ?? '[]') as PlanDocument[]).filter(
+      plan => plan.id !== active.id
+    );
+    expect(others.map(plan => plan.name)).toEqual(['My old walk']);
+    expect(others[0].stops.map(stop => stop.km)).toEqual([45]);
   });
 
   it('names the copy apart from a plan of the same name, and leaves the account’s plan alone', async () => {
