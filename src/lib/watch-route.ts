@@ -892,8 +892,11 @@ export interface CoursePointCandidate {
   offTrailKm?: number;
   /** Where in the slice it sits. */
   anchor: { stretch: number; index: number };
-  /** Metres it was moved along the route off the file's first point ({@link liftOffFirstPoint}). */
-  startOffsetM?: number;
+  /**
+   * Metres it was moved along the route from its own place: off the file's first point
+   * ({@link liftOffFirstPoint}), or off a point another course point holds ({@link spreadCoursePoints}).
+   */
+  movedAlongM?: number;
   symbols: CoursePointSymbols;
   priority: number;
 }
@@ -1175,42 +1178,141 @@ export function liftOffFirstPoint(
   chosen: readonly CoursePointCandidate[],
   stretches?: ReadonlySet<number>
 ): void {
-  slice.stretches.forEach((stretch, s) => {
+  slice.stretches.forEach((_, s) => {
     if (stretches && !stretches.has(s)) return;
     const atStart = chosen.filter(c => c.anchor.stretch === s && c.anchor.index === 0);
     if (atStart.length === 0) return;
-    // Along the track from its first point, by position: `dist` is too coarse for tens of metres.
-    let along = 0;
-    let target = -1;
-    for (let j = 1; j < stretch.length; j++) {
-      const before = along;
-      along += haversineDistance(stretch[j - 1].lat, stretch[j - 1].lon, stretch[j].lat, stretch[j].lon);
-      if (along < START_COURSE_POINT_MIN_M) continue;
-      // The stretch's own last point is its end, and a place put there would leave the start for the finish.
-      if (along <= START_COURSE_POINT_MAX_M && j < stretch.length - 1) {
-        target = j;
-      } else if (along > START_COURSE_POINT_ADDED_AT_M && before < START_COURSE_POINT_ADDED_AT_M) {
-        const a = stretch[j - 1];
-        const b = stretch[j];
-        const t = (START_COURSE_POINT_ADDED_AT_M - before) / (along - before);
-        const added: SlicePoint = {
-          lat: a.lat + (b.lat - a.lat) * t,
-          lon: a.lon + (b.lon - a.lon) * t,
-          dist: a.dist + (b.dist - a.dist) * t,
-          src: -1,
-        };
-        if (finite(a.ele) && finite(b.ele)) added.ele = a.ele + (b.ele - a.ele) * t;
-        stretch.splice(j, 0, added);
-        for (const c of chosen) if (c.anchor.stretch === s && c.anchor.index >= j) c.anchor.index++;
-        target = j;
-        along = START_COURSE_POINT_ADDED_AT_M;
-      }
-      break;
-    }
-    if (target < 0) return;
+    const to = pointAlong(slice, chosen, s, 0, 1, {
+      minM: START_COURSE_POINT_MIN_M,
+      maxM: START_COURSE_POINT_MAX_M,
+      addAtM: START_COURSE_POINT_ADDED_AT_M,
+    });
+    if (!to) return;
     for (const c of atStart) {
-      c.anchor.index = target;
-      c.startOffsetM = along;
+      c.anchor.index = to.index;
+      c.movedAlongM = (c.movedAlongM ?? 0) + to.alongM;
+    }
+  });
+}
+
+/**
+ * The nearest point of a stretch from `minM` to `maxM` along the track from
+ * the point at `from`, walking forward (`step` 1) or back (-1); where the
+ * track has none there, a point interpolated `addAtM` from it is added to the
+ * slice, and the anchors of `chosen` after it follow. Null when the stretch
+ * ends first: its own first and last points are never given out, since they
+ * are where a place that starts or ends the file sits.
+ *
+ * Measured by position: `dist` is too coarse for tens of metres.
+ */
+function pointAlong(
+  slice: RouteSlice,
+  chosen: readonly CoursePointCandidate[],
+  s: number,
+  from: number,
+  step: 1 | -1,
+  band: { minM: number; maxM: number; addAtM: number }
+): { index: number; alongM: number } | null {
+  const stretch = slice.stretches[s];
+  let along = 0;
+  for (let j = from + step; j >= 0 && j < stretch.length; j += step) {
+    const before = along;
+    const a = stretch[j - step];
+    const b = stretch[j];
+    along += haversineDistance(a.lat, a.lon, b.lat, b.lon);
+    if (along < band.minM) continue;
+    if (along <= band.maxM) return j > 0 && j < stretch.length - 1 ? { index: j, alongM: along } : null;
+    if (before >= band.addAtM) return null;
+    const t = (band.addAtM - before) / (along - before);
+    const added: SlicePoint = {
+      lat: a.lat + (b.lat - a.lat) * t,
+      lon: a.lon + (b.lon - a.lon) * t,
+      dist: a.dist + (b.dist - a.dist) * t,
+      src: -1,
+    };
+    if (finite(a.ele) && finite(b.ele)) added.ele = a.ele + (b.ele - a.ele) * t;
+    // Between the two: at `j` walking forward, after `j` walking back.
+    const at = step === 1 ? j : j + 1;
+    stretch.splice(at, 0, added);
+    for (const c of chosen) if (c.anchor.stretch === s && c.anchor.index >= at) c.anchor.index++;
+    return { index: at, alongM: band.addAtM };
+  }
+  return null;
+}
+
+/**
+ * How far apart two course points that would share a track point are put, m:
+ * the later one goes to the next point of the track between the first two
+ * figures on, else to a point added at the third.
+ *
+ * COROS's app keeps one checkpoint per position (device test, 13 December
+ * 2026: Pulpit Hill and Katoomba, both at 19 m, came through as Pulpit Hill
+ * alone), and a watch that did keep both would draw one over the other. So
+ * no two course points of a file are written at one position: enough apart
+ * to be two places to an importer, near enough that each still marks its own.
+ * Geometry for importers, not a hiker's figures.
+ */
+export const COURSE_POINT_APART_MIN_M = 5;
+export const COURSE_POINT_APART_MAX_M = 30;
+const COURSE_POINT_APART_ADDED_AT_M = 10;
+
+/**
+ * Gives every chosen course point of `stretches` a track point of its own.
+ * Where several share one, the first keeps it and each later one moves to the
+ * next point along the route (see {@link COURSE_POINT_APART_MIN_M}); at the
+ * last point of a stretch they are laid out backwards instead, the place the
+ * plan names (the night stop) keeping the end. One that cannot be placed (the
+ * stretch runs out) stays where it is. Mutates `slice` and `chosen`.
+ */
+export function spreadCoursePoints(
+  slice: RouteSlice,
+  chosen: readonly CoursePointCandidate[],
+  stretches?: ReadonlySet<number>
+): void {
+  const band = {
+    minM: COURSE_POINT_APART_MIN_M,
+    maxM: COURSE_POINT_APART_MAX_M,
+    addAtM: COURSE_POINT_APART_ADDED_AT_M,
+  };
+  const move = (c: CoursePointCandidate, to: { index: number; alongM: number }, extraM: number): number => {
+    c.anchor.index = to.index;
+    c.movedAlongM = (c.movedAlongM ?? 0) + extraM + to.alongM;
+    return extraM + to.alongM;
+  };
+  slice.stretches.forEach((stretch, s) => {
+    if (stretches && !stretches.has(s)) return;
+    const here = chosen.filter(c => c.anchor.stretch === s);
+    if (here.length < 2) return;
+
+    // The end first: those on the last point go back from it, the plan's place staying on it.
+    const atEnd = here.filter(c => c.anchor.index === stretch.length - 1);
+    const keeper = [...atEnd].reverse().find(c => c.roles.length > 0) ?? atEnd[atEnd.length - 1];
+    let fromEnd = 0;
+    let back: CoursePointCandidate | undefined = keeper;
+    for (const c of atEnd.filter(other => other !== keeper).reverse()) {
+      const to = back ? pointAlong(slice, chosen, s, back.anchor.index, -1, band) : null;
+      if (!to) break;
+      fromEnd = move(c, to, fromEnd);
+      back = c;
+    }
+
+    // Then along the route: a point already taken sends the next one on.
+    const ended = new Set(atEnd);
+    const inOrder = here.filter(c => !ended.has(c)).sort((a, b) => a.anchor.index - b.anchor.index);
+    let taken = -1;
+    let carried = 0;
+    for (const c of inOrder) {
+      if (c.anchor.index > taken) {
+        taken = c.anchor.index;
+        carried = 0;
+        continue;
+      }
+      const to = pointAlong(slice, chosen, s, taken, 1, band);
+      // Never onto, or past, a point the end's places hold (read after the call: a point added moves them on).
+      const firstAtEnd = Math.min(...atEnd.map(e => e.anchor.index), Infinity);
+      if (!to || to.index >= firstAtEnd) continue;
+      carried = move(c, to, carried);
+      taken = to.index;
     }
   });
 }
@@ -1305,7 +1407,7 @@ export function snapCoursePoints(
       place: c.place,
       offRouteM: c.place ? haversineDistance(c.place.lat, c.place.lon, at.lat, at.lon) : 0,
       ...(c.offTrailKm !== undefined ? { offTrailKm: c.offTrailKm } : {}),
-      snapM: Math.abs(at.dist - want.dist) * 1000 + (c.startOffsetM ?? 0),
+      snapM: Math.abs(at.dist - want.dist) * 1000 + (c.movedAlongM ?? 0),
     });
   }
   return out;
@@ -1832,6 +1934,8 @@ export interface WatchRoute {
     coursePointsMoved: number;
     /** Course points still on a file's first track point, which COROS's app does not show (see `liftOffFirstPoint`). */
     coursePointsOnFirstPoint: number;
+    /** Course points written on a track point an earlier one of the same file holds ({@link spreadCoursePoints}). */
+    coursePointsSharingAPoint: number;
   };
 }
 
@@ -1906,6 +2010,18 @@ function stretchEndNames(trail: WatchTrail, slice: RouteSlice): { startName?: st
   });
 }
 
+/** How many course points sit on a track point that an earlier one of their stretch already holds. */
+export function coursePointsSharing(coursePoints: readonly Pick<WatchCoursePoint, 'stretch' | 'index'>[]): number {
+  const seen = new Set<string>();
+  let sharing = 0;
+  for (const cp of coursePoints) {
+    const key = `${cp.stretch}:${cp.index}`;
+    if (seen.has(key)) sharing++;
+    else seen.add(key);
+  }
+  return sharing;
+}
+
 /** Slice, choose course points, simplify to the budget around them, snap, name. */
 export function buildWatchRoute(trail: WatchTrail, options: WatchRouteOptions): WatchRoute {
   const slice = sliceRoute(trail, options.fromKm, options.toKm);
@@ -1935,6 +2051,7 @@ export function buildWatchRoute(trail: WatchTrail, options: WatchRouteOptions): 
     add(capped, choice.cappedByType);
     chosenAll.push(...choice.chosen);
     liftOffFirstPoint(slice, choice.chosen, new Set(group));
+    spreadCoursePoints(slice, choice.chosen, new Set(group));
     const pins = mustKeepFor(slice, choice.chosen);
     const result = simplifyToBudget(
       group.map(s => slice.stretches[s]),
@@ -1968,7 +2085,11 @@ export function buildWatchRoute(trail: WatchTrail, options: WatchRouteOptions): 
     });
   }
 
-  const coursePoints = snapCoursePoints(slice, { stretches: stretches.map(s => s.points), keptIndices }, chosenAll);
+  const coursePoints = snapCoursePoints(slice, { stretches: stretches.map(s => s.points), keptIndices }, chosenAll)
+    // In the order a watch meets them: spreading can put a later-listed place on an earlier point.
+    .map((cp, order) => ({ cp, order }))
+    .sort((a, b) => a.cp.stretch - b.cp.stretch || a.cp.index - b.cp.index || a.order - b.order)
+    .map(entry => entry.cp);
   const nameLimit = options.pointNameLimit;
   if (nameLimit) {
     for (const cp of coursePoints) cp.shortName = shortenName(cp.name, nameLimit) || cp.shortName;
@@ -2000,6 +2121,7 @@ export function buildWatchRoute(trail: WatchTrail, options: WatchRouteOptions): 
       cappedByType: capped,
       coursePointsMoved: coursePoints.filter(cp => cp.snapM > 0).length,
       coursePointsOnFirstPoint: coursePoints.filter(cp => cp.index === 0).length,
+      coursePointsSharingAPoint: coursePointsSharing(coursePoints),
     },
   };
 }
