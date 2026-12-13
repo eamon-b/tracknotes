@@ -360,7 +360,7 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
   Plans ride the same outbox (`kind` `plan` / `plan-delete`, latest document per plan wins, drained inside the one single-flight drain) and `pullPlans` runs after each trail pull against the `__plans__` `sync_state` row;
   the server's `updatedAt` is written back so last-writer-wins compares one clock.
   `sync/plan-sync.ts` is the store→outbox bridge, gated on `isServerKnown`, for edits and for deletes (`handlePlanDeleted` queues `plan-delete`).
-  A trail may hold several plans (#400): `plans-repo` keeps every live row (schema v10 dropped the one-live-plan-per-trail index) and `plan_active` records the one each trail opens on (`getByTrail` falls back to the newest live plan);
+  A trail may hold several plans (#400): `plans-repo` keeps every live row (schema v10 dropped the one-live-plan-per-trail index) and `plan_active` records the one each trail opens on (filled by v10 with each trail's plan; `getByTrail` falls back to the newest live plan and records it, so a newer plan of another id pulled from the web never takes over the screen);
   a pulled plan of another id is stored beside the others, and a 409 `plan_exists` (an API not yet migrated) is adopted (`plansRepo.rekey`) only while the phone holds no other plan for the trail.
   `plans-store` keeps the shown plan in `byTrail` and the list in `plansByTrail`, with `switchPlan`, `createPlan`, `duplicatePlan`, `addPlan` and `deletePlan` (the per-trail cap is checked before a write).
   A comment pull applies its rows and its high-water mark in one transaction, and skips a comment with a `delete` still queued (`outboxRepo.queuedCommentDeletes`), so a pull cannot undo an unsent delete;

@@ -62,7 +62,9 @@ Every migration must keep the deployed worker working: add tables, columns and i
 The deploy job refuses any pending migration that drops or renames anything (a SQLite table rebuild, as `0008` was, does both), and the run fails before applying it.
 It also fails, before applying anything, when two migrations share a number (`scripts/check-worker-migrations.ts`; `docs/architecture/workers.md`, "comment and waypoint review").
 Apply such a migration by hand, at a moment you choose: from `main`, `cd workers/comments-api && npm run migrate:remote && npm run deploy`, then `scripts/probe-comments-api.sh`, then re-run the workflow, which then finds nothing to apply.
-`0016_plans_several_per_trail.sql` (#400, a `DROP INDEX`) is one: until it is applied every *Deploy comments API* run fails at that check, and the worker it would deploy is safe on the schema either side of it (`docs/architecture/workers.md`, "Several plans per trail").
+`0016_plans_several_per_trail.sql` (#400, a `DROP INDEX`) is one, and it is applied to production **before** the PR that brings it merges: the website goes live on merge, and against the old index its New, Duplicate and "Copy to my plans" make plans the API refuses as `plan_exists`.
+The worker deployed before #400 runs unchanged on the new schema (its own check still allows one live plan per trail), so applying it early costs nothing: from the PR branch, `cd workers/comments-api && npm run migrate:remote`, and the merge's *Deploy comments API* run then finds it applied and deploys.
+The drop is safe in that direction only: once an account holds two live plans on a trail, a worker from before #400 answers `plan_exists` to every write on that trail (it checks on each PUT, updates included), so do not roll the worker back past #400 after that (`docs/architecture/workers.md`, "Several plans per trail").
 
 Credentials are passed only to the steps that call Cloudflare or the API, never to `npm ci` or the tests.
 
