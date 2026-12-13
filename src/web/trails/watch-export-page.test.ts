@@ -42,7 +42,7 @@ function installLeafletStub(): void {
     const obj: object = new Proxy({}, { get: () => () => obj });
     return obj;
   };
-  const L = new Proxy({}, { get: (_t, prop) => (prop === 'control' ? { scale: layer } : layer) });
+  const L = new Proxy({}, { get: (_t, prop) => (prop === 'control' ? { scale: layer, layers: layer } : layer) });
   (globalThis as unknown as { L: unknown }).L = L;
 }
 

@@ -31,8 +31,9 @@ import {
 import { escapeHtml } from '../web-utils';
 import { debounce, loadGeneratedTrail, niceAxisTicks } from './viewer-utils';
 import { linkifyText } from '../linkify-text';
-import { addBaseLayers } from './basemaps';
+import { addBaseLayers, currentBasemapTheme } from './basemaps';
 import { isNewZealandTrail } from '@lib/nz-topo50';
+import { mainRouteColors } from './route-colors';
 import { buildGpx, csvQuote } from './trail-export';
 import { loadWatchPrefs, saveWatchPrefs } from './watch-export-prefs';
 import { bundledTrailLink, initWatchExport } from './watch-export-ui';
@@ -225,6 +226,8 @@ let viewerOptions: TrailViewerOptions = {};
 let map: L.Map | null = null;
 let hoverMarker: L.Marker | null = null;
 let mainRoutePolyline: L.Polyline | null = null;
+/** The casing drawn under the main route (white in light, a soft glow in dark). */
+let mainRouteCasing: L.Polyline | null = null;
 let routeBreakPolylines: L.Polyline[] = [];
 let offTrackPolylines: L.Polyline[] = [];
 let trackPoints: TrackPoint[] = [];
@@ -245,14 +248,16 @@ function setDisplayPoints(points: TrackPoint[]): void {
   // would favour a parallel stretch to the north over the one under the cursor.
   displayPointIndex = buildPointIndex(displayPoints, { scaleLongitude: true });
 }
-/** The main route's line colour; an off-route place's dotted walk in shares it. */
-const MAIN_ROUTE_COLOR = '#2196F3';
+/** The main route's line colour now; an off-route place's dotted walk in shares it. */
+const mainRouteColor = (): string => mainRouteColors(currentBasemapTheme()).line;
 
 let maxDistance = 0;
 let waypointMarkers: Array<{ marker: L.Marker; waypoint: Waypoint; index: number }> = [];
 let offTrailMarkers: L.Marker[] = [];
 /** The open waypoint's walk in from the route, drawn while its popup is open. */
 let accessPathLine: L.LayerGroup | null = null;
+/** The path `accessPathLine` draws, so a theme change can redraw it in the new red. */
+let accessPathShown: Array<[number, number]> | null = null;
 let expandedWaypointIndex: number | null = null;
 let expandedVariantKey: string | null = null;
 let expandedVariantWaypointIndex: number | null = null;
@@ -1083,10 +1088,18 @@ function drawMainRoute(trail: Trail): void {
   // Canvas would trade that for redrawing the whole line per frame while
   // panning, and take the route-break dashes and the hover/click handlers into
   // less well-trodden code for no measured gain.
-  mainRoutePolyline = L.polyline(mainRouteLatLngs(trail), {
-    color: MAIN_ROUTE_COLOR,
+  const colors = mainRouteColors(currentBasemapTheme());
+  const latLngs = mainRouteLatLngs(trail);
+  mainRouteCasing = L.polyline(latLngs, {
+    color: colors.casing,
+    weight: 6,
+    opacity: 1,
+    interactive: false,
+  }).addTo(map!);
+  mainRoutePolyline = L.polyline(latLngs, {
+    color: colors.line,
     weight: 3,
-    opacity: 0.9,
+    opacity: 1,
   }).addTo(map!);
 
   drawRouteBreaks(trail);
@@ -1337,12 +1350,14 @@ function walkInLine(wp: Waypoint): string {
 function showAccessPath(path: Array<[number, number]>): void {
   hideAccessPath();
   if (!map) return;
-  accessPathLine = accessPathLayer(path, MAIN_ROUTE_COLOR).addTo(map);
+  accessPathLine = accessPathLayer(path, mainRouteColor()).addTo(map);
+  accessPathShown = path;
 }
 
 function hideAccessPath(): void {
   if (accessPathLine && map) map.removeLayer(accessPathLine);
   accessPathLine = null;
+  accessPathShown = null;
 }
 
 function drawWaypointMarkers(waypoints: Waypoint[]): void {
@@ -2653,7 +2668,9 @@ function refreshDisplay(trail: Trail): void {
 
   // Update main route polyline
   if (map && mainRoutePolyline) {
-    mainRoutePolyline.setLatLngs(mainRouteLatLngs(trail));
+    const latLngs = mainRouteLatLngs(trail);
+    mainRoutePolyline.setLatLngs(latLngs);
+    mainRouteCasing?.setLatLngs(latLngs);
     drawRouteBreaks(trail);
     drawOffTrackSections(trail);
   }
@@ -3007,5 +3024,10 @@ export async function initTrailViewer(
       const current = trailState.currentTrail;
       drawElevationProfile(current.track.points, readOffTrackSections(current.offTrackSections));
     }
+    // The route follows the theme with the basemap under it.
+    const colors = mainRouteColors(currentBasemapTheme());
+    mainRouteCasing?.setStyle({ color: colors.casing });
+    mainRoutePolyline?.setStyle({ color: colors.line });
+    if (accessPathShown) showAccessPath(accessPathShown);
   });
 }

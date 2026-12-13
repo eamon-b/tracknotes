@@ -39,6 +39,13 @@ export const CORRIDOR_MAX_ZOOM = 15;
 export const BASE_MIN_ZOOM = 4;
 /** Shallowest contour zoom, as the bundled packs. */
 export const CONTOUR_MIN_ZOOM = 9;
+/**
+ * Tree-canopy zooms (the `canopy` source of the app's tile worker): z8–12, the
+ * archive's own range (the style draws canopy from z8). Above z12 MapLibre
+ * overzooms the z12 tiles, which the canopy's ~30 m pixels never outgrow.
+ */
+export const CANOPY_MIN_ZOOM = 8;
+export const CANOPY_MAX_ZOOM = 12;
 
 /** Web Mercator's latitude limit. */
 const MAX_LAT = 85.05112878;

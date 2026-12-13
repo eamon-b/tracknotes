@@ -241,8 +241,8 @@ returns the terrain height at each. Nothing goes through our server.
 **Offline maps for a route you imported.** A trail we publish has a
 ready-made offline map. A route you imported, or a community route, does not,
 so when you download offline maps for one, your phone builds it: it asks our
-map tile servers (tiles.tracknotes.info for the map and
-tiles.contour-map-tiles.net for the contours, both run on Cloudflare) for the
+map tile servers (tiles.tracknotes.info for the map and its tree-canopy shading,
+and tiles.contour-map-tiles.net for the contours, both run on Cloudflare) for the
 tiles along the route, out to the width you choose. Those requests carry
 the tiles' map coordinates, the network address they came from and the
 technical details every request from an app carries (such as the app
@@ -251,18 +251,14 @@ never include the route file, its name or your account, but taken together
 they outline where the route goes. We do not log or keep them
 beyond Cloudflare's own request handling.
 
-**Online maps.** When you are online, the background map comes from third
-parties: the app loads it from OpenFreeMap (tiles.openfreemap.org) and the
-website from OpenTopoMap (tile.opentopomap.org).
+**Online maps.** When you are online, the app and the website load the background map, with its tree-canopy shading, from our own map tile server (tiles.tracknotes.info, run on Cloudflare) and its contour lines from our contour tile server (tiles.contour-map-tiles.net, run on Cloudflare), so those servers see the tiles' map coordinates, the network address the request came from and, for the app, its technical details, but not your account, your route or your plan.
+We do not log or keep them beyond Cloudflare's own request handling.
+To draw that map the app and the website also load hill shading from Mapterhorn (tiles.mapterhorn.com) and the fonts for its labels from OpenFreeMap (tiles.openfreemap.org), which are third parties.
+If you choose another map in the map's layer switcher, the website loads it instead from OpenTopoMap (tile.opentopomap.org).
 On a New Zealand trail the website and the app can instead load NZ Topo50 from the Toitū Te Whenua LINZ Data Service (data-cdn.linz.govt.nz), if you choose it.
 The app asks LINZ for NZ Topo50 tiles whenever you have chosen it and are online, even when you have downloaded the trail's offline map, which it shows instead while you have no signal.
 The same goes for an optional NZ Topo50 offline map you have downloaded: that map comes from the same place as the trail's offline maps, and the app draws it from the phone, but it covers only the land near the trail, so while you are online the app still asks LINZ for the tiles of whatever you look at and draws the downloaded map over them.
 With no signal the app asks LINZ for nothing, and shows only the maps on the phone.
-The app also draws contour lines over the OpenFreeMap map from our own contour tile server
-(tiles.contour-map-tiles.net, run on Cloudflare), so that server sees the same
-kind of request: the tiles' map coordinates, the network address and the app's
-technical details, but not your account, your route or your plan.
-We do not log or keep them beyond Cloudflare's own request handling.
 The website loads its map software from unpkg.com and, on the climate pages, its
 chart software from cdnjs.cloudflare.com.
 As with any website, each of these third parties sees the network address the

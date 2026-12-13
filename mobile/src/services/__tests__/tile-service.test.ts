@@ -1,5 +1,5 @@
 /**
- * Tests for tile-service.ts — buildTopoStyle, getTrailTileStatus, deleteTrailTiles.
+ * Tests for tile-service.ts — buildOfflineStyle, getTrailTileStatus, deleteTrailTiles.
  */
 
 // ---------------------------------------------------------------------------
@@ -11,7 +11,9 @@
 // ---------------------------------------------------------------------------
 
 import {
-  buildTopoStyle,
+  buildOfflineStyle,
+  OFFLINE_FONT,
+  packHasCanopy,
   getTrailTileStatus,
   deleteTrailTiles,
   downloadTrailTiles,
@@ -32,6 +34,7 @@ import {
   nextTileFileName,
   packFilesOf,
   packKindOf,
+  VECTOR_TILE_FILES as TILE_FILE_NAMES,
   type VectorTileFileName as TileFileName,
 } from '../tile-paths';
 import { Directory, File } from 'expo-file-system';
@@ -231,127 +234,96 @@ function useDb(db: FakeDb): void {
 }
 
 // ---------------------------------------------------------------------------
-// buildTopoStyle
+// buildOfflineStyle
 // ---------------------------------------------------------------------------
 
-describe('buildTopoStyle', () => {
+type OfflineStyle = {
+  version: number;
+  name: string;
+  glyphs: string;
+  sources: Record<string, { type: string; url: string; minzoom?: number; maxzoom?: number }>;
+  layers: {
+    id: string;
+    type: string;
+    source?: string;
+    layout?: Record<string, unknown>;
+    paint?: Record<string, unknown>;
+  }[];
+};
+
+describe('buildOfflineStyle', () => {
   const TRAIL_ID = 'heysen-trail';
   const GLYPHS_PATH = '/mock/document/fonts';
+  const build = (options?: Parameters<typeof buildOfflineStyle>[2]) =>
+    buildOfflineStyle(TRAIL_ID, GLYPHS_PATH, options) as OfflineStyle;
 
-  it('returns a MapLibre style object with version 8', () => {
-    const style = buildTopoStyle(TRAIL_ID, GLYPHS_PATH) as Record<string, unknown>;
+  it("is the shared basemap over the pack's mbtiles files", () => {
+    const style = build();
     expect(style.version).toBe(8);
+    expect(style.name).toBe('Tracknotes canopy topo');
+    expect(style.sources.base).toEqual({
+      type: 'vector',
+      url: `mbtiles:///mock/document/tiles/${TRAIL_ID}/base.mbtiles`,
+      minzoom: 4,
+      maxzoom: 15,
+    });
+    expect(style.sources.contour).toEqual({
+      type: 'vector',
+      url: `mbtiles:///mock/document/tiles/${TRAIL_ID}/contours.mbtiles`,
+      minzoom: 9,
+      maxzoom: 15,
+    });
   });
 
-  it('includes basemap and contour sources with mbtiles:// URLs containing trailId', () => {
-    const style = buildTopoStyle(TRAIL_ID, GLYPHS_PATH) as Record<string, unknown>;
-    const sources = style.sources as Record<string, { type: string; url: string }>;
-
-    expect(sources.basemap).toBeDefined();
-    expect(sources.basemap.type).toBe('vector');
-    expect(sources.basemap.url).toContain('mbtiles://');
-    expect(sources.basemap.url).toContain(TRAIL_ID);
-    expect(sources.basemap.url).toContain('base.mbtiles');
-
-    expect(sources.contour).toBeDefined();
-    expect(sources.contour.type).toBe('vector');
-    expect(sources.contour.url).toContain('mbtiles://');
-    expect(sources.contour.url).toContain(TRAIL_ID);
-    expect(sources.contour.url).toContain('contours.mbtiles');
-  });
-
-  it('includes glyphs URL from the provided glyphsPath', () => {
-    const style = buildTopoStyle(TRAIL_ID, GLYPHS_PATH) as Record<string, unknown>;
+  it('reads glyphs from the provisioned bundled fonts, and labels only in Open Sans', () => {
+    const style = build();
     expect(style.glyphs).toBe('file:///mock/document/fonts/{fontstack}/{range}.pbf');
+    const fonts = new Set(
+      style.layers.flatMap((l) => (l.layout?.['text-font'] as string[] | undefined) ?? []),
+    );
+    expect([...fonts]).toEqual([OFFLINE_FONT]);
   });
 
-  it('has expected layer types: background, fill, line, symbol', () => {
-    const style = buildTopoStyle(TRAIL_ID, GLYPHS_PATH) as Record<string, unknown>;
-    const layers = style.layers as { id: string; type: string }[];
-
-    expect(Array.isArray(layers)).toBe(true);
-    expect(layers.length).toBeGreaterThan(0);
-
-    const layerTypes = new Set(layers.map((l) => l.type));
-    expect(layerTypes.has('background')).toBe(true);
-    expect(layerTypes.has('fill')).toBe(true);
-    expect(layerTypes.has('line')).toBe(true);
-    expect(layerTypes.has('symbol')).toBe(true);
+  it('has no relief offline (packs carry no DEM)', () => {
+    const style = build();
+    expect(style.sources.dem).toBeUndefined();
+    expect(style.layers.some((l) => l.type === 'hillshade')).toBe(false);
   });
 
-  // --- dark palette -------------------------------------------------------
-  // The dark theme is the same template repainted by the night palette
-  // (services/night-style), plus a paint patch for the contours (see
-  // assets/topo-style-dark.json): structure single-sourced.
-  describe('dark theme', () => {
-    const layersOf = (theme?: 'light' | 'dark') =>
-      (
-        buildTopoStyle(TRAIL_ID, GLYPHS_PATH, theme ? { theme } : undefined) as {
-          layers: { id: string; type: string; paint?: Record<string, unknown> }[];
-        }
-      ).layers;
-
-    it('defaults to the light palette', () => {
-      expect(layersOf()).toEqual(layersOf('light'));
+  it('leaves canopy out unless asked, and draws it from canopy.mbtiles when asked', () => {
+    expect(build().sources.canopy).toBeUndefined();
+    expect(build().layers.some((l) => l.source === 'canopy')).toBe(false);
+    const style = build({ includeCanopy: true });
+    expect(style.sources.canopy).toEqual({
+      type: 'vector',
+      url: `mbtiles:///mock/document/tiles/${TRAIL_ID}/canopy.mbtiles`,
+      minzoom: 8,
+      maxzoom: 12,
     });
+    expect(style.layers.map((l) => l.id)).toEqual(
+      expect.arrayContaining(['canopy', 'canopy-mask']),
+    );
+  });
 
-    it('repaints the ground dark without touching structure', () => {
-      const light = layersOf('light');
-      const dark = layersOf('dark');
+  it('is the night map in the dark theme: same layers, dark ground', () => {
+    const light = build({ includeCanopy: true });
+    const dark = build({ includeCanopy: true, theme: 'dark' });
+    expect(dark.name).toBe('Tracknotes night');
+    expect(dark.layers.map((l) => l.id)).toEqual(light.layers.map((l) => l.id));
+    expect(dark.layers[0].paint?.['background-color']).not.toBe(
+      light.layers[0].paint?.['background-color'],
+    );
+    expect(build()).toEqual(build({ theme: 'light' }));
+  });
 
-      expect(dark.map((l) => l.id)).toEqual(light.map((l) => l.id));
-      expect(dark.map((l) => l.type)).toEqual(light.map((l) => l.type));
-
-      const background = dark.find((l) => l.id === 'background');
-      expect(background?.paint?.['background-color']).toBe('hsl(30,25%,16.1%)');
-      expect(dark.find((l) => l.id === 'earth')?.paint?.['fill-color']).toBe('hsl(30,25%,16.1%)');
-    });
-
-    it('leaves filters and zoom ranges to the light template', () => {
-      // The dark file carries paint only. If it ever grows a filter, the two
-      // themes can disagree about which contour lines exist at which zoom.
-      const strip = (l: Record<string, unknown>) => {
-        const { paint: _paint, ...rest } = l;
-        return rest;
-      };
-      expect(layersOf('dark').map(strip)).toEqual(layersOf('light').map(strip));
-    });
-
-    it('paints contours in the hand-tuned ink, not the generic repaint', () => {
-      const palette = require('../../../assets/topo-style-dark.json') as Record<
-        string,
-        Record<string, unknown>
-      >;
-      const major = layersOf('dark').find((l) => l.id === 'contour-major-index');
-      expect(major?.paint?.['line-color']).toBe(palette['contour-major-index']['line-color']);
-    });
-
-    it('repaints every layer of the template, so nothing is left light on a dark map', () => {
-      const light = layersOf('light');
-      const dark = layersOf('dark');
-      light.forEach((layer, i) => {
-        expect(dark[i].paint).not.toEqual(layer.paint);
-      });
-    });
-
-    it('has no stale layer ids — every palette entry still exists in the template', () => {
-      // The other direction of the same contract: an id that no longer exists
-      // silently paints nothing, and the map would look half-repainted.
-      const palette = require('../../../assets/topo-style-dark.json') as Record<string, unknown>;
-      const ids = new Set(layersOf('light').map((l) => l.id));
-      const stale = Object.keys(palette).filter((k) => !k.startsWith('$') && !ids.has(k));
-      expect(stale).toEqual([]);
-    });
-
-    it('still drops the contour layers when contours are unusable', () => {
-      const style = buildTopoStyle(TRAIL_ID, GLYPHS_PATH, {
-        theme: 'dark',
-        includeContours: false,
-      }) as { sources: Record<string, unknown>; layers: { source?: string }[] };
+  it.each(['light', 'dark'] as const)(
+    'drops the contour layers when contours are unusable (%s)',
+    (theme) => {
+      const style = build({ theme, includeContours: false });
       expect(style.sources.contour).toBeUndefined();
       expect(style.layers.some((l) => l.source === 'contour')).toBe(false);
-    });
-  });
+    },
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -690,37 +662,6 @@ describe('validateMbtilesCached', () => {
     await validateMbtilesCached(TRAIL_ID, 'contours.mbtiles'); // revalidates
     await validateMbtilesCached('other', 'contours.mbtiles'); // still cached
     expect(mockOpenDatabaseAsync).toHaveBeenCalledTimes(3);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// buildTopoStyle with includeContours: false
-// ---------------------------------------------------------------------------
-
-describe('buildTopoStyle without contours', () => {
-  const TRAIL_ID = 'aawt';
-  const GLYPHS_PATH = '/mock/document/fonts';
-
-  it('omits the contour source and all contour layers', () => {
-    const style = buildTopoStyle(TRAIL_ID, GLYPHS_PATH, { includeContours: false }) as {
-      sources: Record<string, unknown>;
-      layers: { id: string; source?: string }[];
-    };
-
-    expect(style.sources.contour).toBeUndefined();
-    expect(style.sources.basemap).toBeDefined();
-    expect(style.layers.length).toBeGreaterThan(0);
-    expect(style.layers.some((l) => l.source === 'contour')).toBe(false);
-  });
-
-  it('keeps contours by default', () => {
-    const style = buildTopoStyle(TRAIL_ID, GLYPHS_PATH) as {
-      sources: Record<string, unknown>;
-      layers: { id: string; source?: string }[];
-    };
-
-    expect(style.sources.contour).toBeDefined();
-    expect(style.layers.some((l) => l.source === 'contour')).toBe(true);
   });
 });
 
@@ -1410,7 +1351,11 @@ describe('offline pack generations (#45)', () => {
   const TRAIL_ID = 'cape-to-cape';
   const BASE_URL = 'https://tiles.example.com';
   const GLYPHS_PATH = '/mock/document/fonts';
-  const SIZES = { 'base.mbtiles': 5_000_000, 'contours.mbtiles': 2_000_000 } as const;
+  const SIZES: Record<TileFileName, number> = {
+    'base.mbtiles': 5_000_000,
+    'contours.mbtiles': 2_000_000,
+    'canopy.mbtiles': 1_000_000,
+  };
 
   function fileKey(name: string): string {
     return `file:///mock/document/tiles/${TRAIL_ID}/${name}`;
@@ -1432,7 +1377,7 @@ describe('offline pack generations (#45)', () => {
   }
 
   /** Put a complete pack on the mock filesystem under the given disk names. */
-  function installPack(localNames?: Record<TileFileName, string>) {
+  function installPack(localNames?: Partial<Record<TileFileName, string>>) {
     for (const name of ['base.mbtiles', 'contours.mbtiles'] as TileFileName[]) {
       mockFiles[fileKey(localNames?.[name] ?? name)] = { exists: true, size: SIZES[name] };
     }
@@ -1443,14 +1388,14 @@ describe('offline pack generations (#45)', () => {
 
   /** The path in the style's basemap mbtiles:// URL. */
   function basemapUrl(): string {
-    const style = buildTopoStyle(TRAIL_ID, GLYPHS_PATH) as {
+    const style = buildOfflineStyle(TRAIL_ID, GLYPHS_PATH) as {
       sources: Record<string, { url: string }>;
     };
-    return style.sources.basemap.url;
+    return style.sources.base.url;
   }
 
   function contourUrl(): string {
-    const style = buildTopoStyle(TRAIL_ID, GLYPHS_PATH) as {
+    const style = buildOfflineStyle(TRAIL_ID, GLYPHS_PATH) as {
       sources: Record<string, { url: string }>;
     };
     return style.sources.contour.url;
@@ -1479,6 +1424,7 @@ describe('offline pack generations (#45)', () => {
     expect(packFileNames(TRAIL_ID)).toEqual({
       'base.mbtiles': 'base.mbtiles',
       'contours.mbtiles': 'contours.mbtiles',
+      'canopy.mbtiles': 'canopy.mbtiles',
     });
     expect(getTrailTileStatus(TRAIL_ID).state).toBe('complete');
     expect(basemapUrl()).toBe(`mbtiles:///mock/document/tiles/${TRAIL_ID}/base.mbtiles`);
@@ -1616,6 +1562,7 @@ describe('offline pack generations (#45)', () => {
       `${BASE_URL}/${TRAIL_ID}/contours.mbtiles`,
     ]);
     expect(packFileNames(TRAIL_ID)).toEqual({
+      'canopy.mbtiles': 'canopy.mbtiles',
       'base.mbtiles': 'base-1.mbtiles',
       'contours.mbtiles': 'contours-2.mbtiles',
     });
@@ -1841,7 +1788,11 @@ describe('tile pack kinds', () => {
     expect(packKindOf('te_araroa')).toBe('vector');
     expect(packKindOf('u_abc123')).toBe('vector');
     expect(packKindOf('te_araroa.topo50-south')).toBe('raster');
-    expect(packFilesOf('te_araroa')).toEqual(['base.mbtiles', 'contours.mbtiles']);
+    expect(packFilesOf('te_araroa')).toEqual([
+      'base.mbtiles',
+      'contours.mbtiles',
+      'canopy.mbtiles',
+    ]);
     expect(packFilesOf('te_araroa.topo50-south')).toEqual(['topo50.mbtiles']);
   });
 
@@ -1868,5 +1819,177 @@ describe('buildTopo50PackBase', () => {
     const light = buildTopo50PackBase('/f', 'light') as { layers: { paint?: object }[] };
     const dark = buildTopo50PackBase('/f', 'dark') as { layers: { paint?: object }[] };
     expect(dark.layers[0].paint).not.toEqual(light.layers[0].paint);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Optional canopy.mbtiles
+// ---------------------------------------------------------------------------
+
+describe('optional canopy.mbtiles', () => {
+  const TRAIL_ID = 'overland-track';
+  const BASE_URL = 'https://tiles.example.com';
+  const SIZES: Record<TileFileName, number> = {
+    'base.mbtiles': 5_000_000,
+    'contours.mbtiles': 2_000_000,
+    'canopy.mbtiles': 800_000,
+  };
+  const fileKey = (name: string) => `file:///mock/document/tiles/${TRAIL_ID}/${name}`;
+  const mockDownloadFileAsync = (File as unknown as { downloadFileAsync: jest.Mock })
+    .downloadFileAsync;
+
+  function manifest(withCanopy: boolean) {
+    const names: TileFileName[] = withCanopy
+      ? ['base.mbtiles', 'contours.mbtiles', 'canopy.mbtiles']
+      : ['base.mbtiles', 'contours.mbtiles'];
+    return {
+      trailId: TRAIL_ID,
+      version: withCanopy ? 'v2' : 'v1',
+      files: names.map((name) => ({ name, size: SIZES[name], sha256: 'x' })),
+      totalSize: names.reduce((sum, n) => sum + SIZES[n], 0),
+      bounds: [0, 0, 0, 0],
+      zoomRange: [4, 15],
+    };
+  }
+
+  function storeManifest(m: object) {
+    const json = JSON.stringify(m);
+    mockFiles[fileKey('manifest.json')] = { exists: true, size: json.length };
+    mockFileContents[fileKey('manifest.json')] = json;
+  }
+
+  const downloadedUrls = () => mockDownloadFileAsync.mock.calls.map(([url]) => url as string);
+
+  beforeEach(() => {
+    useDb(fakeDb());
+    mockDownloadFileAsync.mockImplementation(async (url: string, dest: { uri: string }) => {
+      const logical = (dest.uri.split('/').pop() ?? '').replace('.part', '') as TileFileName;
+      mockFiles[dest.uri] = { exists: true, size: SIZES[logical] };
+      void url;
+    });
+  });
+
+  it('is never required for complete, even when the manifest lists it', () => {
+    storeManifest(manifest(true));
+    mockFiles[fileKey('base.mbtiles')] = { exists: true, size: SIZES['base.mbtiles'] };
+    mockFiles[fileKey('contours.mbtiles')] = { exists: true, size: SIZES['contours.mbtiles'] };
+    const status = getTrailTileStatus(TRAIL_ID);
+    expect(status.state).toBe('complete');
+    // Not on disk, so not listed and not drawn.
+    expect(status.files.map((f) => f.name)).toEqual(['base.mbtiles', 'contours.mbtiles']);
+    expect(packHasCanopy(TRAIL_ID)).toBe(false);
+  });
+
+  it('is counted in the pack size, and drawn, once it is on disk at the listed size', () => {
+    storeManifest(manifest(true));
+    for (const name of TILE_FILE_NAMES)
+      mockFiles[fileKey(name)] = { exists: true, size: SIZES[name] };
+    const status = getTrailTileStatus(TRAIL_ID);
+    expect(status.totalSizeBytes).toBe(5_000_000 + 2_000_000 + 800_000);
+    expect(packHasCanopy(TRAIL_ID)).toBe(true);
+    // A truncated canopy file is not drawn.
+    mockFiles[fileKey('canopy.mbtiles')] = { exists: true, size: 10 };
+    expect(packHasCanopy(TRAIL_ID)).toBe(false);
+  });
+
+  it('is not fetched when the manifest does not list it (packs built before canopy)', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => manifest(false),
+    }) as unknown as typeof fetch;
+    await downloadTrailTiles(TRAIL_ID, BASE_URL);
+    expect(downloadedUrls()).toEqual([
+      `${BASE_URL}/${TRAIL_ID}/base.mbtiles`,
+      `${BASE_URL}/${TRAIL_ID}/contours.mbtiles`,
+    ]);
+    expect(getTrailTileStatus(TRAIL_ID).state).toBe('complete');
+    expect(packHasCanopy(TRAIL_ID)).toBe(false);
+  });
+
+  it('is fetched, validated and promoted when the manifest lists it', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => manifest(true),
+    }) as unknown as typeof fetch;
+    await downloadTrailTiles(TRAIL_ID, BASE_URL);
+    expect(downloadedUrls()).toContain(`${BASE_URL}/${TRAIL_ID}/canopy.mbtiles`);
+    expect(mockOpenDatabaseAsync).toHaveBeenCalledWith(
+      'canopy.mbtiles.part',
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(packHasCanopy(TRAIL_ID)).toBe(true);
+    expect(getTrailTileStatus(TRAIL_ID).files.map((f) => f.name)).toContain('canopy.mbtiles');
+  });
+
+  it('installs the pack without canopy when only the canopy download fails', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => manifest(true),
+    }) as unknown as typeof fetch;
+    mockDownloadFileAsync.mockImplementation(async (url: string, dest: { uri: string }) => {
+      if (url.includes('canopy')) throw new Error('HTTP 404');
+      const logical = (dest.uri.split('/').pop() ?? '').replace('.part', '') as TileFileName;
+      mockFiles[dest.uri] = { exists: true, size: SIZES[logical] };
+    });
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await expect(downloadTrailTiles(TRAIL_ID, BASE_URL)).resolves.toBeUndefined();
+
+    expect(getTrailTileStatus(TRAIL_ID).state).toBe('complete');
+    expect(packHasCanopy(TRAIL_ID)).toBe(false);
+    expect(mockFiles[fileKey('canopy.mbtiles.part')]?.exists ?? false).toBe(false);
+    expect(warn).toHaveBeenCalledWith('[tile-service]', expect.stringMatching(/canopy/));
+    warn.mockRestore();
+  });
+
+  it('sweeps a canopy file the new manifest no longer lists', async () => {
+    storeManifest(manifest(true));
+    for (const name of TILE_FILE_NAMES)
+      mockFiles[fileKey(name)] = { exists: true, size: SIZES[name] };
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ ...manifest(false), version: 'v3' }),
+    }) as unknown as typeof fetch;
+    // base is damaged, so something is promoted and the sweep runs.
+    mockOpenDatabaseAsync.mockImplementation(
+      async (name: string) =>
+        (name === 'base.mbtiles'
+          ? fakeDb({ getFirstAsync: jest.fn().mockResolvedValue(null) })
+          : fakeDb()) as never,
+    );
+
+    await downloadTrailTiles(TRAIL_ID, BASE_URL);
+
+    expect(mockFiles[fileKey('canopy.mbtiles')].exists).toBe(false);
+    expect(packHasCanopy(TRAIL_ID)).toBe(false);
+  });
+
+  it('sweeps a dropped canopy file even when nothing else is re-downloaded', async () => {
+    storeManifest(manifest(true));
+    for (const name of TILE_FILE_NAMES)
+      mockFiles[fileKey(name)] = { exists: true, size: SIZES[name] };
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ ...manifest(false), version: 'v3' }),
+    }) as unknown as typeof fetch;
+
+    await downloadTrailTiles(TRAIL_ID, BASE_URL);
+
+    expect(downloadedUrls()).toEqual([]);
+    expect(mockFiles[fileKey('canopy.mbtiles')].exists).toBe(false);
+    expect(mockFiles[fileKey('base.mbtiles')].exists).toBe(true);
+  });
+
+  it('deletes with the rest of the pack', () => {
+    mockDirs[`file:///mock/document/tiles/${TRAIL_ID}`] = { exists: true, deleted: false };
+    deleteTrailTiles(TRAIL_ID);
+    expect(mockDirs[`file:///mock/document/tiles/${TRAIL_ID}`].deleted).toBe(true);
+  });
+
+  it('counts its generations as tile files, so superseded ones are swept', () => {
+    expect(isTileFileName('canopy.mbtiles')).toBe(true);
+    expect(isTileFileName('canopy-2.mbtiles')).toBe(true);
+    expect(isTileFileName('canopy.mbtiles.part')).toBe(false);
   });
 });

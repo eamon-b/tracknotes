@@ -122,10 +122,33 @@ function themeHeadPlugin(): Plugin {
   };
 }
 
+// The trail pages load Leaflet from unpkg as the global `L` (with an SRI hash),
+// but @maplibre/maplibre-gl-leaflet imports the `leaflet` package. Bundling a
+// second Leaflet would register its MapLibre layer on a copy the page never
+// uses, so its `leaflet` import is answered with the page's global instead.
+// It is only ever loaded (lazily, by trails/tracknotes-gl.ts) once `L` exists.
+function leafletGlobalPlugin(): Plugin {
+  const id = '\0leaflet-global';
+  return {
+    name: 'leaflet-global',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (source === 'leaflet' && importer?.includes('maplibre-gl-leaflet')) return id;
+      return null;
+    },
+    load(loadId) {
+      return loadId === id ? 'const L = globalThis.L;\nexport default L;\n' : null;
+    },
+  };
+}
+
 export default defineConfig({
   root: 'src/web',
   base: './',
   publicDir: '../../public',
+  // Served as source in dev, so its `leaflet` import reaches leafletGlobalPlugin
+  // rather than being pre-bundled with the npm package.
+  optimizeDeps: { exclude: ['@maplibre/maplibre-gl-leaflet'], include: ['maplibre-gl'] },
   server: {
     fs: {
       // Allow serving files from the data directory
@@ -135,7 +158,13 @@ export default defineConfig({
   // waypointEditorPlugin is dev-only (`apply: 'serve'`): the local waypoint
   // editor's API at /__waypoint-editor, which writes data/trails. Its page,
   // admin-waypoints.html, is deliberately not a build input below.
-  plugins: [gpxImportDocPlugin(), planShellPlugin(), themeHeadPlugin(), waypointEditorPlugin(__dirname)],
+  plugins: [
+    leafletGlobalPlugin(),
+    gpxImportDocPlugin(),
+    planShellPlugin(),
+    themeHeadPlugin(),
+    waypointEditorPlugin(__dirname),
+  ],
   build: {
     outDir: '../../dist',
     emptyOutDir: true,

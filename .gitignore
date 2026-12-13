@@ -28,6 +28,9 @@ data/tiles/
 # LINZ NZ Topo50 GeoTIFF export, the source of build:topo50 (docs/topo50-packs.md)
 data/topo50/
 data/experiments/
+# Canopy archive (scripts/build-canopy.ts) and its Hansen downloads and per-block work
+data/canopy/
+data/canopy-cache/
 public/data/tiles/
 
 # Full-resolution track files for the phone, written by `npm run build:mobile-trails`

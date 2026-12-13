@@ -19,7 +19,12 @@ import {
   TileSourceMissingError,
 } from '../corridor-pack';
 import * as tileService from '../tile-service';
-import { getTrailTileStatus, packHasContours, readStoredManifest } from '../tile-service';
+import {
+  getTrailTileStatus,
+  packHasCanopy,
+  packHasContours,
+  readStoredManifest,
+} from '../tile-service';
 import { dbAt, packDirNames, resetStorage, storage } from './fake-tile-storage';
 
 // jest.mock factories cannot import; requiring the fake shares its state with the test.
@@ -118,10 +123,13 @@ afterEach(() => {
 });
 
 describe('planCorridor', () => {
-  it('counts basemap tiles at z4–15 and contour tiles at z9–15', () => {
+  it('counts basemap tiles at z4–15, contour tiles at z9–15 and canopy tiles at z8–12', () => {
     const plan = planCorridor(TRAIL, 1)!;
     expect(plan.baseTiles).toBeGreaterThan(plan.contourTiles);
-    expect(plan.totalTiles).toBe(plan.baseTiles + plan.contourTiles);
+    expect(plan.canopyTiles).toBeGreaterThan(0);
+    expect(plan.canopyTiles).toBeLessThan(plan.contourTiles);
+    // Canopy counts toward the cap: each tile is a request like any other.
+    expect(plan.totalTiles).toBe(plan.baseTiles + plan.contourTiles + plan.canopyTiles);
     expect(plan.tooLarge).toBe(false);
     expect(plan.sourceVersion).toEqual(expect.any(String));
   });
@@ -176,7 +184,8 @@ describe('downloadCorridorPack', () => {
     expect(contours).toHaveLength(plan.contourTiles);
     expect(Math.min(...base.map((u) => parse(u).z))).toBe(4);
     expect(Math.min(...contours.map((u) => parse(u).z))).toBe(9);
-    expect(progress[progress.length - 1]).toBe(plan.totalTiles);
+    // This worker serves no canopy, so the total shrinks to what was fetched.
+    expect(progress[progress.length - 1]).toBe(plan.baseTiles + plan.contourTiles);
 
     // Live under fresh generation names; no staging file left behind.
     expect(packDirNames(TRAIL_ID)).toEqual([
@@ -214,7 +223,7 @@ describe('downloadCorridorPack', () => {
       sourceVersion: planCorridor(TRAIL, 1)!.sourceVersion,
       builtAt: '2026-10-30T00:00:00.000Z',
       contours: true,
-      tileCount: plan.totalTiles,
+      tileCount: plan.baseTiles + plan.contourTiles,
     });
     expect(getTrailTileStatus(TRAIL_ID).state).toBe('complete');
     expect(storage.open.size).toBe(0);
@@ -574,5 +583,110 @@ describe('downloadCorridorPack', () => {
       /narrower corridor/,
     );
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('downloadCorridorPack — tree canopy', () => {
+  const WITH_CANOPY = { ok: true, sources: { base: { ok: true }, canopy: { ok: true } } };
+  const healthWithCanopy = (url: string): unknown =>
+    url.startsWith(BASEMAP_URL) ? WITH_CANOPY : HEALTHY_CONTOURS;
+  const canopyCalls = () => calls.filter((u) => parse(u).source === 'canopy');
+
+  beforeEach(() => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  it('fetches canopy z8–12 from the app worker into canopy.mbtiles when it is served', async () => {
+    respondWith(() => ({ status: 200, body: PBF }), healthWithCanopy);
+    const progress: { tilesDone: number; tilesTotal: number }[] = [];
+    await downloadCorridorPack(TRAIL_ID, TRAIL, options({ onProgress: (p) => progress.push(p) }));
+
+    const plan = planCorridor(TRAIL, 1)!;
+    const canopy = canopyCalls();
+    expect(canopy).toHaveLength(plan.canopyTiles);
+    expect(canopy.every((u) => u.startsWith(`${BASEMAP_URL}/canopy/`))).toBe(true);
+    const zooms = canopy.map((u) => parse(u).z);
+    expect(Math.min(...zooms)).toBe(8);
+    expect(Math.max(...zooms)).toBe(12);
+    expect(progress[progress.length - 1]).toMatchObject({
+      tilesDone: plan.totalTiles,
+      tilesTotal: plan.totalTiles,
+    });
+
+    expect(packDirNames(TRAIL_ID)).toEqual([
+      'base-1.mbtiles',
+      'canopy-1.mbtiles',
+      'contours-1.mbtiles',
+      'manifest.json',
+    ]);
+    const db = dbAt(`${TRAIL_ID}/canopy-1.mbtiles`)!;
+    expect(db.metadata.get('minzoom')).toBe('8');
+    expect(db.metadata.get('maxzoom')).toBe('12');
+    const manifest = readStoredManifest(TRAIL_ID)!;
+    expect(manifest.files.map((f) => f.name)).toEqual([
+      'base.mbtiles',
+      'contours.mbtiles',
+      'canopy.mbtiles',
+    ]);
+    expect(manifest.corridor?.tileCount).toBe(plan.totalTiles);
+    expect(packHasCanopy(TRAIL_ID)).toBe(true);
+    expect(getTrailTileStatus(TRAIL_ID).state).toBe('complete');
+  });
+
+  it('asks for no canopy tile when the worker does not report canopy ok', async () => {
+    respondWith(() => ({ status: 200, body: PBF }));
+    await downloadCorridorPack(TRAIL_ID, TRAIL, options());
+    expect(canopyCalls()).toEqual([]);
+    expect(packHasCanopy(TRAIL_ID)).toBe(false);
+    // The /health already asked for base answered for canopy too.
+    expect(healthCalls).toHaveLength(2);
+  });
+
+  it.each([
+    ['a 404', { status: 404 }],
+    ['a 500 that outlasts the retries', { status: 500 }],
+    ['nothing but empty tiles', { status: 204 }],
+  ])('builds the pack without canopy on %s', async (_, canopyAnswer) => {
+    respondWith(
+      (url) => (parse(url).source === 'canopy' ? canopyAnswer : { status: 200, body: PBF }),
+      healthWithCanopy,
+    );
+    await expect(downloadCorridorPack(TRAIL_ID, TRAIL, options())).resolves.toBeUndefined();
+
+    expect(packDirNames(TRAIL_ID)).toEqual([
+      'base-1.mbtiles',
+      'contours-1.mbtiles',
+      'manifest.json',
+    ]);
+    expect(readStoredManifest(TRAIL_ID)!.files.map((f) => f.name)).toEqual([
+      'base.mbtiles',
+      'contours.mbtiles',
+    ]);
+    expect(packHasCanopy(TRAIL_ID)).toBe(false);
+    expect(getTrailTileStatus(TRAIL_ID).state).toBe('complete');
+  });
+
+  it('a failed canopy tile stops only the canopy, not the build', async () => {
+    let canopySeen = 0;
+    respondWith((url) => {
+      if (parse(url).source !== 'canopy') return { status: 200, body: PBF };
+      return ++canopySeen === 1 ? { status: 404 } : { status: 200, body: PBF };
+    }, healthWithCanopy);
+    await downloadCorridorPack(TRAIL_ID, TRAIL, options());
+    // The 404 aborted the other canopy requests, well short of all of them.
+    expect(canopyCalls().length).toBeLessThan(planCorridor(TRAIL, 1)!.canopyTiles);
+    expect(getTrailTileStatus(TRAIL_ID).state).toBe('complete');
+  });
+
+  it('still honours a cancel during the canopy', async () => {
+    const controller = new AbortController();
+    respondWith((url) => {
+      if (parse(url).source === 'canopy') controller.abort();
+      return { status: 200, body: PBF };
+    }, healthWithCanopy);
+    await expect(
+      downloadCorridorPack(TRAIL_ID, TRAIL, options({ signal: controller.signal })),
+    ).rejects.toBeInstanceOf(CorridorCancelledError);
+    expect(readStoredManifest(TRAIL_ID)).toBeNull();
   });
 });

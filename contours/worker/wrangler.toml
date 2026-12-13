@@ -31,8 +31,8 @@ bucket_name = "aus-map-data"
 
 # --- The app's own tile Worker ------------------------------------------------
 # The same code, deployed with `wrangler deploy --env app`, at tiles.tracknotes.info
-# from the app's bucket. It serves the `base` basemap only, so the public contour
-# endpoint never serves a planet from the dataset's bucket. `routes`, `vars` and
+# from the app's bucket. It serves the `base` basemap and the `canopy` overlay,
+# so the public contour endpoint never serves a planet from the dataset's bucket. `routes`, `vars` and
 # `r2_buckets` are given in full here, so none of the above's apply.
 [env.app]
 name = "tracknotes-tiles"
@@ -50,3 +50,7 @@ DEFAULT_SOURCE = "base"
 
 [env.app.vars.SOURCES]
 base = "basemap/planet.pmtiles"
+# Tree-canopy density for the canopy basemap (scripts/build-canopy.ts,
+# `npm run upload:canopy`). Optional: /health's top level follows `base` alone,
+# so until this archive is uploaded it only shows as sources.canopy.ok=false.
+canopy = "basemap/canopy.pmtiles"

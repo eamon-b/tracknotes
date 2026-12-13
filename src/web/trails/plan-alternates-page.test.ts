@@ -90,7 +90,7 @@ function installLeafletStub(): void {
   const L = {
     map: () => mapObj,
     tileLayer: layer,
-    control: { scale: layer },
+    control: { scale: layer, layers: layer },
     layerGroup: layer,
     polyline: (_latLngs: unknown, opts: StubLine['opts'] = {}) => {
       const line: StubLine = { opts, onMap: false, click: null };

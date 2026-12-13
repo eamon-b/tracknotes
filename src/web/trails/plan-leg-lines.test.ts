@@ -59,7 +59,7 @@ function installLeafletStub(): void {
   const L = {
     map: () => mapObj,
     tileLayer: layer,
-    control: { scale: layer },
+    control: { scale: layer, layers: layer },
     layerGroup: layer,
     latLngBounds: layer,
     polyline: (latLngs: unknown, options: StubLine['options'] = {}) => {
