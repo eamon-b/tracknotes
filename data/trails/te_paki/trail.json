@@ -7,7 +7,7 @@
   "states": [
     "NI"
   ],
-  "lengthKm": 44.9,
+  "lengthKm": 23.4,
   "gpxFile": "Te_Paki_Coastal_Track.gpx",
   "dedupeWaypoints": true,
   "trackClassification": {
@@ -25,28 +25,27 @@
     ],
     "fallbackToLongest": false
   },
-  "description": "A coastal track around the northern tip of the North Island, from Kapowairua (Spirits Bay) past Pandora and Tapotupotu Bay to Te Rerenga Wairua/Cape Reinga, then over the dunes and beaches of Te Werahi and Twilight to Ninety Mile Beach and inland up Te Paki Stream. DOC's track data and its alert (last reviewed September 2026) list the eastern half, Kapowairua to Pandora, Pandora to Tapotupotu Bay and Tapotupotu Bay to Cape Reinga, as closed, as is the Pandora campsite, after storm damage in 2023; the campgrounds at Kapowairua and Tapotupotu are reached by road, though the alert said DOC was not taking bookings for them, and the western half from Cape Reinga to Te Paki Stream is open. There are no huts: the campsites at Kapowairua, Tapotupotu and Twilight have untreated water, streams can dry up in summer, and some beach sections and stream crossings are impassable around high tide. Te Araroa starts at Cape Reinga and follows the western half to Ninety Mile Beach.",
+  "description": "The open western half of the Te Paki Coastal Track at the northern tip of the North Island: from Te Rerenga Wairua/Cape Reinga over the dunes and beaches of Te Werahi and Twilight to Scott Point, down Ninety Mile Beach (Te Oneroa-a-Tōhē) and inland up Te Paki Stream. The eastern half, Kapowairua (Spirits Bay) to Pandora, Tapotupotu Bay and Cape Reinga, is not mapped here: DOC's track data and its alert (last reviewed September 2026) list it as closed, as is the Pandora campsite, after storm damage in 2023, so check DOC before planning to walk it; the campgrounds at Kapowairua and Tapotupotu are reached by road. There are no huts: Twilight campsite has untreated water, streams can dry up in summer, and some beach sections and stream crossings are impassable around high tide. Te Araroa starts at Cape Reinga and follows this whole route to Ninety Mile Beach.",
   "dataSource": {
-    "text": "Track lines, huts and campsites from DOC open data, and hut and campsite details from the DOC API (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
+    "text": "Track lines and campsite details from DOC open data (Crown Copyright: Department of Conservation Te Papa Atawhai 2026, CC BY 4.0). Elevation from the New Zealand Contour-Interpolated 8m DEM, sourced from the LINZ Data Service and licensed by Toitū Te Whenua Land Information New Zealand for re-use under CC BY 4.0. Additional route data © OpenStreetMap contributors (ODbL).",
     "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/northland/places/te-paki-recreation-reserve/things-to-do/tracks/te-paki-coastal-track/",
     "linkText": "DOC: Te Paki Coastal Track"
   },
   "direction": {
-    "default": "Westbound",
-    "reversed": "Eastbound"
+    "default": "Southbound",
+    "reversed": "Northbound"
   },
   "climateLocations": [
-    {
-      "name": "Kapowairua",
-      "lat": -34.42668,
-      "lon": 172.86222,
-      "elevation": 17
-    },
     {
       "name": "Cape Reinga",
       "lat": -34.43219,
       "lon": 172.68283,
       "elevation": 203
+    },
+    {
+      "name": "Twilight Campsite",
+      "lat": -34.506654,
+      "lon": 172.703342
     },
     {
       "name": "Te Paki Stream car park",

@@ -156,6 +156,10 @@ A folder's `doc-api.json` is the snapshot of DOC's API the huts' and campsites' 
 Their `dataSource` credits DOC (Crown Copyright: Department of Conservation Te Papa Atawhai, CC BY 4.0) for the open data and the API, and LINZ (CC BY 4.0), and OpenStreetMap where a recipe uses OSM points.
 The API's developer portal publishes no licence of its own, so the API's material falls under DOC's website copyright terms (https://www.doc.govt.nz/footer-links/copyright/), CC BY 4.0 like the open data.
 The plan behind the list of walks is `plans/nz-walks.md`.
+A main route stays off track DOC lists as closed:
+Te Paki's runs only the open western half, Cape Reinga car park to Te Paki Stream, and the closed eastern half from Kapowairua (DOC's `TEPAKICT-TK04` and `TEPAKICT-TK05`, `CLSD` in the open data) is left out of the recipe rather than kept as a route, since a route has no way to say it is closed;
+put those segments back from git history when DOC reopens them.
+Hump Ridge is the exception: its line still crosses the Percy Burn and Edwin Burn viaducts, closed since February 2026, because the bypass tracks walkers use are in neither DOC's nor OSM's data and the 1 m LiDAR DEM does not cover the area, so the closure is in its description and on the two viaduct waypoints until a bypass line can be sourced.
 
 **Heysen Trail: the Georgetown re-route (#301).**
 Since January 2026 the Friends of the Heysen Trail route bypasses sections 34–36 while the Georgetown wind farm is built (expected to take 2–3 years), with section 35 and Curnows Hut closed.

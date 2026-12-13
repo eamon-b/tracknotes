@@ -13,7 +13,9 @@
     "dataVersion": "2026-11-30",
     "updatedAt": "2026-11-30T10:20:00.958Z",
     "md5": "1a2b4590019bbc50a11967fb6a279716",
-    "bytes": 1166573
+    "bytes": 1166573,
+    "trackMd5": "a16865ca78217bc284ec2da9ed3c66a5",
+    "trackBytes": 734451
   },
   {
     "id": "hume-and-hovell",
@@ -27,7 +29,9 @@
     "dataVersion": "2026-11-30",
     "updatedAt": "2026-11-30T10:20:00.958Z",
     "md5": "0bb372e656716ffb26e940be50514285",
-    "bytes": 721103
+    "bytes": 721103,
+    "trackMd5": "d1edf3751ffe0b42ce23bde9a38ec67d",
+    "trackBytes": 203934
   },
   {
     "id": "abel_tasman",
@@ -41,7 +45,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:42:39.551Z",
     "md5": "f0439943c2a483dcf605c4ba059e53a8",
-    "bytes": 491340
+    "bytes": 491340,
+    "trackMd5": "369d8244797ef3b880aae8070ced5d6c",
+    "trackBytes": 89024
   },
   {
     "id": "aotea",
@@ -55,7 +61,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:31:41.507Z",
     "md5": "312c02f1ac21aad1137926dc421fc2eb",
-    "bytes": 237131
+    "bytes": 237131,
+    "trackMd5": "07f1b2d78f5bcf74a7636c88dd70035d",
+    "trackBytes": 50494
   },
   {
     "id": "bibbulmun",
@@ -69,7 +77,9 @@
     "dataVersion": "2026-11-30",
     "updatedAt": "2026-11-30T10:20:00.958Z",
     "md5": "3a801ad14166f0fe48dd5441e02cab25",
-    "bytes": 1088681
+    "bytes": 1088681,
+    "trackMd5": "6ee9b52438591e60baa6fb64d2402229",
+    "trackBytes": 1947363
   },
   {
     "id": "cape_brett",
@@ -83,7 +93,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:31:41.507Z",
     "md5": "ae648677dad9d0ef8537a1fed72c57aa",
-    "bytes": 129994
+    "bytes": 129994,
+    "trackMd5": "45840f69e082c243aabefc3f08a65e54",
+    "trackBytes": 23312
   },
   {
     "id": "cape_to_cape",
@@ -97,7 +109,9 @@
     "dataVersion": "2026-11-18",
     "updatedAt": "2026-11-18T10:11:59.344Z",
     "md5": "aba53e9311d08efa72462079d6ab80d4",
-    "bytes": 572348
+    "bytes": 572348,
+    "trackMd5": "1cde9d7fe73c1acaad90413fe2168ccd",
+    "trackBytes": 152279
   },
   {
     "id": "cdt",
@@ -109,7 +123,9 @@
     "dataVersion": "2026-11-05",
     "updatedAt": "2026-11-05T21:19:31.590Z",
     "md5": "377ea043c456aec18a7bc0fe2f436981",
-    "bytes": 3106521
+    "bytes": 3106521,
+    "trackMd5": "c8f074091cbdf99e62c39b67b11f4cb5",
+    "trackBytes": 3491677
   },
   {
     "id": "copland",
@@ -123,7 +139,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:31:41.507Z",
     "md5": "77d779c642979c72689d9e8bb71825ba",
-    "bytes": 141341
+    "bytes": 141341,
+    "trackMd5": "c613434eb2fa5e7470eb97884305bcb4",
+    "trackBytes": 31072
   },
   {
     "id": "dusky",
@@ -137,7 +155,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:31:41.507Z",
     "md5": "ff3ecf08e07b67f1366e1af332441cdf",
-    "bytes": 420011
+    "bytes": 420011,
+    "trackMd5": "87fceb4242cd3152fab03a77f5b8c42d",
+    "trackBytes": 83163
   },
   {
     "id": "george_sound",
@@ -151,7 +171,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:31:41.507Z",
     "md5": "1ca4729e419b4c19f94b4efa8182612a",
-    "bytes": 134427
+    "bytes": 134427,
+    "trackMd5": "7be923553ee96fcfea80743ac9b6184d",
+    "trackBytes": 23574
   },
   {
     "id": "gillespie_pass",
@@ -165,7 +187,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:31:41.507Z",
     "md5": "158f8bf487f035f4c066d140c16c1566",
-    "bytes": 382570
+    "bytes": 382570,
+    "trackMd5": "75e44347b3f74de09f5123ffa4e98a04",
+    "trackBytes": 75660
   },
   {
     "id": "goat_pass",
@@ -179,7 +203,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:31:41.507Z",
     "md5": "dfb7915f8bb9a38153341520b812cf36",
-    "bytes": 170012
+    "bytes": 170012,
+    "trackMd5": "ab2674347a1a93e5e98a3fd5e0080cd0",
+    "trackBytes": 30679
   },
   {
     "id": "grampians_peaks",
@@ -193,7 +219,9 @@
     "dataVersion": "2026-11-05",
     "updatedAt": "2026-11-05T21:14:21.656Z",
     "md5": "4524ac8da1707859fb754f159b487ffc",
-    "bytes": 693399
+    "bytes": 693399,
+    "trackMd5": "53080b82b748ab58484399c813cf3f1b",
+    "trackBytes": 297334
   },
   {
     "id": "great_north_walk",
@@ -207,7 +235,9 @@
     "dataVersion": "2026-11-24",
     "updatedAt": "2026-11-24T10:55:32.328Z",
     "md5": "c21d22ae66912be92b79220a3eae2142",
-    "bytes": 781399
+    "bytes": 781399,
+    "trackMd5": "3d2fbd48c9dcb5761b410d38ec7f04b4",
+    "trackBytes": 310936
   },
   {
     "id": "great_ocean_walk",
@@ -221,7 +251,9 @@
     "dataVersion": "2026-11-05",
     "updatedAt": "2026-11-05T21:14:21.656Z",
     "md5": "1980d9848b484a494a492c1bf4468671",
-    "bytes": 588577
+    "bytes": 588577,
+    "trackMd5": "ba9221d0b1cb1b3ce1b0a785416dbded",
+    "trackBytes": 263764
   },
   {
     "id": "great_south_west_walk",
@@ -235,7 +267,9 @@
     "dataVersion": "2026-11-05",
     "updatedAt": "2026-11-05T21:14:21.656Z",
     "md5": "80d0248df027c3cd75365a741ca6fd62",
-    "bytes": 594460
+    "bytes": 594460,
+    "trackMd5": "390823b0b675ba9cec4c762a626f61cc",
+    "trackBytes": 519067
   },
   {
     "id": "greenstone_caples",
@@ -249,7 +283,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:31:41.507Z",
     "md5": "6c472c02ffc3440912b7822e0b8124f0",
-    "bytes": 460092
+    "bytes": 460092,
+    "trackMd5": "2d265eca99d336a4a550c145f5798568",
+    "trackBytes": 88318
   },
   {
     "id": "harper_pass",
@@ -263,7 +299,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:42:39.551Z",
     "md5": "3d760e84e7a0537c14788dd1bc2c8c41",
-    "bytes": 538680
+    "bytes": 538680,
+    "trackMd5": "947b7d142ecbbb3a7fd71493df4975c1",
+    "trackBytes": 99786
   },
   {
     "id": "heaphy",
@@ -277,7 +315,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:31:41.507Z",
     "md5": "92bc44be73569093a979d664dcf39e7c",
-    "bytes": 553736
+    "bytes": 553736,
+    "trackMd5": "7285a7261251b5d7f785b39e7e05aa0c",
+    "trackBytes": 99752
   },
   {
     "id": "heysen",
@@ -291,7 +331,9 @@
     "dataVersion": "2026-11-30",
     "updatedAt": "2026-11-30T10:09:42.550Z",
     "md5": "3006046333bc445247ee215922f02156",
-    "bytes": 1229802
+    "bytes": 1229802,
+    "trackMd5": "701d1640fc0ce5ba3055b56a55cb582b",
+    "trackBytes": 2097033
   },
   {
     "id": "holdsworth_jumbo",
@@ -305,7 +347,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:42:39.551Z",
     "md5": "b32bc9983952af385a4b2a263d2a0f2f",
-    "bytes": 172045
+    "bytes": 172045,
+    "trackMd5": "44639a022f97f782de13614ca174e0a0",
+    "trackBytes": 30741
   },
   {
     "id": "hollyford",
@@ -319,7 +363,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:31:41.507Z",
     "md5": "e755d2b16755ba4926c95f7040de36d3",
-    "bytes": 412179
+    "bytes": 412179,
+    "trackMd5": "79d3eeef67e416e1133de2b801728754",
+    "trackBytes": 127454
   },
   {
     "id": "hump_ridge",
@@ -330,10 +376,12 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:42:39.551Z",
-    "md5": "b292ee6029bbaa48136ddbac170c8f45",
-    "bytes": 384416
+    "dataVersion": "2026-12-13",
+    "updatedAt": "2026-12-13T08:19:54.608Z",
+    "md5": "0fc75dbda8db2c059714c25b55d6d4f6",
+    "bytes": 384851,
+    "trackMd5": "58c196d87d6c0001512c2c4912f6a2dc",
+    "trackBytes": 69692
   },
   {
     "id": "inland_pack_track",
@@ -347,7 +395,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:31:41.507Z",
     "md5": "a8dbc231eca0430f09c4fcde92394894",
-    "bytes": 184673
+    "bytes": 184673,
+    "trackMd5": "41f38fa3e2d172618c70d56c71643845",
+    "trackBytes": 33717
   },
   {
     "id": "kep_track",
@@ -361,7 +411,9 @@
     "dataVersion": "2026-11-24",
     "updatedAt": "2026-11-24T10:55:32.328Z",
     "md5": "7025d34b330c92e5474852dee74703e7",
-    "bytes": 314114
+    "bytes": 314114,
+    "trackMd5": "2948eea38e1465267beceef9e6c40c67",
+    "trackBytes": 54825
   },
   {
     "id": "kepler",
@@ -375,7 +427,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:42:39.551Z",
     "md5": "fc94ff8d85f3a6a2e421ed625d869d85",
-    "bytes": 438705
+    "bytes": 438705,
+    "trackMd5": "8fb30a9f1161e066546bcc867053747f",
+    "trackBytes": 82095
   },
   {
     "id": "larapinta",
@@ -386,10 +440,12 @@
     "states": [
       "NT"
     ],
-    "dataVersion": "2026-11-18",
-    "updatedAt": "2026-11-18T10:11:59.344Z",
-    "md5": "c19b530bfd8961ef3324c3f84fd1b760",
-    "bytes": 777010
+    "dataVersion": "2026-12-13",
+    "updatedAt": "2026-12-13T08:19:54.608Z",
+    "md5": "863170e4f2b837ee92ef55df49ab6b73",
+    "bytes": 777279,
+    "trackMd5": "ac875c24a71a9220153f1ede76630f6d",
+    "trackBytes": 436641
   },
   {
     "id": "milford",
@@ -403,7 +459,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:42:39.551Z",
     "md5": "3327a75bddcfddcf363b5fd26370982c",
-    "bytes": 378334
+    "bytes": 378334,
+    "trackMd5": "375e609103104cf636a476b943de7bc1",
+    "trackBytes": 70186
   },
   {
     "id": "mt_somers",
@@ -417,7 +475,9 @@
     "dataVersion": "2026-12-13",
     "updatedAt": "2026-12-13T00:42:49.503Z",
     "md5": "4ca5aff1f3c7c4cda9b8795117d56bfe",
-    "bytes": 209654
+    "bytes": 209654,
+    "trackMd5": "e9be3e7d0effdce9c53ab39808e57d30",
+    "trackBytes": 42897
   },
   {
     "id": "nydia",
@@ -431,7 +491,9 @@
     "dataVersion": "2026-12-13",
     "updatedAt": "2026-12-13T00:42:49.503Z",
     "md5": "32e70cf048c08af3899da7cdc661ce16",
-    "bytes": 196124
+    "bytes": 196124,
+    "trackMd5": "c01c9e99b594b683908c3f6b270c4a33",
+    "trackBytes": 36397
   },
   {
     "id": "old_ghost_road",
@@ -445,7 +507,9 @@
     "dataVersion": "2026-12-13",
     "updatedAt": "2026-12-13T00:42:49.503Z",
     "md5": "980171bc480f8fd6050d0f4287650834",
-    "bytes": 385943
+    "bytes": 385943,
+    "trackMd5": "34ac9f5499670c7f805ae13fbdc2d978",
+    "trackBytes": 105291
   },
   {
     "id": "overland",
@@ -459,7 +523,9 @@
     "dataVersion": "2026-11-24",
     "updatedAt": "2026-11-24T10:45:48.487Z",
     "md5": "ce7e6d6ad72f0dc29f36b81ec9c2d366",
-    "bytes": 659767
+    "bytes": 659767,
+    "trackMd5": "98d972eb67f9e8b614bcf60e5a428849",
+    "trackBytes": 508549
   },
   {
     "id": "paparoa",
@@ -473,7 +539,9 @@
     "dataVersion": "2026-12-13",
     "updatedAt": "2026-12-13T00:42:49.503Z",
     "md5": "c883584d147856365bb5794cf8dc9b3b",
-    "bytes": 417930
+    "bytes": 417930,
+    "trackMd5": "d69e311662d0a843b59e0ce1d5a57368",
+    "trackBytes": 83851
   },
   {
     "id": "pouakai",
@@ -487,7 +555,9 @@
     "dataVersion": "2026-12-13",
     "updatedAt": "2026-12-13T00:42:49.503Z",
     "md5": "27599a4f537b23a2ea3a5eb01f9130d2",
-    "bytes": 201724
+    "bytes": 201724,
+    "trackMd5": "a1d4530b2fc185297f1f3bcc387a43f5",
+    "trackBytes": 41298
   },
   {
     "id": "queen_charlotte",
@@ -501,7 +571,9 @@
     "dataVersion": "2026-12-13",
     "updatedAt": "2026-12-13T00:42:49.503Z",
     "md5": "17ed41bca1c06ac83332f3ca7d375fa0",
-    "bytes": 523285
+    "bytes": 523285,
+    "trackMd5": "6e7452ebeb0db3b13acd4e694059b1df",
+    "trackBytes": 93941
   },
   {
     "id": "rakiura_nw_circuit",
@@ -515,7 +587,9 @@
     "dataVersion": "2026-12-13",
     "updatedAt": "2026-12-13T00:42:49.503Z",
     "md5": "36e6e5706e84a3211d2f1f6a9a7e825b",
-    "bytes": 637744
+    "bytes": 637744,
+    "trackMd5": "b23654aed3aa053fca5963d1ca267053",
+    "trackBytes": 229958
   },
   {
     "id": "rakiura_track",
@@ -529,7 +603,9 @@
     "dataVersion": "2026-12-13",
     "updatedAt": "2026-12-13T01:43:50.406Z",
     "md5": "b17f0b7357455121717a6c6d1e52f40f",
-    "bytes": 280836
+    "bytes": 280836,
+    "trackMd5": "59fa39e0180468e8ac890bce16c0c476",
+    "trackBytes": 49636
   },
   {
     "id": "rees_cascade",
@@ -543,7 +619,9 @@
     "dataVersion": "2026-12-13",
     "updatedAt": "2026-12-13T01:43:50.406Z",
     "md5": "a8742fafde8ce47fecadd58ebc8a8933",
-    "bytes": 399214
+    "bytes": 399214,
+    "trackMd5": "0875a1a4aaf6ba5d7003f901f468e132",
+    "trackBytes": 75808
   },
   {
     "id": "round_the_mountain",
@@ -557,7 +635,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:42:39.551Z",
     "md5": "1a7c0578371adf9bce74cdcc8fdf4742",
-    "bytes": 605990
+    "bytes": 605990,
+    "trackMd5": "a19e9bc3c2d95e26a8a89ec3ef983dac",
+    "trackBytes": 119935
   },
   {
     "id": "routeburn",
@@ -571,7 +651,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:42:39.551Z",
     "md5": "2e1ce6da0114382ab71fcacf7935a40a",
-    "bytes": 252265
+    "bytes": 252265,
+    "trackMd5": "624a7297d1486477a789e04fc0b6caec",
+    "trackBytes": 47568
   },
   {
     "id": "royal_coast_track",
@@ -585,7 +667,9 @@
     "dataVersion": "2026-10-25",
     "updatedAt": "2026-10-25T01:13:57.095Z",
     "md5": "f5577d9123b7a8a78e2b553cde3ec467",
-    "bytes": 275887
+    "bytes": 275887,
+    "trackMd5": "f3dfc1849771d5b0d4258f51b0136cf1",
+    "trackBytes": 49505
   },
   {
     "id": "shikoku",
@@ -597,7 +681,9 @@
     "dataVersion": "2026-11-13",
     "updatedAt": "2026-11-13T00:57:04.422Z",
     "md5": "ae1eeadbd084163bb7adc7354ff85093",
-    "bytes": 676021
+    "bytes": 676021,
+    "trackMd5": "9c19f9088ad7f5335d91607ddbb2dcfa",
+    "trackBytes": 100451
   },
   {
     "id": "six_foot_track",
@@ -611,7 +697,9 @@
     "dataVersion": "2026-11-11",
     "updatedAt": "2026-11-11T21:12:34.899Z",
     "md5": "dd2c58c8700d460cfffaae4f8063c3af",
-    "bytes": 349409
+    "bytes": 349409,
+    "trackMd5": "6866b2bfff4d2726cf3e05fcd000f360",
+    "trackBytes": 63857
   },
   {
     "id": "south_coast_track",
@@ -625,7 +713,9 @@
     "dataVersion": "2026-11-05",
     "updatedAt": "2026-11-05T21:14:21.656Z",
     "md5": "ab35b5a99743a52b7093e76e180543ca",
-    "bytes": 345845
+    "bytes": 345845,
+    "trackMd5": "33d84349455e743f3fed1aa70ba080cd",
+    "trackBytes": 176530
   },
   {
     "id": "st_james",
@@ -639,7 +729,9 @@
     "dataVersion": "2026-12-13",
     "updatedAt": "2026-12-13T01:43:50.406Z",
     "md5": "476507c1770e808be93530ab1ebbeffd",
-    "bytes": 448131
+    "bytes": 448131,
+    "trackMd5": "788f4df2f87fa058a5678bc5a3af086e",
+    "trackBytes": 82960
   },
   {
     "id": "taranaki_around_the_mountain",
@@ -653,7 +745,9 @@
     "dataVersion": "2026-12-13",
     "updatedAt": "2026-12-13T01:43:50.406Z",
     "md5": "19c0ed123c51b2a66fc721d6817af3fa",
-    "bytes": 499185
+    "bytes": 499185,
+    "trackMd5": "8819fe4072a334fac9a8690521017087",
+    "trackBytes": 110378
   },
   {
     "id": "tararua_northern_crossing",
@@ -667,7 +761,9 @@
     "dataVersion": "2026-12-13",
     "updatedAt": "2026-12-13T01:43:50.406Z",
     "md5": "37686e104a417f8c376b6c715e566644",
-    "bytes": 350692
+    "bytes": 350692,
+    "trackMd5": "34a1284c36914daec911e6646d23a619",
+    "trackBytes": 68512
   },
   {
     "id": "tararua_southern_crossing",
@@ -681,7 +777,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:42:39.551Z",
     "md5": "ed81aaf5f0ed88f02f0b5de5fff0ed39",
-    "bytes": 263269
+    "bytes": 263269,
+    "trackMd5": "841e83bb0223edff8f5b60448fadffc3",
+    "trackBytes": 48356
   },
   {
     "id": "te_araroa",
@@ -696,21 +794,25 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T06:20:36.331Z",
     "md5": "cfd08aefb9dd439116ae19314c5d6fd8",
-    "bytes": 1925370
+    "bytes": 1925370,
+    "trackMd5": "a820e9797b27e02bc30861349f8c34db",
+    "trackBytes": 1390076
   },
   {
     "id": "te_paki",
     "name": "Te Paki Coastal Track",
     "shortName": "Te Paki",
-    "lengthKm": 44.9,
+    "lengthKm": 23.4,
     "country": "NZ",
     "states": [
       "NI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:42:39.551Z",
-    "md5": "1c81b5ccda840399bbf619f0fcaaf992",
-    "bytes": 323425
+    "dataVersion": "2026-12-13",
+    "updatedAt": "2026-12-13T08:19:54.608Z",
+    "md5": "5ed1bd9ce820998d29d67a0ea69d80aa",
+    "bytes": 166140,
+    "trackMd5": "5c1418f60dcb0d0254bb382e1f070637",
+    "trackBytes": 30076
   },
   {
     "id": "thorsborne",
@@ -721,10 +823,12 @@
     "states": [
       "QLD"
     ],
-    "dataVersion": "2026-11-23",
-    "updatedAt": "2026-11-23T07:24:26.356Z",
-    "md5": "6c6a77136ec8eb2705ae2c9f999d43ec",
-    "bytes": 91305
+    "dataVersion": "2026-12-13",
+    "updatedAt": "2026-12-13T08:19:54.608Z",
+    "md5": "299cee18ed9192b94d00419ef307ba26",
+    "bytes": 91845,
+    "trackMd5": "90d5bae59ac89e720b9f67d7e95f563a",
+    "trackBytes": 15298
   },
   {
     "id": "three_capes",
@@ -738,7 +842,9 @@
     "dataVersion": "2026-11-11",
     "updatedAt": "2026-11-11T21:16:56.142Z",
     "md5": "b11ca8a40bc8d33f32eb2461bd97175e",
-    "bytes": 471352
+    "bytes": 471352,
+    "trackMd5": "9f91745227db66f273b023a871206f53",
+    "trackBytes": 123202
   },
   {
     "id": "three_passes",
@@ -747,10 +853,12 @@
     "lengthKm": 215.4,
     "country": "NP",
     "states": [],
-    "dataVersion": "2026-11-23",
-    "updatedAt": "2026-11-23T07:23:02.091Z",
-    "md5": "38fe97b15712266624cdb642a6e66f7e",
-    "bytes": 971170
+    "dataVersion": "2026-12-13",
+    "updatedAt": "2026-12-13T08:19:54.608Z",
+    "md5": "d49bb415115f242f1984cabe17225830",
+    "bytes": 972280,
+    "trackMd5": "5cd0cbdc851d78af8ecc7cf062b92c53",
+    "trackBytes": 227186
   },
   {
     "id": "tongariro_northern_circuit",
@@ -764,7 +872,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:31:41.507Z",
     "md5": "4d99796721b70345ae0e5440f996966c",
-    "bytes": 377286
+    "bytes": 377286,
+    "trackMd5": "3dc770ff5447a2d002173c531c5fc067",
+    "trackBytes": 82701
   },
   {
     "id": "travers_sabine",
@@ -778,7 +888,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:42:39.551Z",
     "md5": "4fc1dbe8e7389aea60f323db66105013",
-    "bytes": 428977
+    "bytes": 428977,
+    "trackMd5": "f8f42dc360aeae93465d09f14bd1ab7d",
+    "trackBytes": 132967
   },
   {
     "id": "waikaremoana",
@@ -792,7 +904,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:42:39.551Z",
     "md5": "bea4c250f41f579202c9b19faea8bcf0",
-    "bytes": 351100
+    "bytes": 351100,
+    "trackMd5": "fa7cd297b50b2659c1e96ef343214e50",
+    "trackBytes": 65348
   },
   {
     "id": "wangapeka",
@@ -806,7 +920,9 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:31:41.507Z",
     "md5": "e753cc8bbd5a133355c72b4eaa59423c",
-    "bytes": 483299
+    "bytes": 483299,
+    "trackMd5": "8f116d9fb08ef7587fc939bef75864e8",
+    "trackBytes": 144625
   },
   {
     "id": "whirinaki",
@@ -820,6 +936,8 @@
     "dataVersion": "2026-12-12",
     "updatedAt": "2026-12-12T21:42:39.551Z",
     "md5": "590b9d237fc792e8eb9cc5853244b64e",
-    "bytes": 561334
+    "bytes": 561334,
+    "trackMd5": "eccf8830e6b4b0043d4cb2538e29ba4e",
+    "trackBytes": 105644
   }
 ]
