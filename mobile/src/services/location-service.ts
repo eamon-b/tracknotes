@@ -356,6 +356,28 @@ export function facingFromReading(reading: CompassReading): number | null {
 }
 
 /**
+ * When the OS last worked out where the phone is (epoch ms), or null when it
+ * cannot say. The foreground watch reports only after the phone has moved
+ * `distanceInterval`, so a hiker standing still gets no callbacks while the OS
+ * goes on fixing them in place; its last known position carries the time of
+ * that latest fix. A cached read: no new GPS request is made.
+ */
+export async function latestOsFixTime(): Promise<number | null> {
+  const loc = await Location.getLastKnownPositionAsync();
+  return loc?.timestamp ?? null;
+}
+
+/**
+ * Whether `facingFromReading` fell back to magnetic north: the OS had no true
+ * heading yet (on Android, until it knows where the phone is). A magnetic
+ * bearing can differ from the map's true north by 20° or more (NZ), so a
+ * reading shown to the hiker must say which it is.
+ */
+export function isMagneticReading(reading: CompassReading): boolean {
+  return !(reading.trueHeading >= 0);
+}
+
+/**
  * Watch the compass. Separate from the shared position watch: the heading
  * comes from the magnetometer, not GPS, so it reports which way the hiker is
  * facing even when standing still. Resolves to a handle whose `remove()` stops
