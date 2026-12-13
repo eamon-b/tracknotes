@@ -329,6 +329,16 @@ describe('watchExportInput', () => {
     const lines = watchFileLines(file, 'km');
     expect(lines[0]).toMatch(/^40(\.0)? km/);
     expect(lines.some((line) => line.includes('waypoints'))).toBe(true);
+    // Neither note without cause, and both the library's own sentences when it has one.
+    const noted = (stats: Partial<typeof file.stats>) =>
+      watchFileLines({ ...file, stats: { ...file.stats, ...stats } }, 'km');
+    const quiet = noted({ waypointsMoved: 0, waypointsOnFirstPoint: 0 });
+    expect(quiet.join(' ')).not.toMatch(/moved|first point/);
+    const both = noted({ waypointsMoved: 2, waypointsOnFirstPoint: 1 });
+    expect(both.slice(quiet.length)).toEqual([
+      expect.stringMatching(/^2 waypoints were moved/),
+      expect.stringMatching(/^1 waypoint is on the first point of the route/),
+    ]);
   });
 
   it('adds planned resupply stops, and every planned night stop to a range that is not days', () => {
