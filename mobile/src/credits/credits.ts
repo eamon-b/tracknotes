@@ -2,11 +2,17 @@
  * Who the map and the guides' data come from: the label on the map, the lines
  * behind its ⓘ, and the app-wide list in Settings → About.
  *
- * OpenStreetMap's ODbL and the CC BY sources (trail data, contours) require a
- * visible credit. MapLibre's own attribution control is off (it reads the
- * style's `attribution` strings, which the offline style does not carry), so
- * the credit is ours to draw: one list for the base map that actually mounted,
- * the contours, and the trail's own `config.dataSource`.
+ * OpenStreetMap's ODbL and the CC BY sources (trail data, contours, tree
+ * canopy, NZ Topo50) require a visible credit. MapLibre's own attribution control is off
+ * (it reads the style's `attribution` strings, which the offline style does not
+ * carry), so the credit is ours to draw: one list for the base map that
+ * actually mounted — the Tracknotes basemap (`@lib/basemap-style`), online or
+ * offline — its contours, canopy and (online) relief, NZ Topo50 when the
+ * hiker picked it on a New Zealand guide, and the trail's own
+ * `config.dataSource`.
+ *
+ * The online map's label glyphs come from OpenFreeMap's font server; the fonts
+ * (Noto Sans, SIL OFL) need no credit on the map, so none is drawn.
  *
  * Outside the feature slices because the map and Settings both use it.
  */
@@ -49,16 +55,9 @@ export const POI_SEARCH_CREDIT: CreditLine = {
   linkText: 'openstreetmap.org/copyright',
 };
 
-const ONLINE_BASEMAP_LINE: CreditLine = {
+const BASEMAP_LINE: CreditLine = {
   label: 'Base map',
-  text: 'OpenFreeMap, © OpenMapTiles.',
-  url: 'https://openfreemap.org/',
-  linkText: 'openfreemap.org',
-};
-
-const OFFLINE_BASEMAP_LINE: CreditLine = {
-  label: 'Base map',
-  text: 'Offline maps cut from the Protomaps basemap.',
+  text: 'The Protomaps basemap, online and in offline maps.',
   url: 'https://protomaps.com/',
   linkText: 'protomaps.com',
 };
@@ -83,6 +82,18 @@ export const NZ_TOPO50_PACK_LINE: CreditLine = {
   text:
     'Sourced from the Toitū Te Whenua LINZ Data Service and licensed for reuse under CC BY 4.0; ' +
     'reprojected and tiled by Tracknotes for offline use.',
+};
+
+export const CANOPY_LINE: CreditLine = {
+  label: 'Tree canopy',
+  text: 'Hansen/UMD/Google/USGS/NASA Global Forest Change tree cover (CC BY 4.0).',
+};
+
+const RELIEF_LINE: CreditLine = {
+  label: 'Relief',
+  text: '© Mapterhorn (online map).',
+  url: 'https://mapterhorn.com/attribution',
+  linkText: 'mapterhorn.com/attribution',
 };
 
 export const CONTOURS_LINE: CreditLine = {
@@ -120,16 +131,21 @@ export function trailDataCredit(dataSource: unknown): CreditLine | null {
 }
 
 /**
- * Every credit for the map as it is drawn: the base map that mounted (none for
- * the bare fallback style), OpenStreetMap, contours, then the trail's data.
+/**
+ * Every credit for the map as it is drawn: the base map (none for the bare
+ * fallback style), OpenStreetMap, contours, tree canopy, relief (online only:
+ * offline packs carry no DEM), then the trail's data. Canopy is credited
+ * whenever the basemap is drawn, whether or not this pack or the worker has it
+ * yet: the source is the basemap's, and over-crediting costs nothing.
  *
  * `topo50` is which NZ Topo50 was drawn (the hiker's pick on an NZ guide;
- * `map-style` `Topo50Drawn`). Online over OpenFreeMap it replaces OpenFreeMap
- * and the contours, which are not drawn; over an offline pack, online or from
- * section packs, it comes first and the pack's credits stay, since the pack
- * shows wherever Topo50 does not; section packs alone (`'pack-only'`) leave
- * only Topo50, OpenStreetMap (the POIs) and the trail. A section pack's line
- * says Tracknotes reprojected and tiled it. The bare fallback has no Topo50.
+ * `map-style` `Topo50Drawn`). Online over the online basemap it replaces the
+ * basemap, its contours, canopy and relief, none of which are drawn; over an
+ * offline pack, online or from section packs, it comes first and the pack's
+ * credits stay, since the pack shows wherever Topo50 does not; section packs
+ * alone (`'pack-only'`) leave only Topo50, OpenStreetMap (the POIs) and the
+ * trail. A section pack's line says Tracknotes reprojected and tiled it. The
+ * bare fallback has no Topo50.
  */
 export function mapCredits(
   basemap: CreditBasemap,
@@ -140,19 +156,22 @@ export function mapCredits(
   const drawn = basemap === null ? null : topo50;
   if (drawn === 'online') lines.push(NZ_TOPO50_LINE);
   if (drawn === 'pack' || drawn === 'pack-only') lines.push(NZ_TOPO50_PACK_LINE);
-  const vectorUnder = drawn !== 'pack-only';
-  if (basemap === 'online' && drawn === null) lines.push(ONLINE_BASEMAP_LINE);
-  if (basemap === 'offline' && vectorUnder) lines.push(OFFLINE_BASEMAP_LINE);
+  // Topo50 alone: no Tracknotes basemap layer (nor its contours) is drawn.
+  const topo50Only = drawn === 'pack-only' || (drawn === 'online' && basemap === 'online');
+  const basemapDrawn = basemap !== null && !topo50Only;
+  if (basemapDrawn) lines.push(BASEMAP_LINE);
   lines.push(OSM_LINE);
-  if (vectorUnder && !(drawn === 'online' && basemap === 'online')) lines.push(CONTOURS_LINE);
+  if (!topo50Only) lines.push(CONTOURS_LINE);
+  if (basemapDrawn) lines.push(CANOPY_LINE);
+  if (basemapDrawn && basemap === 'online') lines.push(RELIEF_LINE);
   const trail = trailDataCredit(dataSource);
   if (trail) lines.push(trail);
   return lines;
 }
 
 /**
- * The short credit drawn on the map itself, which the OSMF and OpenMapTiles
- * licences ask to be visible there rather than only behind a button.
+ * The short credit drawn on the map itself, which the OSMF's attribution
+ * guidelines ask to be visible there rather than only behind a button.
  */
 export function mapCreditLabel(basemap: CreditBasemap, topo50: Topo50Drawn = null): string {
   if (basemap !== null && topo50 !== null) {
@@ -161,19 +180,18 @@ export function mapCreditLabel(basemap: CreditBasemap, topo50: Topo50Drawn = nul
     }
     return 'NZ Topo50 LINZ · Protomaps © OpenStreetMap';
   }
-  if (basemap === 'online') return '© OpenMapTiles © OpenStreetMap';
-  if (basemap === 'offline') return 'Protomaps © OpenStreetMap';
-  return '© OpenStreetMap';
+  return basemap ? 'Protomaps © OpenStreetMap' : '© OpenStreetMap';
 }
 
 /** The app-wide credits Settings → About lists (no trail, no particular base map). */
 export function appCredits(): CreditLine[] {
   return [
     OSM_LINE,
-    ONLINE_BASEMAP_LINE,
-    OFFLINE_BASEMAP_LINE,
+    BASEMAP_LINE,
     NZ_TOPO50_LINE,
     CONTOURS_LINE,
+    CANOPY_LINE,
+    RELIEF_LINE,
     CLIMATE_LINE,
   ];
 }

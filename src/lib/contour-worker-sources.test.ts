@@ -16,10 +16,11 @@ import { parseTilePath } from '../../contours/worker/src/tile-path';
 
 const WORLD_KEY = 'contours/world.pmtiles';
 const BASE_KEY = 'basemap/planet.pmtiles';
+const CANOPY_KEY = 'basemap/canopy.pmtiles';
 
 const dataset = resolveSourceConfig({});
 /** What `[env.app]` in contours/worker/wrangler.toml sets. */
-const app = resolveSourceConfig({ SOURCES: { base: BASE_KEY }, DEFAULT_SOURCE: 'base' });
+const app = resolveSourceConfig({ SOURCES: { base: BASE_KEY, canopy: CANOPY_KEY }, DEFAULT_SOURCE: 'base' });
 
 describe('contour worker sources', () => {
   it('serves world from the world archive', () => {
@@ -63,6 +64,7 @@ describe('contour worker sources', () => {
 describe('a deployment with its own sources', () => {
   it('serves what its vars say and nothing of the dataset', () => {
     expect(archiveKeyForSource(app, 'base')).toBe(BASE_KEY);
+    expect(archiveKeyForSource(app, 'canopy')).toBe(CANOPY_KEY);
     expect(isKnownSource(app, 'world')).toBe(false);
     expect(isKnownSource(app, 'contours')).toBe(false);
     expect(app.defaultSource).toBe('base');
@@ -90,8 +92,22 @@ describe('/health', () => {
   const up = { ok: true };
 
   it("follows the app deployment's base alone, with no world to depend on", () => {
-    expect(healthSummary(app, { base: up })).toEqual({ status: 200, body: { ok: true, sources: { base: up } } });
-    expect(healthSummary(app, { base: down })).toEqual({ status: 503, body: { ...down, sources: { base: down } } });
+    expect(healthSummary(app, { base: up, canopy: up })).toEqual({
+      status: 200,
+      body: { ok: true, sources: { base: up, canopy: up } },
+    });
+    expect(healthSummary(app, { base: down, canopy: up })).toEqual({
+      status: 503,
+      body: { ...down, sources: { base: down, canopy: up } },
+    });
+  });
+
+  it('stays ok while the canopy archive is not uploaded yet', () => {
+    // Corridor packs, e2e-tile-check --base and the deploy read the top level.
+    const { status, body } = healthSummary(app, { base: up, canopy: down });
+    expect(status).toBe(200);
+    expect(body.ok).toBe(true);
+    expect(body.sources.canopy).toEqual(down);
   });
 
   it('follows world on the dataset, whatever the other sources say', () => {

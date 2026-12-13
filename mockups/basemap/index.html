@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracknotes basemap mockups</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<style>
+  :root { --ink:#1d2320; --bg:#fff; --line:#d8ddd8; --accent:#c2185b; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; font:14px/1.4 system-ui, sans-serif; color:var(--ink); }
+  #map { position:absolute; inset:0; }
+  #bar { position:absolute; top:10px; left:10px; right:10px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; z-index:2; pointer-events:none; }
+  #bar > * { pointer-events:auto; }
+  .seg { display:flex; background:var(--bg); border-radius:10px; box-shadow:0 1px 4px #0003; overflow:hidden; }
+  .seg button { border:0; background:none; padding:9px 12px; font:inherit; cursor:pointer; color:var(--ink); }
+  .seg button[aria-pressed=true] { background:var(--ink); color:#fff; }
+  .toggles { display:flex; gap:10px; background:var(--bg); border-radius:10px; padding:8px 12px; box-shadow:0 1px 4px #0003; }
+  .toggles label { display:flex; gap:4px; align-items:center; cursor:pointer; }
+  #info { position:absolute; left:10px; bottom:28px; width:290px; background:#fffffff2; border-radius:10px; padding:12px 14px; box-shadow:0 1px 4px #0003; z-index:2; }
+  #info h2 { margin:0 0 4px; font-size:15px; }
+  #info p { margin:0 0 8px; color:#4a524d; font-size:13px; }
+  #info dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:2px 10px; font-size:13px; }
+  #info dt { color:#6a726d; }
+  #ramp { height:10px; border-radius:3px; margin:8px 0 2px; }
+  #rampl { display:flex; justify-content:space-between; font-size:11px; color:#6a726d; }
+  body.shot #bar, body.shot #info, body.shot .maplibregl-ctrl-bottom-right { display:none; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="bar">
+  <div class="seg" id="styles"></div>
+  <div class="seg" id="areas"></div>
+  <div class="toggles">
+    <label><input type="checkbox" id="t-canopy" checked> Canopy</label>
+    <label><input type="checkbox" id="t-shade" checked> Relief</label>
+    <label><input type="checkbox" id="t-contour" checked> Contours</label>
+    <label><input type="checkbox" id="t-wp" checked> Waypoints</label>
+  </div>
+</div>
+<div id="info">
+  <h2 id="iname"></h2>
+  <p id="idesc"></p>
+  <dl id="izoom"></dl>
+  <div id="ramp"></div>
+  <div id="rampl"><span>0% canopy</span><span>50%</span><span>100%</span></div>
+</div>
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script>
+{
+const AREAS = {
+  overland: { name: 'Overland Track', center: [146.03, -41.83], zoom: 11,
+    canopy: 'data/overland-canopy.png', data: 'data/overland.json',
+    corners: [[145.45,-41.38],[146.61997,-41.38],[146.61997,-42.27003],[145.45,-42.27003]] },
+  tararua: { name: 'Tararua Range (Te Araroa)', center: [175.33, -40.82], zoom: 11,
+    canopy: 'data/tararua-canopy.png', data: 'data/tararua.json',
+    corners: [[174.85,-40.3],[175.85,-40.3],[175.85,-41.19991],[174.85,-41.19991]] },
+};
+
+// Waypoint categories: colour, priority (1 = always shown, never clustered).
+const WP = {
+  hut:      { c:'#b23a1d', pri:1, glyph:'house' },
+  resupply: { c:'#6a3fb5', pri:1, glyph:'bag' },
+  town:     { c:'#6a3fb5', pri:1, glyph:'bag' },
+  'town-access': { c:'#6a3fb5', pri:1, glyph:'bag' },
+  food:     { c:'#6a3fb5', pri:1, glyph:'bag' },
+  water:    { c:'#1f6fc4', pri:2, glyph:'drop' },
+  'water-tank': { c:'#1f6fc4', pri:2, glyph:'drop' },
+  campsite: { c:'#2e7d32', pri:2, glyph:'tent' },
+  trailhead:{ c:'#e07b00', pri:2, glyph:'flag' },
+  mountain: { c:'#3b3b3b', pri:3, glyph:'peak' },
+  poi:      { c:'#5f6b66', pri:3, glyph:'dot' },
+  waypoint: { c:'#5f6b66', pri:3, glyph:'dot' },
+};
+
+const FONT = ['Noto Sans Regular'], FONT_M = ['Noto Sans Medium'], FONT_I = ['Noto Sans Italic'];
+
+// ---------- the four candidate styles ----------
+const STYLES = {
+  canopy: {
+    name: 'Canopy topo',
+    desc: 'Outdoors-map look: canopy density in greens, soft relief, warm brown contours. Forest vs open ground reads at a glance.',
+    bg:'#f5f2e9', grass:'#e9edd3', rock:'#e4ded4', ice:'#f4f8fb', wet:'#d4e6dc', park:'#5d8a3a',
+    canopy:[[0,'#f5f2e9',0],[12,'#e6eecd',0],[25,'#d6e7b6',.8],[45,'#b9d897',.95],[70,'#92c378',1],[100,'#679f58',1]],
+    shade:{ shadow:'#473b2a', highlight:'#fffdf3', accent:'#5b4a35', exag:.35 },
+    relief:null,
+    water:'#a9d1e6', stream:'#4f95c9', waterText:'#2b6a9a',
+    contour:{ c:'#a56a32', label:'#8a5426', minorOp:.32, indexOp:.62 },
+    road:{ path:'#7a3b1a', track:'#8a6a4a', minor:'#ffffff', case:'#a89c8c', major:'#fbe7a4' },
+    building:'#cbbfb3', text:'#2a2620', halo:'#f8f5ee', peak:'#4b3622',
+    trail:{ c:'#d0115c', casing:'#ffffff' }, km:'#9e0d47',
+  },
+  relief: {
+    name: 'Alpine relief',
+    desc: 'Swiss-style: multi-directional shaded relief with cool shadows and warm light, elevation tints, canopy as a darker veil. Terrain first.',
+    bg:'#eef0e6', grass:'#e6ead2', rock:'#e8e3dc', ice:'#f7fbff', wet:'#d6e4df', park:'#4f7a50',
+    canopy:[[0,'#6f9a5d',0],[15,'#7fa868',0],[30,'#7fa868',.16],[60,'#5f8f55',.26],[100,'#4c7c48',.34]],
+    shade:{ multi:true, shadow:'#34406acc', highlight:'#fff8e0', accent:'#3a3550', exag:.42 },
+    relief:[[0,'#d3e4c4'],[300,'#e1eac8'],[600,'#ecedcf'],[900,'#f2ecd2'],[1200,'#efe6d6'],[1500,'#f1ede8'],[2200,'#ffffff']],
+    water:'#9fc6dd', stream:'#3f86ba', waterText:'#1f5e8a',
+    contour:{ c:'#8a7660', label:'#6a5a48', minorOp:.28, indexOp:.55 },
+    road:{ path:'#5a2a10', track:'#6b5a48', minor:'#ffffff', case:'#9a9488', major:'#f3e2a0' },
+    building:'#b9b1aa', text:'#22262a', halo:'#f4f5ef', peak:'#2d2a26',
+    trail:{ c:'#e0301e', casing:'#ffffff' }, km:'#a3200f',
+  },
+  sun: {
+    name: 'Field sheet',
+    desc: 'High contrast for a phone in full sun: white ground, two flat vegetation greens like a printed topo sheet, bold contours, big dark labels.',
+    bg:'#ffffff', grass:'#ffffff', rock:'#ecebe8', ice:'#f2f8fd', wet:'#cfe8e4', park:'#2e7d32',
+    canopy:[[0,'#ffffff',0],[24,'#ffffff',0],[25,'#cfe8b4',1],[59,'#cfe8b4',1],[60,'#9fd27f',1],[100,'#9fd27f',1]],
+    shade:{ shadow:'#000000', highlight:'#ffffff', accent:'#000000', exag:.18 },
+    relief:null,
+    water:'#7cc0e8', stream:'#0b72c2', waterText:'#075a99',
+    contour:{ c:'#9a5a1c', label:'#7a4210', minorOp:.55, indexOp:.95 },
+    road:{ path:'#111111', track:'#5a4632', minor:'#ffffff', case:'#555555', major:'#ffd84a' },
+    building:'#555555', text:'#000000', halo:'#ffffff', peak:'#000000',
+    trail:{ c:'#e4007c', casing:'#ffffff' }, km:'#000000', big:true,
+  },
+  night: {
+    name: 'Night',
+    desc: 'Dark map for the tent at night: low glare, canopy in deep greens, moonlit relief, amber trail. Same information, a quarter of the light.',
+    bg:'#171b19', grass:'#1c211d', rock:'#26241f', ice:'#2a3036', wet:'#18282a', park:'#7fae6a',
+    canopy:[[0,'#171b19',0],[15,'#1d2a1f',0],[25,'#1e2f20',.8],[50,'#203a21',.95],[100,'#1d4723',1]],
+    shade:{ shadow:'#000000', highlight:'#5d6876', accent:'#000000', exag:.4 },
+    relief:null,
+    water:'#123047', stream:'#2f6f9a', waterText:'#7fb3d6',
+    contour:{ c:'#c9a77c', label:'#d8bf9a', minorOp:.16, indexOp:.35 },
+    road:{ path:'#d2b48c', track:'#8a7a66', minor:'#4a4f4c', case:'#2a2e2c', major:'#6a5f3c' },
+    building:'#3a3d3b', text:'#d6dcd8', halo:'#171b19', peak:'#e0d2bc',
+    trail:{ c:'#ffb000', casing:'#171b19' }, km:'#ffc94a', dark:true,
+  },
+};
+
+const q = new URLSearchParams(location.search);
+let styleKey = q.get('style') in STYLES ? q.get('style') : 'canopy';
+let areaKey = q.get('area') in AREAS ? q.get('area') : 'overland';
+if (q.get('shot')) document.body.classList.add('shot');
+const on = { canopy:q.get('canopy')!=='0', shade:q.get('shade')!=='0', contour:q.get('contour')!=='0', wp:true };
+
+// ---------- canopy raster: grey Hansen tree cover % → style ramp ----------
+const canopyCache = {};
+async function canopyPixels(area) {
+  if (canopyCache[area]) return canopyCache[area];
+  const img = new Image(); img.src = AREAS[area].canopy; await img.decode();
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  return (canopyCache[area] = { c, g, data: g.getImageData(0, 0, c.width, c.height) });
+}
+function hex(h){ return [1,3,5].map(i => parseInt(h.slice(i,i+2),16)); }
+function lut(stops) {
+  const t = new Uint8ClampedArray(256*4);
+  for (let v = 0; v < 256; v++) {
+    const p = Math.min(v, 100); let i = 0;
+    while (i < stops.length - 2 && p > stops[i+1][0]) i++;
+    const [a, b] = [stops[i], stops[i+1]], f = Math.max(0, Math.min(1, (p - a[0]) / ((b[0] - a[0]) || 1)));
+    const ca = hex(a[1]), cb = hex(b[1]);
+    for (let k = 0; k < 3; k++) t[v*4+k] = ca[k] + (cb[k]-ca[k])*f;
+    t[v*4+3] = 255 * (a[2] + (b[2]-a[2])*f);
+  }
+  return t;
+}
+async function canopyURL(area, stops) {
+  const { c, g, data } = await canopyPixels(area);
+  const t = lut(stops), out = g.createImageData(c.width, c.height), s = data.data, d = out.data;
+  const W = c.width, H = c.height, F = 120;
+  for (let i = 0; i < s.length; i += 4) {
+    const v = s[i+3] ? s[i] : 0, x = (i/4) % W, y = (i/4/W) | 0;
+    const e = Math.min(1, Math.min(x, y, W-1-x, H-1-y) / F);
+    d[i] = t[v*4]; d[i+1] = t[v*4+1]; d[i+2] = t[v*4+2]; d[i+3] = t[v*4+3] * e;
+  }
+  const o = document.createElement('canvas'); o.width = c.width; o.height = c.height;
+  o.getContext('2d').putImageData(out, 0, 0);
+  return o.toDataURL('image/png');
+}
+
+// ---------- waypoint icons ----------
+function drawGlyph(g, glyph, s) {
+  g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineWidth = s*.07; g.lineJoin = 'round';
+  const m = s/2; g.beginPath();
+  if (glyph === 'house') { g.moveTo(m-s*.2,m+s*.15); g.lineTo(m-s*.2,m-s*.03); g.lineTo(m,m-s*.2); g.lineTo(m+s*.2,m-s*.03); g.lineTo(m+s*.2,m+s*.15); g.closePath(); g.fill(); }
+  else if (glyph === 'tent') { g.moveTo(m-s*.22,m+s*.15); g.lineTo(m,m-s*.2); g.lineTo(m+s*.22,m+s*.15); g.closePath(); g.fill(); }
+  else if (glyph === 'drop') { g.moveTo(m,m-s*.22); g.bezierCurveTo(m+s*.2,m,m+s*.16,m+s*.18,m,m+s*.18); g.bezierCurveTo(m-s*.16,m+s*.18,m-s*.2,m,m,m-s*.22); g.fill(); }
+  else if (glyph === 'peak') { g.moveTo(m-s*.22,m+s*.14); g.lineTo(m-s*.04,m-s*.18); g.lineTo(m+s*.06,m-s*.02); g.lineTo(m+s*.11,m-s*.09); g.lineTo(m+s*.22,m+s*.14); g.closePath(); g.fill(); }
+  else if (glyph === 'bag') { g.fillRect(m-s*.17,m-s*.08,s*.34,s*.26); g.beginPath(); g.arc(m,m-s*.08,s*.09,Math.PI,0); g.stroke(); }
+  else if (glyph === 'flag') { g.fillRect(m-s*.14,m-s*.2,s*.05,s*.38); g.beginPath(); g.moveTo(m-s*.1,m-s*.2); g.lineTo(m+s*.18,m-s*.1); g.lineTo(m-s*.1,m+s*.0); g.fill(); }
+  else { g.arc(m,m,s*.1,0,7); g.fill(); }
+}
+function addIcons(map, dark) {
+  const R = 2, S = 26*R;
+  const mk = (id, fn) => {
+    const c = document.createElement('canvas'); c.width = c.height = S; fn(c.getContext('2d'));
+    if (map.hasImage(id)) map.removeImage(id);
+    map.addImage(id, c.getContext('2d').getImageData(0,0,S,S), { pixelRatio: R });
+  };
+  for (const [k, v] of Object.entries(WP)) mk('wp-'+k, g => {
+    g.beginPath(); g.arc(S/2,S/2,S*.42,0,7); g.fillStyle = dark ? '#111' : '#fff'; g.fill();
+    g.beginPath(); g.arc(S/2,S/2,S*.35,0,7); g.fillStyle = v.c; g.fill();
+    drawGlyph(g, v.glyph, S);
+  });
+  mk('badge', g => { g.beginPath(); g.arc(S/2,S/2,S*.3,0,7); g.fillStyle = dark ? '#ffb000' : '#1d2320'; g.fill(); });
+}
+
+// ---------- style builder ----------
+function buildStyle(P, area) {
+  const A = AREAS[area], C = P.contour, Z = (...a) => ['interpolate',['linear'],['zoom'],...a];
+  const big = P.big ? 1.15 : 1;
+  const elev = ['to-number',['get','elevation']];
+  const contourLine = (id, filter, minz, maxz, w, op, color=C.c) => ({
+    id, type:'line', source:'contour', 'source-layer':'contour', minzoom:minz, ...(maxz?{maxzoom:maxz}:{}),
+    layout:{'line-join':'round','line-cap':'round',visibility: on.contour ? 'visible' : 'none'},
+    filter:['all', filter, ['>', elev, 0]],
+    paint:{'line-color':color,'line-width':w,'line-opacity':op},
+  });
+  const shade = P.shade.multi
+    ? { 'hillshade-method':'multidirectional',
+        'hillshade-illumination-direction':[270,315,0,45], 'hillshade-illumination-altitude':[30,30,30,30],
+        'hillshade-highlight-color':[P.shade.highlight,P.shade.highlight,'#ffffff00','#ffffff00'],
+        'hillshade-shadow-color':['#34406a55',P.shade.shadow,'#34406a33','#34406a44'],
+        'hillshade-exaggeration':P.shade.exag }
+    : { 'hillshade-shadow-color':P.shade.shadow, 'hillshade-highlight-color':P.shade.highlight,
+        'hillshade-accent-color':P.shade.accent, 'hillshade-exaggeration':P.shade.exag,
+        'hillshade-illumination-direction':315 };
+  const roadW = (a,b) => Z(10,a*.4,13,a,16,b);
+  return {
+    version:8,
+    glyphs:'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf',
+    sources:{
+      base:{ type:'vector', tiles:['https://tiles.tracknotes.info/base/{z}/{x}/{y}.pbf'], maxzoom:15, attribution:'© OpenStreetMap, Protomaps' },
+      contour:{ type:'vector', tiles:['https://tiles.contour-map-tiles.net/world/{z}/{x}/{y}.pbf'], minzoom:9, maxzoom:15, attribution:'Copernicus GLO-30' },
+      dem:{ type:'raster-dem', tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding:'terrarium', tileSize:256, maxzoom:14, attribution:'Mapzen terrain' },
+      canopy:{ type:'image', url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', coordinates:A.corners },
+      trail:{ type:'geojson', data:{type:'FeatureCollection',features:[]} },
+      wpKey:{ type:'geojson', data:{type:'FeatureCollection',features:[]} },
+      wpAll:{ type:'geojson', data:{type:'FeatureCollection',features:[]} },
+      wpMinor:{ type:'geojson', data:{type:'FeatureCollection',features:[]}, cluster:true, clusterRadius:42, clusterMaxZoom:12,
+        clusterProperties:{ pri:['min',['get','pri']], camp:['+',['case',['==',['get','cat'],'campsite'],1,0]],
+          water:['+',['case',['in',['get','cat'],['literal',['water','water-tank']]],1,0]] } },
+      km:{ type:'geojson', data:{type:'FeatureCollection',features:[]} },
+    },
+    layers:[
+      { id:'bg', type:'background', paint:{'background-color':P.bg} },
+      ...(P.relief ? [{ id:'tint', type:'color-relief', source:'dem', paint:{
+        'color-relief-color':['interpolate',['linear'],['elevation'],...P.relief.flat()], 'color-relief-opacity':.9 } }] : []),
+      { id:'grass', type:'fill', source:'base', 'source-layer':'landcover', filter:['in',['get','kind'],['literal',['grassland','farmland']]], paint:{'fill-color':P.grass} },
+      { id:'rock', type:'fill', source:'base', 'source-layer':'landcover', filter:['==',['get','kind'],'barren'], paint:{'fill-color':P.rock} },
+      { id:'ice', type:'fill', source:'base', 'source-layer':'landcover', filter:['==',['get','kind'],'glacier'], paint:{'fill-color':P.ice} },
+      { id:'forest-fallback', type:'fill', source:'base', 'source-layer':'landcover', filter:['==',['get','kind'],'forest'],
+        layout:{visibility: on.canopy ? 'none' : 'visible'}, paint:{'fill-color':P.canopy[3][1],'fill-opacity':.6} },
+      { id:'canopy', type:'raster', source:'canopy', layout:{visibility: on.canopy ? 'visible':'none'},
+        paint:{'raster-opacity':1,'raster-resampling':'linear','raster-fade-duration':0} },
+      { id:'wetland', type:'fill', source:'base', 'source-layer':'landuse', filter:['==',['get','kind'],'wetland'], paint:{'fill-color':P.wet,'fill-opacity':.7} },
+      { id:'shade', type:'hillshade', source:'dem', layout:{visibility: on.shade ? 'visible':'none'}, paint:shade },
+      { id:'park-line', type:'line', source:'base', 'source-layer':'landuse', minzoom:8,
+        filter:['in',['get','kind'],['literal',['national_park','nature_reserve','protected_area']]],
+        paint:{'line-color':P.park,'line-width':Z(8,1.5,13,4),'line-opacity':.35,'line-offset':Z(8,.75,13,2)} },
+      { id:'water', type:'fill', source:'base', 'source-layer':'water', filter:['==',['geometry-type'],'Polygon'], paint:{'fill-color':P.water} },
+      { id:'water-edge', type:'line', source:'base', 'source-layer':'water', minzoom:12, filter:['==',['geometry-type'],'Polygon'], paint:{'line-color':P.stream,'line-width':.6,'line-opacity':.6} },
+      { id:'stream', type:'line', source:'base', 'source-layer':'water', minzoom:11,
+        filter:['all',['==',['geometry-type'],'LineString'],['in',['get','kind'],['literal',['stream','ditch','drain']]]],
+        layout:{'line-cap':'round','line-join':'round'}, paint:{'line-color':P.stream,'line-width':Z(11,.4*big,14,1*big,16,1.8*big),'line-opacity':Z(11,.5,13,.9)} },
+      { id:'river', type:'line', source:'base', 'source-layer':'water',
+        filter:['all',['==',['geometry-type'],'LineString'],['in',['get','kind'],['literal',['river','canal']]]],
+        layout:{'line-cap':'round','line-join':'round'}, paint:{'line-color':P.stream,'line-width':Z(8,.8,12,1.8*big,16,4*big)} },
+      // contours: intervals step with zoom so line spacing stays readable
+      contourLine('c10', ['all',['==',['%',elev,10],0],['!=',['%',elev,20],0]], 14, null, Z(14,.4,16,.7), C.minorOp*.8),
+      contourLine('c20', ['all',['==',['%',elev,20],0],['!=',['%',elev,100],0]], 12, null, Z(12,.35,14,.6,16,.9), C.minorOp),
+      contourLine('c50', ['all',['==',['%',elev,50],0],['!=',['%',elev,100],0]], 10.5, 12, Z(10.5,.35,12,.5), C.minorOp),
+      contourLine('c100', ['all',['==',['%',elev,100],0],['!=',['%',elev,500],0]], 9, null, Z(9,.35,12,.9*big,16,1.4*big), Z(9,C.indexOp*.5,12,C.indexOp)),
+      contourLine('c500', ['==',['%',elev,500],0], 9, null, Z(9,.7,12,1.4*big,16,2*big), Z(9,C.indexOp*.8,12,C.indexOp)),
+      { id:'road-path-case', type:'line', source:'base', 'source-layer':'roads', minzoom:12, filter:['==',['get','kind'],'path'],
+        paint:{'line-color':P.halo,'line-width':Z(12,1.6,16,4),'line-opacity':.5} },
+      { id:'road-path', type:'line', source:'base', 'source-layer':'roads', minzoom:11, filter:['==',['get','kind'],'path'],
+        paint:{'line-color':P.road.path,'line-width':Z(11,.6,14,1.2*big,16,2*big),'line-dasharray':[3,2]} },
+      { id:'road-track', type:'line', source:'base', 'source-layer':'roads', minzoom:11, filter:['all',['==',['get','kind'],'minor_road'],['==',['get','kind_detail'],'track']],
+        paint:{'line-color':P.road.track,'line-width':Z(11,.6,16,2.4),'line-dasharray':[5,2]} },
+      { id:'road-minor-case', type:'line', source:'base', 'source-layer':'roads', minzoom:10, filter:['all',['==',['get','kind'],'minor_road'],['!=',['get','kind_detail'],'track']],
+        layout:{'line-cap':'round','line-join':'round'}, paint:{'line-color':P.road.case,'line-width':roadW(2.6,7)} },
+      { id:'road-minor', type:'line', source:'base', 'source-layer':'roads', minzoom:10, filter:['all',['==',['get','kind'],'minor_road'],['!=',['get','kind_detail'],'track']],
+        layout:{'line-cap':'round','line-join':'round'}, paint:{'line-color':P.road.minor,'line-width':roadW(1.6,5)} },
+      { id:'road-major-case', type:'line', source:'base', 'source-layer':'roads', filter:['in',['get','kind'],['literal',['major_road','highway']]],
+        layout:{'line-cap':'round','line-join':'round'}, paint:{'line-color':P.road.case,'line-width':roadW(4,10)} },
+      { id:'road-major', type:'line', source:'base', 'source-layer':'roads', filter:['in',['get','kind'],['literal',['major_road','highway']]],
+        layout:{'line-cap':'round','line-join':'round'}, paint:{'line-color':P.road.major,'line-width':roadW(2.8,8)} },
+      { id:'building', type:'fill', source:'base', 'source-layer':'buildings', minzoom:13, paint:{'fill-color':P.building} },
+      // the route
+      { id:'trail-case', type:'line', source:'trail', layout:{'line-cap':'round','line-join':'round'},
+        paint:{'line-color':P.trail.casing,'line-width':Z(8,4,12,6.5,16,10),'line-opacity':.9} },
+      { id:'trail', type:'line', source:'trail', layout:{'line-cap':'round','line-join':'round'},
+        paint:{'line-color':P.trail.c,'line-width':Z(8,2,12,3.5,16,6)} },
+      // labels
+      { id:'contour-label', type:'symbol', source:'contour', 'source-layer':'contour', minzoom:12,
+        filter:['all',['==',['%',elev,100],0],['>',elev,0]],
+        layout:{'symbol-placement':'line','text-field':['to-string',elev],'text-font':FONT,'text-size':Z(12,9*big,16,11*big),'text-max-angle':25,'text-padding':120,'symbol-spacing':400},
+        paint:{'text-color':C.label,'text-halo-color':P.halo,'text-halo-width':1.6} },
+      { id:'water-label', type:'symbol', source:'base', 'source-layer':'water', minzoom:11, filter:['all',['==',['geometry-type'],'Polygon'],['has','name']],
+        layout:{'text-field':['get','name'],'text-font':FONT_I,'text-size':Z(11,10*big,15,13*big),'text-max-width':7},
+        paint:{'text-color':P.waterText,'text-halo-color':P.halo,'text-halo-width':1.2} },
+      { id:'river-label', type:'symbol', source:'base', 'source-layer':'water', minzoom:13, filter:['all',['==',['geometry-type'],'LineString'],['has','name']],
+        layout:{'symbol-placement':'line','text-field':['get','name'],'text-font':FONT_I,'text-size':10*big,'symbol-spacing':350},
+        paint:{'text-color':P.waterText,'text-halo-color':P.halo,'text-halo-width':1.2} },
+      { id:'peak', type:'symbol', source:'base', 'source-layer':'pois', minzoom:10, filter:['all',['==',['get','kind'],'peak'],['has','name']],
+        layout:{'text-field':['case',['has','elevation'],['format',['get','name'],{},'\n',{},['concat',['to-string',['round',['to-number',['get','elevation']]]],' m'],{'font-scale':.85}],['get','name']],
+          'text-font':FONT_M,'text-size':Z(10,10*big,15,12.5*big),'text-anchor':'top','text-offset':[0,.4],'text-max-width':8,'symbol-sort-key':['-',0,['to-number',['get','elevation'],0]]},
+        paint:{'text-color':P.peak,'text-halo-color':P.halo,'text-halo-width':1.5} },
+      { id:'peak-dot', type:'symbol', source:'base', 'source-layer':'pois', minzoom:10, filter:['all',['==',['get','kind'],'peak'],['has','name']],
+        layout:{'text-field':'▲','text-font':FONT,'text-size':9*big,'text-allow-overlap':false}, paint:{'text-color':P.peak} },
+      { id:'place', type:'symbol', source:'base', 'source-layer':'places', filter:['in',['get','kind'],['literal',['locality','region']]],
+        layout:{'text-field':['get','name'],'text-font':FONT_M,'text-size':['match',['get','kind_detail'],['city','town'],14*big,12*big],'symbol-sort-key':['get','min_zoom']},
+        paint:{'text-color':P.text,'text-halo-color':P.halo,'text-halo-width':2} },
+      { id:'km', type:'symbol', source:'km', minzoom:11, filter:['any',['get','five'],['>=',['zoom'],13]],
+        layout:{'text-field':['to-string',['get','km']],'text-font':FONT_M,'text-size':10*big,'text-allow-overlap':false,'text-padding':4},
+        paint:{'text-color':P.km,'text-halo-color':P.halo,'text-halo-width':2} },
+      // waypoints, three tiers. Below z14 a "site" stands for every waypoint within 200 m of
+      // the most important one (a hut and its tent platforms), labelled "Name +N".
+      // Key sites (huts, towns, resupply) are always drawn; the rest stack into counts until z13.
+      // From z14 every waypoint is drawn on its own, less important ones giving way when crowded.
+      { id:'wp-minor-cluster', type:'symbol', source:'wpMinor', minzoom:10, maxzoom:14, filter:['has','point_count'],
+        layout:{'icon-image':['match',['get','pri'],2,['case',['>',['get','water'],0],'wp-water','wp-campsite'],'wp-poi'],'icon-allow-overlap':true,
+          'text-field':['to-string',['get','point_count']],'text-font':FONT_M,'text-size':10,'text-offset':[.95,-.85],'text-allow-overlap':true},
+        paint:{'text-color':P.dark?'#171b19':'#fff','text-halo-color':P.dark?'#ffb000':'#1d2320','text-halo-width':3.5} },
+      { id:'wp-minor', type:'symbol', source:'wpMinor', minzoom:10, maxzoom:14, filter:['!',['has','point_count']],
+        layout:{'icon-image':['concat','wp-',['get','cat']],'icon-size':['match',['get','pri'],3,.8,1],'symbol-sort-key':['get','pri'],
+          'text-field':['step',['zoom'],'',13,['get','label']],'text-font':FONT,'text-size':11*big,'text-anchor':'left','text-offset':[1.1,0],'text-optional':true,'text-max-width':9},
+        paint:{'text-color':P.text,'text-halo-color':P.halo,'text-halo-width':1.6} },
+      { id:'wp-all', type:'symbol', source:'wpAll', minzoom:14,
+        layout:{'icon-image':['concat','wp-',['get','cat']],'icon-size':['match',['get','pri'],3,.85,1.05],'symbol-sort-key':['get','pri'],'icon-padding':1,
+          'text-field':['get','name'],'text-font':FONT,'text-size':11*big,'text-anchor':'left','text-offset':[1.1,0],'text-optional':true,'text-max-width':9},
+        paint:{'text-color':P.text,'text-halo-color':P.halo,'text-halo-width':1.6} },
+      { id:'wp-key', type:'symbol', source:'wpKey', maxzoom:14,
+        layout:{'icon-image':['concat','wp-',['get','cat']],'icon-size':Z(8,.8,12,1.1),'icon-allow-overlap':true,
+          'text-field':['step',['zoom'],'',11,['get','label']],'text-font':FONT_M,'text-size':11.5*big,'text-anchor':'left','text-offset':[1.2,0],'text-optional':true,'text-max-width':9},
+        paint:{'text-color':P.text,'text-halo-color':P.halo,'text-halo-width':1.8} },
+    ],
+  };
+}
+
+// ---------- map ----------
+const A0 = AREAS[areaKey];
+const map = new maplibregl.Map({
+  container:'map', style:buildStyle(STYLES[styleKey], areaKey),
+  center: q.get('lon') ? [+q.get('lon'), +q.get('lat')] : A0.center,
+  zoom: q.get('z') ? +q.get('z') : A0.zoom, attributionControl:{compact:true},
+  canvasContextAttributes:{ preserveDrawingBuffer:true },
+});
+map.addControl(new maplibregl.NavigationControl({ showCompass:false }), 'bottom-right');
+map.addControl(new maplibregl.ScaleControl({ unit:'metric' }), 'bottom-right');
+
+// Greedy: most important waypoint first, it absorbs every unclaimed waypoint within `m` metres.
+function groupSites(feats, m) {
+  const dist = (a, b) => { const [x1,y1] = a.geometry.coordinates, [x2,y2] = b.geometry.coordinates;
+    const k = Math.cos(y1 * Math.PI / 180); return Math.hypot((x2-x1)*k, y2-y1) * 111320; };
+  const left = [...feats].sort((a, b) => a.properties.pri - b.properties.pri), out = [];
+  while (left.length) {
+    const head = left.shift(), members = [head];
+    for (let i = left.length - 1; i >= 0; i--) if (dist(head, left[i]) <= m) members.push(...left.splice(i, 1));
+    const n = members.length - 1;
+    out.push({ ...head, properties:{ ...head.properties, n, label: n ? `${head.properties.name} +${n}` : head.properties.name } });
+  }
+  return out;
+}
+
+async function loadOverlay() {
+  const P = STYLES[styleKey];
+  addIcons(map, P.dark);
+  const d = await (await fetch(AREAS[areaKey].data)).json();
+  // Te Araroa's "1550 km" waypoints duplicate the km marks the map already draws
+  const feats = d.waypoints.features.filter(f => !/^\d+ km$/.test(f.properties.name)).map(f => {
+    const cat = WP[f.properties.type] ? f.properties.type : 'poi';
+    return { ...f, properties:{ ...f.properties, cat, pri: WP[cat].pri } };
+  });
+  map.getSource('trail').setData(d.line);
+  map.getSource('km').setData(d.km);
+  const sites = groupSites(feats, 200);
+  map.getSource('wpAll').setData({ type:'FeatureCollection', features: feats });
+  map.getSource('wpKey').setData({ type:'FeatureCollection', features: sites.filter(f => f.properties.pri === 1) });
+  map.getSource('wpMinor').setData({ type:'FeatureCollection', features: sites.filter(f => f.properties.pri > 1) });
+  if (on.canopy) {
+    const url = await canopyURL(areaKey, P.canopy);
+    map.getSource('canopy').updateImage({ url, coordinates: AREAS[areaKey].corners });
+  }
+  map.once('idle', () => { window.__ready = true; });
+}
+map.on('style.load', loadOverlay);
+
+function setStyle(k) {
+  styleKey = k; window.__ready = false;
+  map.setStyle(buildStyle(STYLES[k], areaKey), { diff:false });
+  render();
+}
+function setArea(k) {
+  areaKey = k; map.jumpTo({ center: AREAS[k].center, zoom: AREAS[k].zoom });
+  setStyle(styleKey);
+}
+
+// ---------- UI ----------
+const sEl = document.getElementById('styles'), aEl = document.getElementById('areas');
+function render() {
+  sEl.innerHTML = Object.entries(STYLES).map(([k,s]) => `<button data-k="${k}" aria-pressed="${k===styleKey}">${s.name}</button>`).join('');
+  aEl.innerHTML = Object.entries(AREAS).map(([k,a]) => `<button data-k="${k}" aria-pressed="${k===areaKey}">${a.name}</button>`).join('');
+  const P = STYLES[styleKey];
+  document.getElementById('iname').textContent = P.name;
+  document.getElementById('idesc').textContent = P.desc;
+  document.getElementById('ramp').style.background = `linear-gradient(90deg, ${P.canopy.map(([p,c,a]) => c + Math.round(Math.max(a,.05)*255).toString(16).padStart(2,'0') + ' ' + p + '%').join(',')})`;
+  zoomInfo();
+}
+function zoomInfo() {
+  const z = map.getZoom();
+  const contours = z < 9 ? 'none (relief only)' : z < 10.5 ? '100 m, 500 m bold' : z < 12 ? '50 m, 100 m index' : z < 14 ? '20 m, 100 m index + labels' : '10 m, 100 m index + labels';
+  const wps = z < 10 ? 'huts, towns, resupply only' : z < 11 ? 'key places + stacked counts' : z < 13 ? 'key places named, others stacked' : z < 14 ? 'every site named ("Hut +2")' : 'every waypoint, labels where room';
+  document.getElementById('izoom').innerHTML =
+    `<dt>Zoom</dt><dd>${z.toFixed(1)}</dd><dt>Contours</dt><dd>${contours}</dd><dt>Waypoints</dt><dd>${wps}</dd><dt>Km marks</dt><dd>${z<11?'none':z<13?'every 5 km':'every km'}</dd>`;
+}
+sEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setStyle(b.dataset.k); });
+aEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setArea(b.dataset.k); });
+map.on('zoom', zoomInfo);
+const vis = (ids, v) => ids.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v ? 'visible' : 'none'));
+document.getElementById('t-canopy').onchange = e => { on.canopy = e.target.checked; setStyle(styleKey); };
+document.getElementById('t-shade').onchange = e => { on.shade = e.target.checked; vis(['shade','tint'], on.shade); };
+document.getElementById('t-contour').onchange = e => vis(['c10','c20','c50','c100','c500','contour-label'], e.target.checked);
+document.getElementById('t-wp').onchange = e => vis(['wp-minor-cluster','wp-minor','wp-key','wp-all'], e.target.checked);
+render();
+window.__map = map;
+}
+</script>
+</body>
+</html>

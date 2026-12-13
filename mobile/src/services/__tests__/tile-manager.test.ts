@@ -7,9 +7,10 @@ import {
   checkForTileUpdate,
   clearMbtilesValidationCache,
   provisionGlyphs,
-  buildTopoStyle,
+  buildOfflineStyle,
   validateMbtilesCached,
   packHasContours,
+  packHasCanopy,
 } from '../tile-service';
 
 const mockDirExists = jest.fn(() => false);
@@ -44,9 +45,10 @@ jest.mock('../tile-service', () => ({
   checkForTileUpdate: jest.fn(),
   clearMbtilesValidationCache: jest.fn(),
   provisionGlyphs: jest.fn().mockResolvedValue('/mock/fonts'),
-  buildTopoStyle: jest.fn().mockReturnValue({ version: 8, layers: [] }),
+  buildOfflineStyle: jest.fn().mockReturnValue({ version: 8, layers: [] }),
   validateMbtilesCached: jest.fn().mockResolvedValue({ ok: true }),
   packHasContours: jest.fn().mockReturnValue(true),
+  packHasCanopy: jest.fn().mockReturnValue(false),
   buildTopo50PackBase: jest.fn((_glyphs: string, theme: string) => ({
     version: 8,
     glyphs: 'file:///mock/fonts/{fontstack}/{range}.pbf',
@@ -65,9 +67,10 @@ const mockClearCache = clearMbtilesValidationCache as jest.MockedFunction<
   typeof clearMbtilesValidationCache
 >;
 const mockProvisionGlyphs = provisionGlyphs as jest.MockedFunction<typeof provisionGlyphs>;
-const mockBuildStyle = buildTopoStyle as jest.MockedFunction<typeof buildTopoStyle>;
+const mockBuildStyle = buildOfflineStyle as jest.MockedFunction<typeof buildOfflineStyle>;
 const mockValidate = validateMbtilesCached as jest.MockedFunction<typeof validateMbtilesCached>;
 const mockHasContours = packHasContours as jest.MockedFunction<typeof packHasContours>;
+const mockHasCanopy = packHasCanopy as jest.MockedFunction<typeof packHasCanopy>;
 
 describe('TileManager', () => {
   let manager: TileManager;
@@ -77,6 +80,7 @@ describe('TileManager', () => {
     mockDirExists.mockReturnValue(false);
     mockDirList.mockReturnValue([]);
     mockValidate.mockResolvedValue({ ok: true });
+    mockHasCanopy.mockReturnValue(false);
     manager = new TileManager();
   });
 
@@ -150,6 +154,7 @@ describe('TileManager', () => {
     expect(mockProvisionGlyphs).toHaveBeenCalled();
     expect(mockBuildStyle).toHaveBeenCalledWith('heysen', '/mock/fonts', {
       includeContours: true,
+      includeCanopy: false,
       theme: 'light',
     });
     expect(result).toEqual({
@@ -382,6 +387,7 @@ describe('TileManager', () => {
 
     expect(mockBuildStyle).toHaveBeenCalledWith('heysen', '/mock/fonts', {
       includeContours: true,
+      includeCanopy: false,
       theme: 'dark',
     });
   });
@@ -421,6 +427,7 @@ describe('TileManager', () => {
 
     expect(mockBuildStyle).toHaveBeenCalledWith('u_route', '/mock/fonts', {
       includeContours: false,
+      includeCanopy: false,
       theme: 'light',
     });
     expect(result).toMatchObject({ contoursDropped: false });
@@ -448,6 +455,7 @@ describe('TileManager', () => {
 
     expect(mockBuildStyle).toHaveBeenCalledWith('aawt', '/mock/fonts', {
       includeContours: false,
+      includeCanopy: false,
       theme: 'light',
     });
     // The degradation is machine-readable (for the map's banner), not just a warn.
@@ -458,6 +466,57 @@ describe('TileManager', () => {
     expect(result?.style).toBeDefined();
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+
+  describe('tree canopy', () => {
+    beforeEach(() => {
+      mockGetStatus.mockReturnValue({
+        trailId: 'overland',
+        files: [],
+        complete: true,
+        state: 'complete' as const,
+        totalSizeBytes: 10000,
+      });
+    });
+
+    it("draws a pack's validated canopy", async () => {
+      mockHasCanopy.mockReturnValue(true);
+      const result = await manager.getOfflineStyle('overland');
+      expect(mockValidate).toHaveBeenCalledWith('overland', 'canopy.mbtiles');
+      expect(mockBuildStyle).toHaveBeenCalledWith('overland', '/mock/fonts', {
+        includeContours: true,
+        includeCanopy: true,
+        theme: 'light',
+      });
+      expect(result).toMatchObject({ contoursDropped: false });
+    });
+
+    it('never opens canopy.mbtiles for a pack without one (an older pack)', async () => {
+      await manager.getOfflineStyle('overland');
+      expect(mockValidate).not.toHaveBeenCalledWith('overland', 'canopy.mbtiles');
+    });
+
+    it('drops a bad canopy without reporting a degradation', async () => {
+      mockHasCanopy.mockReturnValue(true);
+      mockValidate.mockImplementation(async (_trailId, fileName) =>
+        fileName === 'canopy.mbtiles' ? { ok: false, reason: 'no tiles' } : { ok: true },
+      );
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const result = await manager.getOfflineStyle('overland');
+      expect(mockBuildStyle).toHaveBeenCalledWith('overland', '/mock/fonts', {
+        includeContours: true,
+        includeCanopy: false,
+        theme: 'light',
+      });
+      expect(result).toEqual({
+        style: expect.anything(),
+        contoursDropped: false,
+        reason: undefined,
+        topo50: null,
+        topo50Key: '',
+      });
+      warn.mockRestore();
+    });
   });
 
   it('clearValidationCache delegates to the tile service', () => {

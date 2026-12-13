@@ -6,10 +6,9 @@
 data/
 mobile/assets/trails/
 
-# Copied verbatim between scripts/ and mobile/assets by `npm run sync:style`;
-# formatting one copy would make them differ.
-scripts/topo-style*.json
-mobile/assets/topo-style*.json
+# The retired offline map template, kept as written for the contour
+# experiment page (contours/scripts/contour-experiment.ts), its only reader.
+scripts/topo-style.json
 
 package-lock.json
 

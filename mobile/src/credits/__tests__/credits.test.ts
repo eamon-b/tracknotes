@@ -41,15 +41,28 @@ describe('mapCredits', () => {
   const labels = (basemap: 'online' | 'offline' | null, ds?: unknown) =>
     mapCredits(basemap, ds).map((l) => l.label);
 
-  it('credits the base map that mounted, OSM, contours and the trail', () => {
+  it('credits the basemap, OSM, contours, canopy, online relief and the trail', () => {
     expect(labels('online', { text: 'x' })).toEqual([
       'Base map',
       'Map data',
       'Contours',
+      'Tree canopy',
+      'Relief',
       'Trail data',
     ]);
-    expect(mapCredits('online', undefined)[0].text).toMatch(/OpenFreeMap/);
-    expect(mapCredits('offline', undefined)[0].text).toMatch(/Protomaps/);
+    // Offline packs carry no DEM, so no relief.
+    expect(labels('offline')).toEqual(['Base map', 'Map data', 'Contours', 'Tree canopy']);
+    for (const basemap of ['online', 'offline'] as const) {
+      const lines = mapCredits(basemap, undefined);
+      expect(lines[0].text).toMatch(/Protomaps/);
+      expect(lines.find((l) => l.label === 'Tree canopy')?.text).toMatch(
+        /Hansen\/UMD\/Google\/USGS\/NASA.*CC BY 4\.0/,
+      );
+      expect(lines.some((l) => /OpenFreeMap|OpenMapTiles/.test(l.text))).toBe(false);
+    }
+    expect(mapCredits('online', undefined).find((l) => l.label === 'Relief')?.text).toMatch(
+      /Mapterhorn/,
+    );
   });
 
   it('has no base map line for the fallback style, and always credits OSM', () => {
@@ -119,7 +132,7 @@ it('app credits list NZ Topo50', () => {
 });
 
 it('the on-map label always credits OpenStreetMap, and the base map that mounted', () => {
-  expect(mapCreditLabel('online')).toBe('© OpenMapTiles © OpenStreetMap');
+  expect(mapCreditLabel('online')).toBe('Protomaps © OpenStreetMap');
   expect(mapCreditLabel('offline')).toBe('Protomaps © OpenStreetMap');
   expect(mapCreditLabel(null)).toBe('© OpenStreetMap');
 });

@@ -36,7 +36,7 @@ function installLeafletStub(): void {
   (globalThis as unknown as { L: unknown }).L = {
     map: () => singleton,
     tileLayer: () => singleton,
-    control: { scale: () => singleton },
+    control: { scale: () => singleton, layers: () => singleton },
     layerGroup: () => singleton,
     polyline: () => singleton,
     divIcon: (opts: unknown) => opts,

@@ -13,9 +13,10 @@ import {
   checkForTileUpdate,
   clearMbtilesValidationCache,
   provisionGlyphs,
-  buildTopoStyle,
+  buildOfflineStyle,
   validateMbtilesCached,
   packHasContours,
+  packHasCanopy,
   buildTopo50PackBase,
   rasterPackUrl,
   fetchRemoteManifest,
@@ -116,11 +117,12 @@ export class TileManager {
    * validation — in which case the caller must fall back to the online style.
    * Provisions glyph fonts as a side effect.
    *
-   * Both mbtiles files are structurally validated before being referenced:
+   * Every mbtiles file is structurally validated before being referenced:
    * handing MapLibre a corrupt or empty mbtiles source aborts the process
    * natively (std::stoi in MBTilesFileSource), which no JS error boundary
    * can catch. An invalid basemap falls back to the online style (null);
-   * invalid contours degrade to a style without contour layers. Both cases are
+   * invalid contours degrade to a style without contour layers, and invalid
+   * canopy (optional, unreported) to a style without canopy. The first two are
    * degradations the user paid for and should be told about, so the reason is
    * returned as well as logged.
    *
@@ -215,30 +217,42 @@ export class TileManager {
 
     // A base-only corridor pack has no contours by design (none existed along
     // the route): render it without them, and report nothing dropped.
-    if (!packHasContours(trailId)) {
-      const glyphsPath = await provisionGlyphs();
-      return {
-        style: buildTopoStyle(trailId, glyphsPath, { includeContours: false, theme }),
-        contoursDropped: false,
-        topo50: null,
-        topo50Key: '',
-      };
-    }
-
-    const contours = await validateMbtilesCached(trailId, 'contours.mbtiles');
-    if (!contours.ok) {
+    const wantsContours = packHasContours(trailId);
+    const contours: { ok: boolean; reason?: string } = wantsContours
+      ? await validateMbtilesCached(trailId, 'contours.mbtiles')
+      : { ok: false };
+    if (wantsContours && !contours.ok) {
       console.warn(
         `[tile-manager] contours.mbtiles for "${trailId}" failed validation (${contours.reason}); ` +
           'rendering offline map without contours. Re-download the offline maps for this trail.',
       );
     }
 
+    // Canopy is optional and never reported: a pack without it (older, or a
+    // route with none) or with a bad one just draws OSM forest instead.
+    let includeCanopy = false;
+    if (packHasCanopy(trailId)) {
+      const canopy = await validateMbtilesCached(trailId, 'canopy.mbtiles');
+      includeCanopy = canopy.ok;
+      if (!canopy.ok) {
+        console.warn(
+          `[tile-manager] canopy.mbtiles for "${trailId}" failed validation (${canopy.reason}); ` +
+            'rendering offline map without tree canopy.',
+        );
+      }
+    }
+
     const glyphsPath = await provisionGlyphs();
-    const style = buildTopoStyle(trailId, glyphsPath, { includeContours: contours.ok, theme });
+    const style = buildOfflineStyle(trailId, glyphsPath, {
+      includeContours: contours.ok,
+      includeCanopy,
+      theme,
+    });
+    const contoursDropped = wantsContours && !contours.ok;
     return {
       style,
-      contoursDropped: !contours.ok,
-      reason: contours.ok ? undefined : contours.reason,
+      contoursDropped,
+      reason: contoursDropped ? contours.reason : undefined,
       topo50: null,
       topo50Key: '',
     };

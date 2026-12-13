@@ -39,7 +39,7 @@ npx tsc --noEmit # typecheck
 | Worker | `contour-tiles` | `tracknotes-tiles` |
 | Hostname | `tiles.contour-map-tiles.net` | `tiles.tracknotes.info` |
 | R2 bucket | `aus-map-data` | `tracknotes-data` |
-| Sources | `world`, `contours` (defaults in `src/sources.ts`) | `base` (`[env.app.vars]`) |
+| Sources | `world`, `contours` (defaults in `src/sources.ts`) | `base`, `canopy` (`[env.app.vars]`) |
 | `/health` follows | `world` | `base` |
 
 A deployment that sets its own sources sets `SOURCES` (a table of source name
@@ -113,11 +113,19 @@ is the `SOURCES` record in `src/sources.ts`:
 | `world` | `contours/world.pmtiles` |
 | `contours` | `contours/world.pmtiles` (alias) |
 
-The app's Worker has one:
+The app's Worker has two:
 
 | Source | R2 key |
 | --- | --- |
 | `base` | `basemap/planet.pmtiles` |
+| `canopy` | `basemap/canopy.pmtiles` |
+
+`canopy` is the tree-canopy overlay of the app's canopy basemap (z8–12, layers
+`canopy` and `coverage`), built from Hansen Global Forest Change by
+`npm run build:canopy` and uploaded with `npm run upload:canopy` (see
+`docs/architecture/build-scripts.md`). It is optional: `/health` follows `base`,
+so until the archive is uploaded `/health` stays 200 and shows only
+`sources.canopy.ok: false`, and `/canopy/...` tiles answer 500 (not cached).
 
 `contours` served the Australia archive (`contours/australia.pmtiles`,
 Geoscience Australia DEM-S) until that archive was retired in favour of the
@@ -133,7 +141,8 @@ from. Tracknotes downloads it tile by tile along an imported or community
 route to build that route's offline pack on the phone (issue #227), so it must
 be a whole-planet daily build from build.protomaps.com (~120 GB; not
 `data/protomaps/planet.pmtiles`, which despite its name is a 2 GB Australia
-extract) whose basemap major version matches `scripts/topo-style.json` (v4).
+extract) whose basemap major version is the one `src/lib/basemap-style.ts`
+draws (v4).
 It is over wrangler's size limit; rclone streams it from the build server
 straight into R2, without a local copy:
 `rclone copyurl https://build.protomaps.com/<YYYYMMDD>.pmtiles r2:tracknotes-data/basemap/planet.pmtiles`

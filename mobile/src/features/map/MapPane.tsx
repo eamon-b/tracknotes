@@ -1052,8 +1052,8 @@ export function MapPane() {
         onOpenPlanner={openPlanner}
       />
 
-      {/* The map's credit, visible on the map as the OSMF and OpenMapTiles
-          licences ask. It sits in the strip under the bottom controls (the
+      {/* The map's credit, visible on the map as the OSMF's
+          attribution guidelines ask. It sits in the strip under the bottom controls (the
           legend, builder bar, variant card and FABs all stop at spacing.xl), so
           nothing covers it. Tapping it opens the full credits. */}
       <Pressable

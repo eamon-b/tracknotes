@@ -9,8 +9,8 @@
  * it fetches each z/x/y vector tile within the hiker's chosen distance of the
  * route (`corridor-tiles`) from two tile workers and writes them into the very
  * same on-disk shape as a bundled pack —
- * `{documentDir}/tiles/{trailId}/base.mbtiles` + `contours.mbtiles` +
- * `manifest.json` — so `tileManager.getOfflineStyle`, validation, generation
+ * `{documentDir}/tiles/{trailId}/base.mbtiles` + `contours.mbtiles` (+
+ * `canopy.mbtiles`) + `manifest.json` — so `tileManager.getOfflineStyle`, validation, generation
  * names, status and storage accounting all treat it as any other pack.
  *
  * - **base** — the `base` source of the app's tile worker
@@ -18,7 +18,12 @@
  *   bundled `base.mbtiles` is extracted from, zooms 4–15;
  * - **contours** — the `world` source of the public contour worker
  *   (`EXPO_PUBLIC_CONTOUR_TILE_URL`): Copernicus GLO-30, the one the online map
- *   draws everywhere, zooms 9–15.
+ *   draws everywhere, zooms 9–15;
+ * - **canopy** (optional) — the `canopy` source of the app's tile worker: tree
+ *   canopy density, zooms 6–12. Fetched only when the worker's `/health` lists
+ *   it ok, and never able to fail the pack: a 404, any other failure, or no
+ *   canopy tile anywhere along the route just leaves the pack without
+ *   `canopy.mbtiles`, and the map draws OSM forest there instead.
  *
  * Before any tile, each worker's `/health` must report its source ok
  * (`checkTileServer`): a worker deployed before its archive was uploaded would
@@ -38,7 +43,8 @@
  * than 500 requests in 10 s (a 429 for the next 10 s), and every tile is a
  * Worker invocation. So request *starts* are paced to
  * {@link MAX_REQUESTS_PER_SECOND} across every build in the process, whatever
- * the concurrency, and a pack is capped at {@link MAX_CORRIDOR_TILES}. A 429
+ * the concurrency, and a pack is capped at {@link MAX_CORRIDOR_TILES} —
+ * canopy tiles counted, since each is a request like any other. A 429
  * pauses every request — honouring `Retry-After`, else
  * {@link RATE_LIMIT_WAIT_MS} — and has its own generous per-tile budget
  * ({@link MAX_RATE_LIMIT_WAITS}) rather than spending the 5xx retries, so a
@@ -67,6 +73,8 @@ import { gzipSync } from 'fflate';
 
 import {
   BASE_MIN_ZOOM,
+  CANOPY_MAX_ZOOM,
+  CANOPY_MIN_ZOOM,
   CONTOUR_MIN_ZOOM,
   CORRIDOR_MAX_ZOOM,
   corridorFingerprint,
@@ -97,7 +105,7 @@ import {
 } from './tile-service';
 
 /**
- * Most tiles (basemap + contours) one corridor pack may fetch. A technical cap,
+ * Most tiles (basemap + contours + canopy) one corridor pack may fetch. A technical cap,
  * not a judgement about the hike: every tile is a request to the tile Worker
  * (our request budget), and at the per-IP pace below 40,000 tiles is already
  * about 22 minutes of downloading. Roughly a 1,000 km route at 5 km either
@@ -127,7 +135,7 @@ const WRITE_BATCH = 64;
 const DEFAULT_RETRY_DELAYS_MS = [1_000, 3_000, 8_000];
 
 /** Worker source names (`contours/worker`: its app and dataset deployments). */
-export type CorridorSource = 'base' | 'world';
+export type CorridorSource = 'base' | 'world' | 'canopy';
 
 /** The worker source corridor packs take their contours from. */
 export const CONTOUR_SOURCE: CorridorSource = 'world';
@@ -137,11 +145,17 @@ export interface CorridorPlan {
   bufferKm: number;
   /** Route fingerprint — the pack's `sourceVersion`. */
   sourceVersion: string;
-  /** Tiles at zooms 4–15 (basemap) and 9–15 (contours). */
+  /** Tiles at zooms 4–15 (basemap), 9–15 (contours) and 6–12 (canopy). */
   tileSet: CorridorTileSet;
   baseTiles: number;
   contourTiles: number;
-  /** Tiles to fetch: basemap + contours. */
+  /** Canopy tiles, if the worker serves canopy (not known until the build asks). */
+  canopyTiles: number;
+  /**
+   * Tiles to fetch at most: basemap + contours + canopy. The cap counts canopy
+   * whether or not the worker has it yet, so a corridor that fits today still
+   * fits once it does.
+   */
   totalTiles: number;
   /** Over {@link MAX_CORRIDOR_TILES}: the screen refuses it. */
   tooLarge: boolean;
@@ -159,7 +173,8 @@ export function planCorridor(
   const tileSet = corridorTileSet(lines, bufferKm * 1000, BASE_MIN_ZOOM, CORRIDOR_MAX_ZOOM);
   const baseTiles = countTiles(tileSet, BASE_MIN_ZOOM, CORRIDOR_MAX_ZOOM);
   const contourTiles = countTiles(tileSet, CONTOUR_MIN_ZOOM, CORRIDOR_MAX_ZOOM);
-  const totalTiles = baseTiles + contourTiles;
+  const canopyTiles = countTiles(tileSet, CANOPY_MIN_ZOOM, CANOPY_MAX_ZOOM);
+  const totalTiles = baseTiles + contourTiles + canopyTiles;
   const deepest = tileSet.levels.get(CORRIDOR_MAX_ZOOM);
   return {
     bufferKm,
@@ -167,6 +182,7 @@ export function planCorridor(
     tileSet,
     baseTiles,
     contourTiles,
+    canopyTiles,
     totalTiles,
     tooLarge: totalTiles > MAX_CORRIDOR_TILES,
     bounds: deepest ? levelBounds(deepest) : null,
@@ -453,13 +469,16 @@ async function fetchTile(
  * after retrying the first tiles; one that predates the source answers 404.
  * `/health` names both plainly, and answers 503 (with the same body) when its
  * default source is down, so the body is read whatever the status.
+ *
+ * Resolves with the health of every source the worker reports, so the build
+ * can ask about an optional one (canopy) without a second request.
  */
 async function checkTileServer(
   tileUrl: string,
   source: CorridorSource,
   signal: AbortSignal,
   retryDelaysMs: readonly number[],
-): Promise<void> {
+): Promise<Record<string, { ok?: boolean; error?: string }>> {
   let lastError = '';
   for (let attempt = 0; attempt <= retryDelaysMs.length; attempt++) {
     if (attempt > 0) await sleep(retryDelaysMs[attempt - 1] ?? 0, signal);
@@ -482,7 +501,7 @@ async function checkTileServer(
         health?.error ? `${source}: ${health.error}` : `${source} not served`,
       );
     }
-    return;
+    return body.sources ?? {};
   }
   throw new Error(
     `Couldn't reach the map server. Check the connection and try again. (${lastError})`,
@@ -605,6 +624,8 @@ export async function downloadCorridorPack(
   const tileUrls: Record<CorridorSource, string> = {
     base: options.basemapTileUrl.replace(/\/$/, ''),
     world: options.contourTileUrl.replace(/\/$/, ''),
+    // Canopy comes from the app's tile worker, beside the basemap.
+    canopy: options.basemapTileUrl.replace(/\/$/, ''),
   };
   if (!tileUrls.base || !tileUrls.world) throw new Error('No tile server is configured.');
 
@@ -622,7 +643,8 @@ export async function downloadCorridorPack(
   const retryDelaysMs = options.retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS;
 
   const key = (source: CorridorSource) => `${plan.sourceVersion}|${plan.bufferKm}|${source}|v1`;
-  const tilesTotal = plan.totalTiles;
+  // Less the canopy tiles when the worker turns out not to serve canopy.
+  let tilesTotal = plan.totalTiles;
   let tilesDone = 0;
   let bytes = 0;
   const tick = (n: number) => {
@@ -647,28 +669,40 @@ export async function downloadCorridorPack(
     .join(',');
   const label = options.name ?? trailId;
 
+  const FILE_LABEL: Record<CorridorSource, string> = {
+    base: 'basemap',
+    world: 'contours',
+    canopy: 'tree canopy',
+  };
+  const ATTRIBUTION: Partial<Record<CorridorSource, string>> = {
+    base: '© OpenStreetMap contributors',
+    canopy: 'Hansen/UMD/Google/USGS/NASA',
+  };
+
   /** Build one file; null when the worker had no tile at all for it. */
   const build = async (
     name: TileFileName,
     source: CorridorSource,
     minZoom: number,
+    maxZoom: number = CORRIDOR_MAX_ZOOM,
+    fillCtx: typeof ctx = ctx,
   ): Promise<FillResult | null> => {
     const partName = `${name}${PART_SUFFIX}`;
     const writer = await openStaging(trailId, partName, key(source));
     try {
-      const tiles = listTiles(plan.tileSet, minZoom, CORRIDOR_MAX_ZOOM);
-      const result = await fillStaging(writer, tiles, `${tileUrls[source]}/${source}`, ctx);
+      const tiles = listTiles(plan.tileSet, minZoom, maxZoom);
+      const result = await fillStaging(writer, tiles, `${tileUrls[source]}/${source}`, fillCtx);
       if (result) {
         // The zooms actually present: MapLibre stoi()s these, and an archive
         // with nothing at the shallow zooms must not claim them.
         await writer.setMetadata({
-          name: `${label} ${source === 'base' ? 'basemap' : 'contours'}`,
+          name: `${label} ${FILE_LABEL[source]}`,
           format: 'pbf',
           type: source === 'base' ? 'baselayer' : 'overlay',
           minzoom: String(result.minZoom),
           maxzoom: String(result.maxZoom),
           bounds: boundsText,
-          ...(source === 'base' ? { attribution: '© OpenStreetMap contributors' } : {}),
+          ...(ATTRIBUTION[source] ? { attribution: ATTRIBUTION[source] } : {}),
         });
       }
       return result;
@@ -677,9 +711,54 @@ export async function downloadCorridorPack(
     }
   };
 
+  const dropPart = (name: TileFileName) => {
+    try {
+      const part = new File(dir, `${name}${PART_SUFFIX}`);
+      if (part.exists) part.delete();
+    } catch {
+      // Dead bytes at worst; the next build of another corridor replaces it.
+    }
+  };
+
+  /**
+   * The canopy file, or null for none. Never throws but for a cancel: a 404,
+   * a failed tile or a canopy-less corridor all mean "no canopy". Its requests
+   * run under their own controller, so a failed canopy tile stops only the
+   * canopy, while a cancel of the build still stops it.
+   */
+  const buildCanopy = async (): Promise<FillResult | null> => {
+    const canopyAbort = new AbortController();
+    const forward = () => canopyAbort.abort();
+    if (inner.signal.aborted) throw new CorridorCancelledError();
+    inner.signal.addEventListener('abort', forward);
+    try {
+      const result = await build('canopy.mbtiles', 'canopy', CANOPY_MIN_ZOOM, CANOPY_MAX_ZOOM, {
+        ...ctx,
+        signal: canopyAbort.signal,
+        abort: () => canopyAbort.abort(),
+      });
+      if (!result) dropPart('canopy.mbtiles');
+      return result;
+    } catch (err) {
+      if (inner.signal.aborted) throw new CorridorCancelledError();
+      console.warn(
+        `[corridor-pack] no tree canopy for ${trailId}: ` +
+          (err instanceof Error ? err.message : String(err)),
+      );
+      dropPart('canopy.mbtiles');
+      return null;
+    } finally {
+      inner.signal.removeEventListener('abort', forward);
+    }
+  };
+
   try {
-    await checkTileServer(tileUrls.base, 'base', inner.signal, retryDelaysMs);
+    const appSources = await checkTileServer(tileUrls.base, 'base', inner.signal, retryDelaysMs);
     await checkTileServer(tileUrls[CONTOUR_SOURCE], CONTOUR_SOURCE, inner.signal, retryDelaysMs);
+    // Optional: asked of the same /health. Until the canopy archive is
+    // uploaded the worker does not report it ok, and the build skips it.
+    const canopyServed = appSources.canopy?.ok === true;
+    if (!canopyServed) tilesTotal -= plan.canopyTiles;
     // Recorded before the first tile lands, so an interrupted build always
     // says which corridor its .part files hold (see readCorridorProgress).
     writeCorridorProgress(trailId, { bufferKm: plan.bufferKm, sourceVersion: plan.sourceVersion });
@@ -688,6 +767,8 @@ export async function downloadCorridorPack(
       throw new Error('No map tiles came back for this route. Check the connection and try again.');
     }
     const contours = await build('contours.mbtiles', CONTOUR_SOURCE, CONTOUR_MIN_ZOOM);
+    if (inner.signal.aborted) throw new CorridorCancelledError();
+    let canopy = canopyServed ? await buildCanopy() : null;
     if (inner.signal.aborted) throw new CorridorCancelledError();
 
     const staged: TileFileName[] = contours
@@ -712,10 +793,26 @@ export async function downloadCorridorPack(
           const part = new File(dir, `${n}${PART_SUFFIX}`);
           if (part.exists) part.delete();
         }
+        dropPart('canopy.mbtiles');
         deleteCorridorProgress(trailId);
         throw new Error(`${name} is not a usable tile database (${validation.reason})`);
       }
       files.push({ name, size: new File(dir, partName).size ?? 0 });
+    }
+    // Canopy is checked the same way, but a bad one is dropped, not fatal.
+    if (canopy) {
+      const partName = `canopy.mbtiles${PART_SUFFIX}`;
+      const validation = await validateMbtilesFile(trailId, partName);
+      if (validation.ok) {
+        staged.push('canopy.mbtiles');
+        files.push({ name: 'canopy.mbtiles', size: new File(dir, partName).size ?? 0 });
+      } else {
+        console.warn(
+          `[corridor-pack] canopy.mbtiles is not a usable tile database (${validation.reason})`,
+        );
+        dropPart('canopy.mbtiles');
+        canopy = null;
+      }
     }
 
     const corridor: CorridorPackRecord = {
@@ -723,7 +820,7 @@ export async function downloadCorridorPack(
       sourceVersion: plan.sourceVersion,
       builtAt: (options.now?.() ?? new Date()).toISOString(),
       contours: contours != null,
-      tileCount: base.count + (contours?.count ?? 0),
+      tileCount: base.count + (contours?.count ?? 0) + (canopy?.count ?? 0),
     };
     // Promotion is the commit: a cancel that came in while the files were
     // being validated still stops it, and the .part files stay for a resume.

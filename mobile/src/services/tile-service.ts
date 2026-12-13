@@ -9,12 +9,20 @@ import { File, Directory } from 'expo-file-system';
 import { Asset } from 'expo-asset';
 import { openDatabaseAsync } from 'expo-sqlite';
 import type { TileManifest } from '@lib/types';
+import { buildBasemapStyle, type BasemapFonts, type BasemapSources } from '@lib/basemap-style';
 // Type-only (erased at build): the map's palette vocabulary lives with the rest
 // of the map cartography, and map-style already takes TileStatusState from here.
 import type { MapTheme } from '../features/map/map-style';
-import { applyNightPalette } from './night-style';
+import {
+  BASE_MIN_ZOOM,
+  CANOPY_MAX_ZOOM,
+  CANOPY_MIN_ZOOM,
+  CONTOUR_MIN_ZOOM,
+  CORRIDOR_MAX_ZOOM,
+} from './corridor-tiles';
 import {
   PACK_KIND_FILES,
+  OPTIONAL_TILE_FILES,
   packFilesOf,
   packKindOf,
   type TileFileName,
@@ -75,7 +83,7 @@ export interface CorridorPackRecord {
    * reporting them dropped.
    */
   contours: boolean;
-  /** Tiles stored across both files. */
+  /** Tiles stored across the pack's files. */
   tileCount: number;
 }
 
@@ -262,21 +270,36 @@ export function getTrailTileStatus(trailId: string): TrailTileStatus {
   const packFiles = packFilesOf(trailId);
   const diskNames = resolveFileNames(manifest, packFiles);
 
-  const files: TileFileStatus[] = packFiles.map((name) => {
-    try {
-      const file = new File(dir, diskName(diskNames, name));
-      if (file.exists) {
-        return { name, exists: true, sizeBytes: file.size ?? 0 };
+  const files: TileFileStatus[] = packFiles
+    .map((name) => {
+      try {
+        const file = new File(dir, diskName(diskNames, name));
+        if (file.exists) {
+          return { name, exists: true, sizeBytes: file.size ?? 0 };
+        }
+      } catch {
+        // file doesn't exist
       }
-    } catch {
-      // file doesn't exist
-    }
-    return { name, exists: false, sizeBytes: 0 };
-  });
+      return { name, exists: false, sizeBytes: 0 };
+      // An optional file is listed only when the pack has it.
+    })
+    .filter((f) => f.exists || !OPTIONAL_TILE_FILES.has(f.name));
 
   const totalSizeBytes = files.reduce((sum, f) => sum + f.sizeBytes, 0);
   const anyPresent = files.some((f) => f.exists && f.sizeBytes > 0);
-  const allPresent = files.every((f) => f.exists && f.sizeBytes > 0);
+
+  // A base-only corridor pack (no contour tiles existed along the route) is
+  // complete without contours.mbtiles; every other pack needs all its kind's
+  // files. An optional file (canopy) is never needed: packs from before it have
+  // none, and the map simply draws without it (see packHasCanopy).
+  const required = new Set<TileFileName>(
+    packFiles.filter(
+      (name) =>
+        !OPTIONAL_TILE_FILES.has(name) &&
+        !(name === 'contours.mbtiles' && manifest?.corridor?.contours === false),
+    ),
+  );
+  const allPresent = files.every((f) => !required.has(f.name) || (f.exists && f.sizeBytes > 0));
 
   // Expected sizes are keyed by *logical* name, which is what the manifest and
   // `files` above both use — only the bytes on disk carry a generation suffix.
@@ -289,12 +312,6 @@ export function getTrailTileStatus(trailId: string): TrailTileStatus {
   } catch {
     // corrupt manifest — treat as unverifiable
   }
-
-  // A base-only corridor pack (no contour tiles existed along the route) is
-  // complete without contours.mbtiles; every other pack needs all its files.
-  const required = new Set<TileFileName>(
-    manifest?.corridor?.contours === false ? ['base.mbtiles'] : packFiles,
-  );
 
   let state: TileStatusState;
   if (expectedSizes) {
@@ -320,6 +337,30 @@ export function getTrailTileStatus(trailId: string): TrailTileStatus {
  */
 export function packHasContours(trailId: string): boolean {
   return readStoredManifest(trailId)?.corridor?.contours !== false;
+}
+
+/**
+ * Whether a pack carries tree canopy: its manifest lists `canopy.mbtiles` and
+ * the file is on disk at the listed size. Bundled packs built before canopy
+ * existed, corridor packs whose route had none, and a pack whose canopy
+ * download failed all answer false, and the map draws OSM forest instead.
+ * (Structure is checked separately, by validation, before the style uses it.)
+ */
+export function packHasCanopy(trailId: string): boolean {
+  const manifest = readStoredManifest(trailId);
+  const listed = Array.isArray(manifest?.files)
+    ? manifest.files.find((f) => f.name === 'canopy.mbtiles')
+    : undefined;
+  if (!listed) return false;
+  try {
+    const file = new File(
+      trailTilesDir(trailId),
+      diskName(resolveFileNames(manifest, ['canopy.mbtiles']), 'canopy.mbtiles'),
+    );
+    return file.exists && (file.size ?? 0) === listed.size;
+  } catch {
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -849,6 +890,11 @@ export async function downloadTrailTiles(
   for (const name of packFiles) {
     throwIfCancelled();
 
+    // An optional file (canopy) is fetched only when the manifest lists it, and
+    // its failure is not the pack's: it is left out and the rest installs.
+    const optional = OPTIONAL_TILE_FILES.has(name);
+    if (optional && !expectedSizes.has(name)) continue;
+
     const dest = new File(dir, currentNames[name] ?? name);
     const expectedSize = expectedSizes.get(name);
     const md5 = expectedMd5.get(name);
@@ -954,6 +1000,12 @@ export async function downloadTrailTiles(
       throwIfCancelled();
       const msg = err instanceof Error ? err.message : String(err);
       const detail = `Failed to download ${name} from ${fileUrl}: ${msg}`;
+      if (optional) {
+        console.warn('[tile-service]', `${detail}; installing the pack without it.`);
+        deletePart(dir, name);
+        throwIfCancelled();
+        continue;
+      }
       console.error('[tile-service]', detail);
       // Discard every staging file: the old pack (files + manifest) is still
       // intact on disk and must stay the version the app uses.
@@ -968,9 +1020,15 @@ export async function downloadTrailTiles(
   throwIfCancelled();
 
   // ---- Phases 2–4: promote the files, then the manifest, then sweep --------
+  // An optional file the new manifest no longer lists is not kept live: it
+  // would be unlisted (so never drawn) and never swept.
+  const keptNames: Partial<Record<TileFileName, string>> = { ...currentNames };
+  if (manifest) {
+    for (const name of OPTIONAL_TILE_FILES) if (!expectedSizes.has(name)) delete keptNames[name];
+  }
   promoteStagedTiles(trailId, staged, {
     currentNames,
-    keptNames: currentNames,
+    keptNames,
     // The manifest that will record where the promoted files went: the new one
     // when the server had it, otherwise the one already on disk (a manifest
     // fetch can fail while a perfectly good pack sits there).
@@ -1079,7 +1137,11 @@ export function promoteStagedTiles(
   // interruption here costs dead bytes rather than a pack the app cannot find.
   // A basemap runs to hundreds of megabytes; keeping one copy per re-download
   // is not an option.
-  if (staged.length > 0) sweepSupersededTiles(dir, new Set(Object.values(newNames)));
+  // Also when an optional file (canopy) was dropped from the manifest with
+  // nothing re-downloaded: the dropped file is no longer live either.
+  const droppedOptional = Object.keys(currentNames).some((name) => !(name in keptNames));
+  if (staged.length > 0 || droppedOptional)
+    sweepSupersededTiles(dir, new Set(Object.values(newNames)));
 }
 
 /**
@@ -1117,108 +1179,84 @@ export function deleteTrailTiles(trailId: string): void {
 // MapLibre style builder
 // ---------------------------------------------------------------------------
 
-// Single source of truth: scripts/topo-style.json, copied to mobile/assets/
-const TOPO_STYLE_TEMPLATE = require('../../assets/topo-style.json');
 /**
- * Dark-theme overrides for that template: `{ [layerId]: paintOverrides }`,
- * merged over the matching layer's paint block after the night palette
- * (services/night-style) has repainted every layer. Only the layers the generic
- * repaint does not suit get an entry — today the contours, whose ink matches
- * the online map's (see `topo-style-dark.json`). It carries no structure of its
- * own, so contour tiers and layer ordering stay single-sourced in topo-style.json.
+ * The one font the offline map has: the glyphs bundled in the app and copied
+ * out by {@link provisionGlyphs}. Every label stack of the basemap uses it.
  */
-const TOPO_STYLE_DARK_PALETTE = require('../../assets/topo-style-dark.json');
+export const OFFLINE_FONT = 'Open Sans Regular';
+const OFFLINE_FONTS: BasemapFonts = {
+  regular: [OFFLINE_FONT],
+  bold: [OFFLINE_FONT],
+  italic: [OFFLINE_FONT],
+};
 
-export interface TopoStyleOptions {
+export interface OfflineStyleOptions {
   /**
    * Include the contour source and layers (default true). Set false when
-   * contours.mbtiles failed validation so the basemap still renders offline
-   * instead of MapLibre crashing on a bad contour source.
+   * contours.mbtiles failed validation (or a corridor pack has none) so the
+   * basemap still renders offline instead of MapLibre crashing on a bad source.
    */
   includeContours?: boolean;
   /**
-   * Which palette to paint the basemap in (default 'light'). The offline map
-   * follows the app theme; see MapTheme in features/map/map-style.
+   * Include the tree-canopy source and layers (default false): only for a pack
+   * whose canopy.mbtiles is present ({@link packHasCanopy}) and validated.
+   */
+  includeCanopy?: boolean;
+  /**
+   * Which palette to paint the basemap in (default 'light'): canopy topo, or
+   * night for 'dark'. The offline map follows the app theme.
    */
   theme?: MapTheme;
 }
 
 /**
- * Repaint an already-cloned style for the dark theme: the night palette over
- * every layer, then the hand-tuned overrides on top.
- *
- * Unknown layer ids are ignored rather than throwing: the palette is data, and
- * a stale entry must not be able to blank the offline map on a device. A test
- * asserts every id in the palette exists in the template, which is where that
- * drift is meant to be caught.
- */
-function applyDarkPalette(style: {
-  layers: { id: string; paint?: Record<string, unknown> }[];
-}): void {
-  applyNightPalette(style);
-  for (const layer of style.layers) {
-    const overrides = (TOPO_STYLE_DARK_PALETTE as Record<string, Record<string, unknown>>)[
-      layer.id
-    ];
-    if (!overrides) continue;
-    layer.paint = { ...(layer.paint ?? {}), ...overrides };
-  }
-}
-
-/**
- * Build a MapLibre style JSON object for rendering a trail's offline tiles.
- *
- * Loads the shared topo-style.json template and interpolates local file paths
- * for mbtiles:// sources and file:// glyph URLs.
+ * Build the MapLibre style for rendering a trail's offline pack: the shared
+ * Tracknotes basemap (`@lib/basemap-style`, the same layers as the online map)
+ * over the pack's mbtiles:// files and the bundled glyphs. No relief offline:
+ * the packs carry no DEM.
  *
  * Call `provisionGlyphs()` first to get the glyphsPath.
- *
- * @param trailId    - Trail whose tiles to reference
- * @param glyphsPath - Filesystem path to fonts root (from provisionGlyphs())
- * @param options    - See TopoStyleOptions
- * @returns Complete style object ready for JSON.stringify()
  */
-export function buildTopoStyle(
+export function buildOfflineStyle(
   trailId: string,
   glyphsPath: string,
-  options?: TopoStyleOptions,
+  options?: OfflineStyleOptions,
 ): object {
   const includeContours = options?.includeContours ?? true;
-  const theme = options?.theme ?? 'light';
-  const dir = trailTilesDir(trailId);
-  const basePath = uriToPath(dir.uri);
+  const includeCanopy = options?.includeCanopy ?? false;
+  const basePath = uriToPath(trailTilesDir(trailId).uri);
   // Generation-suffixed once the pack has been re-downloaded (see
   // packFileNames / nextTileFileName). The URL has to name the file that is
   // actually on disk — and a URL the process has not opened before is what
   // makes maplibre-native open the new file instead of its cached handle (#45).
   const names = packFileNames(trailId);
-
-  // Deep clone the template to avoid mutating the bundled module
-  const style = JSON.parse(JSON.stringify(TOPO_STYLE_TEMPLATE));
-
-  // Interpolate source URLs
-  style.sources.basemap.url = `mbtiles://${basePath}/${diskName(names, 'base.mbtiles')}`;
+  const mbtiles = (name: TileFileName, minzoom: number, maxzoom: number) => ({
+    type: 'vector',
+    url: `mbtiles://${basePath}/${diskName(names, name)}`,
+    minzoom,
+    maxzoom,
+  });
+  const sources: BasemapSources = {
+    base: mbtiles('base.mbtiles', BASE_MIN_ZOOM, CORRIDOR_MAX_ZOOM),
+  };
   if (includeContours) {
-    style.sources.contour.url = `mbtiles://${basePath}/${diskName(names, 'contours.mbtiles')}`;
-  } else {
-    delete style.sources.contour;
-    style.layers = style.layers.filter((layer: { source?: string }) => layer.source !== 'contour');
+    sources.contour = mbtiles('contours.mbtiles', CONTOUR_MIN_ZOOM, CORRIDOR_MAX_ZOOM);
   }
-
-  // Interpolate glyph path
-  style.glyphs = `file://${glyphsPath}/{fontstack}/{range}.pbf`;
-
-  // Repaint last, so a dropped contour source can never leave dark overrides
-  // attached to a layer that is no longer there.
-  if (theme === 'dark') applyDarkPalette(style);
-
-  return style;
+  if (includeCanopy) {
+    sources.canopy = mbtiles('canopy.mbtiles', CANOPY_MIN_ZOOM, CANOPY_MAX_ZOOM);
+  }
+  return buildBasemapStyle({
+    theme: options?.theme ?? 'light',
+    sources,
+    glyphs: `file://${glyphsPath}/{fontstack}/{range}.pbf`,
+    fonts: OFFLINE_FONTS,
+  });
 }
 
 /**
  * The `mbtiles://` URL of a raster (NZ Topo50) pack's file, for a raster
  * source in the map style (`services/nz-topo50-style`). Like
- * {@link buildTopoStyle}, it names the generation on disk, so a re-downloaded
+ * {@link buildOfflineStyle}, it names the generation on disk, so a re-downloaded
  * pack is a path maplibre-native has not opened before (#45).
  */
 export function rasterPackUrl(packId: string): string {
@@ -1228,21 +1266,24 @@ export function rasterPackUrl(packId: string): string {
 
 /**
  * The ground under a Topo50 section pack when the trail's vector pack is not
- * on the phone: the offline template cut to its `background` layer (repainted
- * for dark), with the bundled Open Sans glyphs, so the overlay labels keep
- * the font `labelFontForSource('offline')` names. The Topo50 layers are added
- * on top by `services/nz-topo50-style`. Call `provisionGlyphs()` first.
+ * on the phone: the Tracknotes basemap (`@lib/basemap-style`) cut to its
+ * `background` layer, in the theme's palette, with the bundled Open Sans
+ * glyphs, so the overlay labels keep the font `labelFontForSource('offline')`
+ * names. The Topo50 layers are added on top by `services/nz-topo50-style`.
+ * Call `provisionGlyphs()` first.
  */
 export function buildTopo50PackBase(glyphsPath: string, theme: MapTheme = 'light'): object {
-  const template = TOPO_STYLE_TEMPLATE as { layers: { type: string }[] };
-  const style = {
-    ...JSON.parse(JSON.stringify(template)),
-    sources: {},
-    layers: JSON.parse(
-      JSON.stringify(template.layers.filter((layer) => layer.type === 'background')),
-    ),
+  // The base source is only there because the builder requires one; the cut
+  // below drops it with every layer that would have drawn from it.
+  const full = buildBasemapStyle({
+    theme,
+    sources: { base: { type: 'vector', tiles: [] } },
     glyphs: `file://${glyphsPath}/{fontstack}/{range}.pbf`,
+    fonts: OFFLINE_FONTS,
+  });
+  return {
+    ...full,
+    sources: {},
+    layers: full.layers.filter((layer) => layer.type === 'background'),
   };
-  if (theme === 'dark') applyDarkPalette(style);
-  return style;
 }

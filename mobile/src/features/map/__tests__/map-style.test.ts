@@ -4,7 +4,7 @@ import {
   degradationMessage,
   fallbackMapStyle,
   isBasemapGeometryNoise,
-  isContourTileLoadFailure,
+  isOptionalTileLoadFailure,
   isTopo50TileLoadFailure,
   isRedownloadFixable,
   labelFontForSource,
@@ -172,11 +172,11 @@ describe('mapRemountKey', () => {
 });
 
 describe('labelFontForSource', () => {
-  it('uses Open Sans for the offline topo style', () => {
+  it('uses the bundled Open Sans for the offline map', () => {
     expect(labelFontForSource('offline')).toEqual(['Open Sans Regular']);
   });
 
-  it('uses Noto Sans for the online Liberty style', () => {
+  it('uses Noto Sans for the online map glyph server', () => {
     expect(labelFontForSource('online')).toEqual(['Noto Sans Regular']);
   });
 });
@@ -215,24 +215,24 @@ describe('isTopo50TileLoadFailure', () => {
   });
 });
 
-describe('isContourTileLoadFailure', () => {
-  it('matches a failed contour tile log', () => {
+describe('isOptionalTileLoadFailure', () => {
+  it.each(['contour', 'canopy', 'dem'])('matches a failed %s tile log', (source) => {
     expect(
-      isContourTileLoadFailure({
+      isOptionalTileLoadFailure({
         level: 'warning',
-        message: 'Failed to load tile from source contour',
+        message: `Failed to load tile from source ${source}`,
       }),
     ).toBe(true);
   });
 
   it('ignores unrelated failures and other sources', () => {
-    expect(isContourTileLoadFailure({ level: 'error', message: 'Network unreachable' })).toBe(
+    expect(isOptionalTileLoadFailure({ level: 'error', message: 'Network unreachable' })).toBe(
       false,
     );
     expect(
-      isContourTileLoadFailure({
+      isOptionalTileLoadFailure({
         level: 'warning',
-        message: 'Failed to load tile from source basemap',
+        message: 'Failed to load tile from source base',
       }),
     ).toBe(false);
   });

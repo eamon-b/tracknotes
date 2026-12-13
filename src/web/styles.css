@@ -765,13 +765,40 @@ input::placeholder {
   color: var(--text);
 }
 
-.leaflet-container .leaflet-control-attribution {
+/* `.leaflet-control` outranks leaflet.css's own (equally specific) white
+ * background, whichever stylesheet loads last. */
+.leaflet-container .leaflet-control-attribution.leaflet-control {
   background: var(--surface);
   color: var(--text-muted);
 }
 
 .leaflet-container .leaflet-control-attribution a {
   color: var(--link);
+}
+
+/* The Tracknotes basemap credits six sources (trails/basemaps.ts), too long to
+ * show in full over a phone-sized map: one line (its max-width, clear of the
+ * scale bar, is set from the map's width), that opens out on hover, keyboard
+ * focus or a tap (`is-open`). */
+.leaflet-container.basemap-compact-attribution .leaflet-control-attribution {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.leaflet-container.basemap-compact-attribution .leaflet-control-attribution:hover,
+.leaflet-container.basemap-compact-attribution .leaflet-control-attribution:focus-within,
+.leaflet-container.basemap-compact-attribution .leaflet-control-attribution.is-open {
+  white-space: normal;
+  cursor: auto;
+}
+
+.leaflet-control-layers,
+.leaflet-touch .leaflet-control-layers {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
 }
 
 .leaflet-control-scale-line {

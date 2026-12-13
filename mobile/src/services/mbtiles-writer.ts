@@ -2,7 +2,7 @@
  * Writing an MBTiles file on the phone, for corridor packs (`corridor-pack`).
  *
  * The schema is the one tile-join writes for the bundled packs, so everything
- * that reads a pack — validation, `buildTopoStyle`, MapLibre's mbtiles:// source
+ * that reads a pack — validation, `buildOfflineStyle`, MapLibre's mbtiles:// source
  * — cannot tell the two apart:
  *
  * - `metadata(name TEXT, value TEXT)`, unique on name;

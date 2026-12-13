@@ -5,7 +5,10 @@
  *   (with Vercel's bypass headers when `VERCEL_AUTOMATION_BYPASS_SECRET` is
  *   set). Leaflet, which the pages load from unpkg with an SRI hash, is served
  *   from `node_modules/leaflet` (the same 1.9.4 bytes, so the hash still
- *   matches). Map tiles get a blank PNG. Anything else — Overpass, elevation,
+ *   matches). Raster map tiles get a blank PNG, and the Tracknotes basemap's
+ *   vector tiles and label glyphs an empty (valid, featureless) one; its
+ *   tile worker's `/health` says the canopy is not there, and its relief
+ *   tiles are refused, which the map shrugs off. Anything else — Overpass, elevation,
  *   climate — is aborted, except, against a deployed site, read-only (GET)
  *   calls to the comments API origin (`https://api.tracknotes.info`, or
  *   `COMMENTS_API_ORIGIN`), which a build with `VITE_API_BASE_URL` calls.
@@ -30,6 +33,8 @@ const BLANK_PNG = Buffer.from(
 );
 
 const TILE_HOSTS = /(^|\.)(tile\.opentopomap\.org|tile\.openstreetmap\.org|openfreemap\.org|data-cdn\.linz\.govt\.nz)$/;
+/** The Tracknotes basemap's vector tile hosts (and OpenFreeMap's glyphs), answered with an empty protobuf. */
+const VECTOR_HOSTS = /^(tiles\.tracknotes\.info|tiles\.contour-map-tiles\.net|tiles\.openfreemap\.org)$/;
 
 const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 const deployed = !!process.env.BASE_URL;
@@ -75,6 +80,23 @@ async function handleRequest(route: Route, request: Request, siteOrigin: string)
         headers: { 'access-control-allow-origin': '*' },
       });
     }
+  }
+  if (url.hostname === 'tiles.tracknotes.info' && url.pathname === '/health') {
+    // The map asks before drawing the canopy; say it is not there.
+    return route.fulfill({
+      status: 200,
+      body: JSON.stringify({ ok: true, sources: { canopy: { ok: false } } }),
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+    });
+  }
+  if (VECTOR_HOSTS.test(url.hostname) && url.pathname.endsWith('.pbf')) {
+    return route.fulfill({
+      status: 200,
+      body: Buffer.alloc(0),
+      contentType: 'application/x-protobuf',
+      headers: { 'access-control-allow-origin': '*' },
+    });
   }
   if (TILE_HOSTS.test(url.hostname)) {
     return route.fulfill({ status: 200, body: BLANK_PNG, contentType: 'image/png' });

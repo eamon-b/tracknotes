@@ -10,8 +10,14 @@ import type { TilePackKind } from '@lib/types';
 
 export type { TilePackKind };
 
-/** A vector pack's files: a trail's basemap and its contours. */
-export const VECTOR_TILE_FILES = ['base.mbtiles', 'contours.mbtiles'] as const;
+/**
+ * A vector pack's files: a trail's basemap, its contours and its tree canopy.
+ * `canopy.mbtiles` (tree-canopy density, the basemap's forest greens) is
+ * optional ({@link OPTIONAL_TILE_FILES}): a pack has it only when its manifest
+ * lists it, and it is never needed for the pack to be complete — packs built
+ * before it existed have none, and the map draws OSM forest without it.
+ */
+export const VECTOR_TILE_FILES = ['base.mbtiles', 'contours.mbtiles', 'canopy.mbtiles'] as const;
 /** A raster pack's one file: an NZ Topo50 section (`@lib/nz-topo50`). */
 export const RASTER_TILE_FILES = ['topo50.mbtiles'] as const;
 /** Every logical tile file name of every kind. */
@@ -20,9 +26,11 @@ export type TileFileName = (typeof ALL_TILE_FILES)[number];
 export type VectorTileFileName = (typeof VECTOR_TILE_FILES)[number];
 
 /**
- * The files a pack of each kind holds. Status, download, update checks, md5,
+ * The files a pack of each kind can hold. Status, download, update checks, md5,
  * generations, validation and delete all take their file list from here, so a
- * kind is one row, not a branch in each of them.
+ * kind is one row, not a branch in each of them. A file in
+ * {@link OPTIONAL_TILE_FILES} is in its kind's row but is fetched only when the
+ * manifest lists it.
  */
 export const PACK_KIND_FILES: Readonly<Record<TilePackKind, readonly TileFileName[]>> = {
   vector: VECTOR_TILE_FILES,
@@ -40,10 +48,15 @@ export function packKindOf(packId: string): TilePackKind {
   return isNzTopo50PackId(packId) ? 'raster' : 'vector';
 }
 
-/** The logical files a pack holds, by its kind. */
+/** The logical files a pack can hold, by its kind (optional ones included). */
 export function packFilesOf(packId: string): readonly TileFileName[] {
   return PACK_KIND_FILES[packKindOf(packId)];
 }
+
+/** The pack files a pack may lack and still be complete (see {@link VECTOR_TILE_FILES}). */
+export const OPTIONAL_TILE_FILES: ReadonlySet<TileFileName> = new Set<TileFileName>([
+  'canopy.mbtiles',
+]);
 
 /** Root directory for all downloaded tiles: {documentDir}/tiles/ */
 export function tilesRoot(): Directory {
