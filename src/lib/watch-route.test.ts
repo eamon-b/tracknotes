@@ -21,6 +21,8 @@ import { createReversedTrail } from './trail-reverse';
 import { WAYPOINT_TYPES } from './waypoint-taxonomy';
 import {
   DEFAULT_EXCLUDED_WAYPOINT_TYPES,
+  COURSE_POINT_APART_MAX_M,
+  COURSE_POINT_APART_MIN_M,
   placedWaypoints,
   rangeOfResupplyLegs,
   START_COURSE_POINT_MAX_M,
@@ -99,15 +101,14 @@ function expectSound(trail: WatchTrail, route: WatchRoute, maxTrackPoints: numbe
         expect(p.lon).toBe(trail.track.points[p.src].lon);
       }
     }
-    // Only the two ends of the whole slice may be interpolated, and the one point a start-point
-    // waypoint is moved onto, which is within 50 m of the stretch's first.
+    // Only the two ends of the whole slice may be interpolated, and the points added to carry a
+    // course point: off the stretch's first point, or off a point another course point holds.
     const inner = stretch.points.slice(1, -1);
     const added = inner.filter(p => p.src < 0);
-    expect(added.length).toBeLessThanOrEqual(1);
-    for (const p of added) {
-      expect(inner.indexOf(p)).toBeLessThanOrEqual(1);
-      expect(haversineDistance(p.lat, p.lon, stretch.points[0].lat, stretch.points[0].lon)).toBeLessThanOrEqual(50);
-    }
+    const carried = new Set(
+      route.coursePoints.filter(cp => cp.stretch === route.stretches.indexOf(stretch)).map(cp => cp.index)
+    );
+    for (const p of added) expect(carried.has(stretch.points.indexOf(p))).toBe(true);
   }
   if (!perStretch) expect(route.stats.outputPoints).toBeLessThanOrEqual(maxTrackPoints);
   let lastKm = -Infinity;
@@ -157,7 +158,6 @@ describe('real trails', () => {
     // Every point of the trail's, and the one a start-point waypoint is moved onto.
     const addedPoints = route.stretches.reduce((n, st) => n + st.points.slice(1, -1).filter(p => p.src < 0).length, 0);
     expect(route.stats.outputPoints).toBe(route.stats.inputPoints + addedPoints);
-    expect(addedPoints).toBeLessThanOrEqual(2);
     expect(route.stats.maxErrorM).toBe(0);
     // The "Trail ends"/"Trail resumes" waypoints sit one on each side.
     expect(new Set(route.coursePoints.map(cp => cp.stretch)).size).toBe(2);
@@ -752,9 +752,22 @@ describe('the ends of a file (COROS device test, 13 December 2026)', () => {
       expect(fromStart).toBeGreaterThanOrEqual(START_COURSE_POINT_MIN_M);
       expect(fromStart).toBeLessThanOrEqual(START_COURSE_POINT_MAX_M);
       expect(cp.snapM).toBeGreaterThan(0);
-      // On a point of the trail's own track here: none had to be added.
-      expect(stretch.points[cp.index].src).toBeGreaterThan(0);
     }
+    // The first is on a point of the trail's own track, 19 m in. The second shared it, and COROS
+    // kept one checkpoint per position (Katoomba was lost): it has a point of its own, a little on.
+    const [pulpit, katoomba] = route.coursePoints;
+    expect(stretch.points[pulpit.index].src).toBe(1);
+    // The track's next point is 4 m on, too near to be another place, and the one after is out of
+    // reach: a point is added between them, 10 m from the first.
+    expect(katoomba.index).toBe(pulpit.index + 2);
+    expect(stretch.points[katoomba.index].src).toBe(-1);
+    expect(stretch.points.filter(p => p.src < 0)).toHaveLength(1);
+    const apart = metres(pulpit, katoomba);
+    expect(apart).toBeGreaterThanOrEqual(COURSE_POINT_APART_MIN_M);
+    expect(apart).toBeLessThanOrEqual(COURSE_POINT_APART_MAX_M);
+    expect(katoomba.snapM).toBeGreaterThan(pulpit.snapM);
+    expect(new Set(route.coursePoints.map(cp => `${cp.lat},${cp.lon}`)).size).toBe(6);
+    expect(route.stats.coursePointsSharingAPoint).toBe(0);
     expect(route.stats.coursePointsMoved).toBe(2);
     expect(route.stats.inputPoints).toBe(264);
 
@@ -831,6 +844,109 @@ describe('the ends of a file (COROS device test, 13 December 2026)', () => {
     trail.waypoints = [at(trail, 20, 'Hut')];
     const plain = buildWatchRoute(trail, { ...options, fromKm: 0, toKm: trail.track.totalDistance });
     expect(plain.stretches[0].points.every(p => p.src >= 0)).toBe(true);
+  });
+
+  it('no two course points of a file share a position, anywhere along it', () => {
+    // Dense track: the next point is in reach. Three places on one point mid-route, three on the last.
+    const dense = line(200, 12);
+    dense.waypoints = [
+      at(dense, 50, 'Town', 'town'),
+      at(dense, 50, 'Tap', 'water'),
+      at(dense, 50, 'Shop', 'resupply'),
+      at(dense, 51, 'Bridge', 'road-crossing'),
+      at(dense, 199, 'Lookout', 'mountain'),
+      at(dense, 199, 'Camp', 'campsite'),
+      at(dense, 199, 'Shelter', 'hut'),
+    ];
+    const camp = dense.waypoints[5];
+    const route = buildWatchRoute(dense, {
+      ...options,
+      fromKm: 0,
+      toKm: dense.track.totalDistance,
+      planStops: [{ km: dense.track.totalDistance, name: 'Camp', role: 'night-stop', waypointId: camp.id }],
+    });
+    const last = route.stretches[0].points.length - 1;
+    expect(route.coursePoints.map(cp => [cp.name, cp.index])).toEqual([
+      ['Town', 50],
+      ['Tap', 51],
+      ['Shop', 52],
+      // The bridge's own point was taken by the tap, so it moves on too.
+      ['Bridge', 53],
+      ['Lookout', last - 2],
+      ['Shelter', last - 1],
+      // The place the plan ends the day at keeps the end.
+      ['Camp', last],
+    ]);
+    expect(route.stretches[0].points.every(p => p.src >= 0)).toBe(true);
+    expect(route.stats.coursePointsSharingAPoint).toBe(0);
+    expect(route.stats.coursePointsMoved).toBe(5);
+    expect(route.coursePoints.find(cp => cp.name === 'Shop')!.snapM).toBeCloseTo(24, 0);
+
+    // Sparse track: points are added, 10 m apart, and the budget still holds.
+    const sparse = line(40, 180);
+    sparse.waypoints = [
+      at(sparse, 10, 'Town', 'town'),
+      at(sparse, 10, 'Tap', 'water'),
+      at(sparse, 10, 'Shop', 'resupply'),
+      at(sparse, 39, 'Lookout', 'mountain'),
+      at(sparse, 39, 'Camp', 'campsite'),
+    ];
+    for (const maxTrackPoints of [1000, 12]) {
+      const thin = buildWatchRoute(sparse, { ...options, maxTrackPoints, fromKm: 0, toKm: sparse.track.totalDistance });
+      const points = thin.stretches[0].points;
+      expect(points.length).toBeLessThanOrEqual(maxTrackPoints);
+      const [town, tap, shop, lookout, campEnd] = thin.coursePoints;
+      expect([town.name, tap.name, shop.name, lookout.name, campEnd.name]).toEqual([
+        'Town',
+        'Tap',
+        'Shop',
+        'Lookout',
+        'Camp',
+      ]);
+      expect(metres(town, tap)).toBeCloseTo(10, 0);
+      expect(metres(tap, shop)).toBeCloseTo(10, 0);
+      expect(metres(lookout, campEnd)).toBeCloseTo(10, 0);
+      expect(campEnd.index).toBe(points.length - 1);
+      expect(thin.stats.coursePointsSharingAPoint).toBe(0);
+      expect(thin.stretches[0].inputPoints).toBe(40);
+      // Each added point is one a course point sits on, in route order.
+      expect(points.map(p => p.dist)).toEqual([...points.map(p => p.dist)].sort((x, y) => x - y));
+    }
+
+    // A budget with no room for them says so.
+    const tight = buildWatchRoute(sparse, {
+      ...options,
+      maxTrackPoints: 3,
+      fromKm: 0,
+      toKm: sparse.track.totalDistance,
+    });
+    expect(tight.stretches[0].points.length).toBeLessThanOrEqual(3);
+    expect(tight.stats.coursePointsSharingAPoint).toBeGreaterThan(0);
+  });
+
+  it('the bundled trails: every file of a whole trail, no position twice', () => {
+    for (const id of ['te_araroa', 'cdt', 'great_north_walk', 'overland', 'shikoku', 'bibbulmun']) {
+      const trail = load(id) as WatchTrail;
+      const route = buildWatchRoute(trail, {
+        maxTrackPoints: 10000,
+        maxCoursePoints: 1000,
+        excludeTypes: [],
+        fromKm: 0,
+        toKm: trail.track.totalDistance,
+      });
+      expect(route.coursePoints.length).toBeGreaterThan(20);
+      expect(route.stats.coursePointsSharingAPoint).toBe(0);
+      expect(route.stats.coursePointsOnFirstPoint).toBe(0);
+      const seen = new Set(route.coursePoints.map(cp => `${cp.stretch}:${cp.lat},${cp.lon}`));
+      expect(seen.size).toBe(route.coursePoints.length);
+      // In the order a watch meets them.
+      for (let i = 1; i < route.coursePoints.length; i++) {
+        const a = route.coursePoints[i - 1];
+        const b = route.coursePoints[i];
+        expect(b.stretch > a.stretch || b.index > a.index).toBe(true);
+      }
+      for (const st of route.stretches) expect(st.points.length).toBeLessThanOrEqual(10000);
+    }
   });
 
   it('each file of a range cut by a break is treated alone, and a two-point budget is reported, not hidden', () => {

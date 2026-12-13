@@ -668,7 +668,11 @@ describe('the checklist before an export, and a plan on a range that is no set o
 
   it('a FIT travels as octet-stream, the type a phone’s apps answer', () => {
     expect(WATCH_FORMATS.fit.mimeType).toBe('application/octet-stream');
-    expect(WATCH_FORMATS.fit.viewMimeTypes).toEqual(['application/octet-stream']);
+    // No app answers a FIT type, and octet-stream lists apps that cannot read one: no "Open with" for FIT.
+    expect(WATCH_FORMATS.fit.openWith).toBe(false);
+    expect(WATCH_FORMATS.fit.viewMimeTypes).toEqual([]);
+    expect(WATCH_FORMATS.gpx.openWith).toBe(true);
+    expect(WATCH_FORMATS.gpx.viewMimeTypes).toEqual(['application/gpx+xml', 'application/octet-stream']);
     expect(WATCH_FORMATS.fit.uti).toBeNull();
     expect(WATCH_FORMATS.gpx.viewMimeTypes[0]).toBe(WATCH_FORMATS.gpx.mimeType);
     expect(WATCH_FORMATS.gpx.uti).toBe('com.topografix.gpx');
@@ -959,18 +963,24 @@ describe('the file of the COROS device test: Six Foot Track day 1 to Old Ford Re
     // COROS showed four checkpoints of this file's six: the two on the first track point were dropped.
     expect(coords).not.toContain(trkpts[0]);
     expect(coords[0]).toBe(trkpts[1]);
-    expect(coords[1]).toBe(trkpts[1]);
+    // At the re-test both were on that point and COROS kept one checkpoint for the two.
+    expect(coords[1]).toBe(trkpts[3]);
+    expect(new Set(coords).size).toBe(6);
+    expect(file.stats.waypointsSharingAPosition).toBe(0);
     // And it drew a 0.06 km leg from the night stop to "End": the stop is the end.
     expect(coords[5]).toBe(trkpts[trkpts.length - 1]);
     expect(file.stats.waypointsWritten).toBe(6);
     expect(file.stats.waypointsOnFirstPoint).toBe(0);
     expect(file.stats.waypointsMoved).toBe(2);
     expect(file.stats.sourcePoints).toBe(264);
-    expect(file.stats.trackPoints).toBe(264);
+    // One point added, to carry the second of the two.
+    expect(file.stats.trackPoints).toBe(265);
     const text = watchStatsText(file.stats);
     expect(text.waypoints).toBe('6 of 6 waypoints');
     expect(text.moved).toBe('2 waypoints were moved a short way along the route, to a point the file keeps');
     expect(text.atStart).toBeUndefined();
+    expect(text.shared).toBeUndefined();
+    expect(text.accuracy).toBe('All 264 points of the Tracknotes track');
   });
 
   it('FIT: the first course point is on the second record, the last on the final one', () => {
@@ -979,13 +989,65 @@ describe('the file of the COROS device test: Six Foot Track day 1 to Old Ford Re
     const records = messages.recordMesgs;
     const points = messages.coursePointMesgs;
     expect(points).toHaveLength(6);
-    // By position: the phone's copy rounds km to 0.1, so the first few records all read 0 m.
     const where = (m: Mesg): string => `${String(m.positionLat)},${String(m.positionLong)}`;
     expect(where(points[0])).toBe(where(records[1]));
-    expect(where(points[0])).not.toBe(where(records[0]));
+    expect(where(points[1])).toBe(where(records[3]));
     expect(where(points[5])).toBe(where(records[records.length - 1]));
+    expect(points[0].distance).toBe(records[1].distance);
+    expect(Number(points[0].distance)).toBeGreaterThan(0);
+    expect(Number(points[1].distance)).toBeGreaterThan(Number(points[0].distance));
     expect(points[5].distance).toBe(records[records.length - 1].distance);
     expect(points[5].timestamp).toEqual(records[records.length - 1].timestamp);
+  });
+
+  it('FIT from the phone’s reduced track: every record moves on, though its km are rounded to 0.1', () => {
+    // As written before, 75 of this file's 264 records had a distance of their own: the rest
+    // repeated one, with its timestamp, at speed 0.
+    const source = trail().track.points;
+    expect(new Set(source.slice(0, 264).map(p => p.dist)).size).toBeLessThan(100);
+    for (const model of ['flat', 'climb'] as const) {
+      const [file] = exportForWatch({ ...input('fit'), pace: { baseKmh: 4, model }, startTime: START });
+      const messages = decodeFit(file);
+      const records = messages.recordMesgs;
+      expect(records).toHaveLength(265);
+      const distances = records.map(r => Number(r.distance));
+      const times = records.map(r => Number(r.timestamp));
+      expect(distances[0]).toBe(0);
+      for (let i = 1; i < records.length; i++) {
+        expect(distances[i]).toBeGreaterThan(distances[i - 1]);
+        expect(times[i]).toBeGreaterThanOrEqual(times[i - 1]);
+      }
+      // The course is as long as the route says, not as the positions add up to.
+      expect(distances[distances.length - 1]).toBeCloseTo(file.stats.distanceKm * 1000, 1);
+      expect(Number(messages.lapMesgs[0].totalDistance)).toBeCloseTo(file.stats.distanceKm * 1000, 1);
+      // Whole seconds: two points a few metres apart can share one, but no run of records stands still.
+      expect(new Set(times).size).toBeGreaterThan(records.length * 0.95);
+      if (model === 'flat') {
+        expect(records.slice(1).every(r => Number(r.speed) > 0)).toBe(true);
+        expect((times[times.length - 1] - times[0]) / 3600).toBeCloseTo(file.stats.distanceKm / 4, 2);
+      }
+      expect(file.stats.estimatedHours).toBeGreaterThan(1.9);
+      // Each course point is at its record's distance and time.
+      for (const cp of messages.coursePointMesgs) {
+        const record = records.find(r => r.positionLat === cp.positionLat && r.positionLong === cp.positionLong)!;
+        expect(cp.distance).toBe(record.distance);
+        expect(cp.timestamp).toEqual(record.timestamp);
+      }
+    }
+  });
+
+  it('FIT from a track with exact km is written from those km, as before', () => {
+    const [file] = exportForWatch({
+      trail: fixture(),
+      range: { fromKm: 0, toKm: 11.9 },
+      ...fields('garmin', 'fit'),
+      pace: { baseKmh: 4, model: 'flat' },
+      startTime: START,
+    });
+    const records = decodeFit(file).recordMesgs;
+    // The fixture's points are 100 m apart by km, and about 100 m by position.
+    expect(Number(records[5].distance) - Number(records[4].distance)).toBe(100);
+    expect(Number(records[records.length - 1].distance)).toBe(11900);
   });
 
   it('a budget too small to move a start waypoint in says so instead of counting it as shown', () => {
@@ -994,6 +1056,10 @@ describe('the file of the COROS device test: Six Foot Track day 1 to Old Ford Re
     expect(file.stats.waypointsOnFirstPoint).toBeGreaterThan(0);
     expect(watchStatsText(file.stats).atStart).toMatch(
       /^\d+ waypoints? (is|are) on the first point of the route, where some watch apps do not show one$/
+    );
+    expect(file.stats.waypointsSharingAPosition).toBeGreaterThan(0);
+    expect(watchStatsText(file.stats).shared).toMatch(
+      /^\d+ waypoints? shares? a point of the route with another, where some watch apps show only one$/
     );
   });
 });
