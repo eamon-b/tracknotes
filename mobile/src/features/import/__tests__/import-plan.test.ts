@@ -1,7 +1,8 @@
 /**
  * The plan half of a `.tracknotes.json` import: a plan carried from the web
- * lands in the phone's plan store as this device's own copy, and the
- * "is there one already?" check reads SQLite, not just a cold cache.
+ * lands in the phone's plan store as this device's own copy, as a new plan
+ * beside any the trail has (#400), named apart from them by reading SQLite,
+ * not just a cold cache.
  *
  * The plans store and repo run for real against an in-memory database.
  */
@@ -15,7 +16,7 @@ import * as plansRepo from '../../../db/plans-repo';
 import type { SqlDatabase } from '../../../db/sql-database';
 import { usePlansStore } from '../../../state/plans-store';
 import { importGpxFromUri } from '../import-gpx';
-import { existingPlanFor, saveImportedPlan } from '../import-plan';
+import { saveImportedPlan } from '../import-plan';
 
 const mockFiles: Record<string, string> = {};
 
@@ -86,7 +87,7 @@ let db: SqlDatabase;
 beforeEach(async () => {
   db = (await createMigratedTestDb()) as unknown as SqlDatabase;
   mockGetDatabase.mockResolvedValue(db);
-  usePlansStore.setState({ byTrail: {}, lastError: {} });
+  usePlansStore.setState({ byTrail: {}, plansByTrail: {}, lastError: {} });
 });
 
 describe('importGpxFromUri — a handoff with a plan', () => {
@@ -144,21 +145,21 @@ describe('saveImportedPlan', () => {
     expect(usePlansStore.getState().byTrail[TRAIL_ID]).toEqual(stored);
   });
 
-  it('replaces a plan the trail already had (once the hiker said so)', async () => {
-    await saveImportedPlan({ ...webPlan, name: 'Old' }, TRAIL_ID);
-    await saveImportedPlan(webPlan, TRAIL_ID);
-    expect((await plansRepo.getByTrail(db, TRAIL_ID))?.name).toBe('Easter trip');
-  });
-});
+  it('adds the plan beside one the trail already had, named apart from it (#400)', async () => {
+    await plansRepo.upsertLocal(db, { ...webPlan, id: 'phone-plan', name: 'Easter trip' });
+    // The cache has not read the trail yet: the name check must.
+    usePlansStore.setState({ byTrail: {}, plansByTrail: {}, lastError: {} });
 
-describe('existingPlanFor', () => {
-  it('is null for a trail with no plan', async () => {
-    expect(await existingPlanFor(TRAIL_ID)).toBeNull();
+    const stored = await saveImportedPlan(webPlan, TRAIL_ID);
+
+    expect(stored?.name).toBe('Easter trip 2');
+    const plans = await plansRepo.listByTrail(db, TRAIL_ID);
+    expect(plans.map((p) => p.name).sort()).toEqual(['Easter trip', 'Easter trip 2']);
+    expect((await plansRepo.getByTrail(db, TRAIL_ID))?.id).toBe(stored?.id);
   });
 
-  it('finds a stored plan the cache has not read yet', async () => {
-    await plansRepo.upsertLocal(db, { ...webPlan, id: 'phone-plan' });
-    usePlansStore.setState({ byTrail: {}, lastError: {} });
-    expect((await existingPlanFor(TRAIL_ID))?.id).toBe('phone-plan');
+  it('names an unnamed plan after the guide', async () => {
+    const stored = await saveImportedPlan({ ...webPlan, name: '' }, TRAIL_ID, 'Weekend Loop');
+    expect(stored?.name).toBe('Weekend Loop');
   });
 });

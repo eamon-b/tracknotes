@@ -4,8 +4,8 @@
  * Three outcomes have to be unmistakable: a readable plan with the owner's
  * name on it, a trail this phone does not carry, and a link that no longer
  * works. The fourth thing tested is the one with lasting consequences — "Save
- * as my plan" must make a COPY under a new id, and must warn before it replaces
- * a plan the hiker already had.
+ * as my plan" must make a COPY under a new id, added beside the hiker's own
+ * plans for the trail (#400) and named apart from them, never over one.
  */
 
 import React from 'react';
@@ -109,7 +109,12 @@ beforeEach(() => {
     trailId: 'heysen',
     ownerDisplayName: 'Trail Ghost',
   });
-  usePlansStore.setState({ byTrail: {}, hydrate: noopHydrate as never });
+  usePlansStore.setState({
+    byTrail: {},
+    plansByTrail: {},
+    lastError: {},
+    hydrate: noopHydrate as never,
+  });
   (trailDataUpdatedAt as jest.Mock).mockReturnValue('2026-10-10T00:00:00.000Z');
 });
 
@@ -198,18 +203,22 @@ describe('SharedPlanScreen', () => {
     expect(renderedText(r)).toContain(LOAD_FAILED_MESSAGE);
   });
 
+  /** A store whose `addPlan` stores nothing and hands back what it was given. */
+  function captureAdd() {
+    const addPlan = jest.fn(async (_trailId: string, doc: PlanDocument) => doc);
+    usePlansStore.setState({ addPlan: addPlan as never });
+    return addPlan;
+  }
+
   it('saves a COPY under a new id, not the shared document’s', async () => {
-    const apply = jest.fn(async (_trailId: string, edit: (p: PlanDocument) => PlanDocument) =>
-      edit(DOC),
-    );
-    usePlansStore.setState({ apply: apply as never });
+    const addPlan = captureAdd();
 
     const r = await mount();
     await pressSave(r);
 
-    expect(apply).toHaveBeenCalledTimes(1);
-    const saved = (apply.mock.results[0].value as Promise<PlanDocument>) ?? null;
-    await expect(saved).resolves.toMatchObject({
+    expect(addPlan).toHaveBeenCalledTimes(1);
+    expect(addPlan.mock.calls[0][0]).toBe('heysen');
+    expect(addPlan.mock.calls[0][1]).toMatchObject({
       id: 'new-plan-id',
       trailId: 'heysen',
       name: 'Their Heysen',
@@ -221,87 +230,63 @@ describe('SharedPlanScreen', () => {
     });
   });
 
-  it('warns before replacing a plan the hiker already has', async () => {
+  it('adds the copy beside a plan the hiker already has, without asking, named apart (#400)', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    const apply = jest.fn(async (_trailId: string, edit: (p: PlanDocument) => PlanDocument) =>
-      edit({ ...DOC, id: 'mine' }),
-    );
+    const addPlan = captureAdd();
     usePlansStore.setState({
-      apply: apply as never,
       byTrail: { heysen: { ...DOC, id: 'mine' } },
+      plansByTrail: { heysen: [{ ...DOC, id: 'mine' }] },
     });
 
     const r = await mount();
     await pressSave(r);
 
-    expect(apply).not.toHaveBeenCalled();
-    expect(alert).toHaveBeenCalled();
-    const [title, , buttons] = alert.mock.calls[0];
-    expect(title).toMatch(/Replace/i);
-
-    // Confirming goes through to the same copy-and-store path.
-    await act(async () => {
-      (buttons as { text: string; onPress?: () => void }[])[1].onPress?.();
-      await new Promise((resolve) => setImmediate(resolve));
-    });
-    expect(apply).toHaveBeenCalledTimes(1);
-    // The replacement keeps the hiker's own plan id: one plan per trail, and a
-    // new id would only be refused by the server as `plan_exists`.
-    await expect(apply.mock.results[0].value).resolves.toMatchObject({
-      id: 'mine',
-      name: 'Their Heysen',
-      stops: DOC.stops,
-    });
+    expect(alert).not.toHaveBeenCalled();
+    expect(addPlan.mock.calls[0][1]).toMatchObject({ id: 'new-plan-id', name: 'Their Heysen 2' });
     alert.mockRestore();
+  });
+
+  it('reads the trail’s plans on a cold start, to name the copy apart from them', async () => {
+    // Nothing has opened this guide, so the cache is empty: the names on disk
+    // are read before the copy is named.
+    const addPlan = captureAdd();
+    const hydrate = jest.fn(async (trailId: string) => {
+      usePlansStore.setState({
+        plansByTrail: {
+          ...usePlansStore.getState().plansByTrail,
+          [trailId]: [{ ...DOC, id: 'on-disk' }],
+        },
+      });
+    });
+    usePlansStore.setState({ hydrate: hydrate as never, byTrail: {}, plansByTrail: {} });
+
+    const r = await mount();
+    await pressSave(r);
+
+    expect(hydrate).toHaveBeenCalledWith('heysen');
+    expect(addPlan.mock.calls[0][1]).toMatchObject({ name: 'Their Heysen 2' });
+  });
+
+  it('says why when the copy is refused, and stays on the screen', async () => {
+    const addPlan = jest.fn(async () => {
+      usePlansStore.setState({
+        lastError: { heysen: 'A trail holds at most 20 plans: delete one to make another.' },
+      });
+      return null;
+    });
+    usePlansStore.setState({ addPlan: addPlan as never });
+
+    const r = await mount();
+    await pressSave(r);
+
+    expect(renderedText(r)).toContain('at most 20 plans');
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it('marks a day that ends at a hut with the camp glyph', async () => {
     const r = await mount();
     const days = r.root.findAllByType(DaySplitList)[0].props.days as { endKind: string }[];
     expect(days.map((d) => d.endKind)).toEqual(['camp', 'finish']);
-  });
-
-  it('warns on a cold start too, when only SQLite knows about the plan', async () => {
-    // The whole point of the deep link: nothing has opened this guide, so the
-    // cache is empty. Deciding from it would replace the hiker's plan — here
-    // and on the server — without ever asking.
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    const apply = jest.fn(async () => DOC);
-    const hydrate = jest.fn(async (trailId: string) => {
-      usePlansStore.setState({
-        byTrail: { ...usePlansStore.getState().byTrail, [trailId]: { ...DOC, id: 'on-disk' } },
-      });
-    });
-    usePlansStore.setState({ apply: apply as never, hydrate: hydrate as never, byTrail: {} });
-
-    const r = await mount();
-    await pressSave(r);
-
-    expect(hydrate).toHaveBeenCalledWith('heysen');
-    expect(apply).not.toHaveBeenCalled();
-    expect(alert).toHaveBeenCalled();
-    alert.mockRestore();
-  });
-
-  it('saves without a prompt when the read comes back empty', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-    const apply = jest.fn(async (_trailId: string, edit: (p: PlanDocument) => PlanDocument) =>
-      edit(DOC),
-    );
-    // A hydrate that finds nothing marks the trail as read with no plan.
-    const hydrate = jest.fn(async (trailId: string) => {
-      usePlansStore.setState({
-        byTrail: { ...usePlansStore.getState().byTrail, [trailId]: undefined },
-      });
-    });
-    usePlansStore.setState({ apply: apply as never, hydrate: hydrate as never, byTrail: {} });
-
-    const r = await mount();
-    await pressSave(r);
-
-    expect(alert).not.toHaveBeenCalled();
-    expect(apply).toHaveBeenCalledTimes(1);
-    alert.mockRestore();
   });
 
   describe('a stop saved before a data update moved its place', () => {
@@ -313,13 +298,10 @@ describe('SharedPlanScreen', () => {
         trailId: 'heysen',
         ownerDisplayName: 'T',
       });
-      const apply = jest.fn(async (_trailId: string, edit: (p: PlanDocument) => PlanDocument) =>
-        edit(DOC),
-      );
-      usePlansStore.setState({ apply: apply as never });
+      const addPlan = captureAdd();
       const r = await mount();
       await pressSave(r);
-      return apply.mock.results[0].value as Promise<PlanDocument>;
+      return addPlan.mock.calls[0][1];
     };
 
     it('reads it at the place', async () => {

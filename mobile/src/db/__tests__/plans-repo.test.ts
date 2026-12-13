@@ -114,20 +114,88 @@ describe('plans-repo', () => {
       expect((await plansRepo.getById(d, 'plan-1'))?.source).toBe('local');
     });
 
-    it('drops the trail’s other live plan when the server sends a different id', async () => {
+    it('keeps the trail’s other plans when the server sends a plan of another id (#400)', async () => {
       const d = await db();
-      await plansRepo.upsertLocal(d, doc({ id: 'local-id' }));
+      await plansRepo.upsertLocal(d, doc({ id: 'local-id', updatedAt: '2026-09-20T13:00:00Z' }));
+      await plansRepo.setActive(d, TRAIL, 'local-id');
       await plansRepo.upsertServer(
         d,
-        doc({ id: 'server-id', name: 'Adopted', updatedAt: '2026-09-20T12:00:00Z' }),
+        doc({ id: 'server-id', name: 'From the web', updatedAt: '2026-09-20T12:00:00Z' }),
       );
 
-      const live = await d.getAllAsync<{ id: string }>(
-        'SELECT id FROM plans WHERE trail_id = ? AND deleted_at IS NULL',
+      const live = await plansRepo.listByTrail(d, TRAIL);
+      expect(live.map((p) => p.id)).toEqual(['local-id', 'server-id']);
+      // The plan this phone was working on stays the one it reads.
+      expect((await plansRepo.getByTrail(d, TRAIL))?.id).toBe('local-id');
+    });
+  });
+
+  describe('several plans per trail (#400)', () => {
+    it('reads the recorded active plan, else the most recently changed live one', async () => {
+      const d = await db();
+      await plansRepo.upsertLocal(d, doc({ id: 'old', updatedAt: '2026-09-01T00:00:00Z' }));
+      await plansRepo.upsertLocal(d, doc({ id: 'new', updatedAt: '2026-09-02T00:00:00Z' }));
+
+      // A phone upgraded from one plan per trail has no choice recorded.
+      expect((await plansRepo.getByTrail(d, TRAIL))?.id).toBe('new');
+      await plansRepo.setActive(d, TRAIL, 'old');
+      expect((await plansRepo.getByTrail(d, TRAIL))?.id).toBe('old');
+
+      // A choice that went away falls back rather than reading as no plan.
+      await plansRepo.tombstone(d, 'old', '2026-09-03T00:00:00Z');
+      expect((await plansRepo.getByTrail(d, TRAIL))?.id).toBe('new');
+    });
+
+    it('falls back past a recorded plan that cannot be read', async () => {
+      const d = await db();
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        await plansRepo.upsertLocal(d, doc({ id: 'good' }));
+        await d.runAsync(
+          `INSERT INTO plans (id, trail_id, document_json, updated_at, source)
+           VALUES ('bad', ?, '{nope', '2026-09-30T00:00:00Z', 'local')`,
+          [TRAIL],
+        );
+        await plansRepo.setActive(d, TRAIL, 'bad');
+        expect((await plansRepo.getByTrail(d, TRAIL))?.id).toBe('good');
+        expect((await plansRepo.listByTrail(d, TRAIL)).map((p) => p.id)).toEqual(['good']);
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    it('lists the live plans, most recently changed first, and not the tombstones', async () => {
+      const d = await db();
+      await plansRepo.upsertLocal(d, doc({ id: 'a', updatedAt: '2026-09-01T00:00:00Z' }));
+      await plansRepo.upsertLocal(d, doc({ id: 'b', updatedAt: '2026-09-03T00:00:00Z' }));
+      await plansRepo.upsertLocal(d, doc({ id: 'c', updatedAt: '2026-09-02T00:00:00Z' }));
+      await plansRepo.tombstone(d, 'c');
+      await plansRepo.upsertLocal(d, doc({ id: 'elsewhere', trailId: 'heysen' }));
+      expect((await plansRepo.listByTrail(d, TRAIL)).map((p) => p.id)).toEqual(['b', 'a']);
+    });
+
+    it('re-keys a plan and its active choice together', async () => {
+      const d = await db();
+      await plansRepo.upsertLocal(d, doc({ id: 'minted' }));
+      await plansRepo.setActive(d, TRAIL, 'minted');
+      await plansRepo.rekey(d, 'minted', doc({ id: 'server-held' }));
+
+      expect(await plansRepo.getById(d, 'minted')).toBeNull();
+      expect((await plansRepo.getByTrail(d, TRAIL))?.id).toBe('server-held');
+      const active = await d.getFirstAsync<{ plan_id: string }>(
+        'SELECT plan_id FROM plan_active WHERE trail_id = ?',
         [TRAIL],
       );
-      expect(live.map((r) => r.id)).toEqual(['server-id']);
-      expect((await plansRepo.getByTrail(d, TRAIL))?.name).toBe('Adopted');
+      expect(active?.plan_id).toBe('server-held');
+    });
+
+    it('forgets the active choice with the trail', async () => {
+      const d = await db();
+      await plansRepo.upsertLocal(d, doc());
+      await plansRepo.setActive(d, TRAIL, 'plan-1');
+      await plansRepo.deleteForTrail(d, TRAIL);
+      const rows = await d.getAllAsync('SELECT * FROM plan_active');
+      expect(rows).toEqual([]);
     });
   });
 

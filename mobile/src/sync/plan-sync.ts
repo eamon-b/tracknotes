@@ -22,9 +22,9 @@
  */
 
 import { isServerKnown } from '../services/server-trails';
-import { setPlanChangedHandler } from '../state/plans-store';
+import { setPlanChangedHandler, setPlanDeletedHandler } from '../state/plans-store';
 import type { PlanDocument } from '@lib/plan-types';
-import { drainOutbox, enqueuePlan } from './comment-sync';
+import { drainOutbox, enqueuePlan, submitPlanDelete } from './comment-sync';
 
 /**
  * How long the drain waits for the next edit before going out.
@@ -38,6 +38,8 @@ export const PLAN_DRAIN_DEBOUNCE_MS = 1500;
 /** Seams for the tests; production uses the real outbox and a real timer. */
 export interface PlanSyncDeps {
   enqueue?: (trailId: string, doc: PlanDocument) => Promise<void>;
+  /** Queue (and try to send) a plan's delete. */
+  enqueueDelete?: (trailId: string, planId: string) => Promise<unknown>;
   drain?: () => Promise<unknown>;
   isServerTrail?: (trailId: string) => boolean;
   debounceMs?: number;
@@ -73,14 +75,30 @@ export function handlePlanChanged(doc: PlanDocument, deps: PlanSyncDeps = {}): v
     });
 }
 
-/** Install the handler. Idempotent: a second call simply replaces the first. */
-export function registerPlanSync(deps: PlanSyncDeps = {}): void {
-  setPlanChangedHandler((doc) => handlePlanChanged(doc, deps));
+/**
+ * Handle a plan deleted here (#400: the Plan screen's switcher): queue the
+ * tombstone for a server trail; an imported trail's plan was never anywhere
+ * else. Never rejects, for the same reason as {@link handlePlanChanged}. The
+ * outbox drops any write still queued for the plan, so it cannot resurrect it.
+ */
+export function handlePlanDeleted(trailId: string, planId: string, deps: PlanSyncDeps = {}): void {
+  const known = deps.isServerTrail ?? isServerKnown;
+  if (!known(trailId)) return;
+  void (deps.enqueueDelete ?? submitPlanDelete)(trailId, planId).catch((err: unknown) => {
+    console.warn(`plan-sync: could not queue the delete of plan ${planId}`, err);
+  });
 }
 
-/** Remove the handler and cancel any pending drain (tests, and app teardown). */
+/** Install the handlers. Idempotent: a second call simply replaces the first. */
+export function registerPlanSync(deps: PlanSyncDeps = {}): void {
+  setPlanChangedHandler((doc) => handlePlanChanged(doc, deps));
+  setPlanDeletedHandler((trailId, planId) => handlePlanDeleted(trailId, planId, deps));
+}
+
+/** Remove the handlers and cancel any pending drain (tests, and app teardown). */
 export function unregisterPlanSync(): void {
   setPlanChangedHandler(undefined);
+  setPlanDeletedHandler(undefined);
   if (drainTimer) {
     clearTimeout(drainTimer);
     drainTimer = null;

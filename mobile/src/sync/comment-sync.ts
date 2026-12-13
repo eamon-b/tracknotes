@@ -1147,15 +1147,18 @@ async function applyServerPlan(
 
 /**
  * PUT one plan document, adopting the server's id if it says this trail already
- * has a plan under a different one.
+ * has a plan under a different one — and this phone holds no other.
  *
- * `plan_exists` is what two devices that each minted a document for the same
- * trail look like (the trail's plan is created lazily by the first edit, so an
- * offline phone and a linked browser can both mint one). The server names the
- * id it is keeping; adopting it locally and re-sending immediately is the whole
- * reconciliation — and it is deliberately ONE retry, so a server that keeps
- * answering `plan_exists` marks the item failed through the generic 4xx path
- * rather than looping.
+ * Since #400 a trail may hold several plans, and the server stores every id it
+ * is sent. Only a server still keeping one plan per trail (its migration 0016
+ * is applied by hand) answers `plan_exists`, naming the id it holds: on a
+ * phone whose only plan for the trail this is, that is the same plan minted
+ * twice (the plan is created lazily by the first edit, so an offline phone and
+ * a linked browser can both mint one), and adopting the id is the whole
+ * reconciliation. On a phone with other plans for the trail the id could be
+ * one of them, and sending this document under it would overwrite it, so the
+ * refusal stands. Either way it is ONE retry at most: a server that keeps
+ * answering `plan_exists` marks the item failed through the generic 4xx path.
  */
 async function sendPlan(
   db: SqlDatabase,
@@ -1170,11 +1173,13 @@ async function sendPlan(
   } catch (e) {
     const existingId = plansApi.planExistsId(e);
     if (!existingId || existingId === doc.id) throw e;
-    // The local row is re-keyed first: `upsertLocal` drops the other live row
-    // for the trail, so the adopted id is the only plan this device holds even
-    // if the retry below never reaches the server.
+    const others = (await plansRepo.listByTrail(db, doc.trailId)).filter((p) => p.id !== doc.id);
+    if (others.length > 0) throw e;
+    // The local row is re-keyed first, so the adopted id is the only plan this
+    // device holds for the trail even if the retry below never reaches the
+    // server.
     const adopted: PlanDocument = { ...doc, id: existingId };
-    await plansRepo.upsertLocal(db, adopted);
+    await plansRepo.rekey(db, doc.id, adopted);
     // And the cache with it: a screen still holding the abandoned id would
     // edit that document, and every one of those edits would 409 into this
     // same adoption — two PUTs per tap, forever.

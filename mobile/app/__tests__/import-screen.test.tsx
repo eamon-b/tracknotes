@@ -1,8 +1,8 @@
 /**
  * The import review screen's Save, for a `.tracknotes.json` that carries a
- * plan: it must ask before replacing a plan the phone already has, and a
- * second tap while it is still looking that plan up must not start a second
- * save.
+ * plan: the plan is added beside any the phone has as another named plan
+ * (#400), so nothing is asked, and a second tap while the save is under way
+ * must not start a second save.
  */
 
 import React from 'react';
@@ -11,7 +11,7 @@ import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import type { PlanDocument } from '@lib/plan-types';
 import ImportScreen from '../import';
 import { importGpxFromUri, saveImport } from '../../src/features/import/import-gpx';
-import { existingPlanFor, saveImportedPlan } from '../../src/features/import/import-plan';
+import { saveImportedPlan } from '../../src/features/import/import-plan';
 
 jest.mock('../../src/theme', () => ({
   useTheme: () => ({ colors: new Proxy({}, { get: () => '#123456' }) }),
@@ -38,7 +38,6 @@ jest.mock('../../src/features/import/import-gpx', () => ({
 }));
 
 jest.mock('../../src/features/import/import-plan', () => ({
-  existingPlanFor: jest.fn(),
   saveImportedPlan: jest.fn(),
 }));
 
@@ -114,14 +113,12 @@ function pressSave(tree: ReactTestRenderer): void {
   (button.props.onPress as () => void)();
 }
 
-type AlertButtons = { text?: string; onPress?: () => void }[];
-
 describe('ImportScreen — Save with a plan', () => {
-  it('starts one save, however many times Save is tapped while it looks up the existing plan', async () => {
-    let resolveLookup: (plan: PlanDocument | null) => void = () => {};
-    (existingPlanFor as jest.Mock).mockReturnValue(
-      new Promise<PlanDocument | null>((resolve) => {
-        resolveLookup = resolve;
+  it('starts one save, however many times Save is tapped while it is under way', async () => {
+    let resolveSave: (id: string) => void = () => {};
+    (saveImport as jest.Mock).mockReturnValue(
+      new Promise<string>((resolve) => {
+        resolveSave = resolve;
       }),
     );
     const tree = await render();
@@ -131,50 +128,39 @@ describe('ImportScreen — Save with a plan', () => {
       pressSave(tree);
     });
     await act(async () => {
-      resolveLookup(null);
+      resolveSave(TRAIL_ID);
     });
 
-    expect(existingPlanFor).toHaveBeenCalledTimes(1);
     expect(saveImport).toHaveBeenCalledTimes(1);
     expect(saveImportedPlan).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledTimes(1);
   });
 
-  it('asks before replacing a plan the phone already has, and lets Save be tapped again after Cancel', async () => {
-    (existingPlanFor as jest.Mock).mockResolvedValue({ ...PLAN, id: 'phone-plan' });
+  it('adds the file’s plan beside any the phone has, without asking (#400)', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const tree = await render();
 
     await act(async () => {
       pressSave(tree);
     });
-    expect(alert).toHaveBeenCalledTimes(1);
-    expect(saveImport).not.toHaveBeenCalled();
-    const buttons = alert.mock.calls[0][2] as AlertButtons;
-    act(() => buttons.find((b) => b.text === 'Cancel')!.onPress!());
 
-    await act(async () => {
-      pressSave(tree);
-    });
-    expect(alert).toHaveBeenCalledTimes(2);
-    const again = alert.mock.calls[1][2] as AlertButtons;
-    await act(async () => {
-      again.find((b) => b.text === 'Replace')!.onPress!();
-    });
+    expect(alert).not.toHaveBeenCalled();
     expect(saveImport).toHaveBeenCalledTimes(1);
-    expect(saveImportedPlan).toHaveBeenCalledWith(PLAN, TRAIL_ID);
+    expect(saveImportedPlan).toHaveBeenCalledWith(PLAN, TRAIL_ID, 'Weekend Loop');
     alert.mockRestore();
   });
 
-  it('shows the failure, and saves nothing, when the existing plan cannot be read', async () => {
-    (existingPlanFor as jest.Mock).mockRejectedValue(new Error('database is locked'));
+  it('says so when the guide was saved but its plan was not', async () => {
+    (saveImportedPlan as jest.Mock).mockResolvedValue(null);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const tree = await render();
 
     await act(async () => {
       pressSave(tree);
     });
 
-    expect(saveImport).not.toHaveBeenCalled();
-    expect(JSON.stringify(tree.toJSON())).toContain('database is locked');
+    expect(alert).toHaveBeenCalledWith('The plan wasn’t imported', expect.any(String));
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    alert.mockRestore();
   });
 });

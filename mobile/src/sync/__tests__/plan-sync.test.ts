@@ -22,7 +22,12 @@ import {
   submitPlan,
   submitPlanDelete,
 } from '../comment-sync';
-import { handlePlanChanged, registerPlanSync, unregisterPlanSync } from '../plan-sync';
+import {
+  handlePlanChanged,
+  handlePlanDeleted,
+  registerPlanSync,
+  unregisterPlanSync,
+} from '../plan-sync';
 import { setPlanChangedHandler } from '../../state/plans-store';
 
 // The store itself stays real (comment-sync reads it); only the hook setter is
@@ -156,6 +161,36 @@ describe('the plan outbox branch', () => {
     // And the in-memory cache is re-read: a screen still holding 'p1' would
     // 409 into this same adoption on every single edit.
     expect(refreshPlan).toHaveBeenCalledWith('heysen');
+  });
+
+  it('never adopts a plan_exists id while the phone holds another plan for the trail (#400)', async () => {
+    // Only a server still keeping one plan per trail says plan_exists. With a
+    // second plan here the id it names may be that plan, and re-sending this
+    // document under it would overwrite it.
+    const d = await db();
+    const local = doc();
+    const other = doc({ id: 'server-id', name: 'The other plan' });
+    await plansRepo.upsertLocal(d, local);
+    await plansRepo.upsertLocal(d, other);
+    const fetchImpl = scriptedFetch([
+      {
+        status: 409,
+        body: { error: { code: 'plan_exists', message: 'already' }, existingId: 'server-id' },
+      },
+    ]);
+
+    const res = await submitPlan('heysen', local, {
+      db: d,
+      baseUrl: BASE,
+      fetchImpl,
+      getSessionFn,
+      refreshPlan,
+    });
+
+    expect(res).toMatchObject({ failed: 1 });
+    expect(requests(fetchImpl)).toHaveLength(1);
+    expect((await plansRepo.getById(d, 'p1'))?.document.name).toBe('Heysen');
+    expect((await plansRepo.getById(d, 'server-id'))?.document.name).toBe('The other plan');
   });
 
   it('stamps the server’s clock on even when this device’s runs ahead', async () => {
@@ -423,6 +458,27 @@ describe('pullPlans', () => {
     expect(String(requests(fetchImpl)[1][0])).toContain('since=T1');
   });
 
+  it('stores a plan of another id beside the phone’s own, which stays active (#400)', async () => {
+    const d = await db();
+    await plansRepo.upsertLocal(d, doc({ id: 'mine', name: 'Mine' }));
+    await plansRepo.setActive(d, 'heysen', 'mine');
+    const web = doc({ id: 'web', name: 'Made on the web' });
+    const fetchImpl = scriptedFetch([
+      {
+        body: { plans: [entry(web, '2026-04-01T00:00:00Z')], nextCursor: null, syncedAt: 'T1' },
+      },
+    ]);
+
+    await pullPlans({ db: d, baseUrl: BASE, fetchImpl, getSessionFn, refreshPlan });
+
+    expect((await plansRepo.listByTrail(d, 'heysen')).map((p) => p.id).sort()).toEqual([
+      'mine',
+      'web',
+    ]);
+    expect((await plansRepo.getByTrail(d, 'heysen'))?.id).toBe('mine');
+    expect(refreshPlan).toHaveBeenCalledWith('heysen');
+  });
+
   it('leaves a newer local edit alone when the server says it was deleted', async () => {
     const d = await db();
     // An edit made on the phone, still queued. An older delete arriving now
@@ -553,6 +609,15 @@ describe('the store hook', () => {
     await Promise.resolve();
     expect(enqueue).not.toHaveBeenCalled();
     expect(drain).not.toHaveBeenCalled();
+  });
+
+  it('queues the delete of a bundled trail’s plan, and of no imported one', async () => {
+    const enqueueDelete = jest.fn(async () => ({}));
+    handlePlanDeleted('heysen', 'p1', { enqueueDelete });
+    handlePlanDeleted('u_abc', 'p2', { enqueueDelete });
+    await Promise.resolve();
+    expect(enqueueDelete).toHaveBeenCalledTimes(1);
+    expect(enqueueDelete).toHaveBeenCalledWith('heysen', 'p1');
   });
 
   it('installs a handler the store can call, and takes it away again', async () => {

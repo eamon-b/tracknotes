@@ -5,8 +5,9 @@
  * walking together each keep their own plan, and merging concurrent edits is
  * explicitly out of scope — so this screen shows the days and offers one
  * action: take a COPY. The copy is a document under this device's account —
- * a new id, or the id of the hiker's own plan for the trail it replaces, never
- * the sharer's — which is what keeps "save" from meaning "join their plan".
+ * a new id, never the sharer's — which is what keeps "save" from meaning
+ * "join their plan". It is added as another of the hiker's named plans for
+ * the trail (#400), beside any they have, so nothing is replaced.
  *
  * Deep linking needs no manifest work: `app.json` already declares the
  * `tracknotes` scheme (the dev client uses it), and Expo Router maps the path
@@ -21,7 +22,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   computePlanDays,
@@ -50,6 +51,7 @@ import { plannableTrail, planRouteOf } from '../../src/features/plan/use-plan-ro
 import { plannedRouteFor, planToRoute } from '@lib/plan-alternates';
 import { useSettingsStore } from '../../src/state/settings-store';
 import { usePlansStore } from '../../src/state/plans-store';
+import { incomingPlanName } from '../../src/features/import/import-plan';
 import { selectPrefs, usePlanInputsStore } from '../../src/features/plan/plan-inputs-store';
 import {
   campKmsOf,
@@ -80,7 +82,7 @@ export default function SharedPlanScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const units = useSettingsStore((s) => s.units);
-  const applyEdit = usePlansStore((s) => s.apply);
+  const addPlan = usePlansStore((s) => s.addPlan);
   const hydratePlan = usePlansStore((s) => s.hydrate);
 
   const [shared, setShared] = useState<Shared | null>(null);
@@ -238,25 +240,29 @@ export default function SharedPlanScreen() {
   );
 
   const save = useCallback(
-    async (doc: PlanDocument, trailId: string, replacingId?: string) => {
+    async (doc: PlanDocument, trailId: string) => {
       setSaving(true);
       setSaveError(null);
       try {
         // Never the sharer's id: this is a copy under this account, not a
-        // second device on someone else's document. Replacing the hiker's own
-        // plan keeps ITS id — one plan per trail, and the server holds that
-        // one under it, so a new id would only be refused (`plan_exists`) and
-        // re-sent under the old one. `apply` persists it and the store's sync
-        // hook queues the write (or keeps it local, for an imported trail).
+        // second device on someone else's document. Named apart from the
+        // hiker's own plans, and added beside them as the one the guide opens
+        // on; the store's sync hook queues the write (or keeps it local, for
+        // an imported trail).
         const copy: PlanDocument = {
           ...doc,
-          id: replacingId ?? uuidv4(),
+          id: uuidv4(),
           trailId,
+          name: await incomingPlanName(
+            trailId,
+            doc.name,
+            getTrailIndexEntry(trailId)?.name ?? 'Shared plan',
+          ),
           updatedAt: new Date().toISOString(),
         };
-        const stored = await applyEdit(trailId, () => copy, { name: doc.name });
+        const stored = await addPlan(trailId, copy);
         if (!stored) {
-          setSaveError(SAVE_FAILED_MESSAGE);
+          setSaveError(usePlansStore.getState().lastError[trailId] ?? SAVE_FAILED_MESSAGE);
           return;
         }
         router.replace({ pathname: '/guide/[trailId]/plan', params: { trailId } });
@@ -264,42 +270,15 @@ export default function SharedPlanScreen() {
         setSaving(false);
       }
     },
-    [applyEdit, router],
+    [addPlan, router],
   );
 
   const onSave = useCallback(async () => {
     if (!shared || !trail || !shownDocument || saving) return;
-    const { trailId } = shared;
     // The days on screen, stamped with the data they were worked out on.
     const document = stampPlanData(shownDocument, rawTrail?.dataUpdatedAt);
-    // The mount hydrate may not have landed yet (or may have failed), and
-    // deciding from an un-read cache is how a plan gets replaced — here AND on
-    // the server — without the hiker ever being asked. A key present in
-    // `byTrail` is the "this has been read" mark; undefined against a present
-    // key is a genuine "no plan".
-    if (!(trailId in usePlansStore.getState().byTrail)) {
-      await hydratePlan(trailId);
-    }
-    const existing = usePlansStore.getState().byTrail[trailId];
-    if (!existing) {
-      void save(document, trailId);
-      return;
-    }
-    // One plan per trail is the whole model, so saving a shared one REPLACES
-    // what is there. Say that before it happens rather than after.
-    Alert.alert(
-      'Replace your plan?',
-      `You already have a plan for ${getTrailIndexEntry(trailId)?.name ?? 'this trail'}. Saving this one replaces it.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Replace',
-          style: 'destructive',
-          onPress: () => void save(document, trailId, existing.id),
-        },
-      ],
-    );
-  }, [shared, trail, shownDocument, rawTrail, saving, save, hydratePlan]);
+    void save(document, shared.trailId);
+  }, [shared, trail, shownDocument, rawTrail, saving, save]);
 
   const body = () => {
     if (!baseUrl) {
