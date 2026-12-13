@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { withTransaction } from './transaction';
 
-const SCHEMA_VERSION = 9;
+const SCHEMA_VERSION = 10;
 
 // Fresh v1 schema for Tracknotes. Waypoints and track geometry stay OUT of
 // SQLite — bundled trails ship as JSON assets, and user-imported trails are
@@ -201,7 +201,8 @@ const MIGRATIONS: Record<number, string> = {
   // outbox has not yet confirmed, 'server' a copy that came back from the API.
   // `deleted_at` is the tombstone a delete syncs as; the unique index is
   // therefore PARTIAL — one LIVE plan per trail, while any number of tombstoned
-  // rows may linger for the same trail until they drain.
+  // rows may linger for the same trail until they drain. (v10 drops it: a
+  // trail may hold several named plans.)
   //
   // `sync_state.plans_synced_at` is the plans high-water mark, kept as another
   // per-channel column beside `last_synced_at` (comments) and `meta_synced_at`
@@ -366,6 +367,30 @@ const MIGRATIONS: Record<number, string> = {
     );
 
     UPDATE schema_version SET version = 9;
+  `,
+
+  // Migration 10: several named plans per trail (#400).
+  //
+  // The partial unique index from v5 allowed one live plan per trail; it goes,
+  // and a plain index on the same column keeps the per-trail reads quick. Every
+  // plan already has its own id and its own row, so nothing is rewritten: the
+  // one plan a phone held for a trail is simply the first of its plans.
+  //
+  // `plan_active` is which of a trail's plans this phone is working on — a
+  // per-device choice, never synced (the browser keeps its own). A trail with
+  // no row, or a row naming a plan that is gone, reads as its most recently
+  // changed live plan (`plans-repo` `getByTrail`), which is also what every
+  // trail upgraded here starts with.
+  10: `
+    DROP INDEX IF EXISTS idx_plans_trail_live;
+    CREATE INDEX IF NOT EXISTS idx_plans_trail ON plans(trail_id, deleted_at);
+
+    CREATE TABLE IF NOT EXISTS plan_active (
+      trail_id TEXT PRIMARY KEY NOT NULL,
+      plan_id TEXT NOT NULL
+    );
+
+    UPDATE schema_version SET version = 10;
   `,
 };
 

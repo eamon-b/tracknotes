@@ -17,7 +17,9 @@ import {
   selectPlan,
   selectPlanError,
   selectResupplyStops,
+  selectPlans,
   setPlanChangedHandler,
+  setPlanDeletedHandler,
   usePlansStore,
 } from '../plans-store';
 import { setPlanName, setResupplyStops, setStartDate, toggleStop } from '@lib/plan-editor';
@@ -45,8 +47,9 @@ let db: SqlDatabase;
 beforeEach(async () => {
   db = (await createMigratedTestDb()) as unknown as SqlDatabase;
   mockGetDatabase.mockResolvedValue(db);
-  usePlansStore.setState({ byTrail: {}, lastError: {} });
+  usePlansStore.setState({ byTrail: {}, plansByTrail: {}, lastError: {} });
   setPlanChangedHandler(undefined);
+  setPlanDeletedHandler(undefined);
   mockTrailDataUpdatedAt.mockReturnValue(null);
 });
 
@@ -307,5 +310,127 @@ describe('plans-store.apply data stamp', () => {
     const same = await store().apply(TRAIL, (p) => p);
     expect(same).toBe(created);
     expect(onChanged).not.toHaveBeenCalled();
+  });
+});
+
+describe('plans-store: several named plans per trail (#400)', () => {
+  /** A trail with one plan, made the way a phone makes it: by the first edit. */
+  async function firstPlan(): Promise<PlanDocument> {
+    const plan = await store().apply(TRAIL, (p) => toggleStop(p, CAMP), { name: 'Larapinta' });
+    if (!plan) throw new Error('no plan');
+    return plan;
+  }
+
+  const names = () => (selectPlans(TRAIL)(store()) ?? []).map((p) => p.name).sort();
+
+  it('lists the one plan of a phone from before several plans', async () => {
+    await plansRepo.upsertLocal(db, {
+      id: 'only',
+      trailId: TRAIL,
+      name: 'Old plan',
+      direction: 'NOBO',
+      startDate: null,
+      stops: [],
+      updatedAt: '2026-09-01T00:00:00Z',
+      version: 1,
+    });
+    await store().hydrate(TRAIL);
+    expect(selectPlan(TRAIL)(store())?.id).toBe('only');
+    expect(names()).toEqual(['Old plan']);
+  });
+
+  it('makes a new, empty plan, numbered, active and synced', async () => {
+    const changed: PlanDocument[] = [];
+    await firstPlan();
+    setPlanChangedHandler((doc) => changed.push(doc));
+
+    const created = await store().createPlan(TRAIL, { name: 'Larapinta' });
+
+    expect(created?.name).toBe('Larapinta 2');
+    expect(created?.stops).toEqual([]);
+    expect(selectPlan(TRAIL)(store())?.id).toBe(created?.id);
+    expect(names()).toEqual(['Larapinta', 'Larapinta 2']);
+    expect(changed.map((d) => d.id)).toEqual([created?.id]);
+    // Edits now go to the new plan, and the first is untouched.
+    await store().apply(TRAIL, (p) => toggleStop(p, HUT));
+    const first = (await plansRepo.listByTrail(db, TRAIL)).find((p) => p.name === 'Larapinta');
+    expect(first?.stops.map((s) => s.name)).toEqual(['Standley Chasm']);
+  });
+
+  it('switches between plans, and the choice survives a fresh hydrate', async () => {
+    const first = await firstPlan();
+    const second = await store().createPlan(TRAIL, { name: 'Larapinta' });
+
+    expect(await store().switchPlan(TRAIL, first.id)).toBe(true);
+    expect(selectPlan(TRAIL)(store())?.id).toBe(first.id);
+
+    usePlansStore.setState({ byTrail: {}, plansByTrail: {}, lastError: {} });
+    await store().hydrate(TRAIL);
+    expect(selectPlan(TRAIL)(store())?.id).toBe(first.id);
+    expect(await store().switchPlan(TRAIL, 'not-a-plan')).toBe(false);
+    expect(second).not.toBeNull();
+  });
+
+  it('renames the active plan through apply, and the list follows', async () => {
+    await firstPlan();
+    await store().createPlan(TRAIL, { name: 'Larapinta' });
+    await store().apply(TRAIL, (p) => setPlanName(p, 'Fast'));
+    expect(names()).toEqual(['Fast', 'Larapinta']);
+  });
+
+  it('duplicates the active plan, stops and all', async () => {
+    const first = await firstPlan();
+    await store().apply(TRAIL, (p) => setStartDate(p, '2026-10-01'));
+
+    const copy = await store().duplicatePlan(TRAIL, 'Larapinta Trail');
+
+    expect(copy?.id).not.toBe(first.id);
+    expect(copy?.name).toBe('Larapinta (copy)');
+    expect(copy?.startDate).toBe('2026-10-01');
+    expect(copy?.stops.map((s) => s.name)).toEqual(['Standley Chasm']);
+    expect(selectPlan(TRAIL)(store())?.id).toBe(copy?.id);
+  });
+
+  it('deletes a plan as a synced tombstone and opens the most recent of the rest', async () => {
+    const deleted: string[] = [];
+    setPlanDeletedHandler((_trail, id) => deleted.push(id));
+    const first = await firstPlan();
+    const second = await store().createPlan(TRAIL, { name: 'Larapinta' });
+
+    expect(await store().deletePlan(TRAIL, second!.id)).toBe(true);
+
+    expect(deleted).toEqual([second!.id]);
+    expect(selectPlan(TRAIL)(store())?.id).toBe(first.id);
+    expect(names()).toEqual(['Larapinta']);
+    expect((await plansRepo.getById(db, second!.id))?.deletedAt).not.toBeNull();
+  });
+
+  it('leaves the trail with no plan when its last one is deleted', async () => {
+    const only = await firstPlan();
+    expect(await store().deletePlan(TRAIL, only.id)).toBe(true);
+    expect(selectPlan(TRAIL)(store())).toBeUndefined();
+    expect(names()).toEqual([]);
+    expect(await store().deletePlan(TRAIL, only.id)).toBe(false);
+  });
+
+  it('adds a plan made elsewhere beside the others, under its own id', async () => {
+    const first = await firstPlan();
+    const added = await store().addPlan(TRAIL, {
+      ...first,
+      id: 'from-a-share',
+      name: 'Shared',
+      updatedAt: '2026-01-01T00:00:00Z',
+    });
+    expect(added?.id).toBe('from-a-share');
+    expect(selectPlan(TRAIL)(store())?.id).toBe('from-a-share');
+    expect(names()).toEqual(['Larapinta', 'Shared']);
+  });
+
+  it('refuses a plan past the per-trail limit, and says why', async () => {
+    await firstPlan();
+    for (let i = 1; i < 20; i++)
+      expect(await store().createPlan(TRAIL, { name: 'Plan' })).not.toBeNull();
+    expect(await store().createPlan(TRAIL, { name: 'Plan' })).toBeNull();
+    expect(selectPlanError(TRAIL)(store())).toMatch(/at most 20 plans/);
   });
 });

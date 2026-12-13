@@ -13,8 +13,8 @@
  *
  * A `.tracknotes.json` exported with "Include my plan" carries the hiker's web
  * plan too. It is shown here with a switch (on by default) and saved after the
- * trail; when the phone already has a plan for this trail, Save asks before
- * replacing it, as saving a shared plan does — one plan per trail.
+ * trail, as another named plan beside any the phone has for it (#400) — so
+ * nothing is replaced and nothing is asked, as saving a shared plan does.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -41,7 +41,7 @@ import {
   type ImportStage,
   type ImportedGpx,
 } from '../src/features/import/import-gpx';
-import { existingPlanFor, saveImportedPlan } from '../src/features/import/import-plan';
+import { saveImportedPlan } from '../src/features/import/import-plan';
 import {
   backfillImportElevation,
   elevationRequestEstimate,
@@ -172,7 +172,7 @@ export default function ImportScreen() {
       try {
         const trailId = await saveImport(imported, name);
         if (withPlan && imported.plan) {
-          const stored = await saveImportedPlan(imported.plan, trailId);
+          const stored = await saveImportedPlan(imported.plan, trailId, name.trim() || undefined);
           // The guide is saved either way; say so rather than dropping the
           // plan without a word.
           if (!stored) {
@@ -201,42 +201,11 @@ export default function ImportScreen() {
     if (state.status !== 'ready' || saveStarted.current) return;
     saveStarted.current = true;
     const imported = state.imported;
-    if (!imported.plan || !includePlan) {
-      void save(imported, false);
-      return;
-    }
-    // Re-importing a trail the phone already has may meet a plan made here.
-    // One plan per trail is the model, so the file's plan REPLACES it — ask.
-    let existing;
-    try {
-      existing = await existingPlanFor(imported.trail.config.id);
-    } catch (err: unknown) {
-      setState({
-        status: 'failed',
-        message: err instanceof Error ? err.message : 'Could not save this trail.',
-      });
-      return;
-    }
-    if (!existing) {
-      void save(imported, true);
-      return;
-    }
-    Alert.alert(
-      'Replace your plan?',
-      `You already have a plan for ${name.trim() || 'this guide'} on this phone. Importing the plan from this file replaces it.`,
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-          onPress: () => {
-            saveStarted.current = false;
-          },
-        },
-        { text: 'Keep mine', onPress: () => void save(imported, false) },
-        { text: 'Replace', style: 'destructive', onPress: () => void save(imported, true) },
-      ],
-    );
-  }, [state, includePlan, name, save]);
+    // Re-importing a trail the phone already has may meet a plan made here:
+    // the file's plan is added beside it as another named plan (#400), so
+    // there is nothing to ask.
+    void save(imported, Boolean(imported.plan) && includePlan);
+  }, [state, includePlan, save]);
 
   if (!uri) {
     return (

@@ -1,5 +1,6 @@
 /**
- * Plans repository — one `PlanDocument` per trail, stored whole as JSON.
+ * Plans repository — a trail's named `PlanDocument`s (#400), stored whole as
+ * JSON, and which of them this phone is working on.
  *
  * The plan is a single document by design (see `@lib/plan-types`): the same
  * shape is the wire body of `PUT /v1/plans/:id`, the web's `localStorage`
@@ -20,10 +21,12 @@
  *   is strictly newer than what is stored, which is the same conflict rule
  *   comments use. `upsertLocal` always wins: it IS this device's newest edit.
  *
- * The unique index is partial (live rows only), so a tombstone never blocks a
- * fresh plan for the same trail. Both upserts additionally clear any *other*
- * live row for the trail — the id can legitimately change when the server
- * answers `plan_exists` with its own id and the client adopts it.
+ * A trail may hold several live plans (schema v10 dropped the one-per-trail
+ * index). One of them is ACTIVE on this phone — the plan every screen reads
+ * through `getByTrail` and every edit writes — recorded in `plan_active`: a
+ * per-device choice that is never synced. A trail with no recorded choice, or
+ * one naming a plan that has since gone, reads as its most recently changed
+ * live plan, which is also what a phone upgraded from one plan per trail gets.
  */
 
 import { isPlanDocument } from '@lib/plan-editor';
@@ -76,10 +79,14 @@ function parseRow(row: PlanRow): StoredPlan | null {
   };
 }
 
-async function liveRow(db: SqlDatabase, trailId: string): Promise<PlanRow | null> {
-  return db.getFirstAsync<PlanRow>(
+/** The trail's live rows, most recently changed first. */
+async function liveRows(db: SqlDatabase, trailId: string): Promise<PlanRow[]> {
+  const rows = await db.getAllAsync<PlanRow>(
     'SELECT * FROM plans WHERE trail_id = ? AND deleted_at IS NULL',
     [trailId],
+  );
+  return rows.sort((a, b) =>
+    isNewer(a.updated_at, b.updated_at) ? -1 : isNewer(b.updated_at, a.updated_at) ? 1 : 0,
   );
 }
 
@@ -87,10 +94,54 @@ async function rowById(db: SqlDatabase, id: string): Promise<PlanRow | null> {
   return db.getFirstAsync<PlanRow>('SELECT * FROM plans WHERE id = ?', [id]);
 }
 
-/** The live plan for a trail, or null (absent, tombstoned, or malformed). */
+async function activeId(db: SqlDatabase, trailId: string): Promise<string | null> {
+  const row = await db.getFirstAsync<{ plan_id: string }>(
+    'SELECT plan_id FROM plan_active WHERE trail_id = ?',
+    [trailId],
+  );
+  return row?.plan_id ?? null;
+}
+
+/**
+ * The trail's ACTIVE plan on this phone, or null (none live, or none readable).
+ *
+ * The recorded choice when it names a live, readable plan; otherwise the most
+ * recently changed live plan that parses — so a choice that went away (deleted
+ * here or on another device) falls back to a plan rather than to nothing.
+ */
 export async function getByTrail(db: SqlDatabase, trailId: string): Promise<PlanDocument | null> {
-  const row = await liveRow(db, trailId);
-  return row ? (parseRow(row)?.document ?? null) : null;
+  const rows = await liveRows(db, trailId);
+  const chosen = await activeId(db, trailId);
+  const recorded = chosen ? rows.find((row) => row.id === chosen) : undefined;
+  const recordedDoc = recorded ? parseRow(recorded)?.document : undefined;
+  if (recordedDoc) return recordedDoc;
+  for (const row of rows) {
+    const doc = parseRow(row)?.document;
+    if (doc) return doc;
+  }
+  return null;
+}
+
+/**
+ * Every live, readable plan for the trail, most recently changed first. A
+ * malformed row is left out here as it is everywhere (`parseRow`).
+ */
+export async function listByTrail(db: SqlDatabase, trailId: string): Promise<PlanDocument[]> {
+  const docs: PlanDocument[] = [];
+  for (const row of await liveRows(db, trailId)) {
+    const doc = parseRow(row)?.document;
+    if (doc) docs.push(doc);
+  }
+  return docs;
+}
+
+/** Make `planId` the plan this phone works on for the trail. */
+export async function setActive(db: SqlDatabase, trailId: string, planId: string): Promise<void> {
+  await db.runAsync(
+    `INSERT INTO plan_active (trail_id, plan_id) VALUES (?, ?)
+     ON CONFLICT(trail_id) DO UPDATE SET plan_id = excluded.plan_id`,
+    [trailId, planId],
+  );
 }
 
 /** One plan by id, tombstones included — the sync side's lookup. */
@@ -103,14 +154,8 @@ async function write(db: SqlDatabase, doc: PlanDocument, source: PlanSource): Pr
   // Serialised with every other transaction on the connection: a sync ack and
   // a tap's edit routinely overlap, and a nested BEGIN would throw one away.
   await withTransaction(db, async (tx) => {
-    // Any other LIVE plan for this trail loses: the unique index allows only
-    // one, and an id change (server `plan_exists` adoption) is the case that
-    // produces a second. Tombstones for other ids are left alone — they are
-    // deletes still waiting to drain.
-    await tx.runAsync('DELETE FROM plans WHERE trail_id = ? AND id <> ? AND deleted_at IS NULL', [
-      doc.trailId,
-      doc.id,
-    ]);
+    // The trail's other plans are left alone: since #400 they are plans of
+    // their own, not stale copies of this one.
     await tx.runAsync(
       `INSERT INTO plans (id, trail_id, document_json, updated_at, source, deleted_at)
        VALUES (?, ?, ?, ?, ?, NULL)
@@ -141,15 +186,16 @@ export async function upsertLocal(db: SqlDatabase, doc: PlanDocument): Promise<v
  * `GET /v1/plans?since=` (a tombstone entry calls `tombstone` instead), and by
  * the drain when a `PUT` comes back with the server's own clock on it.
  *
- * Applied only when nothing is stored for this plan (by id, else the trail's
- * live row) or the incoming `updatedAt` is strictly newer. A stored tombstone
- * counts: a delete made after the server's copy keeps winning until the delete
- * drains.
+ * Applied only when nothing is stored under this plan's id or the incoming
+ * `updatedAt` is strictly newer. A stored tombstone counts: a delete made
+ * after the server's copy keeps winning until the delete drains. A plan id
+ * this phone has never seen is another of the trail's plans (made on the web,
+ * say) and is stored beside the others, never over one.
  *
  * @returns true when the copy was stored, false when the local one won.
  */
 export async function upsertServer(db: SqlDatabase, doc: PlanDocument): Promise<boolean> {
-  const stored = (await rowById(db, doc.id)) ?? (await liveRow(db, doc.trailId));
+  const stored = await rowById(db, doc.id);
   if (stored && !isNewer(doc.updatedAt, stored.updated_at)) return false;
   await write(db, doc, 'server');
   return true;
@@ -187,9 +233,35 @@ export async function upsertServerAck(db: SqlDatabase, doc: PlanDocument): Promi
 }
 
 /**
+ * Store a plan under a new id in place of the old one: the old row goes (it
+ * never reached the server under that id) and the trail's active choice
+ * follows. Only for a server still keeping one plan per trail, answering
+ * `plan_exists` to a phone that holds no other plan for the trail
+ * (`sync/comment-sync` `sendPlan`).
+ */
+export async function rekey(db: SqlDatabase, oldId: string, doc: PlanDocument): Promise<void> {
+  await withTransaction(db, async (tx) => {
+    await tx.runAsync('DELETE FROM plans WHERE id = ?', [oldId]);
+    await tx.runAsync(
+      `INSERT INTO plans (id, trail_id, document_json, updated_at, source, deleted_at)
+       VALUES (?, ?, ?, ?, 'local', NULL)
+       ON CONFLICT(id) DO UPDATE SET
+         trail_id = excluded.trail_id,
+         document_json = excluded.document_json,
+         updated_at = excluded.updated_at,
+         source = excluded.source,
+         deleted_at = NULL`,
+      [doc.id, doc.trailId, JSON.stringify(doc), doc.updatedAt],
+    );
+    await tx.runAsync('UPDATE plan_active SET plan_id = ? WHERE plan_id = ?', [doc.id, oldId]);
+  });
+}
+
+/**
  * Soft-delete a plan: the row stays as a tombstone so the delete can be synced
- * (and so a stale server copy cannot resurrect it), and the partial unique
- * index immediately frees the trail for a new plan.
+ * (and so a stale server copy cannot resurrect it). The trail's other plans
+ * are untouched; if this was the active one, `getByTrail` falls back to the
+ * most recently changed of them.
  */
 export async function tombstone(db: SqlDatabase, id: string, now?: string): Promise<void> {
   const at = now ?? new Date().toISOString();
@@ -219,12 +291,14 @@ export async function tombstoneFromServer(
 }
 
 /**
- * Hard-delete every plan row for a trail, tombstones included. Called when an
+ * Hard-delete every plan row for a trail, tombstones included, and the choice
+ * of active plan. Called when an
  * imported trail is deleted (`services/imported-trail-store`): its plan is
  * local-only and has nothing to sync, so there is nothing to tombstone for.
  */
 export async function deleteForTrail(db: SqlDatabase, trailId: string): Promise<void> {
   await db.runAsync('DELETE FROM plans WHERE trail_id = ?', [trailId]);
+  await db.runAsync('DELETE FROM plan_active WHERE trail_id = ?', [trailId]);
 }
 
 /**

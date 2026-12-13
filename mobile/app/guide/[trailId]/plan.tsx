@@ -76,7 +76,14 @@ import { HeaderActions, HeaderIconButton } from '../../../src/navigation/HeaderI
 import { KeyboardAwareScrollView } from '../../../src/navigation/KeyboardAwareScrollView';
 import { radii, spacing, typography } from '../../../src/tokens';
 import { useSettingsStore } from '../../../src/state/settings-store';
-import { selectPlan, selectPlanError, usePlansStore } from '../../../src/state/plans-store';
+import {
+  selectPlan,
+  selectPlanError,
+  selectPlans,
+  usePlansStore,
+} from '../../../src/state/plans-store';
+import { PlanSwitcherCard } from '../../../src/features/plan/PlanSwitcherCard';
+import { canAddPlan, planLabel, sortPlans } from '@lib/plan-list';
 import { selectAuthError, useIdentityStore } from '../../../src/state/identity-store';
 import { useGuide } from '../../../src/features/guide/GuideContext';
 import { useGuidePositionContext } from '../../../src/features/guide/GuidePositionContext';
@@ -158,6 +165,12 @@ export default function PlanScreen() {
   const { route, trail, baseTrail } = usePlanRoute(plan);
   const hydratePlan = usePlansStore((s) => s.hydrate);
   const applyEdit = usePlansStore((s) => s.apply);
+  // The trail's named plans (#400): the list for the switcher, and its actions.
+  const storedPlans = usePlansStore(selectPlans(trailId));
+  const switchPlan = usePlansStore((s) => s.switchPlan);
+  const createPlan = usePlansStore((s) => s.createPlan);
+  const duplicateStoredPlan = usePlansStore((s) => s.duplicatePlan);
+  const deleteStoredPlan = usePlansStore((s) => s.deletePlan);
 
   useEffect(() => {
     void hydratePlan(trailId);
@@ -515,6 +528,14 @@ export default function PlanScreen() {
     () => ({ name: trailName, direction: planDirection }),
     [trailName, planDirection],
   );
+  const switcherPlans = useMemo(
+    () =>
+      sortPlans(storedPlans ?? [], trailName).map((p) => ({
+        id: p.id,
+        label: planLabel(p, trailName),
+      })),
+    [storedPlans, trailName],
+  );
   // Every editor works in route km; the stored document is converted for it
   // and back, from the document the store hands over when the edit runs.
   const edit = useCallback(
@@ -701,6 +722,17 @@ export default function PlanScreen() {
         />
 
         <PlanSettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)}>
+          <PlanSwitcherCard
+            plans={switcherPlans}
+            activeId={plan?.id ?? null}
+            canAdd={canAddPlan(storedPlans?.length ?? 0)}
+            onSwitch={(id) => void switchPlan(trailId, id)}
+            onNew={() => void createPlan(trailId, planDefaults)}
+            onDuplicate={() => void duplicateStoredPlan(trailId, trailName)}
+            onDelete={() => {
+              if (plan) void deleteStoredPlan(trailId, plan.id);
+            }}
+          />
           <PlanHeaderCard
             name={displayPlan.name}
             namePlaceholder={trail.config.name}

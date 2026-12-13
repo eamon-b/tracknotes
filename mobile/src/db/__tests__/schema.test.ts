@@ -321,10 +321,11 @@ describe('schema v5 — plan documents', () => {
     );
   });
 
-  it('allows only one LIVE plan per trail', async () => {
-    const db = await createMigratedTestDb();
-    await seedPlan(db, { id: 'p1' });
-    await expectDbRejection(() => seedPlan(db, { id: 'p2' }));
+  it('allowed only one LIVE plan per trail, until v10', async () => {
+    const db = createTestDatabase();
+    await migrateDatabase(db as never, 9);
+    await seedPlan(db as never, { id: 'p1' });
+    await expectDbRejection(() => seedPlan(db as never, { id: 'p2' }));
   });
 
   it('lets a tombstoned plan coexist with a live one for the same trail', async () => {
@@ -434,5 +435,39 @@ describe('schema v6 — ISO outbox timestamps', () => {
       "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'outbox'",
     );
     expect(rows.map((r) => r.name)).toContain('idx_outbox_status');
+  });
+});
+
+describe('schema v10 — several named plans per trail (#400)', () => {
+  it('keeps a v9 phone’s plan, and then takes a second live plan for the trail', async () => {
+    const db = createTestDatabase();
+    await migrateDatabase(db as never, 9);
+    await db.runAsync(
+      `INSERT INTO plans (id, trail_id, document_json, updated_at, source, deleted_at)
+       VALUES ('only', 'larapinta', '{"kept":true}', '2026-09-20T00:00:00Z', 'server', NULL)`,
+    );
+
+    await migrateDatabase(db as never, 10);
+
+    const kept = await db.getFirstAsync<{ document_json: string; source: string }>(
+      "SELECT document_json, source FROM plans WHERE id = 'only'",
+    );
+    expect(kept).toEqual({ document_json: '{"kept":true}', source: 'server' });
+    await db.runAsync(
+      `INSERT INTO plans (id, trail_id, document_json, updated_at, source, deleted_at)
+       VALUES ('second', 'larapinta', '{}', '2026-09-21T00:00:00Z', 'local', NULL)`,
+    );
+    const live = await db.getAllAsync<{ id: string }>(
+      "SELECT id FROM plans WHERE trail_id = 'larapinta' AND deleted_at IS NULL ORDER BY id",
+    );
+    expect(live.map((r) => r.id)).toEqual(['only', 'second']);
+  });
+
+  it('creates plan_active, one row per trail', async () => {
+    const db = await createMigratedTestDb();
+    await db.runAsync("INSERT INTO plan_active (trail_id, plan_id) VALUES ('larapinta', 'a')");
+    await expectDbRejection(() =>
+      db.runAsync("INSERT INTO plan_active (trail_id, plan_id) VALUES ('larapinta', 'b')"),
+    );
   });
 });

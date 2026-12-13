@@ -1,5 +1,11 @@
 /**
- * The hiker's plan for each trail, backed by the local `plans` table.
+ * The hiker's plans for each trail, backed by the local `plans` table.
+ *
+ * A trail may hold several named plans (#400). `byTrail` is the ACTIVE one —
+ * the plan every screen reads and every edit writes, exactly as it was the
+ * trail's only plan before — and `plansByTrail` lists them all for the Plan
+ * screen's switcher. Which plan is active is this phone's choice
+ * (`plans-repo` `setActive`), never synced.
  *
  * Deliberately NOT an AsyncStorage-persisted zustand store like
  * `plan-inputs-store`: SQLite is the store. A plan is a synced document with a
@@ -38,11 +44,14 @@
 import { create } from 'zustand';
 import {
   assertPlanDocumentWithinLimits,
+  duplicatePlan,
   isStopSelected,
   newPlan,
   stampPlanData,
   type StopKey,
 } from '@lib/plan-editor';
+import { canAddPlan, copyPlanName, newPlanName } from '@lib/plan-list';
+import { PLAN_LIMITS } from '@lib/plan-types';
 import type { PlanDirection } from '@lib/plan-direction';
 import type { PlanDocument } from '@lib/plan-types';
 import { uuidv4 } from '../api/uuid';
@@ -81,9 +90,27 @@ export function setPlanChangedHandler(handler?: (doc: PlanDocument) => void): vo
   onPlanChanged = handler;
 }
 
+/**
+ * Called after a plan is deleted here, with its trail and id. `sync/plan-sync`
+ * installs the real handler: a `plan-delete` outbox row for a server trail,
+ * nothing for an imported one. Unset, a delete is local only.
+ */
+let onPlanDeleted: ((trailId: string, planId: string) => void) | undefined;
+
+/** Install (or clear) the post-delete hook described above. */
+export function setPlanDeletedHandler(handler?: (trailId: string, planId: string) => void): void {
+  onPlanDeleted = handler;
+}
+
 export interface PlansState {
-  /** trailId → the trail's plan; absent until hydrated, undefined when there is none. */
+  /** trailId → the trail's ACTIVE plan; absent until hydrated, undefined when there is none. */
   byTrail: Record<string, PlanDocument | undefined>;
+  /**
+   * trailId → every live plan for the trail, most recently changed first;
+   * absent until hydrated. The switcher sorts them for display
+   * (`@lib/plan-list` `sortPlans`).
+   */
+  plansByTrail: Record<string, PlanDocument[] | undefined>;
   /**
    * trailId → why the last edit did not land, or null once one has.
    *
@@ -106,6 +133,32 @@ export interface PlansState {
     edit: (plan: PlanDocument) => PlanDocument,
     defaults?: PlanDefaults,
   ) => Promise<PlanDocument | null>;
+  /**
+   * Make another of the trail's plans the active one.
+   * @returns false when it is not a live plan of the trail, or the write failed.
+   */
+  switchPlan: (trailId: string, planId: string) => Promise<boolean>;
+  /**
+   * Make a new, empty plan for the trail, named from `defaults.name` (numbered
+   * when taken), and make it active. Synced like any edit.
+   * @returns the new plan, or null at the per-trail limit or on a failure.
+   */
+  createPlan: (trailId: string, defaults?: PlanDefaults) => Promise<PlanDocument | null>;
+  /**
+   * Copy the active plan as a new plan ("<name> (copy)"), and make it active.
+   * `fallbackName` names the copy of an unnamed plan (the trail's name).
+   */
+  duplicatePlan: (trailId: string, fallbackName: string) => Promise<PlanDocument | null>;
+  /**
+   * Store a plan made elsewhere — a shared plan saved, a file's plan imported —
+   * as a new plan of the trail under the id it carries, and make it active.
+   */
+  addPlan: (trailId: string, doc: PlanDocument) => Promise<PlanDocument | null>;
+  /**
+   * Delete one of the trail's plans (a tombstone, synced). Deleting the active
+   * plan makes the most recently changed of the rest active.
+   */
+  deletePlan: (trailId: string, planId: string) => Promise<boolean>;
   /** Forget a trail's cached plan (it stays in SQLite unless the repo dropped it). */
   clear: (trailId: string) => void;
   /**
@@ -199,8 +252,14 @@ export const usePlansStore = create<PlansState>((set, get) => {
       const next = stampPlanData(edited, dataUpdatedAt);
       assertPlanDocumentWithinLimits(next);
       await plansRepo.upsertLocal(db, next);
+      // A plan minted by this edit (or an editor that re-keyed it) is the one
+      // the hiker is working on.
+      if (!current || current.id !== next.id) await plansRepo.setActive(db, trailId, next.id);
       bumpGeneration(trailId);
-      set((s) => ({ byTrail: { ...s.byTrail, [trailId]: next } }));
+      set((s) => ({
+        byTrail: { ...s.byTrail, [trailId]: next },
+        plansByTrail: { ...s.plansByTrail, [trailId]: withPlan(s.plansByTrail[trailId], next) },
+      }));
       noteError(trailId, null);
       onPlanChanged?.(next);
       return next;
@@ -211,48 +270,186 @@ export const usePlansStore = create<PlansState>((set, get) => {
     }
   };
 
+  /** Run `task` on the trail's write chain, after every edit already queued. */
+  function chain<T>(trailId: string, task: () => Promise<T>): Promise<T> {
+    const chained = (writeChains.get(trailId) ?? Promise.resolve()).then(task, task);
+    writeChains.set(trailId, chained);
+    return chained;
+  }
+
+  /** Re-read the trail's active plan and list into the cache, now. */
+  const reload = async (trailId: string): Promise<void> => {
+    const db = await getDatabase();
+    const plan = await plansRepo.getByTrail(db, trailId);
+    const plans = await plansRepo.listByTrail(db, trailId);
+    bumpGeneration(trailId);
+    set((s) => ({
+      byTrail: { ...s.byTrail, [trailId]: plan ?? undefined },
+      plansByTrail: { ...s.plansByTrail, [trailId]: plans },
+    }));
+  };
+
+  /** Store a new plan for the trail and make it active; the shared tail of create/duplicate/add. */
+  const storeNew = async (trailId: string, doc: PlanDocument): Promise<PlanDocument | null> => {
+    try {
+      const db = await getDatabase();
+      const plans = await plansRepo.listByTrail(db, trailId);
+      if (!canAddPlan(plans.filter((p) => p.id !== doc.id).length)) {
+        throw new Error(
+          `A trail holds at most ${PLAN_LIMITS.plansPerTrailMax} plans: delete one to make another.`,
+        );
+      }
+      const next = stampPlanData(doc, trailDataUpdatedAt(trailId));
+      assertPlanDocumentWithinLimits(next);
+      await plansRepo.upsertLocal(db, next);
+      await plansRepo.setActive(db, trailId, next.id);
+      await reload(trailId);
+      noteError(trailId, null);
+      onPlanChanged?.(next);
+      return next;
+    } catch (e) {
+      console.warn(`plans-store: a new plan for ${trailId} was not stored`, e);
+      noteError(trailId, planEditFailureMessage(e));
+      return null;
+    }
+  };
+
   return {
     byTrail: {},
+    plansByTrail: {},
     lastError: {},
 
     hydrate: async (trailId: string) => {
       const generation = bumpGeneration(trailId);
       const db = await getDatabase();
       const plan = await plansRepo.getByTrail(db, trailId);
+      const plans = await plansRepo.listByTrail(db, trailId);
       // An edit (or a newer hydrate) landed while this read was out, so the row
       // it came back with is already history — dropping it is the whole point.
       if (cacheGeneration.get(trailId) !== generation) return;
-      set((s) => ({ byTrail: { ...s.byTrail, [trailId]: plan ?? undefined } }));
+      set((s) => ({
+        byTrail: { ...s.byTrail, [trailId]: plan ?? undefined },
+        plansByTrail: { ...s.plansByTrail, [trailId]: plans },
+      }));
     },
 
-    apply: (trailId, edit, defaults) => {
-      const run = () => applyNow(trailId, edit, defaults);
-      const chained = (writeChains.get(trailId) ?? Promise.resolve()).then(run, run);
-      writeChains.set(trailId, chained);
-      return chained;
-    },
+    apply: (trailId, edit, defaults) => chain(trailId, () => applyNow(trailId, edit, defaults)),
+
+    switchPlan: (trailId, planId) =>
+      chain(trailId, async () => {
+        try {
+          const db = await getDatabase();
+          const plans = await plansRepo.listByTrail(db, trailId);
+          if (!plans.some((p) => p.id === planId)) return false;
+          await plansRepo.setActive(db, trailId, planId);
+          await reload(trailId);
+          noteError(trailId, null);
+          return true;
+        } catch (e) {
+          console.warn(`plans-store: could not switch ${trailId} to ${planId}`, e);
+          return false;
+        }
+      }),
+
+    createPlan: (trailId, defaults) =>
+      chain(trailId, async () => {
+        const db = await getDatabase();
+        const plans = await plansRepo.listByTrail(db, trailId);
+        const doc = newPlan(
+          trailId,
+          newPlanName(plans, defaults?.name?.trim() || 'Plan'),
+          defaults?.direction ?? 'NOBO',
+          { idFactory: uuidv4 },
+        );
+        return storeNew(trailId, doc);
+      }),
+
+    duplicatePlan: (trailId, fallbackName) =>
+      chain(trailId, async () => {
+        const db = await getDatabase();
+        const source = await plansRepo.getByTrail(db, trailId);
+        if (!source) return null;
+        const plans = await plansRepo.listByTrail(db, trailId);
+        const copy = duplicatePlan(source, copyPlanName(plans, source, fallbackName), {
+          idFactory: uuidv4,
+        });
+        return storeNew(trailId, copy);
+      }),
+
+    addPlan: (trailId, doc) =>
+      chain(trailId, () => storeNew(trailId, doc.trailId === trailId ? doc : { ...doc, trailId })),
+
+    deletePlan: (trailId, planId) =>
+      chain(trailId, async () => {
+        try {
+          const db = await getDatabase();
+          const stored = await plansRepo.getById(db, planId);
+          if (!stored || stored.trailId !== trailId || stored.deletedAt !== null) return false;
+          await plansRepo.tombstone(db, planId);
+          // The next plan up is the most recently changed of the rest, which
+          // is what `getByTrail` falls back to once the choice is gone.
+          const next = await plansRepo.getByTrail(db, trailId);
+          if (next) await plansRepo.setActive(db, trailId, next.id);
+          await reload(trailId);
+          noteError(trailId, null);
+          onPlanDeleted?.(trailId, planId);
+          return true;
+        } catch (e) {
+          console.warn(`plans-store: could not delete ${planId}`, e);
+          noteError(trailId, planEditFailureMessage(e));
+          return false;
+        }
+      }),
 
     clear: (trailId: string) =>
       set((s) => {
-        if (!(trailId in s.byTrail) && !(trailId in s.lastError)) return s;
+        if (!(trailId in s.byTrail) && !(trailId in s.lastError) && !(trailId in s.plansByTrail)) {
+          return s;
+        }
         bumpGeneration(trailId);
         const byTrail = { ...s.byTrail };
         delete byTrail[trailId];
+        const plansByTrail = { ...s.plansByTrail };
+        delete plansByTrail[trailId];
         // The failure goes with the plan it was about — this is called when an
         // imported guide is deleted, and there is nothing left to say it of.
         const lastError = { ...s.lastError };
         delete lastError[trailId];
-        return { byTrail, lastError };
+        return { byTrail, plansByTrail, lastError };
       }),
 
     clearAll: () =>
       set((s) => {
-        if (Object.keys(s.byTrail).length === 0 && Object.keys(s.lastError).length === 0) return s;
+        if (
+          Object.keys(s.byTrail).length === 0 &&
+          Object.keys(s.lastError).length === 0 &&
+          Object.keys(s.plansByTrail).length === 0
+        ) {
+          return s;
+        }
         for (const trailId of Object.keys(s.byTrail)) bumpGeneration(trailId);
-        return { byTrail: {}, lastError: {} };
+        return { byTrail: {}, plansByTrail: {}, lastError: {} };
       }),
   };
 });
+
+/** A trail's plan list with `doc` in place of its old copy (or added). */
+function withPlan(list: PlanDocument[] | undefined, doc: PlanDocument): PlanDocument[] {
+  if (!list) return [doc];
+  const index = list.findIndex((p) => p.id === doc.id);
+  if (index === -1) return [doc, ...list];
+  const next = [...list];
+  next[index] = doc;
+  return next;
+}
+
+/**
+ * Reactive selector for every live plan of the trail (undefined until hydrated).
+ * The cached array itself, so its identity only changes with the list.
+ */
+export function selectPlans(trailId: string) {
+  return (s: PlansState): PlanDocument[] | undefined => s.plansByTrail[trailId];
+}
 
 /**
  * Reactive selector for the trail's ticked resupply options, as stored in the
