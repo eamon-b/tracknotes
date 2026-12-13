@@ -377,10 +377,12 @@ const MIGRATIONS: Record<number, string> = {
   // one plan a phone held for a trail is simply the first of its plans.
   //
   // `plan_active` is which of a trail's plans this phone is working on — a
-  // per-device choice, never synced (the browser keeps its own). A trail with
-  // no row, or a row naming a plan that is gone, reads as its most recently
-  // changed live plan (`plans-repo` `getByTrail`), which is also what every
-  // trail upgraded here starts with.
+  // per-device choice, never synced (the browser keeps its own). It is filled
+  // here with each trail's one live plan, so a plan of another id that a pull
+  // brings in later (newer, made on the web) is stored beside it and never
+  // read as the active one. A trail with no row, or a row naming a plan that
+  // is gone, reads as its most recently changed live plan, which is then
+  // recorded (`plans-repo` `getByTrail`).
   10: `
     DROP INDEX IF EXISTS idx_plans_trail_live;
     CREATE INDEX IF NOT EXISTS idx_plans_trail ON plans(trail_id, deleted_at);
@@ -389,6 +391,9 @@ const MIGRATIONS: Record<number, string> = {
       trail_id TEXT PRIMARY KEY NOT NULL,
       plan_id TEXT NOT NULL
     );
+
+    INSERT OR IGNORE INTO plan_active (trail_id, plan_id)
+      SELECT trail_id, id FROM plans WHERE deleted_at IS NULL;
 
     UPDATE schema_version SET version = 10;
   `,

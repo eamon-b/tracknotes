@@ -100,4 +100,10 @@ describe('PlanSwitcherCard', () => {
     expect(deletePlanMessage('Fast', 0)).toMatch(/only plan/);
     expect(deletePlanMessage('Fast', 2)).not.toMatch(/only plan/);
   });
+
+  it('says a never-synced trail’s plan goes from this phone only', () => {
+    expect(deletePlanMessage('Fast', 1, true)).toBe('“Fast” goes from this phone.');
+    expect(deletePlanMessage('Fast', 0, true)).not.toMatch(/synced/);
+    expect(deletePlanMessage('Fast', 1)).toMatch(/synced/);
+  });
 });
