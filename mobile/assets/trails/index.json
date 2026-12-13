@@ -414,10 +414,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:31:41.507Z",
-    "md5": "605877ec8d7c4be0059aa325793944c7",
-    "bytes": 205997
+    "dataVersion": "2026-12-13",
+    "updatedAt": "2026-12-13T00:42:49.503Z",
+    "md5": "4ca5aff1f3c7c4cda9b8795117d56bfe",
+    "bytes": 209654
   },
   {
     "id": "nydia",
@@ -428,10 +428,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:31:41.507Z",
-    "md5": "1abcde4c7936e7117abb092410340125",
-    "bytes": 192537
+    "dataVersion": "2026-12-13",
+    "updatedAt": "2026-12-13T00:42:49.503Z",
+    "md5": "32e70cf048c08af3899da7cdc661ce16",
+    "bytes": 196124
   },
   {
     "id": "old_ghost_road",
@@ -442,10 +442,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:42:39.551Z",
-    "md5": "ffecf86b7ce2c340584239a08d6413b4",
-    "bytes": 382302
+    "dataVersion": "2026-12-13",
+    "updatedAt": "2026-12-13T00:42:49.503Z",
+    "md5": "980171bc480f8fd6050d0f4287650834",
+    "bytes": 385943
   },
   {
     "id": "overland",
@@ -470,10 +470,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:31:41.507Z",
-    "md5": "c16ecde0f862f3d21e2ac46355d6ed69",
-    "bytes": 414295
+    "dataVersion": "2026-12-13",
+    "updatedAt": "2026-12-13T00:42:49.503Z",
+    "md5": "c883584d147856365bb5794cf8dc9b3b",
+    "bytes": 417930
   },
   {
     "id": "pouakai",
@@ -484,10 +484,10 @@
     "states": [
       "NI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:31:41.507Z",
-    "md5": "6344ebb3d03a776238f4b464298a30ef",
-    "bytes": 198094
+    "dataVersion": "2026-12-13",
+    "updatedAt": "2026-12-13T00:42:49.503Z",
+    "md5": "27599a4f537b23a2ea3a5eb01f9130d2",
+    "bytes": 201724
   },
   {
     "id": "queen_charlotte",
@@ -498,10 +498,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:31:41.507Z",
-    "md5": "41e6b8ef38be19cf9b28382d75549d55",
-    "bytes": 519694
+    "dataVersion": "2026-12-13",
+    "updatedAt": "2026-12-13T00:42:49.503Z",
+    "md5": "17ed41bca1c06ac83332f3ca7d375fa0",
+    "bytes": 523285
   },
   {
     "id": "rakiura_nw_circuit",
@@ -512,10 +512,10 @@
     "states": [
       "STI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:42:39.551Z",
-    "md5": "c9ed4d9efa5d002c4a33b878562bab80",
-    "bytes": 634122
+    "dataVersion": "2026-12-13",
+    "updatedAt": "2026-12-13T00:42:49.503Z",
+    "md5": "36e6e5706e84a3211d2f1f6a9a7e825b",
+    "bytes": 637744
   },
   {
     "id": "rakiura_track",

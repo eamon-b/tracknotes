@@ -1,0 +1,285 @@
+{
+  "generatedAt": "2026-12-13T00:37:37.097Z",
+  "dataYears": {
+    "start": 1994,
+    "end": 2023
+  },
+  "locations": [
+    {
+      "name": "Blackball",
+      "lat": -42.36403,
+      "lon": 171.41195,
+      "elevation": 103,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 11.8,
+          "avgTempMax": 19.5,
+          "avgPrecipitation": 201.6,
+          "avgRainyDays": 14.5
+        },
+        {
+          "month": 2,
+          "avgTempMin": 12.1,
+          "avgTempMax": 19.8,
+          "avgPrecipitation": 155.3,
+          "avgRainyDays": 12.3
+        },
+        {
+          "month": 3,
+          "avgTempMin": 10.6,
+          "avgTempMax": 18.1,
+          "avgPrecipitation": 178.9,
+          "avgRainyDays": 13.1
+        },
+        {
+          "month": 4,
+          "avgTempMin": 8.4,
+          "avgTempMax": 15.4,
+          "avgPrecipitation": 202.1,
+          "avgRainyDays": 13.8
+        },
+        {
+          "month": 5,
+          "avgTempMin": 6.4,
+          "avgTempMax": 13,
+          "avgPrecipitation": 236.2,
+          "avgRainyDays": 16.1
+        },
+        {
+          "month": 6,
+          "avgTempMin": 4,
+          "avgTempMax": 10.6,
+          "avgPrecipitation": 224.5,
+          "avgRainyDays": 14.8
+        },
+        {
+          "month": 7,
+          "avgTempMin": 2.9,
+          "avgTempMax": 10,
+          "avgPrecipitation": 206.6,
+          "avgRainyDays": 14.9
+        },
+        {
+          "month": 8,
+          "avgTempMin": 3.6,
+          "avgTempMax": 11,
+          "avgPrecipitation": 209.3,
+          "avgRainyDays": 16.6
+        },
+        {
+          "month": 9,
+          "avgTempMin": 5.1,
+          "avgTempMax": 12.6,
+          "avgPrecipitation": 257.2,
+          "avgRainyDays": 17.8
+        },
+        {
+          "month": 10,
+          "avgTempMin": 6.6,
+          "avgTempMax": 13.9,
+          "avgPrecipitation": 282.8,
+          "avgRainyDays": 19.5
+        },
+        {
+          "month": 11,
+          "avgTempMin": 8.2,
+          "avgTempMax": 15.7,
+          "avgPrecipitation": 243.6,
+          "avgRainyDays": 16.8
+        },
+        {
+          "month": 12,
+          "avgTempMin": 10.5,
+          "avgTempMax": 17.8,
+          "avgPrecipitation": 242.7,
+          "avgRainyDays": 18
+        }
+      ]
+    },
+    {
+      "name": "Moonlight Tops Hut",
+      "lat": -42.24154,
+      "lon": 171.40549,
+      "elevation": 1012,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 7.2,
+          "avgTempMax": 13.5,
+          "avgPrecipitation": 203.6,
+          "avgRainyDays": 14.9
+        },
+        {
+          "month": 2,
+          "avgTempMin": 7.6,
+          "avgTempMax": 13.8,
+          "avgPrecipitation": 157.9,
+          "avgRainyDays": 12.3
+        },
+        {
+          "month": 3,
+          "avgTempMin": 6.3,
+          "avgTempMax": 12.4,
+          "avgPrecipitation": 182.4,
+          "avgRainyDays": 13.5
+        },
+        {
+          "month": 4,
+          "avgTempMin": 4.4,
+          "avgTempMax": 10,
+          "avgPrecipitation": 202.5,
+          "avgRainyDays": 14
+        },
+        {
+          "month": 5,
+          "avgTempMin": 2.6,
+          "avgTempMax": 7.8,
+          "avgPrecipitation": 238.5,
+          "avgRainyDays": 16.1
+        },
+        {
+          "month": 6,
+          "avgTempMin": 0.5,
+          "avgTempMax": 5.6,
+          "avgPrecipitation": 222,
+          "avgRainyDays": 15
+        },
+        {
+          "month": 7,
+          "avgTempMin": -0.6,
+          "avgTempMax": 4.9,
+          "avgPrecipitation": 206,
+          "avgRainyDays": 15.1
+        },
+        {
+          "month": 8,
+          "avgTempMin": -0.1,
+          "avgTempMax": 5.6,
+          "avgPrecipitation": 204.1,
+          "avgRainyDays": 17.1
+        },
+        {
+          "month": 9,
+          "avgTempMin": 1.1,
+          "avgTempMax": 6.9,
+          "avgPrecipitation": 256.4,
+          "avgRainyDays": 18.2
+        },
+        {
+          "month": 10,
+          "avgTempMin": 2.3,
+          "avgTempMax": 8.1,
+          "avgPrecipitation": 282.6,
+          "avgRainyDays": 19.5
+        },
+        {
+          "month": 11,
+          "avgTempMin": 3.8,
+          "avgTempMax": 9.7,
+          "avgPrecipitation": 250.9,
+          "avgRainyDays": 17.3
+        },
+        {
+          "month": 12,
+          "avgTempMin": 5.9,
+          "avgTempMax": 11.8,
+          "avgPrecipitation": 247.1,
+          "avgRainyDays": 18
+        }
+      ]
+    },
+    {
+      "name": "Punakaiki",
+      "lat": -42.10855,
+      "lon": 171.33531,
+      "elevation": 0,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 13.7,
+          "avgTempMax": 18.3,
+          "avgPrecipitation": 244.9,
+          "avgRainyDays": 15.5
+        },
+        {
+          "month": 2,
+          "avgTempMin": 14.2,
+          "avgTempMax": 18.7,
+          "avgPrecipitation": 193.3,
+          "avgRainyDays": 12.8
+        },
+        {
+          "month": 3,
+          "avgTempMin": 13,
+          "avgTempMax": 17.6,
+          "avgPrecipitation": 217.8,
+          "avgRainyDays": 13.9
+        },
+        {
+          "month": 4,
+          "avgTempMin": 11.3,
+          "avgTempMax": 15.6,
+          "avgPrecipitation": 255.1,
+          "avgRainyDays": 15
+        },
+        {
+          "month": 5,
+          "avgTempMin": 9.8,
+          "avgTempMax": 13.7,
+          "avgPrecipitation": 310.4,
+          "avgRainyDays": 17.6
+        },
+        {
+          "month": 6,
+          "avgTempMin": 7.8,
+          "avgTempMax": 11.8,
+          "avgPrecipitation": 297.8,
+          "avgRainyDays": 16.3
+        },
+        {
+          "month": 7,
+          "avgTempMin": 6.8,
+          "avgTempMax": 11,
+          "avgPrecipitation": 282.2,
+          "avgRainyDays": 16
+        },
+        {
+          "month": 8,
+          "avgTempMin": 7.2,
+          "avgTempMax": 11.4,
+          "avgPrecipitation": 274.5,
+          "avgRainyDays": 17.7
+        },
+        {
+          "month": 9,
+          "avgTempMin": 8.1,
+          "avgTempMax": 12.5,
+          "avgPrecipitation": 328,
+          "avgRainyDays": 19.3
+        },
+        {
+          "month": 10,
+          "avgTempMin": 9.2,
+          "avgTempMax": 13.4,
+          "avgPrecipitation": 346.3,
+          "avgRainyDays": 20.8
+        },
+        {
+          "month": 11,
+          "avgTempMin": 10.5,
+          "avgTempMax": 14.8,
+          "avgPrecipitation": 299.1,
+          "avgRainyDays": 18.3
+        },
+        {
+          "month": 12,
+          "avgTempMin": 12.5,
+          "avgTempMax": 16.7,
+          "avgPrecipitation": 297.4,
+          "avgRainyDays": 18.5
+        }
+      ]
+    }
+  ]
+}
