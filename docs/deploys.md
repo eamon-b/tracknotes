@@ -62,6 +62,7 @@ Every migration must keep the deployed worker working: add tables, columns and i
 The deploy job refuses any pending migration that drops or renames anything (a SQLite table rebuild, as `0008` was, does both), and the run fails before applying it.
 It also fails, before applying anything, when two migrations share a number (`scripts/check-worker-migrations.ts`; `docs/architecture/workers.md`, "comment and waypoint review").
 Apply such a migration by hand, at a moment you choose: from `main`, `cd workers/comments-api && npm run migrate:remote && npm run deploy`, then `scripts/probe-comments-api.sh`, then re-run the workflow, which then finds nothing to apply.
+`0016_plans_several_per_trail.sql` (#400, a `DROP INDEX`) is one: until it is applied every *Deploy comments API* run fails at that check, and the worker it would deploy is safe on the schema either side of it (`docs/architecture/workers.md`, "Several plans per trail").
 
 Credentials are passed only to the steps that call Cloudflare or the API, never to `npm ci` or the tests.
 

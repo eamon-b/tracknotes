@@ -59,7 +59,7 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
   Overlay cartography (tracks, marker/label ink, the fallback style) is per-theme in `features/map/map-style.ts` — `trackColors(theme)` / `mapInk(theme)` — and the theme is part of `mapRemountKey`, because swapping a live map's style object can kill the native renderer.
 - **Storage**: trail content is read via `src/services/trail-loader.ts` — there is no `trails` SQLite table.
   Sources: bundled JSON assets (the seed), newer copies downloaded from R2, catalog-only trails, community routes, and user imports.
-  SQLite (`expo-sqlite`) holds per-guide state, comments + outbox, favorites, custom routes, and breadcrumb tracks (schema v9, never synced).
+  SQLite (`expo-sqlite`) holds per-guide state, comments + outbox, favorites, custom routes, and breadcrumb tracks (schema v10, never synced).
   The bundled trails are a map of `require()` thunks in `services/trail-assets.ts`, each evaluated the first time that trail is read and cached, so the trail list (`index.json` only) never builds the 17 MB of trail objects;
   read them through `trail-loader` (`getTrailJson`, `getBundledTrailJson`, `loadTrail`, `hasTrail`).
   Every caller shares one SQLite connection, which `getDatabase()` hands out through `db/transaction.ts` `guardDatabase`: a single `runAsync`/`execAsync` waits for any open `withTransaction` rather than landing inside it and being rolled back with it.
@@ -186,6 +186,8 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
   the Day and Today header (`DayWaypointList.tsx`) carries the same figure after the estimate, and nothing is shown without a start date.
   Name, start date, the zero days before day 1 (a half-day stepper in `PlanHeaderCard`, `resupply-planner` `startZeroDaysStepEditor` over `setStartZeroDays`; every day card's date moves on by the whole days, a line above Day 1 and the summary row say how many, and the resupply totals count them), section, pace and hours/day sit behind one summary row and the header ⚙ (`PlanSettingsSheet`), so the screen opens on the plan rather than its inputs;
   the Next days card starts folded.
+  The settings sheet opens on the trail's named plans (#400, `features/plan/PlanSwitcherCard.tsx` over `@lib/plan-list`): the plan shown, a tap to open another (`plans-store.switchPlan`), New, Duplicate and Delete (asks first);
+  the name field below it renames the plan shown.
   A `StopIssuesCard` under the summary row lists the stops a data update left without a place (`@lib/plan-stop-issues`, judged after the guide's `refreshStopKms`; rows and the day-card warning from `features/plan/stop-issues.ts`), each with a Remove button and the shared hint (ticking an unplaced stop's own place in Stops moves it there);
   the shared-plan screen shows it read-only.
   Then: summary stats,
@@ -244,7 +246,7 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
   repeated controls name their place or turn-off ("More zero days at Salida", "None – carry through at Monarch Pass (US 50)").
   Rows are memoised by value (`sameGroupRow`/`sameLegRow`), since `plannerRows` rebuilds every row object on each edit.
   Groups outside the Plan screen's section (route params `startKm`/`endKm`/`startName`/`endName`) are dimmed and get no leg
-- `plan/[shareId].tsx` — Shared plan opened from `tracknotes://plan/<shareId>`: read-only days, "Save as my plan"
+- `plan/[shareId].tsx` — Shared plan opened from `tracknotes://plan/<shareId>`: read-only days, "Save as my plan", which adds the copy under a new id as another of the hiker's plans for the trail (`plans-store.addPlan`, named apart by `import-plan` `incomingPlanName`), never over one
 - `guide/[trailId]/routes.tsx` — Saved custom routes (built on the map pane)
 - `guide/[trailId]/waypoint/[waypointId].tsx` — Waypoint detail + offline-first comments,
   a "Show on map" button (leaves the place in `features/guide/map-target.ts` and dismisses to the guide, which takes it on focus and calls `GuideFocusContext`'s `showOnMap`: Map pane, centred on the waypoint's own position at zoom ≥ 14, with its `offTrailPath` dotted in the main track's red until the next tap on the map) (+ a collapsed "From OpenStreetMap" section when a POI duplicates the waypoint),
@@ -339,7 +341,7 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
     The hiker's figures and switches are per-device in `state/breadcrumb-settings-store.ts`: auto-record per trail (off by default), the back-on-trail minutes, and the off-route alert distance (off by default; 100 m when first turned on, editable).
   - `comments/` — `CommentsSection` (the feed, paging, report/delete/retry, photo viewer and composer, shared by the waypoint and POI screens; the caller passes the id comments are filed under), composer, display name, photo upload
   - `import/` — `poi-search.ts` + `use-poi-search.ts` + `can-search-pois.ts` (the on-phone OSM search, above);
-    `import-gpx.ts`: document picker → read file → `@lib/gpx-import` (fast-xml-parser adapter) or `@lib/trail-handoff` for `.tracknotes.json` → persist (a version-2 handoff's `plan` comes back as `ImportedGpx.plan`; `import-plan.ts` `existingPlanFor` / `saveImportedPlan` store it through `plans-store.apply` as a new-id copy after the trail, and `app/import.tsx` shows it with an "Import this plan" switch and asks Replace / Keep mine / Cancel when the trail already has a plan, as the shared-plan screen does);
+    `import-gpx.ts`: document picker → read file → `@lib/gpx-import` (fast-xml-parser adapter) or `@lib/trail-handoff` for `.tracknotes.json` → persist (a version-2 handoff's `plan` comes back as `ImportedGpx.plan`; `import-plan.ts` `saveImportedPlan` stores it through `plans-store.addPlan` as a new-id copy after the trail, beside any plan the trail has and named apart from them (`incomingPlanName`), and `app/import.tsx` shows it with an "Import this plan" switch);
     `elevation-backfill-flow.ts`;
     `incoming-file.ts` (Android `ACTION_VIEW` / iOS document-type "open with" → stage into cache → `/import` modal; Android "Share to Tracknotes" (`ACTION_SEND`) arrives the same way, because the `mobile/plugins/with-share-intent.js` config plugin makes `MainActivity` rewrite a SEND carrying `EXTRA_STREAM` into the `ACTION_VIEW` of that URI before React Native reads the intent — RN's Linking reports only a VIEW's data URI; a generic type is promoted only when the provider's display name ends `.gpx`/`.tracknotes.json`, and a malformed intent is ignored, never fatal).
     Intent filters / document types live in `app.json`;
@@ -357,7 +359,10 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
   `pullTrail` sends the token (when there is one) on the trail comments pull, and a live row the server marks `mine` is stored with the session's user id as `author_id` (`upsertServerComment`'s `mineAuthorId`; other rows keep any `author_id` they had), so a comment of the hiker's that comes back through the feed — an admin restore after a report-hide tombstone, or after a reinstall — still offers Delete rather than Report.
   Plans ride the same outbox (`kind` `plan` / `plan-delete`, latest document per plan wins, drained inside the one single-flight drain) and `pullPlans` runs after each trail pull against the `__plans__` `sync_state` row;
   the server's `updatedAt` is written back so last-writer-wins compares one clock.
-  `sync/plan-sync.ts` is the store→outbox bridge, gated on `isServerKnown`.
+  `sync/plan-sync.ts` is the store→outbox bridge, gated on `isServerKnown`, for edits and for deletes (`handlePlanDeleted` queues `plan-delete`).
+  A trail may hold several plans (#400): `plans-repo` keeps every live row (schema v10 dropped the one-live-plan-per-trail index) and `plan_active` records the one each trail opens on (`getByTrail` falls back to the newest live plan);
+  a pulled plan of another id is stored beside the others, and a 409 `plan_exists` (an API not yet migrated) is adopted (`plansRepo.rekey`) only while the phone holds no other plan for the trail.
+  `plans-store` keeps the shown plan in `byTrail` and the list in `plansByTrail`, with `switchPlan`, `createPlan`, `duplicatePlan`, `addPlan` and `deletePlan` (the per-trail cap is checked before a write).
   A comment pull applies its rows and its high-water mark in one transaction, and skips a comment with a `delete` still queued (`outboxRepo.queuedCommentDeletes`), so a pull cannot undo an unsent delete;
   curated descriptions are written in one transaction too.
   `submitComment` (row, outbox write, photo row) and each branch of `deleteOwnComment` are one transaction each.
