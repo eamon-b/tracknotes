@@ -596,17 +596,20 @@ describe('For your watch, on a page with no plan (the trail page)', () => {
     expect(names(all.slice(1, 6), breaks)).toEqual(['WF a', 'WF b']);
   });
 
-  it('says when a waypoint was moved off the first point, and when one is still on it', () => {
+  it('says when a waypoint was moved off the first point, is still on it, or shares a point with another', () => {
     const { controller } = bootHost({ ...webWatchPrefsForBrand('garmin'), excludeTypes: [] });
     controller.open();
     choose('watch-range', 'whole');
     // The trailhead is at km 0: the library moves it in from the file's first point.
     expect(resultText()).toContain('moved a short way along the route, to a point the file keeps');
     expect(resultText()).not.toContain('on the first point of the route');
+    expect(resultText()).not.toContain('a point of the route with another');
 
     // Two track points leave nowhere to move it to.
     type('watch-track-points', '2');
     expect(resultText()).toContain('on the first point of the route, where some watch apps do not show one');
+    // And nowhere to keep the waypoints apart.
+    expect(resultText()).toContain('a point of the route with another, where some watch apps show only one');
   });
 
   it('takes a trail whose waypoints are loosely filled, as an import’s can be', async () => {
