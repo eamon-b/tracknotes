@@ -23,6 +23,7 @@ import {
   WATCH_TRACK_ARRIVED,
   WatchExportScreen,
 } from '../WatchExportScreen';
+import { SAVE_FOLDER_HINT } from '../handoff';
 import { watchExportRouteParams } from '../watch-export-model';
 
 let mockParams: Record<string, string>;
@@ -339,17 +340,25 @@ it('shows the spinner and its line before the track is read and the file encoded
   const tree = render();
   await press(tree, 'Garmin');
   const make = () => labelled(tree, 'Make the file').props as { accessibilityState: unknown };
+  const shared = () => buttons(tree).filter((label) => label.startsWith('Share '));
+  // A first file, so there are cards on screen when the second is asked for.
+  await press(tree, 'Make the file');
+  expect(shared()).toHaveLength(1);
+  exportTrail.mockClear();
   // The press alone: the screen has drawn busy, and nothing that blocks has started.
   act(() => (labelled(tree, 'Make the file').props.onPress as () => void)());
   expect(make().accessibilityState).toMatchObject({ busy: true, disabled: true });
   expect(texts(tree)).toContain(WATCH_MAKING);
   expect(exportTrail).not.toHaveBeenCalled();
-  expect(mockDisk.size).toBe(0);
+  // The last file's cards are not left under the spinner as if they were this one's.
+  expect(shared()).toHaveLength(0);
+  expect(texts(tree)).not.toContain(WATCH_FILE_STALE);
   await act(async () => {
     for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 20));
   });
   expect(exportTrail).toHaveBeenCalledTimes(1);
   expect(mockDisk.size).toBe(1);
+  expect(shared()).toHaveLength(1);
   expect(make().accessibilityState).toMatchObject({ busy: false });
   expect(texts(tree)).not.toContain(WATCH_MAKING);
 });
@@ -426,10 +435,13 @@ it('puts Save first for a brand that imports from its own picker, and Share alon
       .filter((label) => label.endsWith('.gpx'))
       .map((label) => label.replace(/ \S+$/, ''));
   expect(actions()).toEqual(['Save to device', 'Open with…', 'Share']);
+  // Said before the picker opens, where Android's refusal of Download would read as a dead end.
+  expect(texts(tree)).toContain(SAVE_FOLDER_HINT);
   (Platform as { OS: string }).OS = 'ios';
   await press(tree, 'Huawei');
   await press(tree, 'Make the file');
   expect(actions()).toEqual(['Share']);
+  expect(texts(tree)).not.toContain(SAVE_FOLDER_HINT);
 });
 
 it('needs a pace and a start for a FIT, the pace starting from the plan’s', async () => {
@@ -458,6 +470,12 @@ it('needs a pace and a start for a FIT, the pace starting from the plan’s', as
   const [name] = [...mockDisk.keys()];
   expect(name).toMatch(/\.fit$/);
   expect(mockDisk.get(name)).toBeInstanceOf(Uint8Array);
+  // No "Open with" for a FIT: Android has no way to find an app that reads one.
+  expect(
+    buttons(tree)
+      .filter((label) => label.endsWith('.fit'))
+      .map((label) => label.replace(/ \S+$/, '')),
+  ).toEqual(['Share', 'Save to device']);
 });
 
 it('offers the full track only while it is not on the phone', async () => {
