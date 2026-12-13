@@ -136,7 +136,7 @@ describe('plans-repo', () => {
       await plansRepo.upsertLocal(d, doc({ id: 'old', updatedAt: '2026-09-01T00:00:00Z' }));
       await plansRepo.upsertLocal(d, doc({ id: 'new', updatedAt: '2026-09-02T00:00:00Z' }));
 
-      // A phone upgraded from one plan per trail has no choice recorded.
+      // With no choice recorded the newest is read, and then kept.
       expect((await plansRepo.getByTrail(d, TRAIL))?.id).toBe('new');
       await plansRepo.setActive(d, TRAIL, 'old');
       expect((await plansRepo.getByTrail(d, TRAIL))?.id).toBe('old');
@@ -144,6 +144,18 @@ describe('plans-repo', () => {
       // A choice that went away falls back rather than reading as no plan.
       await plansRepo.tombstone(d, 'old', '2026-09-03T00:00:00Z');
       expect((await plansRepo.getByTrail(d, TRAIL))?.id).toBe('new');
+    });
+
+    it('keeps the plan it fell back to when a newer one of another id arrives', async () => {
+      // A phone with no choice recorded reads plan A; plan B, made on the web,
+      // is then pulled with a newer clock. The phone must stay on A.
+      const d = await db();
+      await plansRepo.upsertLocal(d, doc({ id: 'a', updatedAt: '2026-09-01T00:00:00Z' }));
+      expect((await plansRepo.getByTrail(d, TRAIL))?.id).toBe('a');
+
+      await plansRepo.upsertServer(d, doc({ id: 'b', updatedAt: '2026-09-05T00:00:00Z' }));
+
+      expect((await plansRepo.getByTrail(d, TRAIL))?.id).toBe('a');
     });
 
     it('falls back past a recorded plan that cannot be read', async () => {

@@ -108,6 +108,10 @@ async function activeId(db: SqlDatabase, trailId: string): Promise<string | null
  * The recorded choice when it names a live, readable plan; otherwise the most
  * recently changed live plan that parses — so a choice that went away (deleted
  * here or on another device) falls back to a plan rather than to nothing.
+ *
+ * A plan reached by that fallback is then recorded as the choice: "most
+ * recently changed" moves whenever another device edits a sibling plan and a
+ * pull brings it in, and the phone must not follow it onto that plan.
  */
 export async function getByTrail(db: SqlDatabase, trailId: string): Promise<PlanDocument | null> {
   const rows = await liveRows(db, trailId);
@@ -117,7 +121,10 @@ export async function getByTrail(db: SqlDatabase, trailId: string): Promise<Plan
   if (recordedDoc) return recordedDoc;
   for (const row of rows) {
     const doc = parseRow(row)?.document;
-    if (doc) return doc;
+    if (doc) {
+      await setActive(db, trailId, doc.id);
+      return doc;
+    }
   }
   return null;
 }

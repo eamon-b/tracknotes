@@ -463,6 +463,25 @@ describe('schema v10 — several named plans per trail (#400)', () => {
     expect(live.map((r) => r.id)).toEqual(['only', 'second']);
   });
 
+  it('records each trail’s live plan as the one it opens on', async () => {
+    // Without the row, a plan of another id pulled later (newer, made on the
+    // web) would be read as the active one and the phone would switch to it.
+    const db = createTestDatabase();
+    await migrateDatabase(db as never, 9);
+    await db.runAsync(
+      `INSERT INTO plans (id, trail_id, document_json, updated_at, source, deleted_at)
+       VALUES ('mine', 'larapinta', '{}', '2026-09-20T00:00:00Z', 'server', NULL),
+              ('gone', 'heysen', '{}', '2026-09-20T00:00:00Z', 'server', '2026-09-21T00:00:00Z')`,
+    );
+
+    await migrateDatabase(db as never, 10);
+
+    const rows = await db.getAllAsync<{ trail_id: string; plan_id: string }>(
+      'SELECT trail_id, plan_id FROM plan_active ORDER BY trail_id',
+    );
+    expect(rows).toEqual([{ trail_id: 'larapinta', plan_id: 'mine' }]);
+  });
+
   it('creates plan_active, one row per trail', async () => {
     const db = await createMigratedTestDb();
     await db.runAsync("INSERT INTO plan_active (trail_id, plan_id) VALUES ('larapinta', 'a')");

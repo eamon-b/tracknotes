@@ -83,6 +83,7 @@ import {
   usePlansStore,
 } from '../../../src/state/plans-store';
 import { PlanSwitcherCard } from '../../../src/features/plan/PlanSwitcherCard';
+import { isServerKnown } from '../../../src/services/server-trails';
 import { canAddPlan, planLabel, sortPlans } from '@lib/plan-list';
 import { selectAuthError, useIdentityStore } from '../../../src/state/identity-store';
 import { useGuide } from '../../../src/features/guide/GuideContext';
@@ -726,6 +727,7 @@ export default function PlanScreen() {
             plans={switcherPlans}
             activeId={plan?.id ?? null}
             canAdd={canAddPlan(storedPlans?.length ?? 0)}
+            localOnly={!isServerKnown(trailId)}
             onSwitch={(id) => void switchPlan(trailId, id)}
             onNew={() => void createPlan(trailId, planDefaults)}
             onDuplicate={() => void duplicateStoredPlan(trailId, trailName)}

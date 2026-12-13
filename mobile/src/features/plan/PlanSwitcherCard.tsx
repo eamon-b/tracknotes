@@ -27,6 +27,8 @@ export interface PlanSwitcherCardProps {
   activeId: string | null;
   /** Whether another plan fits under `PLAN_LIMITS.plansPerTrailMax`. */
   canAdd: boolean;
+  /** The trail's plans never leave this phone (an imported trail): the delete confirm says so. */
+  localOnly?: boolean;
   onSwitch: (id: string) => void;
   onNew: () => void;
   onDuplicate: () => void;
@@ -34,11 +36,15 @@ export interface PlanSwitcherCardProps {
   onDelete: () => void;
 }
 
-/** The confirmation a delete asks for, worded for the last plan or one of several. */
-export function deletePlanMessage(label: string, others: number): string {
+/**
+ * The confirmation a delete asks for, worded for the last plan or one of
+ * several, and for a trail whose plans stay on this phone (never synced).
+ */
+export function deletePlanMessage(label: string, others: number, localOnly = false): string {
+  const where = localOnly ? 'this phone' : 'this phone and every device it is synced to';
   return others > 0
-    ? `“${label}” goes from this phone and every device it is synced to.`
-    : `“${label}” is your only plan for this trail. It goes from this phone and every device it is synced to.`;
+    ? `“${label}” goes from ${where}.`
+    : `“${label}” is your only plan for this trail. It goes from ${where}.`;
 }
 
 export function PlanSwitcherCard(props: PlanSwitcherCardProps) {
@@ -47,10 +53,14 @@ export function PlanSwitcherCard(props: PlanSwitcherCardProps) {
 
   const confirmDelete = () => {
     if (!active) return;
-    Alert.alert('Delete this plan?', deletePlanMessage(active.label, props.plans.length - 1), [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: props.onDelete },
-    ]);
+    Alert.alert(
+      'Delete this plan?',
+      deletePlanMessage(active.label, props.plans.length - 1, props.localOnly),
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: props.onDelete },
+      ],
+    );
   };
 
   const action = (label: string, onPress: () => void, disabled: boolean, danger = false) => (
