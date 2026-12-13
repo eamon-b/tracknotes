@@ -112,9 +112,9 @@ function ThemedStack() {
           name="share-route"
           options={{ title: 'Share to community', presentation: 'modal' }}
         />
-        {/* A plan someone shared: `tracknotes://plan/<shareId>`. Expo Router
-            resolves the deep link off app.json's `scheme`, so no manifest work
-            and no associated domain is involved. */}
+        {/* A plan someone shared: `tracknotes://plan/<shareId>`, or the
+            share link on tracknotes.info, which `+native-intent.tsx` rewrites
+            to this route (`src/navigation/app-links.ts`). */}
         <Stack.Screen name="plan/[shareId]" options={{ title: 'Shared plan' }} />
         {/* Guide group renders its own nested Stack (header + provider). */}
         <Stack.Screen name="guide/[trailId]" options={{ headerShown: false }} />

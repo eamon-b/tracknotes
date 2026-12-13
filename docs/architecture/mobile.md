@@ -246,7 +246,8 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
   repeated controls name their place or turn-off ("More zero days at Salida", "None – carry through at Monarch Pass (US 50)").
   Rows are memoised by value (`sameGroupRow`/`sameLegRow`), since `plannerRows` rebuilds every row object on each edit.
   Groups outside the Plan screen's section (route params `startKm`/`endKm`/`startName`/`endName`) are dimmed and get no leg
-- `plan/[shareId].tsx` — Shared plan opened from `tracknotes://plan/<shareId>`: read-only days, "Save as my plan", which adds the copy under a new id as another of the hiker's plans for the trail (`plans-store.addPlan`, named apart by `import-plan` `incomingPlanName`), never over one
+- `plan/[shareId].tsx` — Shared plan opened from `tracknotes://plan/<shareId>` or from the share link itself (`https://tracknotes.info/shared-plan.html?s=<shareId>`, an app link: see `+native-intent.tsx`): read-only days, "Save as my plan", which adds the copy under a new id as another of the hiker's plans for the trail (`plans-store.addPlan`, named apart by `import-plan` `incomingPlanName`), never over one
+- `+native-intent.tsx` — Expo Router's `redirectSystemPath`: rewrites a shared-plan link on tracknotes.info to `/plan/<shareId>` and passes every other URL (deep links, "Open with" files) through unchanged (`src/navigation/app-links.ts`).
 - `guide/[trailId]/routes.tsx` — Saved custom routes (built on the map pane)
 - `guide/[trailId]/waypoint/[waypointId].tsx` — Waypoint detail + offline-first comments,
   a "Show on map" button (leaves the place in `features/guide/map-target.ts` and dismisses to the guide, which takes it on focus and calls `GuideFocusContext`'s `showOnMap`: Map pane, centred on the waypoint's own position at zoom ≥ 14, with its `offTrailPath` dotted in the main track's red until the next tap on the map) (+ a collapsed "From OpenStreetMap" section when a POI duplicates the waypoint),
@@ -388,7 +389,10 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
 - `credits/` — map and data credits (`credits.ts`: the on-map label, the map's credit lines incl. the trail's `config.dataSource`, the app-wide list with Open-Meteo) and `CreditList`, shared by the map's credits sheet and Settings → About;
   outside the slices because both use it
 - `hooks/` — `useLocation` (GPS + trail snapping), `useGuidePosition`, `useDeviceHeading` (the compass, only while the map has a fix or a bearing is being taken: the puck is an arrow pointing the way the phone faces, or a dot when the compass is uncalibrated or absent; `useCompass` adds whether the sensor reports itself uncalibrated), `useTrailDataUpdates` (the over-the-air catalog check on launch/foreground)
-- `navigation/` — header chrome shared by the Expo Router stacks (`HeaderIconButton`, `HeaderActions`).
+- `navigation/` — header chrome shared by the Expo Router stacks (`HeaderIconButton`, `HeaderActions`), and `app-links.ts`, the one rule for which site URLs open in the app.
+  The claim is in `app.json` (`ios.associatedDomains` `applinks:tracknotes.info`, and the one Android intent filter with `autoVerify`, `https://tracknotes.info/shared-plan.html`), and the site proves it with `public/.well-known/apple-app-site-association` and `assetlinks.json`;
+  `src/web/app-links.test.ts` keeps the four in step.
+  To claim another page, add its path to all of them.
   Lives here rather than in a feature slice because both the root and guide headers use it, and slices never import each other.
   Also `ScreenScrollView` / `ScreenFlatList` / `ScreenSectionList` (a screen's scroll container, its content padded for the bottom system bar: Android is edge-to-edge, so a bare list's last rows stop under the navigation bar — `eslint.config.js` forbids the bare `react-native` components in `app/` and the full-screen panes), `KeyboardAwareScrollView` (the same padding, for any screen with a text field: the window no longer resizes for the keyboard) and `KeyboardAvoidingModalContent` (wrap a `<Modal>` dialog's backdrop in it)
 - `theme/` — ThemeContext, reduce-motion hook

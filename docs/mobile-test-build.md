@@ -139,6 +139,19 @@ The *Mobile build* workflow builds Android only.
 
 Every build still talks to the production API (see "Make the APK"), and iOS builds come out of the Expo Free plan's monthly iOS allowance.
 
+## App links (shared-plan URLs open the app)
+
+A shared-plan link, `https://tracknotes.info/shared-plan.html?s=<id>`, opens the app when the site vouches for the build's signature (docs/architecture/mobile.md, `navigation/`).
+The two values live in the site's files, not the app, so a new value goes live with a Vercel deploy and needs no new build:
+
+- iOS: `public/.well-known/apple-app-site-association` `appIDs` is `<Team ID>.com.tracknotes.app`, the Team ID from developer.apple.com → Membership details.
+  The build's provisioning profile needs the Associated Domains capability; EAS adds it from `ios.associatedDomains` when it builds (an interactive build asks to sync capabilities the first time).
+  iOS reads the file through Apple's CDN when the app is installed, so a change can take a day to reach an installed build; reinstall to pick it up sooner.
+- Android: `public/.well-known/assetlinks.json` `sha256_cert_fingerprints` lists the SHA-256 of every certificate a shipped build is signed with: the EAS upload keystore (`eas credentials -p android` → the build's keystore shows it), and, once the app is on Google Play, Play's app signing key (Play Console → Test and release → App integrity → App signing).
+  Android verifies when the app is installed; `adb shell pm get-app-links com.tracknotes.app` should say `tracknotes.info: verified`, and `adb shell pm verify-app-links --re-verify com.tracknotes.app` asks again.
+
+`src/web/app-links.test.ts` fails while either file still holds a placeholder or names another app.
+
 ## Things that go wrong
 
 - **`Gradle build daemon disappeared unexpectedly`, EAS error

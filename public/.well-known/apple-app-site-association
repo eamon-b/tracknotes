@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["APPLE_TEAM_ID.com.tracknotes.app"],
+        "components": [
+          {
+            "/": "/shared-plan.html",
+            "?": { "s": "?*" },
+            "comment": "A shared plan opens on the app's shared-plan screen (mobile/src/navigation/app-links.ts)."
+          }
+        ]
+      }
+    ]
+  }
+}
