@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as Location from 'expo-location';
 import { ensureRecordingNoticeAllowed, startBackgroundLocation } from '../background-location';
@@ -11,6 +11,7 @@ describe('ensureRecordingNoticeAllowed', () => {
   beforeEach(() => {
     getPerms.mockReset();
     requestPerms.mockReset().mockResolvedValue({ granted: true, status: 'granted' });
+    Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true });
     const original = Platform.OS;
     Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
     restoreOS = () =>
@@ -39,13 +40,24 @@ describe('ensureRecordingNoticeAllowed', () => {
     expect(requestPerms).not.toHaveBeenCalled();
   });
 
-  it('is asked before the background updates start', async () => {
+  it('never asks off screen, where a prompt could go unanswered', async () => {
+    getPerms.mockResolvedValue({ granted: false, canAskAgain: true, status: 'undetermined' });
+    Object.defineProperty(AppState, 'currentState', { value: 'background', configurable: true });
+    try {
+      await ensureRecordingNoticeAllowed();
+    } finally {
+      Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true });
+    }
+    expect(requestPerms).not.toHaveBeenCalled();
+  });
+
+  it('is never asked by starting the background updates (they also start with the phone locked)', async () => {
     getPerms.mockResolvedValue({ granted: false, canAskAgain: true, status: 'undetermined' });
     const start = Location.startLocationUpdatesAsync as jest.Mock;
     start.mockClear();
     await startBackgroundLocation({ title: 't', body: 'b' });
-    expect(requestPerms.mock.invocationCallOrder[0]).toBeLessThan(
-      start.mock.invocationCallOrder[0],
-    );
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(getPerms).not.toHaveBeenCalled();
+    expect(requestPerms).not.toHaveBeenCalled();
   });
 });

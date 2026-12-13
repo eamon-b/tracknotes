@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 import { createMigratedTestDb } from '../../../db/__tests__/test-helpers';
 import type { TestDatabase } from '../../../db/__tests__/sqlite-test-adapter';
 import * as repo from '../../../db/breadcrumbs-repo';
-import type { LocationUpdate } from '../../../services/location-service';
+import { setTrackingProfile, type LocationUpdate } from '../../../services/location-service';
 import { handleBackgroundLocationTask } from '../../../services/background-location';
 import { useBreadcrumbSettingsStore } from '../../../state/breadcrumb-settings-store';
 import {
@@ -277,9 +277,12 @@ describe('automatic recording', () => {
     // The recording begins with the last on-trail fix, from the ring buffer.
     const first = (await repo.getTrackPoints(mockDb as never, rec.trackId))[0];
     expect(first.timeMs).toBe(T0 + 2 * MIN);
+    // The notification already covers a recording: no restart to change it,
+    // which with the phone locked could not change it anyway.
+    expect(loc.startLocationUpdatesAsync).toHaveBeenCalledTimes(1);
     expect(
-      loc.startLocationUpdatesAsync.mock.calls.at(-1)![1]!.foregroundService?.notificationTitle,
-    ).toBe('Recording your breadcrumb track');
+      loc.startLocationUpdatesAsync.mock.calls[0][1]!.foregroundService?.notificationBody,
+    ).toContain('while you record one yourself');
 
     await feed(at(5, 4, 300), at(6, 6), at(7, 10));
     expect(useBreadcrumbStore.getState().recording).not.toBeNull();
@@ -337,6 +340,103 @@ describe('automatic recording', () => {
     const rec = useBreadcrumbStore.getState().recording!;
     expect(rec.trigger).toBe('off-trail');
     expect(rec.pointCount).toBe(3);
+  });
+});
+
+describe('with the phone locked', () => {
+  it('an automatic recording starts and stops without prompting or restarting the updates', async () => {
+    optIn('offTrail');
+    useBreadcrumbSettingsStore.setState({ backOnTrailMinutes: 5 });
+    await setBreadcrumbGuide(guide());
+    setAppState('background');
+    await feed(at(1, 0), at(2, 1, 150));
+    expect(useBreadcrumbStore.getState().recording?.trigger).toBe('off-trail');
+    await feed(at(3, 2), at(4, 8));
+    expect(useBreadcrumbStore.getState().recording).toBeNull();
+    expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+    expect(loc.startLocationUpdatesAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('a battery-profile restart off screen never prompts, and Stop still works', async () => {
+    (Notifications.getPermissionsAsync as jest.Mock).mockResolvedValue({
+      granted: false,
+      canAskAgain: true,
+      status: 'undetermined',
+    });
+    // A prompt that never answers must not hold anything up.
+    (Notifications.requestPermissionsAsync as jest.Mock).mockReturnValue(new Promise(() => {}));
+    await setBreadcrumbGuide(guide());
+    await startManualRecording({ kind: 'manual' });
+    setAppState('background');
+    await setTrackingProfile('saver');
+    await flushBreadcrumbRecorder();
+    expect(loc.startLocationUpdatesAsync).toHaveBeenCalledTimes(2);
+    expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+    await feed(at(1, 0), at(2, 1));
+    expect(useBreadcrumbStore.getState().recording?.pointCount).toBe(2);
+    await stopRecording();
+    expect(useBreadcrumbStore.getState().recording).toBeNull();
+    expect(backgroundRunning).toBe(false);
+    await setTrackingProfile('standard');
+  });
+
+  it('back on screen, a text that went stale off screen is put right', async () => {
+    const listeners: ((s: string) => void)[] = [];
+    const add = jest.spyOn(AppState, 'addEventListener').mockImplementation(((
+      _: string,
+      cb: (s: string) => void,
+    ) => {
+      listeners.push(cb);
+      return { remove: () => listeners.splice(listeners.indexOf(cb), 1) };
+    }) as never);
+    try {
+      optIn('offTrail');
+      await setBreadcrumbGuide(guide());
+      expect(listeners).toHaveLength(1);
+      // Off screen the guide's triggers change (e.g. a sync): the restart
+      // there cannot change the text, so it is not taken as shown.
+      setAppState('background');
+      optIn('offTrackSections');
+      await setBreadcrumbGuide(guide({ sections: [{ startKm: 1, endKm: 2, kind: 'pathless' }] }));
+      expect(loc.startLocationUpdatesAsync).toHaveBeenCalledTimes(2);
+      setAppState('active');
+      listeners[0]('active');
+      await flushBreadcrumbRecorder();
+      expect(loc.startLocationUpdatesAsync).toHaveBeenCalledTimes(3);
+      expect(
+        loc.startLocationUpdatesAsync.mock.calls[2][1]!.foregroundService?.notificationBody,
+      ).toContain('marked off-track section');
+      // Nothing stale: coming back again restarts nothing.
+      listeners[0]('active');
+      await flushBreadcrumbRecorder();
+      expect(loc.startLocationUpdatesAsync).toHaveBeenCalledTimes(3);
+    } finally {
+      add.mockRestore();
+    }
+  });
+
+  it('back on screen, picks up background location just allowed in settings', async () => {
+    const listeners: ((s: string) => void)[] = [];
+    const add = jest.spyOn(AppState, 'addEventListener').mockImplementation(((
+      _: string,
+      cb: (s: string) => void,
+    ) => {
+      listeners.push(cb);
+      return { remove: () => undefined };
+    }) as never);
+    try {
+      loc.getBackgroundPermissionsAsync.mockResolvedValue({ status: 'denied' } as never);
+      await setBreadcrumbGuide(guide());
+      await startManualRecording({ kind: 'manual' });
+      expect(useBreadcrumbStore.getState().background).toBe('foreground-only');
+      loc.getBackgroundPermissionsAsync.mockResolvedValue({ status: 'granted' } as never);
+      listeners[0]('active');
+      await flushBreadcrumbRecorder();
+      expect(useBreadcrumbStore.getState().background).toBe('on');
+      expect(backgroundRunning).toBe(true);
+    } finally {
+      add.mockRestore();
+    }
   });
 });
 
