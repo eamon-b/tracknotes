@@ -10,7 +10,10 @@
  *
  * `useBackgroundConsent().ensure()` is what arming code awaits: it resolves
  * true once foreground location is granted (with or without background), and
- * false when the hiker has no location at all for the app.
+ * false when the hiker has no location at all for the app. With background
+ * location allowed it also asks (Android 13+, once) to post the notification
+ * that shows the recording: here, from the hiker's own tap, and never from the
+ * recorder, which also runs with the phone locked.
  */
 
 import React, { useCallback, useRef, useState } from 'react';
@@ -29,6 +32,7 @@ import { OFF_TRAIL_THRESHOLD_M } from '@lib/position-on-trail';
 import { useTheme } from '../../theme';
 import { radii, spacing, touchTarget, typography } from '../../tokens';
 import {
+  ensureRecordingNoticeAllowed,
   getBackgroundPermissionStatus,
   requestBackgroundPermission,
 } from '../../services/background-location';
@@ -172,15 +176,26 @@ export function useBackgroundConsent(): {
       return false;
     }
     const bg = await getBackgroundPermissionStatus().catch(() => 'undetermined' as const);
-    if (bg === 'granted' || explained) return true;
+    if (bg === 'granted') {
+      await ensureRecordingNoticeAllowed();
+      return true;
+    }
+    // Asked once only. After that the way back is the phone's settings, which
+    // the banner and Breadcrumb tracks both link to.
+    if (explained) return true;
     const allow = await new Promise<boolean>((resolve) => {
       resolver.current = resolve;
       setVisible(true);
     });
     if (!allow) return true;
     const result = await requestBackgroundPermission().catch(() => 'denied' as const);
-    if (result !== 'granted') {
-      Alert.alert('Recording only while the app is open', FOREGROUND_ONLY_NOTE);
+    if (result === 'granted') {
+      await ensureRecordingNoticeAllowed();
+    } else {
+      Alert.alert('Recording only while the app is open', FOREGROUND_ONLY_NOTE, [
+        { text: 'OK', style: 'cancel' },
+        { text: 'Open settings', onPress: () => void Linking.openSettings() },
+      ]);
     }
     return true;
   }, [explained]);

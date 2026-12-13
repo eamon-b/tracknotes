@@ -18,7 +18,7 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import {
   getActiveTrackingProfile,
   toLocationUpdate,
@@ -90,11 +90,19 @@ export async function requestBackgroundPermission(): Promise<PermissionStatus> {
 /**
  * On Android 13+ a foreground service's notification is hidden unless the app
  * may post notifications, and that notification is how the hiker sees the
- * recording with the app closed. So before the updates start, ask for it if it
- * has not been answered (never again once refused: the in-app banner remains).
+ * recording with the app closed. So ask for it if it has not been answered
+ * (never again once refused for good: the in-app banner remains).
+ *
+ * Only from a hiker's own action with the app on screen (the record sheet's
+ * Start, an auto-record switch: `useBackgroundConsent().ensure()`), never from
+ * `startBackgroundLocation`: that also runs with the phone locked (a battery
+ * profile switch, an automatic recording starting or stopping), where a prompt
+ * would appear unasked at the next unlock, or never answer at all and stall
+ * everything waiting on it. Off screen this does nothing.
  */
 export async function ensureRecordingNoticeAllowed(): Promise<void> {
   if (Platform.OS !== 'android') return;
+  if (AppState.currentState !== 'active') return;
   try {
     const current = await Notifications.getPermissionsAsync();
     if (current.granted || current.canAskAgain === false) return;
@@ -112,10 +120,13 @@ export interface BackgroundNotice {
 
 /**
  * Start (or restart with a new notice or cadence) the background updates, at
- * the current battery profile's cadence.
+ * the current battery profile's cadence. Never prompts for anything: it runs
+ * with the phone locked too (`ensureRecordingNoticeAllowed`).
+ *
+ * On Android the notification text only changes while the app is on screen:
+ * a restart from the background keeps the cadence change but not a new text.
  */
 export async function startBackgroundLocation(notice: BackgroundNotice): Promise<void> {
-  await ensureRecordingNoticeAllowed();
   const profile = TRACKING_PROFILES[getActiveTrackingProfile()];
   await Location.startLocationUpdatesAsync(BREADCRUMB_LOCATION_TASK, {
     accuracy: profile.accuracy,
