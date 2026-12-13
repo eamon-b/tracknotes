@@ -68,7 +68,7 @@
     "gpx-tools": "github:eamon-b/gpx-tools#main",
     "jsdom": "^31.1.0",
     "leaflet": "1.9.4",
-    "maplibre-gl": "5.24.1",
+    "maplibre-gl": "6.22.0",
     "marked": "^18.4.1",
     "papaparse": "^5.7.1",
     "prettier": "3.10.2",
