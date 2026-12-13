@@ -1,7 +1,8 @@
 /**
  * Shared plan editor — pure functions over a `PlanDocument`.
  *
- * The day planner is one document per trail per user, edited by tapping places
+ * A day plan is one document (a hiker may keep several named ones per trail —
+ * `plan-list.ts`), edited by tapping places
  * on or off a list. Every edit on either platform goes through this module, so
  * the web page and the phone cannot drift apart on what a stop is, what a stop
  * key matches, how nights push the dates along, or what the limits are.
@@ -215,6 +216,26 @@ export function newPlan(
     stops: [],
     updatedAt: stamp(opts),
     version: 1,
+  };
+}
+
+/**
+ * A copy of a plan as a new plan of its own: everything the plan says (stops,
+ * dates, resupply choices, zero days, alternates, the data stamp), under a new
+ * id and the name given. Freshly stamped, because it is a new document that has
+ * never been to the server — and never shared: a share link belongs to the
+ * plan it was minted for, which is why it is not in the document at all.
+ */
+export function duplicatePlan(plan: PlanDocument, name: string, opts?: PlanCreateOptions): PlanDocument {
+  return {
+    ...plan,
+    stops: plan.stops.map(stop => ({ ...stop })),
+    ...(plan.resupplyStops === undefined ? {} : { resupplyStops: [...plan.resupplyStops] }),
+    ...(plan.resupplyZeroDays === undefined ? {} : { resupplyZeroDays: { ...plan.resupplyZeroDays } }),
+    ...(plan.alternates === undefined ? {} : { alternates: [...plan.alternates] }),
+    id: mintId(opts),
+    name: clampName(name),
+    updatedAt: stamp(opts),
   };
 }
 

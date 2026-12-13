@@ -1,0 +1,21 @@
+-- Tracknotes comments API — several named plans per trail (#400).
+--
+-- Until now an account held one live plan per trail, enforced by the partial
+-- unique index 0004 created. Dropping it is all the schema change there is:
+-- every plan is already its own row with its own client-minted id, the name
+-- already lives in the document, and the sync feed is per user, not per trail.
+--
+-- This is a DROP, so *Deploy comments API* refuses it and it is applied by
+-- hand (docs/deploys.md, "Migrations are additive"): from `main`,
+-- `cd workers/comments-api && npm run migrate:remote && npm run deploy`, then
+-- `scripts/probe-comments-api.sh`. It is safe for the worker still running
+-- between the two commands: dropping an index takes nothing away that the old
+-- code reads, and the old code still checks for a second live plan itself
+-- before every write, so only a race could slip one past it. The new worker
+-- also runs correctly before it is applied: it answers the index's refusal
+-- with the same 409 `plan_exists` the old one did.
+--
+-- No replacement index: `idx_plans_sync (user_id, updated_at, id)` already
+-- narrows every per-user read to that user's few rows.
+
+DROP INDEX IF EXISTS idx_plans_user_trail_live;

@@ -204,6 +204,12 @@ export const PLAN_LIMITS = {
   /** An alternate's name, as `alternates` and a stop's `alternate` hold it. */
   alternateNameMax: 200,
   nightsMax: 14,
+  /**
+   * Live plans one account may hold for one trail (#400). Several named plans
+   * let a hiker weigh a fast and a slow version, or two start dates, side by
+   * side; past this many a list stops being a choice.
+   */
+  plansPerTrailMax: 20,
   /** Serialised JSON byte ceiling. */
   documentBytes: 64 * 1024,
 } as const;
@@ -275,7 +281,8 @@ export const PLAN_FIELD_SCHEMA = {
 } as const satisfies Partial<Record<keyof PlanDocument, number>>;
 
 /**
- * The plan document: one per trail per user. It is the wire shape
+ * The plan document: one of the named plans a user keeps for a trail (up to
+ * `PLAN_LIMITS.plansPerTrailMax`; before #400 there was one). It is the wire shape
  * (`PUT /v1/plans/:id`), the mobile `plans.document_json` column, the web
  * `localStorage` value and the shared-plan payload. Supersedes `PlanState`,
  * which is kept only for the one-off web migration.
