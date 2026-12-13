@@ -2,14 +2,15 @@
  * NZ Topo50 as the guide map's background on a New Zealand guide (#414).
  *
  * The hiker picks it in the map's layers sheet (`settings-store` `nzBasemap`);
- * OpenFreeMap stays the default. The tiles come from the LINZ Data Service
+ * the Tracknotes basemap stays the default. The tiles come from the LINZ Data Service
  * (`@lib/nz-topo50`), 256 px raster PNGs, online, or from the optional
  * Topo50 section packs downloaded on the Offline maps screen
  * (`plans/mobile-nz-topo50.md`).
  *
  * The ways it reaches the map:
- *  - online, {@link topo50OnlineStyle}: Liberty cut down to its background
- *    (kept for its glyph server and sprite, which the overlay labels use), with
+ *  - online, {@link topo50OnlineStyle}: the Tracknotes basemap
+ *    (`@lib/basemap-style`) cut down to its background (kept for its glyph
+ *    server, which the overlay labels use), with
  *    no contour layers — Topo50 prints its own 20 m contours, and a second set
  *    from another DEM would disagree with them;
  *  - over the downloaded vector pack's style (tile-manager), the LINZ tiles
@@ -17,12 +18,12 @@
  *    network MapLibre overzooms cached Topo50 tiles into a blur over the whole
  *    pack rather than letting it show; and the downloaded section packs
  *    ({@link addTopo50PackLayer}) above them, online or not;
- *  - a section pack with no vector pack under it: the offline template's
+ *  - a section pack with no vector pack under it: the offline basemap's
  *    background (tile-service `buildTopo50PackBase`) and the pack.
  *
- * The layer is added after the night repaint, never through it: the repaint
- * dims a raster to a third of its brightness, which suits shaded relief, not a
- * printed map someone has to read. Topo50 is only toned down at night.
+ * The layer is added on top of the themed basemap, never painted by its night
+ * palette: that palette dims rasters, which suits shaded relief, not a printed
+ * map someone has to read. Topo50 is only toned down at night.
  */
 
 import {
@@ -176,15 +177,15 @@ export function addTopo50PackLayer<T extends StyleDoc>(
 }
 
 /**
- * The online Topo50 style from a prepared (cloned, and for dark repainted)
- * Liberty document: its `background` layers alone, then Topo50. Everything
- * else Liberty draws would only be buried under the raster, at the cost of its
+ * The online Topo50 style from a themed Tracknotes basemap document
+ * (`@lib/basemap-style`): its `background` layers alone, then Topo50. Everything
+ * else the basemap draws would only be buried under the raster, at the cost of its
  * tile requests.
  */
 export function topo50OnlineStyle<T extends StyleDoc>(base: T, theme: MapTheme): T {
   const style = {
     ...base,
-    // Liberty's vector sources would never be drawn; leave them out so nothing
+    // The basemap's vector sources would never be drawn; leave them out so nothing
     // fetches their TileJSON.
     sources: {},
     layers: base.layers.filter((layer) => layer.type === 'background'),

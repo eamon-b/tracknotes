@@ -75,7 +75,7 @@ describe('mapCredits with NZ Topo50', () => {
   const labels = (basemap: 'online' | 'offline' | null) =>
     mapCredits(basemap, { text: 'x' }, 'online').map((l) => l.label);
 
-  it('online, credits LINZ in place of OpenFreeMap and the contours it hides', () => {
+  it('online, credits LINZ in place of the basemap, contours, canopy and relief it hides', () => {
     expect(labels('online')).toEqual(['NZ Topo50', 'Map data', 'Trail data']);
     expect(mapCredits('online', undefined, 'online')[0].text).toMatch(
       /LINZ Data Service.*CC BY 4\.0/,
@@ -91,6 +91,7 @@ describe('mapCredits with NZ Topo50', () => {
       'Base map',
       'Map data',
       'Contours',
+      'Tree canopy',
       'Trail data',
     ]);
   });
@@ -111,7 +112,14 @@ describe('mapCredits with downloaded NZ Topo50 section packs', () => {
     mapCredits('offline', { text: 'x' }, topo50).map((l) => l.label);
 
   it('over the vector pack, credits the section pack first and the pack under it', () => {
-    expect(labels('pack')).toEqual(['NZ Topo50', 'Base map', 'Map data', 'Contours', 'Trail data']);
+    expect(labels('pack')).toEqual([
+      'NZ Topo50',
+      'Base map',
+      'Map data',
+      'Contours',
+      'Tree canopy',
+      'Trail data',
+    ]);
   });
 
   it('says Tracknotes reprojected and tiled the pack', () => {
