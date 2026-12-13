@@ -203,8 +203,9 @@ export function PoiLayersSheet({
                   );
                 })}
                 <Text style={[styles.note, styles.legsNote, { color: colors.textSecondary }]}>
-                  NZ Topo50 loads over the internet. Without a signal, the map shows your downloaded
-                  offline map instead.
+                  NZ Topo50 loads over the internet. Without a signal it shows only where you have
+                  downloaded it on the Offline maps screen, and elsewhere the map shows your
+                  downloaded offline map instead.
                 </Text>
               </View>
             ) : null}

@@ -12,6 +12,7 @@ import {
   mapInk,
   mapRemountKey,
   planBaseMap,
+  redownloadTargets,
   resolveStyleSource,
   topo50NotDownloadedHere,
   TRACK_DASH,
@@ -418,6 +419,31 @@ describe('planBaseMap (NZ Topo50 section packs)', () => {
       { ...north, state: 'complete', downloading: true },
     ]);
     expect(plan).toEqual({ source: 'online', vectorPack: false, topo50PackIds: [] });
+  });
+});
+
+describe('redownloadTargets', () => {
+  const north = 'te_araroa.topo50-north';
+
+  it('re-downloads the damaged section, not the vector pack the hiker never downloaded', () => {
+    expect(
+      redownloadTargets('offline-unavailable', { vectorPack: false, topo50PackIds: [north] }),
+    ).toEqual({ vector: false, topo50PackIds: [north] });
+  });
+
+  it('re-downloads both when the map tried both and neither mounted', () => {
+    expect(
+      redownloadTargets('offline-unavailable', { vectorPack: true, topo50PackIds: [north] }),
+    ).toEqual({ vector: true, topo50PackIds: [north] });
+  });
+
+  it('is the vector pack alone with no section in the plan, or for missing contours', () => {
+    expect(
+      redownloadTargets('offline-unavailable', { vectorPack: true, topo50PackIds: [] }),
+    ).toEqual({ vector: true, topo50PackIds: [] });
+    expect(
+      redownloadTargets('contours-missing', { vectorPack: true, topo50PackIds: [north] }),
+    ).toEqual({ vector: true, topo50PackIds: [] });
   });
 });
 

@@ -105,6 +105,7 @@ import {
   isRedownloadFixable,
   mapDegradation,
   planBaseMap,
+  redownloadTargets,
   topo50NotDownloadedHere,
   type MapBasemap,
   type MapDegradation,
@@ -235,12 +236,27 @@ export function MapPane() {
   // which resets every state below rather than clearing them from an effect.
   const [dismissed, setDismissed] = useState<MapDegradation | null>(null);
 
+  // What the banner's re-download fetches: the vector pack, or the Topo50
+  // sections that failed when the map mounted from those (`redownloadTargets`).
+  const redownload = useMemo(
+    () => (degradation ? redownloadTargets(degradation, basePlan) : null),
+    [degradation, basePlan],
+  );
+
   // No delete first: the download already re-fetches only the files that fail
   // their size/md5/structure checks, stages them as `.part` and promotes them
   // atomically (services/tile-service). Deleting up front would leave a hiker
   // who taps this with no signal without the base map that was still working.
   const onRedownload = useCallback(() => {
-    if (!packTrailId) return;
+    if (!redownload) return;
+    for (const packId of redownload.topo50PackIds) {
+      void startDownload(packId, TILE_BASE_URL);
+    }
+    if (!redownload.vector || !packTrailId) {
+      setDismissed(null);
+      setResolution(null);
+      return;
+    }
     if (pack.kind === 'corridor') {
       // A corridor pack is rebuilt at the width the hiker chose for it; with
       // no pack on disk there is no choice to repeat — that is the Offline
@@ -259,20 +275,23 @@ export function MapPane() {
     setDismissed(null);
     setResolution(null);
     void startDownload(packTrailId, TILE_BASE_URL);
-  }, [startDownload, startCorridorDownload, packTrailId, pack.kind, trail, baseTrail]);
+  }, [redownload, startDownload, startCorridorDownload, packTrailId, pack.kind, trail, baseTrail]);
 
   // Whether the banner can offer a re-download that will actually run: a
   // corridor pack is rebuilt from the tile workers, and only at a width already
-  // on disk; any other pack comes from the pack bucket. Re-read with the
-  // degradation, which is what changes when the pack on disk does.
+  // on disk; any other pack, Topo50 sections included, comes from the pack
+  // bucket. Re-read with the degradation, which is what changes when the pack
+  // on disk does.
   const canRedownload = useMemo(() => {
+    if (!redownload) return false;
+    if (redownload.topo50PackIds.length > 0 && TILE_BASE_URL.length === 0) return false;
+    if (!redownload.vector) return true;
     if (!packTrailId) return false;
     if (pack.kind === 'corridor') {
       return CORRIDOR_TILES_CONFIGURED && readCorridorRecord(packTrailId) != null;
     }
     return TILE_BASE_URL.length > 0;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- degradation moves the disk
-  }, [packTrailId, pack.kind, degradation]);
+  }, [packTrailId, pack.kind, redownload]);
 
   const favoriteIds = useFavoritesStore((s) => s.byTrail[trailId]);
   const favoriteSet = useMemo(() => new Set(favoriteIds ?? []), [favoriteIds]);
@@ -808,7 +827,13 @@ export function MapPane() {
                 ]}
               />
               <Text style={[styles.pillText, { color: colors.textPrimary }]}>
-                {downloading ? 'Updating offline maps…' : offline ? 'Offline maps ready' : 'Online'}
+                {downloading
+                  ? 'Updating offline maps…'
+                  : offline
+                    ? basePlan.vectorPack
+                      ? 'Offline maps ready'
+                      : 'Offline NZ Topo50 ready'
+                    : 'Online'}
               </Text>
             </>
           )}
