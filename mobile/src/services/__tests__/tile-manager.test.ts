@@ -251,7 +251,7 @@ describe('TileManager', () => {
       expect(mockValidate).toHaveBeenCalledWith('te_araroa.topo50-north', 'topo50.mbtiles');
     });
 
-    it('online, keeps the pack on top and asks LINZ only for the island not downloaded', async () => {
+    it('online, keeps the pack on top of LINZ over all of New Zealand', async () => {
       onDisk(true, ['te_araroa.topo50-north']);
       const result = await manager.getOfflineStyle('te_araroa', 'dark', {
         basemap: 'nz-topo50',
@@ -263,22 +263,18 @@ describe('TileManager', () => {
       expect(style.layers.map((l) => l.id)).toEqual([
         'background',
         'contour-index',
-        'nz-topo50-south',
+        'nz-topo50',
         ...[8, 9, 10, 11, 12, 13, 14, 15].map((z) => `nz-topo50-pack-north-z${z}`),
       ]);
-      const south = sections[1].bounds;
-      expect(style.sources['nz-topo50-south'].bounds).toEqual([
-        south.minLon,
-        south.minLat,
-        south.maxLon,
-        south.maxLat,
-      ]);
-      expect(style.layers[3].paint).toEqual({ 'raster-brightness-max': 0.8 });
+      // Not bounded to the island not downloaded: off the north pack's corridor
+      // the map is still Topo50 from LINZ.
+      expect(style.sources['nz-topo50'].bounds).toEqual([166, -48, 179, -34]);
+      expect(style.layers[2].paint).toEqual({ 'raster-brightness-max': 0.8 });
       expect(style.layers.at(-1)?.paint).toEqual({ 'raster-brightness-max': 0.8 });
-      expect(result).toMatchObject({ topo50: 'pack', topo50Key: 'online:south+pack:north' });
+      expect(result).toMatchObject({ topo50: 'pack', topo50Key: 'online+pack:north' });
     });
 
-    it('with every island downloaded, asks LINZ for nothing even online', async () => {
+    it('online with every island downloaded, still draws LINZ off the corridors', async () => {
       onDisk(
         true,
         sections.map((s) => s.packId),
@@ -290,12 +286,45 @@ describe('TileManager', () => {
         topo50PackIds: sections.map((s) => s.packId),
       });
       const style = result?.style as Style;
+      const ids = style.layers.map((l) => l.id);
+      expect(ids.indexOf('nz-topo50')).toBeLessThan(ids.indexOf('nz-topo50-pack-north-z8'));
+      expect(result?.topo50Key).toBe('online+pack:north+pack:south');
+    });
+
+    it('offline with every island downloaded, asks LINZ for nothing', async () => {
+      onDisk(
+        true,
+        sections.map((s) => s.packId),
+      );
+      const result = await manager.getOfflineStyle('te_araroa', 'light', {
+        basemap: 'nz-topo50',
+        online: false,
+        topo50Sections: sections,
+        topo50PackIds: sections.map((s) => s.packId),
+      });
+      const style = result?.style as Style;
       const urls = Object.values(style.sources).flatMap((src) =>
         'tiles' in src ? (src.tiles as string[]) : [],
       );
       expect(urls.length).toBeGreaterThan(0);
       expect(urls.every((u) => u.startsWith('mbtiles://'))).toBe(true);
       expect(result?.topo50Key).toBe('pack:north+pack:south');
+    });
+
+    it('online without the vector pack, draws LINZ on the offline background under the pack', async () => {
+      onDisk(false, ['te_araroa.topo50-south']);
+      const result = await manager.getOfflineStyle(null, 'light', {
+        basemap: 'nz-topo50',
+        online: true,
+        topo50Sections: sections,
+        topo50PackIds: ['te_araroa.topo50-south'],
+      });
+      expect((result?.style as Style).layers.map((l) => l.id)).toEqual([
+        'background',
+        'nz-topo50',
+        ...[8, 9, 10, 11, 12, 13, 14, 15].map((z) => `nz-topo50-pack-south-z${z}`),
+      ]);
+      expect(result).toMatchObject({ topo50: 'pack-only', topo50Key: 'online+pack:south' });
     });
 
     it('without the vector pack, draws the section on the offline background', async () => {

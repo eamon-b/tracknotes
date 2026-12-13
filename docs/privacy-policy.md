@@ -257,7 +257,8 @@ To draw that map the app and the website also load hill shading from Mapterhorn 
 If you choose another map in the map's layer switcher, the website loads it instead from OpenTopoMap (tile.opentopomap.org).
 On a New Zealand trail the website and the app can instead load NZ Topo50 from the Toitū Te Whenua LINZ Data Service (data-cdn.linz.govt.nz), if you choose it.
 The app asks LINZ for NZ Topo50 tiles whenever you have chosen it and are online, even when you have downloaded the trail's offline map, which it shows instead while you have no signal.
-It does not ask LINZ for an island whose optional NZ Topo50 offline map you have downloaded: that map comes from the same place as the trail's offline maps, and the app draws it from the phone.
+The same goes for an optional NZ Topo50 offline map you have downloaded: that map comes from the same place as the trail's offline maps, and the app draws it from the phone, but it covers only the land near the trail, so while you are online the app still asks LINZ for the tiles of whatever you look at and draws the downloaded map over them.
+With no signal the app asks LINZ for nothing, and shows only the maps on the phone.
 The website loads its map software from unpkg.com and, on the climate pages, its
 chart software from cdnjs.cloudflare.com.
 As with any website, each of these third parties sees the network address the

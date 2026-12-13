@@ -98,10 +98,10 @@ export interface NzTopo50SectionPack {
   /** What the hiker reads ("North Island"). */
   name: string;
   /**
-   * The island the section covers, with a margin: a box for a raster source's
-   * `bounds`, so the app never asks the LINZ service for a section it already
-   * has on the phone. The North and South Island boxes overlap around Cook
-   * Strait; `nzIsland` says which island a point is on.
+   * The island the section covers, with a margin. The North and South Island
+   * boxes overlap around Cook Strait (the North box takes in Nelson and the
+   * Marlborough Sounds), so they do not say which island a point is on:
+   * `nzIsland` does.
    */
   bounds: LatLonBounds;
   /** Size to quote before the pack's manifest has been read (bytes). */
