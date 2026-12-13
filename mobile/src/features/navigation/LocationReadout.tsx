@@ -1,42 +1,35 @@
 /**
  * "Where am I", every way it might be asked for: decimal degrees, DMS, the
- * local grid reference (NZTM2000 / MGA2020 / UTM), a Plus Code, and — only on
- * a tap, online, and only when the build has a key — what3words. Each line can
- * be copied; the share button sends them all.
+ * local grid reference (NZTM2000 / MGA2020 / UTM) and a Plus Code. Each line
+ * can be copied; the share button sends them all. All of it is worked out on
+ * the phone and works offline (`location-formats.ts`); nothing is sent
+ * anywhere.
  *
- * Everything but what3words is worked out on the phone and works offline
- * (`location-formats.ts`). The what3words line sends this one position to
- * what3words when, and only when, the hiker taps it (`what3words.ts`).
+ * In Australia it also points to Emergency+, the free Triple Zero app, which
+ * calls 000 and shows the caller's location to read out to the operator.
+ * There is no what3words line: turning a position into its three words needs
+ * what3words' paid API, and the free app does it for the hiker.
  */
 
 import React, { useMemo, useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useTheme } from '../../theme';
 import { glyphSizes, spacing, touchTarget, typography } from '../../tokens';
 import { copyToClipboard } from './clipboard';
-import { locationFormats, locationShareText } from './location-formats';
-import { fetchThreeWordAddress, isW3wEnabled } from './what3words';
+import { isInAustralia, locationFormats, locationShareText } from './location-formats';
 
-type W3wState =
-  | { kind: 'idle' }
-  | { kind: 'loading' }
-  | { kind: 'done'; words: string }
-  | { kind: 'failed'; message: string };
+/** Emergency+'s store pages, as the Triple Zero site links them. */
+export const EMERGENCY_PLUS_URL = {
+  ios: 'https://apps.apple.com/au/app/emergency-plus/id691814685',
+  android: 'https://play.google.com/store/apps/details?id=com.threesixtyentertainment.nesn',
+} as const;
 
 export function LocationReadout({ lat, lon }: { lat: number; lon: number }) {
   const { colors } = useTheme();
   const formats = useMemo(() => locationFormats(lat, lon), [lat, lon]);
-  const [w3w, setW3w] = useState<W3wState>({ kind: 'idle' });
   const [copied, setCopied] = useState<string | null>(null);
-  // A new position is a new address: never show the last one's words.
-  const [w3wFor, setW3wFor] = useState({ lat, lon });
-  if (w3wFor.lat !== lat || w3wFor.lon !== lon) {
-    setW3wFor({ lat, lon });
-    setW3w({ kind: 'idle' });
-  }
-
-  const words = w3w.kind === 'done' ? w3w.words : null;
+  const inAustralia = useMemo(() => isInAustralia(lat, lon), [lat, lon]);
 
   const share = async (text: string) => {
     try {
@@ -48,16 +41,6 @@ export function LocationReadout({ lat, lon }: { lat: number; lon: number }) {
   const copy = async (key: string, text: string) => {
     if (await copyToClipboard(text)) setCopied(key);
     else void share(text);
-  };
-
-  const showW3w = async () => {
-    setW3w({ kind: 'loading' });
-    const result = await fetchThreeWordAddress(lat, lon);
-    setW3w(
-      result.ok
-        ? { kind: 'done', words: result.words }
-        : { kind: 'failed', message: result.message },
-    );
   };
 
   const rows: { key: string; label: string; value: string }[] = [
@@ -93,52 +76,38 @@ export function LocationReadout({ lat, lon }: { lat: number; lon: number }) {
         </View>
       ))}
 
-      {isW3wEnabled() ? (
-        <View style={styles.row}>
-          <View style={styles.text}>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>what3words</Text>
-            {w3w.kind === 'done' ? (
-              <Text selectable style={[styles.value, { color: colors.textPrimary }]}>
-                {`///${w3w.words}`}
-              </Text>
-            ) : w3w.kind === 'failed' ? (
-              <Text style={[styles.note, { color: colors.danger }]}>{w3w.message}</Text>
-            ) : (
-              <Text style={[styles.note, { color: colors.textSecondary }]}>
-                Online only. Showing it sends this position to what3words.
-              </Text>
-            )}
-          </View>
-          {w3w.kind === 'done' ? (
-            <IconButton
-              icon={copied === 'w3w' ? 'check' : 'content-copy'}
-              a11y="Copy what3words address"
-              onPress={() => void copy('w3w', `///${w3w.words}`)}
-            />
-          ) : (
-            <Pressable
-              onPress={() => void showW3w()}
-              disabled={w3w.kind === 'loading'}
-              accessibilityRole="button"
-              accessibilityLabel="Show the what3words address (sends this position to what3words)"
-              style={({ pressed }) => [styles.textButton, pressed && styles.pressed]}
-            >
-              <Text style={[styles.textButtonLabel, { color: colors.accent }]}>
-                {w3w.kind === 'loading' ? 'Asking…' : w3w.kind === 'failed' ? 'Try again' : 'Show'}
-              </Text>
-            </Pressable>
-          )}
-        </View>
-      ) : null}
-
       <Pressable
-        onPress={() => void share(locationShareText(formats, words))}
+        onPress={() => void share(locationShareText(formats))}
         accessibilityRole="button"
         accessibilityLabel="Share this position"
         style={({ pressed }) => [styles.shareRow, pressed && styles.pressed]}
       >
         <MaterialCommunityIcons name="share-variant" size={glyphSizes.sm} color={colors.accent} />
         <Text style={[styles.textButtonLabel, { color: colors.accent }]}>Share all</Text>
+      </Pressable>
+
+      {inAustralia ? <EmergencyPlusNote /> : null}
+    </View>
+  );
+}
+
+/** In Australia: call 000, and Emergency+ shows where you are to read out. */
+function EmergencyPlusNote() {
+  const { colors } = useTheme();
+  const url = Platform.OS === 'ios' ? EMERGENCY_PLUS_URL.ios : EMERGENCY_PLUS_URL.android;
+  return (
+    <View style={[styles.emergency, { borderColor: colors.border }]}>
+      <Text style={[styles.note, { color: colors.textSecondary }]}>
+        In an emergency in Australia, call 000. Emergency+, the free Triple Zero app, calls 000 and
+        shows your location to read out to the operator. Install it before you go.
+      </Text>
+      <Pressable
+        onPress={() => void Linking.openURL(url).catch(() => undefined)}
+        accessibilityRole="link"
+        accessibilityLabel="Get Emergency+ from the app store"
+        style={({ pressed }) => [styles.textButton, styles.alignStart, pressed && styles.pressed]}
+      >
+        <Text style={[styles.textButtonLabel, { color: colors.accent }]}>Get Emergency+</Text>
       </Pressable>
     </View>
   );
@@ -208,6 +177,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
     minHeight: touchTarget.min,
+  },
+  emergency: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  alignStart: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 0,
   },
   pressed: {
     opacity: 0.6,

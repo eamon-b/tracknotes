@@ -28,17 +28,15 @@ Don't run a bare `npx expo start` (it is interactive and dies with the Bash tool
 
 ## Environment variables
 
-`EXPO_PUBLIC_*` vars are inlined by Metro from `mobile/.env.local` — **restart Metro after changing them**. The `eas.json` env block applies only to EAS cloud builds, so each var must also be in `.env.local` for local dev. All but the last are public URLs:
+`EXPO_PUBLIC_*` vars are inlined by Metro from `mobile/.env.local` — **restart Metro after changing them**. The `eas.json` env block applies only to EAS cloud builds, so each var must also be in `.env.local` for local dev. All are public URLs:
 
 ```
 EXPO_PUBLIC_API_BASE_URL=http://localhost:8787          # deployed: https://api.tracknotes.info; staging: docs/architecture/workers.md
 EXPO_PUBLIC_CONTOUR_TILE_URL=https://tiles.contour-map-tiles.net   # unset: maps silently render without contours
 EXPO_PUBLIC_BASEMAP_TILE_URL=https://tiles.tracknotes.info   # unset (or no contour URL): no offline maps built for imported/community routes
 EXPO_PUBLIC_TILE_BASE_URL=https://data.tracknotes.info       # unset: Offline Maps disables downloads
-EXPO_PUBLIC_W3W_API_KEY=                                     # unset (default): no what3words option in the location readout
 ```
 
-The what3words key is the one exception to "public URLs": it is a key, so it is not in `eas.json` (set it as an EAS environment variable for cloud builds), and like every `EXPO_PUBLIC_*` value it is inlined into the app bundle, so restrict it in the what3words dashboard.
 
 ## Android emulator (local sessions)
 

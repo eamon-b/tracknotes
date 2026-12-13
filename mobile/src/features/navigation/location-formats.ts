@@ -5,9 +5,8 @@
  * The grid follows the country the position is in (`@lib/region-detect`
  * `regionAt`, offline): NZTM2000 in New Zealand — what Topo50 maps and NZ
  * search and rescue use — MGA2020 in Australia, UTM anywhere else. All of it
- * is computed on the phone (`@lib/transverse-mercator`, `@lib/plus-codes`);
- * only what3words needs the network, and that is fetched separately, on a tap
- * (`what3words.ts`).
+ * is computed on the phone (`@lib/transverse-mercator`, `@lib/plus-codes`)
+ * and works offline.
  */
 
 import { regionAt } from '@lib/region-detect';
@@ -45,6 +44,11 @@ export function formatDecimal(lat: number, lon: number): string {
   return `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
 }
 
+/** Whether a position is in Australia (offline), for the Emergency+ pointer. */
+export function isInAustralia(lat: number, lon: number): boolean {
+  return regionAt(lat, lon)?.country === 'AU';
+}
+
 /** The grid reference a hiker here would be asked for. */
 export function localGrid(lat: number, lon: number): GridRef | null {
   const country = regionAt(lat, lon)?.country;
@@ -63,10 +67,9 @@ export function locationFormats(lat: number, lon: number): LocationFormats {
 }
 
 /** Every format as plain text, for "Copy all" and the share sheet. */
-export function locationShareText(f: LocationFormats, words?: string | null): string {
+export function locationShareText(f: LocationFormats): string {
   const lines = [f.decimal, f.dms];
   if (f.grid) lines.push(f.grid.text);
   lines.push(`Plus Code ${f.plusCode}`);
-  if (words) lines.push(`what3words ///${words}`);
   return lines.join('\n');
 }
