@@ -61,7 +61,7 @@ function installLeafletStub(): void {
   const L = {
     map: () => mapObj,
     tileLayer: layer,
-    control: { scale: layer },
+    control: { scale: layer, layers: layer },
     layerGroup: layer,
     polyline: (latLngs: Array<[number, number]>, opts?: { dashArray?: string }) => {
       if (opts?.dashArray === '1 8') dottedPaths.push(latLngs);

@@ -59,6 +59,11 @@ Shared processing modules (used by both web and mobile):
 - `waypoint-classifier.ts` - Classify waypoint types (town, hut, water, etc.).
   Five tiers: CalTopo folder → `KNOWN_TOWNS` → name prefix (`C:`/`WT:`…, delimiter required) → `KEYWORD_RULES` word matching → `waypoint`.
   The keyword tier is opt-in (`inferFromKeywords`) and is **on for user imports, off for the curated build** — guessing types for curated trails would churn `public/data/generated/*.json` for no gain
+- `basemap-style.ts` - The Tracknotes basemap, one MapLibre style in two themes: `light` (canopy topo: tree-canopy density in five greens on warm paper, soft relief, brown contours) and `dark` (the same map for night, which both apps use as their dark mode).
+  `buildBasemapStyle({ theme, sources, glyphs, fonts })` builds it from one layer list and a palette per theme; each platform passes its own sources (z/x/y URLs online, `mbtiles://` files offline) and glyphs, and an optional source it leaves out (contours, canopy, relief) drops its layers.
+  Land cover above z7 is OSM `landuse` kinds from the Protomaps basemap (`wood`, `scrub`, `bare_rock`, ...): its `landcover` layer stops at z7.
+  Canopy comes from the `canopy` archive (`scripts/build-canopy.ts`, classes `CANOPY_CLASSES`); inside its `coverage` it is the only forest drawn, and outside it OSM wood/forest stands in.
+  Contour layers step their interval with zoom (100 m from z9, 50 m for z10.5–12, 20 m from z12, 10 m from z14), never starting before their data tier (`CONTOUR_TIERS`)
 - `map-glyphs.ts` / `waypoint-glyphs.ts` - The one map icon set for both platforms.
   `map-glyphs.ts` holds the shapes (`MAP_GLYPHS`: 96x96 SVG bodies inked with `currentColor`; no imports and erasable TypeScript only, because `mobile/scripts/build-map-icons.mjs` loads it straight through Node's type stripping to rasterise `mobile/assets/map-icons/*.png`).
   `waypoint-glyphs.ts` maps a waypoint type (`waypointGlyph`, turn-offs via `baseWaypointType`) or OSM POI category (`poiGlyph`) to a glyph, and the glyph to one of six colour families (`waypointFamily`/`poiFamily`: water, camp, town, shelter, hazard, neutral).

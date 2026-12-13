@@ -7,7 +7,8 @@
  *      fetch-dem-copernicus.ts)
  *   3. Generates contour line vector tiles
  *   4. Extracts base map vector tiles from Protomaps
- *   5. Writes tile manifest JSON
+ *   5. Cuts tree-canopy tiles from the canopy archive (build-canopy.ts), when built
+ *   6. Writes tile manifest JSON
  *
  * Prerequisites: gdal (3.6+), tippecanoe, pmtiles CLI
  *
@@ -16,6 +17,7 @@
  *   npx tsx scripts/build-tiles.ts --trail bibbulmun  # Single trail
  *   npx tsx scripts/build-tiles.ts --skip-base        # Skip base map extraction
  *   npx tsx scripts/build-tiles.ts --skip-contours    # Skip contour generation
+ *   npx tsx scripts/build-tiles.ts --skip-canopy      # Skip canopy.mbtiles
  */
 
 import * as fs from 'fs';
@@ -42,6 +44,7 @@ import {
 } from './tile-pipeline.js';
 import { DEFAULT_DEM_DIR as GLO30_DEM_DIR, demTilePath, tileListCachePath } from './fetch-dem-copernicus.js';
 import { demTileName, parseTileListNames, type DemTile } from './lib/world-grid.js';
+import { CANOPY_ZOOM_EXPECTATION, DEFAULT_CANOPY_ARCHIVE, cutCanopyMbtiles } from './build-canopy.js';
 
 // --- Path setup ---
 
@@ -74,6 +77,8 @@ interface CliArgs {
   trail: string | null; // --trail <id> to process single trail
   skipBase: boolean; // --skip-base
   skipContours: boolean; // --skip-contours
+  skipCanopy: boolean; // --skip-canopy
+  canopyFile: string; // --canopy-file <path> (default data/canopy/canopy.pmtiles)
   protomapsUrl: string | null; // --protomaps-url <url> (remote PMTiles URL)
   protomapsFile: string | null; // --protomaps-file <path> (local PMTiles file)
   verbose: boolean; // --verbose
@@ -85,6 +90,8 @@ function parseArgs(): CliArgs {
     trail: null,
     skipBase: false,
     skipContours: false,
+    skipCanopy: false,
+    canopyFile: DEFAULT_CANOPY_ARCHIVE,
     protomapsUrl: null,
     protomapsFile: null,
     verbose: false,
@@ -100,6 +107,12 @@ function parseArgs(): CliArgs {
         break;
       case '--skip-contours':
         result.skipContours = true;
+        break;
+      case '--skip-canopy':
+        result.skipCanopy = true;
+        break;
+      case '--canopy-file':
+        result.canopyFile = path.resolve(args[++i]);
         break;
       case '--protomaps-url':
         result.protomapsUrl = args[++i];
@@ -325,6 +338,7 @@ async function processTrail(trailDir: string, args: CliArgs): Promise<void> {
   // Output paths (final)
   const outputBaseMbtiles = path.join(outputDir, 'base.mbtiles');
   const outputContoursMbtiles = path.join(outputDir, 'contours.mbtiles');
+  const outputCanopyMbtiles = path.join(outputDir, 'canopy.mbtiles');
 
   // Step 1: Generate corridor polygon
   generateCorridor(gpxPath, corridorPath, tileConfig.epsg, args.verbose);
@@ -366,11 +380,36 @@ async function processTrail(trailDir: string, args: CliArgs): Promise<void> {
     fs.copyFileSync(baseMbtilesPath, outputBaseMbtiles);
   }
 
+  // Step 6: Canopy tiles, cut from the canopy archive over the same corridor.
+  // Optional: a pack without them is complete (the map falls back to OSM
+  // forest), and phones that predate canopy download only the files they know
+  // (mobile/src/services/tile-paths.ts TILE_FILES), so a missing or failed
+  // cut leaves the rest of the pack as it was.
+  if (!args.skipCanopy) {
+    // Drop last build's file first, so a failed cut cannot ship it as current.
+    fs.rmSync(outputCanopyMbtiles, { force: true });
+    if (!fs.existsSync(args.canopyFile)) {
+      console.log(`  Canopy archive not found (${args.canopyFile}): pack built without canopy.mbtiles`);
+    } else {
+      console.log('  Cutting canopy tiles...');
+      try {
+        await cutCanopyMbtiles(args.canopyFile, corridorPath, outputCanopyMbtiles, args.verbose);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.warn(`  ⚠ No canopy.mbtiles for ${trailId}: ${message}`);
+        console.warn('    (was the archive built with this trail? npm run build:canopy)');
+      }
+    }
+  }
+
   // Write manifest (re-validates, covering files not rebuilt this run)
   const manifestFiles = [
     { name: 'base.mbtiles', path: outputBaseMbtiles, expectedZoom: BASE_ZOOM_EXPECTATION },
     { name: 'contours.mbtiles', path: outputContoursMbtiles, expectedZoom: CONTOUR_ZOOM_EXPECTATION },
   ];
+  if (fs.existsSync(outputCanopyMbtiles)) {
+    manifestFiles.push({ name: 'canopy.mbtiles', path: outputCanopyMbtiles, expectedZoom: CANOPY_ZOOM_EXPECTATION });
+  }
 
   const manifest = writeManifest(trailId, outputDir, bounds, manifestFiles);
 

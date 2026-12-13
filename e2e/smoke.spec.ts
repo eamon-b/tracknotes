@@ -68,6 +68,8 @@ test('a trail page draws the route on the map and the elevation profile', async 
   await expect(page.locator('#distance')).not.toHaveText('--');
   await expectRouteDrawn(page);
   await expectProfileDrawn(page);
+  // The layers control offers the raster alternative to the Tracknotes basemap.
+  await expect(page.locator('#trail-map .leaflet-control-layers-base')).toContainText('OpenTopoMap');
   // The datasheet filled in too.
   await expect(page.locator('#waypoints-container tbody tr').first()).toBeVisible();
 });

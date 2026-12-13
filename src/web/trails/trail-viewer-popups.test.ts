@@ -33,7 +33,7 @@ function installLeafletStub(): void {
   const L = {
     map: () => mapObj,
     tileLayer: layer,
-    control: { scale: layer },
+    control: { scale: layer, layers: layer },
     // `new (L.Control.extend({...}))(…)`: a constructor that returns a layer.
     Control: {
       extend: () =>

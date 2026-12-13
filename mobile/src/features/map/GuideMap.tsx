@@ -122,7 +122,7 @@ import { USER_ARROW_IMAGES, WAYPOINT_ICON_IMAGES } from './waypoint-icon-images'
 import {
   fallbackMapStyle,
   isBasemapGeometryNoise,
-  isContourTileLoadFailure,
+  isOptionalTileLoadFailure,
   isTopo50TileLoadFailure,
   labelFontForSource,
   mapInk,
@@ -142,18 +142,18 @@ import {
 // (MapLibre RN 11 dropped setAccessToken/getAccessToken with no replacement —
 // MapLibre never wanted a Mapbox token, so nothing takes its place here.)
 
-// Silence the expected "missing contour tile" native logs so an optional
-// overlay's absence never becomes a red-box error. Registered once at module
-// load, mirroring the old app.
-let hasWarnedAboutContourTiles = false;
+// Silence the expected "missing tile" native logs of the optional overlays
+// (contours, canopy, relief) so their absence never becomes a red-box error.
+// Registered once at module load, mirroring the old app.
+let hasWarnedAboutOverlayTiles = false;
 LogManager.onLog((log: { level: string; message: string; tag?: string }) => {
   if (isBasemapGeometryNoise(log)) return true;
   // NZ Topo50 is drawn over a base map that carries on without it.
   if (isTopo50TileLoadFailure(log)) return true;
-  if (!isContourTileLoadFailure(log)) return false;
-  if (!hasWarnedAboutContourTiles) {
-    console.warn('Contour overlay is temporarily unavailable; the trail map remains usable.');
-    hasWarnedAboutContourTiles = true;
+  if (!isOptionalTileLoadFailure(log)) return false;
+  if (!hasWarnedAboutOverlayTiles) {
+    console.warn('A map overlay is temporarily unavailable; the trail map remains usable.');
+    hasWarnedAboutOverlayTiles = true;
   }
   return true;
 });
@@ -734,7 +734,7 @@ export const GuideMap = memo(
     // which source it actually came from. `styleSource` is only the *request*:
     // an offline request whose pack is damaged resolves online, and everything
     // downstream (label font, remount key) must follow what mounted, not what
-    // was asked for — otherwise we hand Liberty's Noto Sans glyph server a
+    // was asked for — otherwise we hand the online Noto Sans glyph server a
     // request for Open Sans and every label renders as an empty box.
     // `theme` records which palette the style was built for. The theme is
     // read during render but resolution runs in an effect, so on a flip there

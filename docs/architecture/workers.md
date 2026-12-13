@@ -434,3 +434,7 @@ It is the app's, not the dataset's, so the public contour endpoint serves no bas
 The raw archive is not downloadable from the bucket's public domain (#304): a WAF custom rule on the `tracknotes.info` zone blocks `/basemap/*` on `data.tracknotes.info` (rule and checks in the worker README).
 Nothing in the app or scripts reads that path — the Worker reads the archive through its R2 binding, which zone rules do not touch.
 `scripts/e2e-tile-check.mjs --base` checks `sources.base`, and fails if it is not ok (`BASEMAP_UPLOADED`, set since the planet upload).
+Its second source, `canopy`, serves `basemap/canopy.pmtiles`, the tree-canopy overlay of the canopy basemap (`scripts/build-canopy.ts`, Hansen Global Forest Change, CC BY 4.0; z8–12 within 100 km of each bundled trail, MapLibre overzooms above), uploaded by `npm run upload:canopy`.
+It is optional: `/health`'s top level follows `base` alone (`healthSummary`, tested in `src/lib/contour-worker-sources.test.ts`), so before the archive is uploaded `/health` stays 200 with only `sources.canopy` ok:false, and the corridor-pack gate, the deploy and `e2e-tile-check.mjs --base` (which only warns about canopy until `CANOPY_UPLOADED` is set) are unaffected;
+until then a `/canopy/…` tile request answers 500 (the R2 read finds no object), which is not edge-cached.
+The zone's rate-limiting rule matches `/base/` only, so `/canopy/` is not rate-limited: the archive is small and covers only the trails' corridors, so scraping it costs little.

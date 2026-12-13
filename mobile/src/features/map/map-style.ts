@@ -24,10 +24,9 @@ export type MapStyleSource = 'offline' | 'online';
  *
  * This tracks the app theme (see the guide map's `useTheme().isDark`) rather
  * than being its own setting: before it existed the map pane stayed a bright
- * rectangle in an otherwise dark app (issue #33). Dark is a *night topo*: both
- * base maps (Liberty online, the topo template offline) are repainted by
- * `services/night-style`, keeping their forest, parks, water and relief on a
- * dark ground, rather than swapped for a near-black style that drops them. Every
+ * rectangle in an otherwise dark app (issue #33). Dark is the basemap's *night*
+ * theme (`@lib/basemap-style`, online and offline): the same layers as the
+ * light canopy topo — forest, water, relief, paths — on a dark ground. Every
  * overlay colour below has a dark variant, because violet alternates and teal
  * side trips tuned for a cream basemap are dark-on-dark once the ground drops.
  */
@@ -220,14 +219,15 @@ export function mapRemountKey(
 }
 
 /**
- * Font for overlay labels (waypoint names, cluster counts). The online Liberty
- * style serves Noto Sans; our bundled offline topo style ships Open Sans. Using
+ * Font for overlay labels (waypoint names, cluster counts). The online map's
+ * glyph server (`ONLINE_GLYPHS`) serves Noto Sans; the offline map has only the
+ * bundled Open Sans (`OFFLINE_FONT` in tile-service). Using
  * the wrong stack renders empty glyph boxes, so the label font tracks the
  * active source.
  *
  * Callers must pass the *resolved* source. Deriving this from the requested
  * source is the bug this comment exists for: an offline request that falls back
- * to the online style would ask Liberty for Open Sans glyphs it does not serve,
+ * to the online style would ask the glyph server for Open Sans it does not serve,
  * and every label on the map renders as an empty box.
  */
 export function labelFontForSource(source: MapStyleSource): string[] {
@@ -545,13 +545,19 @@ interface MapLogEvent {
   tag?: string;
 }
 
+/** The basemap's optional sources (`@lib/basemap-style`): contours, tree canopy, relief. */
+const OPTIONAL_SOURCES = ['contour', 'canopy', 'dem'];
+
 /**
- * A missing optional contour tile must not surface as a red-box error. The
- * offline/online contour source is a best-effort enhancement; a failed tile
- * fetch is expected when R2 is unreachable or a zoom has no contour data.
+ * A missing tile of an optional overlay must not surface as a red-box error.
+ * Contours, canopy and relief are best-effort enhancements; a failed tile fetch
+ * is expected when a worker is unreachable or a zoom has no data there.
  */
-export function isContourTileLoadFailure(log: MapLogEvent): boolean {
-  return log.message.includes('Failed to load tile') && log.message.includes('source contour');
+export function isOptionalTileLoadFailure(log: MapLogEvent): boolean {
+  return (
+    log.message.includes('Failed to load tile') &&
+    OPTIONAL_SOURCES.some((source) => log.message.includes(`source ${source}`))
+  );
 }
 
 /**
@@ -602,9 +608,8 @@ export function fallbackMapStyle(theme: MapTheme) {
         id: 'fallback-background',
         type: 'background' as const,
         // MapLibre paint value (neutral map backdrop), not an RN style color.
-        // Dark is the night ground the cream base maps are repainted to
-        // (services/night-style).
-        paint: { 'background-color': theme === 'dark' ? '#33291F' : '#E8ECE6' },
+        // The grounds of the basemap's night and canopy-topo themes.
+        paint: { 'background-color': theme === 'dark' ? '#171B19' : '#F5F2E9' },
       },
     ],
   };

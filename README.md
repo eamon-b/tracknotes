@@ -103,7 +103,8 @@ The app on the Shikoku Henro, in dark mode:
 - **Te Araroa** is built in the companion [te-araroa-data](https://github.com/eamon-b/te-araroa-data) repo: trail data © Te Araroa Trust, hut and campsite data © NZ Department of Conservation (CC BY 4.0), resupply coordinates © OpenStreetMap contributors (ODbL).
 - **CDT**: centreline © Continental Divide Trail Coalition (CC BY).
 - **Elevation** comes from Copernicus GLO-30 (produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved), and so do the contour lines in the app icon: Mt Sonder on the Larapinta Trail. **Points of interest** and walk-in paths come from OpenStreetMap. **Climate** is 30-year historical data from the [Open-Meteo](https://open-meteo.com/) historical weather API (CC BY 4.0).
-- **Maps**: OpenTopoMap on the website. On the app, OpenFreeMap (© OpenMapTiles, © OpenStreetMap contributors) online, offline packs cut from the Protomaps basemap (© OpenStreetMap contributors), and self-hosted contour tiles from Copernicus GLO-30 (Cloudflare R2 + Workers).
+- **Maps**: the Tracknotes basemap on the website and the app (`src/lib/basemap-style.ts`, canopy topo by day, night in dark mode): the Protomaps basemap (© OpenStreetMap contributors), self-hosted contour tiles from Copernicus GLO-30 and tree-canopy tiles from Hansen Global Forest Change (Cloudflare R2 + Workers, and cut into offline packs), with hill shading from Mapterhorn online. OpenTopoMap (and NZ Topo50 on New Zealand trails) remain as alternatives on the website.
+- **Tree canopy** on the canopy basemap comes from the Hansen/UMD/Google/USGS/NASA Global Forest Change tree-cover layer (Hansen et al. 2013, *Science* 342: 850–853; CC BY 4.0), classed into five densities along each trail.
 
 ## Repository layout
 

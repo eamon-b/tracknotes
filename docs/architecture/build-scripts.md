@@ -53,7 +53,8 @@ keep this file in step with the code it describes.
 - `contour-experiment.ts` - Contour quality experiment harness: settings-matrix builds + side-by-side compare viewer (`npm run experiment:contours`).
   `baseline` is built from `CONTOUR_TIPPECANOE_DEFAULTS`, so it cannot drift from the builds;
   `untiered` and `legacy-simp-14` reproduce the archives as deployed before the tier fix, `visvalingam` tries tippecanoe's other simplifier.
-  The compare page draws the real `topo-style.json` contour layers (round joins included), so what you judge is what the app draws
+  The compare page draws the contour layers of `scripts/topo-style.json` (round joins included), which is kept only for this page;
+  the app draws contours with `src/lib/basemap-style.ts`, so check a winning setting there too
 - `lib/world-grid.ts` - Global 2° cell grid, shard partition, Copernicus tile naming
 - `lib/trail-data-catalog.ts` - Pure helpers shared by `build-mobile-trails.ts` and `publish-trail-data.ts`: file digests, the `index.json` merge rule (keep `updatedAt` while the md5 is unchanged), the R2 catalog shape, content-addressed keys, validation, and the upload plan
 - `lib/xml-adapter-jsdom.ts` - jsdom `XmlAdapter` for `parseGpx` (kept out of `src/lib` so jsdom never enters the mobile bundle)
@@ -133,6 +134,29 @@ keep this file in step with the code it describes.
   Its manifest is `writeManifest`'s with `kind: 'raster'` and `zoomRange: [8, 15]`, one file, `topo50.mbtiles`;
   vector manifests carry no `kind` (absent means vector, `TileManifest` in `src/lib/types.ts`), so every live manifest is unchanged.
   The pack id is its own prefix on the tile host, so the trail's pack check never sees it, and `upload:tiles <pack id>` publishes it unchanged.
+  When the canopy archive (`build-canopy.ts`, below) is built, each pack also gets a `canopy.mbtiles`, cut from it over the pack's own 20 km corridor at z8–12 (`cutCanopyMbtiles`; the archive's wider coverage does not widen the pack, since `pmtiles extract` takes only the tiles touching the corridor), validated and listed in the manifest like the other two;
+  without the archive (or with `--skip-canopy`) the pack is built and manifested exactly as before, and a cut that fails (an archive built without that trail) only warns.
+  `--canopy-file <path>` points at another archive.
+  Phones that predate canopy ignore the extra manifest entry: `tile-service.ts` downloads and checks only the files it knows for the pack's kind (`base.mbtiles`, `contours.mbtiles`), so such a pack still reports complete;
+  the one visible effect is that its download progress counts the canopy file's bytes in the total, so the bar stops short of full before jumping to done.
+- `build-canopy.ts` - `npm run build:canopy`: builds `data/canopy/canopy.pmtiles` (gitignored), the tree-canopy overlay of the canopy basemap (`src/lib/basemap-style.ts`), from the Hansen/UMD/Google/USGS/NASA Global Forest Change `treecover2000` layer (% canopy in 2000, 30 m, CC BY 4.0).
+  Two layers: `canopy`, polygons whose only property `c` is the class 1..5 of `CANOPY_CLASSES` in `basemap-style.ts` (imported, the one source of truth; under 15% is open ground and has no feature), and `coverage`, the union of the cells the classes were built for, which the style paints the ground over OSM forest in.
+  Coverage is every 0.25° cell within 100 km (`BUFFER_KM`, `--buffer-km`) of a bundled trail in `public/data/generated/*.json` (the main track cut at its route breaks, so no corridor crosses a ferry, plus alternates and side trips), so the CDT and Te Araroa get corridors, not bounding boxes;
+  it was 20 km until the coverage edge (canopy inside, OSM forest outside) showed as a hard band at a trail page's overview zoom, and at 100 km that edge is off screen there.
+  `--cells-only` also prints the Hansen tiles still to download and an archive size scaled by area from the last build.
+  `--trails a,b` and `--bbox w,s,e,n` narrow it, `--cells-only` prints the cell, block and Hansen tile counts without downloading, and `--generated-dir` reads another checkout's trail JSON.
+  The cells are processed in 1° blocks, a few at a time (`--jobs`, 8): each block is warped out of its whole Hansen 10° tile with `-r average` (the averaging is the blur) and masked to its cells, resampled with cubic spline onto a grid four times finer (so class edges follow curves instead of the averaging grid's pixel steps), classed with `gdal raster reclassify`, sieved (patches under a few hectares merge into their neighbours, with open ground a real class so specks in open country go too) and polygonised, once per zoom band: ~220 m averages drawn at ~55 m for z8–9, ~55 m averages drawn at ~14 m for z10–12 (`CANOPY_BANDS`), so low zooms stay continuous instead of a dust of tiny polygons.
+  The archive starts at z8, `CANOPY_MIN_ZOOM` in `basemap-style.ts`, where the style starts drawing canopy (OSM forest below).
+  Polygonising straight from the averaging grid drew staircases (50 m at z12–14, and 220 m at map zoom 10–11 on high-DPI screens, where MapLibre's 512 px tiles show z9); the spline and tippecanoe simplification 8 (the remaining steps become diagonals) fixed that.
+  The spline's rings of in-between classes are what makes the archive large: at z6–7 they put 23,000 polygons in one tile, near the 500 KB limit, one reason those zooms are not built.
+  The full build of 2026-12-13 (100 km, z8–12, 3,915 cells, ~2.4 million km²) is 474 MB in 57,673 tiles, largest 211 KB (8/49/93, the CDT), and took 13 minutes with the Hansen tiles cached;
+  pack cuts from it are 1.1 MB (Thorsborne) to 52 MB (Te Araroa).
+  Each band is tiled by tippecanoe (`--coalesce --reorder` makes each class one multipolygon per tile, `--detect-shared-borders` keeps neighbouring classes free of slivers, `--coalesce-smallest-as-needed` holds tiles under the default 500 KB), and `tile-join` merges the two into the archive, which is validated (z8–12) and `pmtiles verify`ed before it replaces the old one.
+  Resumable: the Hansen tiles (15–190 MB each) are kept in `data/canopy-cache/hansen/` (gitignored), and each finished block in `data/canopy-cache/blocks/<block>/` with a stamp of its cells, bands and class mapping, so a re-run rebuilds only blocks whose inputs changed and re-tiles;
+  a failed download or block is listed and exits 1 without tiling, so re-run until it passes.
+  Needs GDAL ≥ 3.11 (the `gdal raster` commands), tippecanoe, tile-join, `pmtiles`, `sqlite3` and `curl`.
+  `--pack <id>` cuts that trail's `canopy.mbtiles` from the archive over its own coverage into `data/canopy/packs/<id>/`; `build-tiles.ts` cuts the bundled packs' itself.
+  `build-canopy.test.ts` covers the pure parts: the trail lines, densifying, the cell buffer, block and Hansen tile naming, the class mapping, the block stamp, the coverage grid and the arguments.
 - `check-install.mjs` - Compares each `package-lock.json` (root, `mobile/`, `workers/comments-api/`, `contours/worker/`) with what npm recorded installing (`node_modules/.package-lock.json`) and with each package's own folder (its `package.json` present, at the pinned version), and names the packages that are missing, at another version, or from another commit of a git dependency.
   Optional packages count only when their `os`/`cpu`/`libc` name this machine, so a missing native binary for this platform (`@rolldown/binding-linux-x64-gnu`) is caught and the other platforms' binaries are not expected.
   `npm run check` runs it first (`check:install`): a checkout that pulled a dependency change without reinstalling fails its suites for reasons that are not in the code, and a stale `te-araroa-data` rebuilds different trail data.
@@ -141,7 +165,9 @@ keep this file in step with the code it describes.
   It does not run CI's trail-data job, which rebuilds the trail data and fails if the committed output differs, because that is a slow full build.
   Its local equivalent is `npm run check:data-unchanged` (`check-data-unchanged.ts`, above; `-- --baseline` first): it runs the same rebuild in place and lists what moved, so after a change to the build or the source data, commit the rebuilt files it leaves and check `git status`.
 - `e2e-tile-check.mjs` - Probes the deployed tile infrastructure through the URLs the app uses (`mobile/eas.json`): contour worker health and tiles, and an offline pack for **every trail in `mobile/assets/trails/index.json`** (manifest lists `base.mbtiles` and `contours.mbtiles`, each object present at the manifest size).
+  The optional file of a trail pack (`canopy.mbtiles`, `OPTIONAL_FILES`) is checked the same way but only held to a 4 KB floor rather than the required files' 500 KB, since a short or treeless trail's canopy is legitimately small.
   `--base` (every full run, and `check:tile-packs`) reads `sources.base` from the app tile worker's `/health` (`https://tiles.tracknotes.info`, `BASEMAP_TILE_URL` to override): the archive must be there, reach z15 and span the world (`BASEMAP_UPLOADED` in the script is true since the planet upload of 2026-11-06; set false, a missing worker or archive only warns).
+  The same check reads `sources.canopy` (the canopy overlay, z8–12, which must reach z12), but only warns while `CANOPY_UPLOADED` is false, until `upload:canopy` has run.
   `--topo50` (every full run, and `check:tile-packs`) checks each NZ Topo50 pack (`lib/topo50-pack-ids.mjs`, held to `lib/topo50-pack.ts` by its test): a manifest of `kind: 'raster'` listing only `topo50.mbtiles`, the object at the manifest size, and through range reads its metadata (`readMetadata` in `lib/http-mbtiles.mjs`: format `png`, the manifest's zooms, the LINZ credit) and its lowest zoom's tiles, which must be palette PNGs.
   Until the packs are uploaded (`TOPO50_UPLOADED` in the script) one the host does not serve only warns.
   The trail pack check also fails a trail manifest of any `kind` but vector.
@@ -164,6 +190,9 @@ keep this file in step with the code it describes.
   a purge that fails anyway fails the script after the upload;
   `--no-purge` opts out when purging by hand.
   The app fetches the manifest with a per-minute `?m=` (`tile-service.ts` `manifestUrl`, like the trail catalog), so the purge is a backup for current builds and still the only path for older ones
+- `upload-canopy.sh` - `npm run upload:canopy [path]`: verifies the canopy archive and puts it at `basemap/canopy.pmtiles` in `tracknotes-data`, where the app tile Worker serves it as the `canopy` source (wrangler when under ~300 MiB, else the rclone remote `upload-tiles.sh` uses).
+  Writes to production: run it only when asked.
+  Afterwards set `CANOPY_UPLOADED` in `e2e-tile-check.mjs`.
 - `cleanup-superseded-tiles.ts` - `npm run cleanup:tiles`: the pack objects at old content-addressed keys that `upload-tiles.sh` leaves behind.
   Lists the bucket with rclone (`RCLONE_REMOTE`; wrangler cannot list), reads each pack prefix's live `manifest.json` from the bucket, and plans to delete every `.mbtiles` directly under the prefix that the manifest references neither by `key` nor by plain `name` (pre-content-addressing app builds, and a current build that cannot read the manifest, download the plain name).
   The grace (`--grace-days`, 7) runs from when the object was superseded: a prefix whose manifest is younger than it is skipped, and an object younger than it (an upload in progress) is kept.
@@ -258,4 +287,3 @@ keep this file in step with the code it describes.
 - `test` - Vitest once over `src/lib`, `src/web`, `scripts` and `contours/scripts` (`vitest.config.ts`); `test:watch` - the same in watch mode; `test:e2e` - the Playwright smoke suite in `e2e/` against `dist-app/` (`build:app` first).
 - `lint` - ESLint over `src`, `scripts`, `contours/scripts`, `e2e` and `playwright.config.ts`; `format` / `format:check` - Prettier over the whole repo (Markdown is ignored).
 - `phone` - Metro for the Tracknotes app (`npm --prefix mobile start`); `phone:android:usb` - the same over USB, after `adb reverse tcp:8081 tcp:8081`, with `--localhost`.
-- `sync:style` - copies `scripts/topo-style.json` and `topo-style-dark.json` to `mobile/assets/`.

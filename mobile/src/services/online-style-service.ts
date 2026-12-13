@@ -1,33 +1,51 @@
 /**
  * Online Style Service
  *
- * Fetches an OpenFreeMap basemap style and injects contour tile layers so users
- * see terrain contours on online maps without downloading offline tiles.
+ * Builds the online map's style: the Tracknotes basemap (`@lib/basemap-style`,
+ * the same layers the web map and the offline packs draw) over live tiles —
  *
- * One base style for both app themes: OpenFreeMap's Liberty (cream,
- * topographic-ish). The dark theme is Liberty repainted by `applyNightPalette`
- * (services/night-style) rather than a second, separately designed style — the
- * night map keeps every layer the day map has (forest, parks, relief, paths),
- * because those are what a hiker reads the map for. It replaced OpenFreeMap's
- * Dark-Matter `dark` style, which dropped all of them and read as a black
- * rectangle with a red line on it.
+ * - `base`: the Protomaps basemap from the app's tile worker
+ *   (`EXPO_PUBLIC_BASEMAP_TILE_URL`, `base` source, z0–15);
+ * - `contour`: the world contours from the public contour worker
+ *   (`EXPO_PUBLIC_CONTOUR_TILE_URL`, `world` source, z9–15);
+ * - `canopy`: tree-canopy density from the app's tile worker (`canopy` source,
+ *   z8–12);
+ * - `dem`: Mapterhorn terrain for shaded relief.
+ *
+ * Light is the canopy topo, dark (`useTheme().isDark`) the night map: one layer
+ * list, two palettes, so the two themes always draw the same things.
+ *
+ * Contours and canopy are optional, each gated on its worker's `/health`
+ * reporting that source ok: an archive that is missing (canopy before it is
+ * uploaded) or broken would otherwise have MapLibre request failing tiles on
+ * every pan. Without them the map is still whole — no contour lines, and OSM
+ * forest where the canopy greens would be.
  */
 
+import {
+  buildBasemapStyle,
+  MAPTERHORN_DEM,
+  ONLINE_FONTS,
+  ONLINE_GLYPHS,
+  type BasemapSources,
+} from '@lib/basemap-style';
 import type { MapBasemap, MapTheme } from '../features/map/map-style';
-import { applyNightPalette } from './night-style';
+import {
+  CANOPY_MAX_ZOOM,
+  CANOPY_MIN_ZOOM,
+  CONTOUR_MIN_ZOOM,
+  CORRIDOR_MAX_ZOOM,
+} from './corridor-tiles';
 import { topo50OnlineStyle } from './nz-topo50-style';
 
-const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+/**
+ * The app's tile worker in production. A build without
+ * `EXPO_PUBLIC_BASEMAP_TILE_URL` still gets a basemap from here: the online map
+ * has no other one since OpenFreeMap Liberty was retired.
+ */
+export const DEFAULT_BASEMAP_TILE_URL = 'https://tiles.tracknotes.info';
 
-function getContourTileUrl(): string | undefined {
-  return process.env.EXPO_PUBLIC_CONTOUR_TILE_URL;
-}
-
-// Cache the fetched base style for 24h. It is the light document as served; the
-// night palette is applied to a clone on every call (see prepareBaseStyle).
-let cachedStyle: { style: object; fetchedAt: number } | undefined;
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-const CONTOUR_HEALTH_TIMEOUT_MS = 2500;
+const HEALTH_TIMEOUT_MS = 2500;
 
 /**
  * The contour worker's tileset (contours/worker SOURCES): the Copernicus
@@ -35,254 +53,32 @@ const CONTOUR_HEALTH_TIMEOUT_MS = 2500;
  * builds before #228 request for Australian trails, is now an alias of it.
  */
 const CONTOUR_SOURCE = 'world';
+/** The app tile worker's sources. */
+const BASE_SOURCE = 'base';
+const CANOPY_SOURCE = 'canopy';
 
-// Font served by the OpenFreeMap style
-const OFM_FONT = 'Noto Sans Regular';
+const trimSlash = (url: string) => url.replace(/\/$/, '');
 
-/**
- * Warm tan contour ink, per theme.
- *
- * The hue is the same brown in both — a contour line should look like a contour
- * line — but on the night basemap it lifts in value and opacity, because brown
- * on a dark ground has none of the contrast brown on cream gets for free. These
- * match the offline dark palette (assets/topo-style-dark.json) so the two base
- * maps agree about what a 200 m index line looks like.
- */
-const CONTOUR_INK: Record<
-  MapTheme,
-  {
-    regular: string;
-    index: string;
-    major: string;
-    label: string;
-    labelHalo: string;
-    /** Multiplier on every line-opacity stop below. */
-    opacityScale: number;
-  }
-> = {
-  light: {
-    regular: 'rgb(179, 134, 89)',
-    index: 'rgb(166, 116, 66)',
-    major: 'rgb(150, 100, 50)',
-    label: 'rgb(131, 66, 37)',
-    labelHalo: 'rgba(255, 255, 255, 0.85)',
-    opacityScale: 1,
-  },
-  dark: {
-    regular: 'rgb(150, 121, 92)',
-    index: 'rgb(178, 143, 105)',
-    major: 'rgb(205, 167, 124)',
-    label: 'rgb(214, 180, 142)',
-    labelHalo: 'rgba(0, 0, 0, 0.8)',
-    opacityScale: 1.35,
-  },
-};
+function getBasemapTileUrl(): string {
+  return trimSlash(process.env.EXPO_PUBLIC_BASEMAP_TILE_URL || DEFAULT_BASEMAP_TILE_URL);
+}
 
-/**
- * Scale the opacity stops of an `interpolate` expression, clamped to 1.
- * Lets the dark theme reuse the light theme's zoom ramp (the shape of which is
- * tuned to the contour data tiers) instead of restating it at other values.
- */
-function scaleOpacity(expression: unknown[], scale: number): unknown[] {
-  if (scale === 1) return expression;
-  // ['interpolate', ['linear'], ['zoom'], z0, o0, z1, o1, ...] — stops start at
-  // index 3 and alternate zoom, opacity, so only the odd offsets are opacities.
-  return expression.map((part, i) =>
-    i >= 4 && (i - 3) % 2 === 1 && typeof part === 'number'
-      ? Math.round(Math.min(1, part * scale) * 100) / 100
-      : part,
-  );
+function getContourTileUrl(): string | undefined {
+  const url = process.env.EXPO_PUBLIC_CONTOUR_TILE_URL;
+  return url ? trimSlash(url) : undefined;
 }
 
 /**
- * Contour layers styled for visibility on the online basemap.
- * Opacity and width are tuned upward compared to the offline topo style
- * because the online basemaps have busier backgrounds.
- *
- * Zooms and filters MUST stay identical to the offline template in
- * scripts/topo-style.json (only widths/opacities differ) and MUST stay aligned
- * with the contour data tiers emitted by classifyAndTileContours() in
- * scripts/tile-pipeline.ts:
- *   z9+  elevation % 100 == 0            (100 m + 200 m lines)
- *   z10+ % 50 == 0 and % 100 != 0        (adds 50 m lines)
- *   z12+ % 20 == 0 and % 50 != 0         (adds 20 m lines)
- *   z13+ everything else                 (adds 10 m lines)
- * A layer's minzoom must be the first zoom at which its filter can match, or
- * the tiles carry bytes that are decoded and never drawn.
- *
- * elevation > 0 is required on every layer: sea-level (0 m) coastlines satisfy
- * both % 200 == 0 and is_index == 1, so without it they render as the heaviest
- * line on coastal trails, and sub-zero DEM values draw offshore bathymetry.
+ * Whether a tile worker's `/health` reports `source` ok. Never throws: an
+ * unreachable worker, a timeout, a malformed body or a source the worker does
+ * not list all answer false.
  */
-function getContourLayers(theme: MapTheme): object[] {
-  const ink = CONTOUR_INK[theme];
-  // Round joins and caps, as the offline template: MapLibre's default miter
-  // join spikes every sharp vertex of a simplified contour, which reads as a
-  // jagged line at the low zooms where the lines are thinnest.
-  const lineLayout = { 'line-join': 'round', 'line-cap': 'round' };
-  return [
-    {
-      id: 'contour-regular',
-      type: 'line',
-      source: 'contour',
-      'source-layer': 'contour',
-      // 20 m lines arrive at z12; 10 m lines join at z13.
-      minzoom: 12,
-      filter: [
-        'all',
-        ['!=', ['to-number', ['get', 'is_index']], 1],
-        ['>', ['to-number', ['get', 'elevation']], 0],
-      ],
-      layout: lineLayout,
-      paint: {
-        'line-color': ink.regular,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.3, 13, 0.4, 14, 0.7, 15, 1.0],
-        'line-opacity': scaleOpacity(
-          ['interpolate', ['linear'], ['zoom'], 12, 0.18, 13, 0.25, 14, 0.4, 15, 0.55],
-          ink.opacityScale,
-        ),
-      },
-    },
-    {
-      id: 'contour-index',
-      type: 'line',
-      source: 'contour',
-      'source-layer': 'contour',
-      // Odd hundreds (100, 300, ...) are index lines that ship in the z9 tier;
-      // the 50 m index lines join at z10.
-      minzoom: 9,
-      filter: [
-        'all',
-        ['==', ['to-number', ['get', 'is_index']], 1],
-        ['!=', ['%', ['to-number', ['get', 'elevation']], 200], 0],
-        ['>', ['to-number', ['get', 'elevation']], 0],
-      ],
-      layout: lineLayout,
-      paint: {
-        'line-color': ink.index,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.5, 11, 0.7, 12, 1.1, 14, 2.0],
-        'line-opacity': scaleOpacity(
-          ['interpolate', ['linear'], ['zoom'], 9, 0.25, 11, 0.35, 12, 0.5, 14, 0.7],
-          ink.opacityScale,
-        ),
-      },
-    },
-    {
-      id: 'contour-major-index',
-      type: 'line',
-      source: 'contour',
-      'source-layer': 'contour',
-      // 200 m lines are a subset of the z9 (% 100 == 0) tier.
-      minzoom: 9,
-      filter: [
-        'all',
-        ['==', ['%', ['to-number', ['get', 'elevation']], 200], 0],
-        ['>', ['to-number', ['get', 'elevation']], 0],
-      ],
-      layout: lineLayout,
-      paint: {
-        'line-color': ink.major,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.9, 11, 1.5, 13, 1.8, 15, 2.4],
-        'line-opacity': scaleOpacity(
-          ['interpolate', ['linear'], ['zoom'], 9, 0.4, 11, 0.6, 13, 0.7, 15, 0.8],
-          ink.opacityScale,
-        ),
-      },
-    },
-    {
-      id: 'contour-label',
-      type: 'symbol',
-      source: 'contour',
-      'source-layer': 'contour',
-      // Index-line data exists from z9, but labels are deliberately held back
-      // to z12 for legibility — labelling every 100 m line at z9/z10 is unreadable.
-      minzoom: 12,
-      filter: [
-        'all',
-        ['==', ['to-number', ['get', 'is_index']], 1],
-        ['>', ['to-number', ['get', 'elevation']], 0],
-      ],
-      layout: {
-        'symbol-placement': 'line',
-        'text-field': ['concat', ['to-string', ['get', 'elevation']], 'm'],
-        'text-size': ['interpolate', ['linear'], ['zoom'], 10, 9, 14, 12],
-        'text-max-angle': 25,
-        'text-padding': 100,
-        'text-font': [OFM_FONT],
-      },
-      paint: {
-        'text-color': ink.label,
-        'text-halo-color': ink.labelHalo,
-        'text-halo-width': 2,
-      },
-    },
-  ];
-}
-
-/**
- * Find the insertion index for contour layers in a base style.
- * Contours belong above water/landcover but below roads and every label, so
- * they never bury a road line or strike through a place name.
- *
- * The first road-like layer is the anchor in Liberty, where labels come last.
- * A symbol layer ends the search too, so a base style that orders a label
- * layer ahead of its roads never has contour lines drawn through its names.
- */
-function findContourInsertIndex(layers: { id: string; type?: string }[]): number {
-  for (let i = 0; i < layers.length; i++) {
-    const { id, type } = layers[i];
-    if (type === 'symbol') return i;
-    if (
-      id.includes('road') ||
-      id.includes('highway') ||
-      id.includes('bridge') ||
-      id.includes('tunnel')
-    ) {
-      return i;
-    }
-  }
-  // Fallback: insert before the last quarter of layers (likely labels)
-  return Math.floor(layers.length * 0.75);
-}
-
-/**
- * Fetch the base style JSON from OpenFreeMap.
- * Returns the cached version if available and fresh.
- */
-async function fetchBaseStyle(): Promise<Record<string, unknown>> {
-  if (cachedStyle && Date.now() - cachedStyle.fetchedAt < CACHE_TTL_MS) {
-    return cachedStyle.style as Record<string, unknown>;
-  }
-
-  const response = await fetch(STYLE_URL);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch base style: ${response.status}`);
-  }
-
-  const style = await response.json();
-  cachedStyle = { style, fetchedAt: Date.now() };
-  return style as Record<string, unknown>;
-}
-
-function cloneStyle(style: Record<string, unknown>): Record<string, unknown> {
-  return {
-    ...style,
-    sources: { ...(style.sources as Record<string, unknown>) },
-    layers: [...(style.layers as object[])],
-  };
-}
-
-/**
- * Contours are an optional enhancement. Check the archive before adding its
- * source so a missing/corrupt R2 object cannot make MapLibre repeatedly request
- * failing tiles while the user pans.
- */
-async function isContourServiceHealthy(contourTileUrl: string): Promise<boolean> {
+async function isSourceHealthy(tileUrl: string, source: string): Promise<boolean> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), CONTOUR_HEALTH_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS);
 
   try {
-    const response = await fetch(`${contourTileUrl.replace(/\/$/, '')}/health`, {
+    const response = await fetch(`${tileUrl}/health`, {
       headers: { Accept: 'application/json' },
       signal: controller.signal,
     });
@@ -294,7 +90,7 @@ async function isContourServiceHealthy(contourTileUrl: string): Promise<boolean>
     const body = (await response.json()) as {
       sources?: Record<string, { ok?: boolean } | undefined>;
     };
-    return body.sources?.[CONTOUR_SOURCE]?.ok === true;
+    return body.sources?.[source]?.ok === true;
   } catch {
     return false;
   } finally {
@@ -302,83 +98,54 @@ async function isContourServiceHealthy(contourTileUrl: string): Promise<boolean>
   }
 }
 
-/**
- * Add the contour source and layers to an already-prepared style. Takes
- * ownership of `style` — it must be a clone from prepareBaseStyle, never the
- * cached document, or the injection would accumulate on every call.
- */
-function injectContours(
-  style: Record<string, unknown>,
-  contourTileUrl: string,
-  theme: MapTheme,
-): Record<string, unknown> {
-  const cloned = style;
-  const sources = cloned.sources as Record<string, unknown>;
-  sources.contour = {
+function vectorSource(tileUrl: string, source: string, minzoom: number, maxzoom: number) {
+  return {
     type: 'vector',
-    tiles: [`${contourTileUrl.replace(/\/$/, '')}/${CONTOUR_SOURCE}/{z}/{x}/{y}.pbf`],
-    minzoom: 9,
-    maxzoom: 15,
+    tiles: [`${tileUrl}/${source}/{z}/{x}/{y}.pbf`],
+    minzoom,
+    maxzoom,
   };
-
-  const layers = cloned.layers as { id: string }[];
-  const insertIndex = findContourInsertIndex(layers);
-  layers.splice(insertIndex, 0, ...(getContourLayers(theme) as { id: string }[]));
-  return cloned;
-}
-
-/**
- * The base style for a theme, cloned and made ready to mount: the dark one is
- * repainted with the night palette (see services/night-style). Every path that
- * returns a style to the map goes through here, so the repaint cannot be missed
- * by the no-contours or unhealthy-archive branches. Contours are injected after
- * this, in their own per-theme ink, so the palette never touches them.
- */
-function prepareBaseStyle(
-  style: Record<string, unknown>,
-  theme: MapTheme,
-): Record<string, unknown> {
-  const cloned = cloneStyle(style);
-  if (theme === 'dark') applyNightPalette(cloned as { layers: { id: string }[] });
-  return cloned;
 }
 
 /**
  * Resolve the complete online style in JavaScript before mounting MapLibre.
  * Passing a URL first and replacing it with a style object later forces a
  * native style reload while the map is live, which can terminate the native
- * renderer on some devices. This function also returns the plain base style
- * when contours are not configured.
+ * renderer on some devices.
  *
- * `theme` picks the palette (Liberty as served when light, the night repaint of
- * it when dark) and the ink the contour layers are drawn in.
+ * `theme` picks the palette: canopy topo when light, night when dark.
  *
  * `basemap` `'nz-topo50'` returns the NZ Topo50 style instead (see
- * services/nz-topo50-style): Liberty's background and glyphs, the Topo50
- * raster, and no contours, so the contour worker is not asked about at all.
+ * services/nz-topo50-style): the Tracknotes basemap's background and glyphs,
+ * the Topo50 raster, and no contours or canopy, so neither worker's health is
+ * asked about at all.
  */
 export async function getOnlineMapStyle(
   theme: MapTheme = 'light',
   basemap: MapBasemap = 'default',
 ): Promise<object> {
+  const basemapTileUrl = getBasemapTileUrl();
   if (basemap === 'nz-topo50') {
-    return topo50OnlineStyle(
-      prepareBaseStyle(await fetchBaseStyle(), theme) as Parameters<typeof topo50OnlineStyle>[0],
+    const base = buildBasemapStyle({
       theme,
-    );
+      sources: { base: vectorSource(basemapTileUrl, BASE_SOURCE, 0, CORRIDOR_MAX_ZOOM) },
+      glyphs: ONLINE_GLYPHS,
+      fonts: ONLINE_FONTS,
+    });
+    return topo50OnlineStyle(base as unknown as Parameters<typeof topo50OnlineStyle>[0], theme);
   }
 
   const contourTileUrl = getContourTileUrl();
   if (!contourTileUrl) {
     console.warn(
       'Contours disabled: EXPO_PUBLIC_CONTOUR_TILE_URL is not set. ' +
-        'Set it in mobile/.env.local (see CLAUDE.md "Mobile Environment Variables") and restart Metro.',
+        'Set it in mobile/.env.local (see mobile/CLAUDE.md "Environment variables") and restart Metro.',
     );
   }
 
-  const [style, contoursHealthy] = await Promise.all([
-    fetchBaseStyle(),
-    contourTileUrl ? isContourServiceHealthy(contourTileUrl) : Promise.resolve(false),
+  const [contoursHealthy, canopyHealthy] = await Promise.all([
+    contourTileUrl ? isSourceHealthy(contourTileUrl, CONTOUR_SOURCE) : Promise.resolve(false),
+    isSourceHealthy(basemapTileUrl, CANOPY_SOURCE),
   ]);
 
   if (contourTileUrl && !contoursHealthy) {
@@ -387,31 +154,23 @@ export async function getOnlineMapStyle(
     );
   }
 
-  const base = prepareBaseStyle(style, theme);
-  return contourTileUrl && contoursHealthy ? injectContours(base, contourTileUrl, theme) : base;
-}
-
-/**
- * Get a theme's base style with the contour tile source and layers injected.
- * Returns a complete MapLibre style object ready for use.
- *
- * Returns null if the contour tile URL is not configured.
- */
-export async function getOnlineStyleWithContours(
-  theme: MapTheme = 'light',
-): Promise<object | null> {
-  const contourTileUrl = getContourTileUrl();
-  if (!contourTileUrl) {
-    return null;
+  const sources: BasemapSources = {
+    base: vectorSource(basemapTileUrl, BASE_SOURCE, 0, CORRIDOR_MAX_ZOOM),
+    dem: MAPTERHORN_DEM,
+  };
+  if (contourTileUrl && contoursHealthy) {
+    sources.contour = vectorSource(
+      contourTileUrl,
+      CONTOUR_SOURCE,
+      CONTOUR_MIN_ZOOM,
+      CORRIDOR_MAX_ZOOM,
+    );
+  }
+  // No warning without canopy: until its archive is uploaded that is the
+  // expected state, and the map draws OSM forest instead.
+  if (canopyHealthy) {
+    sources.canopy = vectorSource(basemapTileUrl, CANOPY_SOURCE, CANOPY_MIN_ZOOM, CANOPY_MAX_ZOOM);
   }
 
-  const base = prepareBaseStyle(await fetchBaseStyle(), theme);
-  return injectContours(base, contourTileUrl, theme);
-}
-
-/**
- * Clear the cached base style (useful for testing or force-refresh).
- */
-export function clearStyleCache(): void {
-  cachedStyle = undefined;
+  return buildBasemapStyle({ theme, sources, glyphs: ONLINE_GLYPHS, fonts: ONLINE_FONTS });
 }

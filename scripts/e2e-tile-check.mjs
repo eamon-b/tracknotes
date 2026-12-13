@@ -66,6 +66,9 @@
  *                           maxZoom 15 and world bounds: corridor packs stop at
  *                           this health check without it. A failure since the
  *                           planet was uploaded (BASEMAP_UPLOADED below).
+ *                           It also reads `sources.canopy` (the canopy
+ *                           overlay, z8–12): only a warning until the
+ *                           archive is uploaded (CANOPY_UPLOADED below).
  *   9. NZ Topo50 packs    — (--topo50, and every full run) each raster pack
  *                           (scripts/lib/topo50-pack-ids.mjs) has a manifest
  *                           of kind "raster" listing only topo50.mbtiles, the
@@ -483,7 +486,10 @@ async function checkHighZoomTiles() {
 //   - manifest.json exists and parses, with files[] entries
 //   - each mbtiles has Content-Length matching the manifest size
 //   - each mbtiles starts with the SQLite magic ("SQLite format 3\0")
-//   - each mbtiles is at least MIN_MBTILES_BYTES (empty stubs are ~32KB)
+//   - each required mbtiles is at least MIN_MBTILES_BYTES (empty stubs are
+//     ~32KB); an optional one (canopy.mbtiles) only MIN_OPTIONAL_MBTILES_BYTES,
+//     since a short or treeless trail's canopy is legitimately small and the
+//     build has already refused one with no tiles (build-canopy.ts)
 // ---------------------------------------------------------------------------
 
 // Every bundled trail, read from the app's own index rather than a list kept
@@ -496,7 +502,10 @@ const TRAIL_IDS = JSON.parse(readFileSync(new URL('../mobile/assets/trails/index
 // and treats a pack missing either as never downloaded, so a base-only manifest
 // is as unusable as none.
 const REQUIRED_FILES = ['base.mbtiles', 'contours.mbtiles'];
+/** Files a vector pack may list but need not: the tree canopy (build-canopy.ts). */
+const OPTIONAL_FILES = ['canopy.mbtiles'];
 const MIN_MBTILES_BYTES = 500_000;
+const MIN_OPTIONAL_MBTILES_BYTES = 4_096;
 const SQLITE_MAGIC = 'SQLite format 3 ';
 
 /**
@@ -539,7 +548,8 @@ async function checkPackObject(packId, file) {
     if (Number.isFinite(totalSize) && totalSize !== file.size) {
       failures.push(`[${packId}] ${label} size mismatch: manifest says ${file.size}, object is ${totalSize}`);
     }
-    if (file.size < MIN_MBTILES_BYTES) {
+    const minBytes = OPTIONAL_FILES.includes(file.name) ? MIN_OPTIONAL_MBTILES_BYTES : MIN_MBTILES_BYTES;
+    if (file.size < minBytes) {
       failures.push(`[${packId}] ${label} is suspiciously small (${file.size} bytes) — likely an empty stub`);
     }
 
@@ -961,6 +971,14 @@ async function checkTieredPacks() {
  */
 const BASEMAP_UPLOADED = true;
 const BASEMAP_SOURCE = 'base';
+/**
+ * The canopy overlay (scripts/build-canopy.ts) on the same worker, z8–12.
+ * False until `npm run upload:canopy` has put it in `tracknotes-data`: until
+ * then a missing archive only warns. Set it to true after the upload.
+ */
+const CANOPY_UPLOADED = false;
+const CANOPY_SOURCE = 'canopy';
+const CANOPY_MAX_ZOOM = 12;
 /** A whole planet, not an extract: corridor packs are built anywhere on Earth. */
 const WORLD_MIN_LON_SPAN = 350;
 
@@ -1011,6 +1029,32 @@ async function checkBasemapHealth() {
     failures.push(
       `[basemap] archive spans longitudes ${minLon} to ${maxLon}, not the world: an extract, not the planet ` +
         '(contours/worker/README.md)'
+    );
+  }
+
+  checkCanopyHealth(health);
+}
+
+/** `sources.canopy` of the app worker's /health, read by checkBasemapHealth. */
+function checkCanopyHealth(health) {
+  const body = health?.sources?.[CANOPY_SOURCE];
+  const notReady = message => {
+    console.log(`      ${CANOPY_UPLOADED ? '✗' : '⚠'} ${message}`);
+    (CANOPY_UPLOADED ? failures : warnings).push(`[canopy] ${message}`);
+  };
+  if (body?.ok !== true) {
+    notReady(
+      `/health sources.${CANOPY_SOURCE}.ok=${JSON.stringify(body?.ok)}` +
+        (body?.error ? ` — worker error: ${body.error}` : body ? '' : ' (source not deployed)')
+    );
+    return;
+  }
+  console.log(`      ✓ sources.${CANOPY_SOURCE}.ok: true (${body.archive?.key ?? 'unnamed archive'})`);
+  if (body.tiles?.maxZoom === CANOPY_MAX_ZOOM) {
+    console.log(`      ✓ canopy maxZoom ${CANOPY_MAX_ZOOM}`);
+  } else {
+    failures.push(
+      `[canopy] archive maxZoom is ${body.tiles?.maxZoom}, expected ${CANOPY_MAX_ZOOM} (scripts/build-canopy.ts)`
     );
   }
 }
