@@ -298,6 +298,7 @@ function fileHtml(file: WatchExportFile, index: number): string {
     text.waypoints,
     ...(text.moved ? [text.moved] : []),
     ...(text.atStart ? [text.atStart] : []),
+    ...(text.shared ? [text.shared] : []),
   ];
   return `<li class="watch-file">
       <div class="watch-file-head">
