@@ -639,7 +639,7 @@ async function checkTrailOfflineArtifacts() {
  * warns. Set it to true after the first upload, so that losing one fails this
  * check. A pack that is there is held to every check below either way.
  */
-const TOPO50_UPLOADED = false;
+const TOPO50_UPLOADED = true;
 const TOPO50_FILE = 'topo50.mbtiles';
 const PNG_SIGNATURE = '89504e470d0a1a0a';
 
@@ -976,7 +976,7 @@ const BASEMAP_SOURCE = 'base';
  * False until `npm run upload:canopy` has put it in `tracknotes-data`: until
  * then a missing archive only warns. Set it to true after the upload.
  */
-const CANOPY_UPLOADED = false;
+const CANOPY_UPLOADED = true;
 const CANOPY_SOURCE = 'canopy';
 const CANOPY_MAX_ZOOM = 12;
 /** A whole planet, not an extract: corridor packs are built anywhere on Earth. */
