@@ -2,7 +2,8 @@
 
 How to get an installable Android build of the Tracknotes app (`mobile/`) onto a phone or
 emulator for testing, without a store release. Everything here was run end to end on
-2026-09-22 from a fresh clone. The release story (worker, site, store build) is under "Full
+2026-09-22 from a fresh clone. iPhones get test builds through TestFlight instead (see "iOS:
+TestFlight" below). The release story (worker, site, store build) is under "Full
 release" at the end.
 
 ## What you need
@@ -97,6 +98,47 @@ reinstall the dev build (`eas build --profile development --platform android`) w
 to Metro work. App data (SQLite plans, comments outbox, downloaded tiles) survives the swap
 because the package name and signing key are the same.
 
+## iOS: TestFlight
+
+iPhones get test builds through TestFlight, not ad hoc installs: testers are invited by email instead of having their device registered and the app rebuilt, the TestFlight app installs and updates the build, and the build is the same `production` build an App Store release uses.
+There is no `preview` build for iOS.
+
+What you need on top of the table above:
+
+| Thing | Where it comes from |
+| --- | --- |
+| Apple Developer Program membership | The maintainer's account. |
+| iOS signing | EAS creates the App Store distribution certificate and provisioning profile on the first build and keeps them; nothing to supply after that. |
+| App Store Connect app record | Bundle id `com.tracknotes.app`. `eas submit` creates it on the first submit if it does not exist. |
+
+`ios.infoPlist.ITSAppUsesNonExemptEncryption` is `false` in `app.json`: the app's only encryption is HTTPS and the iOS Keychain (expo-secure-store), which are exempt, and declaring it stops App Store Connect asking the export-compliance question on every build.
+
+### The first build (interactive, by a human)
+
+```bash
+cd mobile
+npm ci
+npx eas-cli@latest build --profile production --platform ios --auto-submit
+```
+
+Run it in a real terminal, not with `--non-interactive`: it asks for an Apple ID sign-in (with its two-factor code), whether to let EAS generate the distribution certificate and profile (yes), and, for the submit, whether to create the App Store Connect app (yes).
+The build number is kept by EAS (`cli.appVersionSource: "remote"`) and bumped on every `production` build (`autoIncrement`), as App Store Connect rejects a reused one.
+`--auto-submit` uploads the finished build with `eas submit` (the `submit.production` profile in `eas.json`).
+Apple then processes it for about 10-30 minutes before it appears under TestFlight in App Store Connect.
+
+### Testers
+
+In App Store Connect → the app → TestFlight, add internal testers (people on the App Store Connect team, up to 100; no review) and they get an email invite to install through the TestFlight app.
+External testers (up to 10,000, by email or a public link) need each build to pass Beta App Review first, which needs the Test Information page filled in.
+A TestFlight build expires 90 days after upload.
+
+### Later builds
+
+After the first build, `eas build --non-interactive --profile production --platform ios --auto-submit` runs without prompts once the submit can authenticate on its own: create an App Store Connect API key (App Store Connect → Users and Access → Integrations, role App Manager) and give it to EAS when `eas submit` or `eas credentials` offers to store one.
+The *Mobile build* workflow builds Android only.
+
+Every build still talks to the production API (see "Make the APK"), and iOS builds come out of the Expo Free plan's monthly iOS allowance.
+
 ## Things that go wrong
 
 - **`Gradle build daemon disappeared unexpectedly`, EAS error
@@ -118,11 +160,9 @@ because the package name and signing key are the same.
   Actions run fails in the *EAS build* step after about two minutes. The message gives the reset
   date.
 - **`Distribution Certificate is not validated for non-interactive builds`** — iOS only. The
-  first iOS build has to be run interactively (`eas build --profile preview --platform ios`
+  first iOS build has to be run interactively (`eas build --profile production --platform ios`
   without `--non-interactive`) with an Apple sign-in so EAS can validate the certificate;
-  after that, non-interactive works. Android never needs this.
-- **`app.json is missing ios.infoPlist.ITSAppUsesNonExemptEncryption`** — a warning from the
-  iOS path; harmless for Android.
+  after that, non-interactive works. Android never needs this. See "iOS: TestFlight".
 - **The build picks up uncommitted changes.** `eas` uploads the working tree (minus
   `.gitignore`/`.easignore`), not `HEAD`, and records `HEAD`'s hash as `gitCommitHash`. Commit
   first if the recorded commit is meant to match what was built.
@@ -188,7 +228,7 @@ be rolled forward without a reinstall. The detailed rationale is under "Deploy" 
    ```
 
    The `.aab` it produces is uploaded through Play Console (or `eas submit`, not yet set up).
-   iOS is not set up yet — see "Things that go wrong".
+   On iOS the same `production` build goes to TestFlight (see "iOS: TestFlight"), and an App Store release is submitted for review from App Store Connect using a build that has already been through TestFlight.
 
    **Release notes for the first build after #228.** Since the Australia contour archive was
    retired, the worker's `contours` source serves Copernicus GLO-30, so installed builds from
