@@ -2,8 +2,10 @@
  * Whether the GPS fix the map is showing can be trusted as "here, now": how old
  * it is and how uncertain, set against the hiker's own limits (`nav-prefs-store`).
  *
- * An old fix is normal when standing still — the watch only reports after the
- * phone has moved (see `location-service`'s profiles) — so the warning says
+ * The watch only reports after the phone has moved (see `location-service`'s
+ * profiles), so the age is taken from the freshest fix the phone has: the
+ * watch's, or the OS's own last known fix when that is newer
+ * (`useMapNavigation`), and a hiker at rest is not flagged. The warning says
  * what is true ("fix 6 min old") and leaves the judgement to the hiker; the
  * map dims the puck so a glance does not read it as live.
  */

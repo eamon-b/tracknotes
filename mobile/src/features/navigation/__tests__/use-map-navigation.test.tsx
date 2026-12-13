@@ -8,6 +8,8 @@
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import * as Location from 'expo-location';
+import { latestOsFixTime } from '../../../services/location-service';
 import { useMapNavigation, type MapNavigation } from '../use-map-navigation';
 
 const mockTrail = {
@@ -23,6 +25,16 @@ let mockPosition: Record<string, unknown> = {};
 jest.mock('../../guide/GuideContext', () => ({ useGuide: () => ({ trail: mockTrail }) }));
 jest.mock('../../guide/GuidePositionContext', () => ({
   useGuidePositionContext: () => mockPosition,
+}));
+let mockPane = 'map';
+let mockFocused = true;
+jest.mock('../../guide/GuideFocusContext', () => ({
+  useGuideFocus: () => ({ pane: mockPane }),
+}));
+jest.mock('expo-router', () => ({ useIsFocused: () => mockFocused }));
+jest.mock('../../../services/location-service', () => ({
+  ...jest.requireActual('../../../services/location-service'),
+  latestOsFixTime: jest.fn(() => Promise.resolve(null)),
 }));
 jest.mock('../../../state/settings-store', () => ({
   useSettingsStore: (sel: (s: unknown) => unknown) => sel({ units: 'km' }),
@@ -50,10 +62,15 @@ describe('useMapNavigation', () => {
   const render = () => act(() => tree.update(<Probe />));
   beforeEach(() => {
     jest.clearAllMocks();
+    mockPane = 'map';
+    mockFocused = true;
     setPosition({});
     act(() => {
       tree = TestRenderer.create(<Probe />);
     });
+  });
+  afterEach(() => {
+    act(() => tree.unmount());
   });
 
   it('points back to the trail and to where the hiker left it, off trail only', () => {
@@ -119,5 +136,76 @@ describe('useMapNavigation', () => {
     setPosition({ position: null });
     render();
     expect(nav.mapMode).toBe('free');
+  });
+
+  it('runs the compass only while the map pane is the one on screen', () => {
+    const watch = Location.watchHeadingAsync as jest.Mock;
+    setPosition({ position: { lat: 0, lon: 0 } });
+    render();
+    expect(watch).toHaveBeenCalledTimes(1);
+
+    mockPane = 'elevation';
+    render();
+    mockPane = 'map';
+    mockFocused = false;
+    render();
+    expect(watch).toHaveBeenCalledTimes(1);
+
+    mockFocused = true;
+    render();
+    expect(watch).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not call a fix stale while the OS is still fixing a hiker at rest', async () => {
+    jest.useFakeTimers();
+    try {
+      // A fix time unlike beforeEach's, so the age ticker restarts on the fake clock.
+      const t0 = Date.now() - 1000;
+      setPosition({ position: { lat: 0, lon: 0 }, fixTimestamp: t0 });
+      render();
+      expect(nav.fixQuality.stale).toBe(false);
+
+      // Standing still: no watch callback, but the OS's last known fix moves on.
+      (latestOsFixTime as jest.Mock).mockImplementation(() => Promise.resolve(Date.now()));
+      await act(async () => {
+        jest.advanceTimersByTime(10 * 60_000);
+      });
+      expect(nav.fixQuality.stale).toBe(false);
+
+      // The OS has nothing newer either: now the fix really is old.
+      (latestOsFixTime as jest.Mock).mockImplementation(() => Promise.resolve(t0));
+      await act(async () => {
+        jest.advanceTimersByTime(10 * 60_000);
+      });
+      expect(nav.fixQuality.stale).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('labels a bearing locked from magnetic north, and does not draw it on the true-north map', async () => {
+    let emit!: (r: { trueHeading: number; magHeading: number; accuracy: number }) => void;
+    (Location.watchHeadingAsync as jest.Mock).mockImplementation((cb) => {
+      emit = cb;
+      return Promise.resolve({ remove: jest.fn() });
+    });
+    setPosition({ position: { lat: 0, lon: 0 } });
+    render();
+    await act(async () => {});
+    act(() => nav.landmark.openTool());
+    act(() => emit({ trueHeading: -1, magHeading: 40, accuracy: 3 }));
+    expect(nav.headingMagnetic).toBe(true);
+    act(() => nav.landmark.lock());
+    expect(nav.landmark.lockedBearing).toBe(40);
+    expect(nav.landmark.lockedMagnetic).toBe(true);
+    expect(nav.landmark.canDraw).toBe(false);
+    act(() => nav.landmark.setDrawn(true));
+    expect(nav.overlay.features.some((f) => f.properties?.kind === 'landmark')).toBe(false);
+
+    act(() => nav.landmark.unlock());
+    act(() => emit({ trueHeading: 60, magHeading: 40, accuracy: 3 }));
+    act(() => nav.landmark.lock());
+    expect(nav.landmark.lockedMagnetic).toBe(false);
+    expect(nav.landmark.canDraw).toBe(true);
   });
 });
