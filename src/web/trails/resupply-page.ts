@@ -60,7 +60,10 @@ import type { RouteBreak, RouteVariant, TrailPOI } from '@lib/trail-types';
 import {
   DAILY_HOURS_RANGE,
   loadOrMigratePlan,
+  loadOtherPlans,
   loadPlanDocument,
+  removePlan,
+  upsertOtherPlan,
   loadPlanUiPrefs,
   parseDailyHours,
   parseThreshold,
@@ -73,6 +76,7 @@ import {
   type PlanUiPrefs,
 } from './plan-state';
 import { initPlanSync, type PlanSyncController, type PlanSyncHost } from './plan-sync';
+import { planPage } from './plan-reload';
 import { PlanEditQueue, type PlanEdit } from './plan-edit-queue';
 import { mountPlanSyncDialogs } from './plan-sync-markup';
 import { buildResupplyView, renderResupplySummary, renderResupplyTable } from './resupply-view';
@@ -598,6 +602,15 @@ function planSyncHost(): PlanSyncHost {
       setSaveStatus(ok ? 'saved' : 'error');
       return true;
     },
+    isStored(): boolean {
+      return loadPlanDocument(trailId)?.id === storedPlan.id;
+    },
+    onActivePlanDeleted(): void {
+      if (!pageIsLive()) return;
+      cancelPendingSave();
+      removePlan(trailId, storedPlan.id, false);
+      planPage.reload();
+    },
   };
 }
 
@@ -611,6 +624,19 @@ function onStorage(event: StorageEvent): void {
   const kind = planStorageKind(event.key, trailId);
   if (kind === 'document') {
     const doc = loadPlanDocument(trailId);
+    if (doc && doc.id !== storedPlan.id) {
+      // The planner switched to another of the trail's plans (#400), or
+      // deleted this one: this page works on the active plan, so it starts
+      // again on it. An edit still in the debounce stays with its own plan.
+      if (saveDebounceTimer !== null) {
+        cancelPendingSave();
+        if (loadOtherPlans(trailId).some(other => other.id === storedPlan.id)) {
+          upsertOtherPlan(trailId, stampPlanData(storedPlan, trail.dataUpdatedAt));
+        }
+      }
+      planPage.reload();
+      return;
+    }
     if (!doc || editQueue.isBase(doc)) return;
     adoptPlan(editQueue.rebase(doc));
     render();

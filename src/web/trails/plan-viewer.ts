@@ -126,11 +126,16 @@ import {
   prefPace,
   prefThreshold,
   planStorageKind,
+  loadOtherPlans,
+  removePlan,
+  upsertOtherPlan,
   savePlanDocument,
   updatePlanUiPrefs,
   type PlanUiPrefs,
 } from './plan-state';
 import { initPlanSync, type PlanSyncController, type PlanSyncHost } from './plan-sync';
+import { initPlanSwitcher, removePlanSwitcher, type PlanSwitcherController } from './plan-switcher';
+import { planPage } from './plan-reload';
 import { finalDayMaxHours } from '@lib/plan-suggest';
 import { filterByName, filterGroupsByName, nameQuery } from '@lib/name-filter';
 import { eleAxis, eleBounds } from '@lib/elevation-axis';
@@ -263,6 +268,8 @@ let editQueue = new PlanEditQueue(null);
 let readOnly = false;
 /** The sync arm, when this page has one (never in read-only mode). */
 let syncController: PlanSyncController | null = null;
+/** The Plans menu (#400); null on a read-only page. */
+let planSwitcher: PlanSwitcherController | null = null;
 /**
  * The planner markup this viewer was booted into. Once it is gone (a test
  * that boots a fresh page into the same document), nothing this viewer still
@@ -2597,15 +2604,41 @@ function onStorage(event: StorageEvent): void {
   const kind = planStorageKind(event.key, trail.config.id);
   if (kind === 'document') {
     const doc = loadPlanDocument(trail.config.id);
+    if (doc && doc.id !== storedPlan.id) {
+      // Another tab switched to another of the trail's plans (or deleted this
+      // one): this page's unsaved edits belong to the plan it was on, so they
+      // are saved where they belong and the page starts again on the new one.
+      onActivePlanChangedElsewhere();
+      return;
+    }
     if (!doc || editQueue.isBase(doc)) return;
     adoptStoredPlan(editQueue.rebase(doc));
     refreshAfterOutsideChange();
+  } else if (kind === 'others') {
+    planSwitcher?.refresh();
   } else if (kind === 'prefs') {
     uiPrefs = loadPlanUiPrefs(trail.config.id);
     refreshHeaderInputs();
     refreshPrefInputs();
     renderAll();
   }
+}
+
+/**
+ * The active plan in storage is no longer this page's: another tab switched
+ * plans or deleted this one. An edit still in the debounce is written into the
+ * plan it was made on (among the others now, unless it was deleted), and the
+ * page starts again on the active plan.
+ */
+function onActivePlanChangedElsewhere(): void {
+  if (saveDebounceTimer !== null) {
+    cancelPendingSave();
+    const others = loadOtherPlans(trail.config.id);
+    if (others.some(other => other.id === storedPlan.id)) {
+      upsertOtherPlan(trail.config.id, stampPlanData(storedPlan, trail.dataUpdatedAt));
+    }
+  }
+  planPage.reload();
 }
 
 /** Redraw after the document changed under the page, not through one of its controls. */
@@ -3061,6 +3094,40 @@ function planSyncHost(trailId: string): PlanSyncHost {
       setSaveStatus(ok ? 'saved' : 'error');
       return true;
     },
+    isStored(): boolean {
+      return loadPlanDocument(trail.config.id)?.id === storedPlan.id;
+    },
+    onActivePlanDeleted(): void {
+      if (!pageIsLive()) return;
+      cancelPendingSave();
+      // The server already has the delete: nothing is owed it.
+      removePlan(trail.config.id, storedPlan.id, false);
+      planPage.reload();
+    },
+  };
+}
+
+/** What the Plans menu is given: the document, and a way to store it first. */
+function planSwitcherHost(trailId: string): Parameters<typeof initPlanSwitcher>[0] {
+  const trailName = trail.config.shortName ?? trail.config.name;
+  return {
+    trailId,
+    fallbackName: trail.config.name,
+    newPlanBase: `My ${trailName} plan`,
+    current: () => storedPlan,
+    async persist(): Promise<void> {
+      if (!pageIsLive()) return;
+      if (saveDebounceTimer !== null) {
+        cancelPendingSave();
+        commitSave();
+      } else if (loadPlanDocument(trailId)?.id !== storedPlan.id) {
+        // A fresh plan nobody has edited: stored, so the list keeps what it showed.
+        savePlanDocument(trailId, storedPlan);
+        editQueue.saved(storedPlan);
+      }
+      await syncController?.settle();
+    },
+    confirm: message => window.confirm(message),
   };
 }
 
@@ -3285,6 +3352,9 @@ export async function initPlanViewer(
   // network, so the planner is on screen and usable before any of that starts.
   // A shared plan is nobody's to sync, so it never gets one.
   syncController = readOnly ? null : initPlanSync(planSyncHost(trailId));
+  // A shared plan is someone else's: there is no list of the reader's own to show.
+  if (readOnly) removePlanSwitcher();
+  else planSwitcher = initPlanSwitcher(planSwitcherHost(trailId));
   if (!readOnly && stored !== loaded) scheduleSave();
   // Another tab — the resupply page, most often — saving this plan.
   if (!readOnly) window.addEventListener('storage', onStorage);

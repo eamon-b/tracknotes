@@ -1,12 +1,21 @@
 /**
  * Plan persistence for the web planner — `localStorage`, and nothing else.
  *
- * Three keys per trail:
+ * Keys per trail:
  *
- * - `trail-plan-doc-<trailId>` — the `PlanDocument` (`@lib/plan-types`), the
- *   one shape the planner reads and writes. It is also the wire shape the
- *   comments API will take (`PUT /v1/plans/:id`), so what is stored here is
- *   exactly what a later sync arm would send.
+ * - `trail-plan-doc-<trailId>` — the ACTIVE `PlanDocument` (`@lib/plan-types`),
+ *   the one plan the planner and the resupply page read and write. It is also
+ *   the wire shape of the comments API (`PUT /v1/plans/:id`), so what is
+ *   stored here is exactly what the sync arm sends.
+ * - `trail-plan-others-<trailId>` — the trail's other named plans (#400), as
+ *   an array of `PlanDocument`s: kept whole, so switching to one is a swap of
+ *   two records and nothing has to be re-fetched. Absent until a second plan
+ *   is made, which is the whole migration: a browser that only ever had one
+ *   plan already has the one active plan and no others, and every reader of
+ *   the active key (both pages, the export handoff, an older cached tab) keeps
+ *   working unchanged.
+ * - `trail-plan-deleted-<trailId>` — ids of plans deleted here that the
+ *   server has not yet been told about; the sync arm sends the DELETEs.
  * - `trail-plan-<trailId>` — the LEGACY `PlanState` the page saved before the
  *   day planner. Read once, by `loadOrMigratePlan`, and then left alone: it is
  *   a few hundred bytes, and leaving it means a user who opens an older build
@@ -16,6 +25,9 @@
  *   the next-days inputs. Deliberately outside the document:
  *   the document is size-capped and travels between devices, and which rows a
  *   browser lists is not something the phone should inherit.
+ *
+ * Which of a trail's plans is active is this browser's choice, never part of
+ * the synced document: a phone may be on another of them.
  *
  * Every accessor swallows storage failures (private mode, blocked cookies,
  * a full quota) and reports them through a return value rather than throwing,
@@ -40,18 +52,23 @@ import {
   newPlan,
   type PlanCreateOptions,
 } from '@lib/plan-editor';
+import { nextActivePlan } from '@lib/plan-list';
 
 const DOCUMENT_KEY = (trailId: string) => `trail-plan-doc-${trailId}`;
+const OTHERS_KEY = (trailId: string) => `trail-plan-others-${trailId}`;
+const DELETED_KEY = (trailId: string) => `trail-plan-deleted-${trailId}`;
 const LEGACY_KEY = (trailId: string) => `trail-plan-${trailId}`;
 const UI_KEY = (trailId: string) => `trail-plan-ui-${trailId}`;
 
 /**
- * Which of this trail's records a `storage` event's key names: the document,
- * the view preferences, or neither. Lets a page open beside the planner (the
- * resupply page) follow what the planner's tab writes.
+ * Which of this trail's records a `storage` event's key names: the active
+ * document, the other plans, the view preferences, or none of them. Lets a
+ * page open beside the planner (the resupply page) follow what the planner's
+ * tab writes.
  */
-export function planStorageKind(key: string | null, trailId: string): 'document' | 'prefs' | null {
+export function planStorageKind(key: string | null, trailId: string): 'document' | 'others' | 'prefs' | null {
   if (key === DOCUMENT_KEY(trailId)) return 'document';
+  if (key === OTHERS_KEY(trailId)) return 'others';
   if (key === UI_KEY(trailId)) return 'prefs';
   return null;
 }
@@ -102,6 +119,188 @@ export function clearPlanDocument(trailId: string): void {
   } catch {
     // ignore
   }
+}
+
+// ---------------------------------------------------------------------------
+// The trail's other plans (#400)
+// ---------------------------------------------------------------------------
+
+/**
+ * Ids deleted here and not yet confirmed by the server: a few dozen at most
+ * (the server keeps `PLAN_LIMITS.plansPerTrailMax` live plans per trail), so a
+ * list past this is noise from a browser that deleted offline for months.
+ */
+const PENDING_DELETES_MAX = 100;
+
+function readArray(key: string): unknown[] {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeJson(key: string, value: unknown): boolean {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The trail's plans other than the active one, as stored. Each is checked
+ * whole, as the active document is, and one that fails is dropped rather than
+ * costing the hiker the rest; so is a second copy of an id, and the active
+ * plan's own id (a switch that was interrupted between its two writes leaves
+ * the plan in both records, and the active key is the one that counts).
+ */
+export function loadOtherPlans(trailId: string): PlanDocument[] {
+  const activeId = loadPlanDocument(trailId)?.id;
+  const seen = new Set<string>();
+  const plans: PlanDocument[] = [];
+  for (const entry of readArray(OTHERS_KEY(trailId))) {
+    if (!isPlanDocument(entry)) continue;
+    if (entry.id === activeId || seen.has(entry.id)) continue;
+    seen.add(entry.id);
+    plans.push(entry.trailId === trailId ? entry : { ...entry, trailId });
+  }
+  return plans;
+}
+
+/** Store the trail's other plans; false when storage refused them. */
+export function saveOtherPlans(trailId: string, plans: readonly PlanDocument[]): boolean {
+  if (plans.length === 0) {
+    try {
+      localStorage.removeItem(OTHERS_KEY(trailId));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return writeJson(OTHERS_KEY(trailId), plans);
+}
+
+/** Every plan this browser holds for the trail: the active one (if stored) first. */
+export function loadPlanList(trailId: string): PlanDocument[] {
+  const active = loadPlanDocument(trailId);
+  return active ? [active, ...loadOtherPlans(trailId)] : loadOtherPlans(trailId);
+}
+
+/**
+ * Make another of the trail's plans the active one. The plan that was active
+ * goes into the others. Returns false when `id` is not one of the others, or
+ * storage refused the write.
+ *
+ * The others are written first, with the chosen plan still in them: if the
+ * second write fails, nothing is lost (`loadOtherPlans` drops the copy of the
+ * active id once the switch does land).
+ */
+export function activatePlan(trailId: string, id: string): boolean {
+  const active = loadPlanDocument(trailId);
+  if (active?.id === id) return true;
+  const others = loadOtherPlans(trailId);
+  const chosen = others.find(plan => plan.id === id);
+  if (!chosen) return false;
+  const withPrevious = active ? [...others, active] : others;
+  if (!saveOtherPlans(trailId, withPrevious)) return false;
+  if (!savePlanDocument(trailId, chosen)) return false;
+  return saveOtherPlans(
+    trailId,
+    withPrevious.filter(plan => plan.id !== id)
+  );
+}
+
+/**
+ * Store a plan made here (new, duplicated, copied from a share) and make it
+ * the active one; the plan that was active goes into the others.
+ */
+export function addPlan(trailId: string, plan: PlanDocument): boolean {
+  const doc = plan.trailId === trailId ? plan : { ...plan, trailId };
+  const active = loadPlanDocument(trailId);
+  const others = loadOtherPlans(trailId).filter(other => other.id !== doc.id);
+  if (active && active.id !== doc.id && !saveOtherPlans(trailId, [...others, active])) return false;
+  return savePlanDocument(trailId, doc);
+}
+
+/**
+ * Put a plan from the server into the others, replacing this browser's copy
+ * of it. Never touches the active plan: that is the sync arm's main job, done
+ * with the page's own document in hand.
+ */
+export function upsertOtherPlan(trailId: string, plan: PlanDocument): boolean {
+  if (loadPlanDocument(trailId)?.id === plan.id) return false;
+  const others = loadOtherPlans(trailId);
+  const index = others.findIndex(other => other.id === plan.id);
+  const doc = plan.trailId === trailId ? plan : { ...plan, trailId };
+  if (index === -1) others.push(doc);
+  else others[index] = doc;
+  return saveOtherPlans(trailId, others);
+}
+
+/**
+ * Take a plan out of this browser, whether active or not, and say which plan
+ * is active now (null: none is left, and the page will start a fresh one).
+ *
+ * When the active plan goes, the most recently edited of the others takes its
+ * place (`@lib/plan-list` `nextActivePlan`). `record` adds the id to the
+ * deletes the sync arm still owes the server — true for a delete made here,
+ * false for one the server reported (it already knows), and never for an
+ * imported trail, which has no server side.
+ */
+export function removePlan(trailId: string, id: string, record: boolean): PlanDocument | null {
+  const active = loadPlanDocument(trailId);
+  const others = loadOtherPlans(trailId);
+  if (record && !trailId.startsWith('u_')) recordPlanDelete(trailId, id);
+  if (active?.id !== id) {
+    saveOtherPlans(
+      trailId,
+      others.filter(plan => plan.id !== id)
+    );
+    return active;
+  }
+  const next = nextActivePlan(others, id);
+  if (!next) {
+    clearPlanDocument(trailId);
+    return null;
+  }
+  // As `activatePlan`: the next plan is written as active before it leaves
+  // the others, so an interrupted pair of writes loses nothing.
+  if (!savePlanDocument(trailId, next)) return active;
+  saveOtherPlans(
+    trailId,
+    others.filter(plan => plan.id !== next.id)
+  );
+  return next;
+}
+
+/** Plan ids deleted here that the server has not yet confirmed. */
+export function pendingPlanDeletes(trailId: string): string[] {
+  return readArray(DELETED_KEY(trailId)).filter((id): id is string => typeof id === 'string' && id !== '');
+}
+
+function recordPlanDelete(trailId: string, id: string): void {
+  const pending = pendingPlanDeletes(trailId).filter(other => other !== id);
+  pending.push(id);
+  writeJson(DELETED_KEY(trailId), pending.slice(-PENDING_DELETES_MAX));
+}
+
+/** The server has the delete (or never had the plan): stop owing it. */
+export function settlePlanDelete(trailId: string, id: string): void {
+  const pending = pendingPlanDeletes(trailId).filter(other => other !== id);
+  if (pending.length === 0) {
+    try {
+      localStorage.removeItem(DELETED_KEY(trailId));
+    } catch {
+      // ignore
+    }
+    return;
+  }
+  writeJson(DELETED_KEY(trailId), pending);
 }
 
 // ---------------------------------------------------------------------------
@@ -428,8 +627,8 @@ export function savePlanUiPrefs(trailId: string, prefs: PlanUiPrefs): void {
 // ---------------------------------------------------------------------------
 
 /**
- * Forget everything this browser holds about a trail's plan — the document,
- * the legacy save and the view preferences.
+ * Forget everything this browser holds about a trail's plans — the active
+ * document and the others, the legacy save and the view preferences.
  *
  * Called when an imported trail is deleted. Its id is a content hash of the
  * GPX, so re-importing the very same file lands on the same id, and anything
@@ -440,6 +639,8 @@ export function clearPlanStorage(trailId: string): void {
   clearPlanDocument(trailId);
   clearPlanState(trailId);
   try {
+    localStorage.removeItem(OTHERS_KEY(trailId));
+    localStorage.removeItem(DELETED_KEY(trailId));
     localStorage.removeItem(UI_KEY(trailId));
   } catch {
     // ignore

@@ -1,10 +1,10 @@
 /**
  * The plans half of the API, as the web planner uses it.
  *
- * One plan per trail per user, so the reads here are narrower than the mobile
- * client's: the planner only ever wants "my plan for this trail", and gets it
- * by walking the same delta-sync feed the phone drains (`GET /v1/plans`) and
- * picking the live entry for the trail in hand.
+ * The planner works on one trail at a time, so the reads here are narrower
+ * than the mobile client's: it wants "my plans for this trail" (a hiker may
+ * keep several, #400), and gets them by walking the same delta-sync feed the
+ * phone drains (`GET /v1/plans`) and keeping the entries for the trail in hand.
  *
  * Every call takes the session explicitly rather than reading storage, so a
  * caller cannot accidentally issue an authenticated request with whatever
@@ -33,47 +33,68 @@ const PAGE_LIMIT = 200;
 /** Pages walked before giving up — a guard against a cursor that never ends. */
 const MAX_PAGES = 20;
 
-/** What the server holds for one trail: the live plan, or nothing. */
-export interface MyPlanResult {
-  entry: PlanSyncEntry | null;
+/**
+ * The start of the feed. Asking for everything "since" it, rather than for the
+ * snapshot, is what brings the tombstones too: a plan deleted on the phone has
+ * to be told apart from one this browser made and never sent.
+ */
+const FEED_START = '1970-01-01T00:00:00.000Z';
+
+/** What the server holds for one trail. */
+export interface MyPlansResult {
+  /** Every live plan for the trail, in feed order (oldest change first). */
+  live: PlanSyncEntry[];
+  /** Plans for the trail the server has deleted: id → the delete's stamp. */
+  deleted: Map<string, string>;
   /** Server clock at query time. */
   syncedAt: string;
 }
 
 /**
- * This user's live plan for `trailId`, or null.
+ * This user's plans for `trailId`: the live ones, and the deleted ones by id.
  *
  * Walks every page of the feed (the cursor is keyset, ascending by
- * `updated_at`) because the wanted plan may be on any of them, and takes the
- * last live entry for the trail — later pages are more recently updated, and a
- * tombstone for the same trail means it was deleted after that.
+ * `updated_at`) because a wanted plan may be on any of them. Each id is
+ * reported once, as its latest state: a later entry for the same id (the feed
+ * is in update order) replaces an earlier one.
  */
-export async function fetchMyPlan(session: WebSession, trailId: string, deps: PlanApiDeps = {}): Promise<MyPlanResult> {
+export async function fetchMyPlans(
+  session: WebSession,
+  trailId: string,
+  deps: PlanApiDeps = {}
+): Promise<MyPlansResult> {
   let cursor: string | null = null;
-  let entry: PlanSyncEntry | null = null;
-  let syncedAt = new Date().toISOString();
+  const latest = new Map<string, PlanSyncEntry | { deletedAt: string }>();
+  let syncedAt: string | null = null;
 
   for (let page = 0; page < MAX_PAGES; page++) {
-    const query = new URLSearchParams({ limit: String(PAGE_LIMIT) });
+    const query = new URLSearchParams({ since: FEED_START, limit: String(PAGE_LIMIT) });
     if (cursor) query.set('cursor', cursor);
     const response: PlansSyncResponse = await apiRequest<PlansSyncResponse>(`/v1/plans?${query.toString()}`, {
       token: session.token,
       fetchImpl: deps.fetchImpl,
     });
-    syncedAt = response.syncedAt;
+    // From the first page, as the phone keeps it: a plan changed while the
+    // later pages were read is then never older than the mark.
+    syncedAt ??= response.syncedAt;
 
     for (const row of response.plans) {
       if (row.trailId !== trailId) continue;
-      // A tombstone for this trail clears whatever an earlier page offered:
-      // the feed is in update order, so the last word wins.
-      entry = isPlanTombstone(row) ? null : row;
+      latest.delete(row.id);
+      latest.set(row.id, isPlanTombstone(row) ? { deletedAt: row.updatedAt } : row);
     }
 
     cursor = response.nextCursor;
     if (!cursor) break;
   }
 
-  return { entry, syncedAt };
+  const live: PlanSyncEntry[] = [];
+  const deleted = new Map<string, string>();
+  for (const [id, state] of latest) {
+    if ('deletedAt' in state) deleted.set(id, state.deletedAt);
+    else live.push(state);
+  }
+  return { live, deleted, syncedAt: syncedAt ?? new Date().toISOString() };
 }
 
 /**
@@ -114,6 +135,19 @@ export async function putPlan(
     method: 'PUT',
     token: session.token,
     body,
+    fetchImpl: deps.fetchImpl,
+  });
+}
+
+/**
+ * Delete one of this user's plans (a tombstone on the server, which the phone
+ * then pulls). Idempotent; a plan the server never had is a 404, which the
+ * caller treats as done.
+ */
+export async function deletePlan(session: WebSession, planId: string, deps: PlanApiDeps = {}): Promise<void> {
+  await apiRequest<void>(`/v1/plans/${encodeURIComponent(planId)}`, {
+    method: 'DELETE',
+    token: session.token,
     fetchImpl: deps.fetchImpl,
   });
 }

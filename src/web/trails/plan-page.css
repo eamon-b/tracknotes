@@ -1065,6 +1065,21 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .plan-export-item:disabled { color: var(--text-secondary); cursor: default; }
 .plan-export-note { margin: 0 0.6rem 0.3rem; font-size: 0.75rem; color: var(--text-secondary); }
 
+/* ---- Plans menu (plan-switcher.ts), styled as the Export menu ---- */
+.plan-switcher-list {
+  list-style: none;
+  margin: 0 0 0.25rem;
+  padding: 0 0 0.25rem;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.plan-switcher-item { width: 100%; }
+/* The plan on the page: marked, not offered. */
+.plan-switcher-item[aria-current='true']:disabled { color: var(--text); font-weight: 600; }
+
 /* ---- The printed plan (filled by plan-export-ui.ts) ---- */
 #plan-print { display: none; }
 
