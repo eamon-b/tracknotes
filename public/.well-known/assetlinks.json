@@ -4,7 +4,9 @@
     "target": {
       "namespace": "android_app",
       "package_name": "com.tracknotes.app",
-      "sha256_cert_fingerprints": ["ANDROID_SIGNING_SHA256"]
+      "sha256_cert_fingerprints": [
+        "6D:BC:BD:F3:60:9D:B5:A2:D7:70:BF:D1:E7:63:F1:F5:86:59:2C:56:DB:C8:92:B3:8B:D1:07:0C:E6:86:16:1A"
+      ]
     }
   }
 ]
