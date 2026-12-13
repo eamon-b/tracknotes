@@ -101,11 +101,14 @@ export interface BaseMapPlan {
  * Decide what the guide map mounts from the packs on the phone.
  *
  * The vector pack decides as it always has ({@link resolveStyleSource}). With
- * NZ Topo50 picked, every complete section pack is used too, online or not —
- * it saves the data the LINZ tiles would cost and is the same map — and one is
- * enough to mount offline, so a hiker who downloaded only Topo50 still has a
- * map with no signal. A pack being downloaded is left out for the duration, as
- * the vector pack is, so MapLibre holds none of its files open.
+ * NZ Topo50 picked, every complete section pack is used too, online or not,
+ * and one is enough to mount offline, so a hiker who downloaded only Topo50
+ * still has a map with no signal. Online, the style still draws the LINZ
+ * tiles under the packs over all of New Zealand (tile-manager
+ * `getOfflineStyle`): a pack holds only the corridor, and the map off it must
+ * be no worse for having downloaded one. A pack being downloaded is left out
+ * for the duration, as the vector pack is, so MapLibre holds none of its files
+ * open.
  */
 export function planBaseMap(
   vector: PackDownloadState | undefined,
@@ -288,6 +291,33 @@ export function degradationMessage(degradation: MapDegradation): string {
  */
 export function isRedownloadFixable(degradation: MapDegradation): boolean {
   return degradation !== 'no-basemap';
+}
+
+/** What a degraded-map banner's "Re-download" fetches again. */
+export interface RedownloadTargets {
+  /** The trail's vector pack (or the corridor pack it resolves to). */
+  vector: boolean;
+  /** NZ Topo50 section packs, by pack id. */
+  topo50PackIds: string[];
+}
+
+/**
+ * What to re-download for a degradation, given what the map tried to mount.
+ *
+ * Contours only ever come from the vector pack. An offline map that fell back
+ * online (`getOfflineStyle` null) means nothing it was asked to draw passed
+ * validation: with section packs in the plan that is each of them, and the
+ * vector pack only if it was in the plan too. A hiker who downloaded only a
+ * Topo50 section never gets the trail's whole vector pack started for them.
+ */
+export function redownloadTargets(
+  degradation: MapDegradation,
+  plan: Pick<BaseMapPlan, 'vectorPack' | 'topo50PackIds'>,
+): RedownloadTargets {
+  if (degradation !== 'offline-unavailable' || plan.topo50PackIds.length === 0) {
+    return { vector: true, topo50PackIds: [] };
+  }
+  return { vector: plan.vectorPack, topo50PackIds: [...plan.topo50PackIds] };
 }
 
 /**
