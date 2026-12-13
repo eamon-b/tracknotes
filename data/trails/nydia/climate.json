@@ -1,0 +1,285 @@
+{
+  "generatedAt": "2026-12-13T00:35:36.611Z",
+  "dataYears": {
+    "start": 1994,
+    "end": 2023
+  },
+  "locations": [
+    {
+      "name": "Duncan Bay",
+      "lat": -41.1147,
+      "lon": 173.7656,
+      "elevation": 0,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 14.2,
+          "avgTempMax": 21.4,
+          "avgPrecipitation": 77,
+          "avgRainyDays": 8.3
+        },
+        {
+          "month": 2,
+          "avgTempMin": 14.3,
+          "avgTempMax": 21.5,
+          "avgPrecipitation": 78.3,
+          "avgRainyDays": 7.5
+        },
+        {
+          "month": 3,
+          "avgTempMin": 13,
+          "avgTempMax": 19.9,
+          "avgPrecipitation": 79.7,
+          "avgRainyDays": 8.1
+        },
+        {
+          "month": 4,
+          "avgTempMin": 11,
+          "avgTempMax": 17.3,
+          "avgPrecipitation": 98,
+          "avgRainyDays": 9.2
+        },
+        {
+          "month": 5,
+          "avgTempMin": 9.2,
+          "avgTempMax": 15,
+          "avgPrecipitation": 101.9,
+          "avgRainyDays": 9.6
+        },
+        {
+          "month": 6,
+          "avgTempMin": 6.9,
+          "avgTempMax": 12.6,
+          "avgPrecipitation": 113.5,
+          "avgRainyDays": 10.1
+        },
+        {
+          "month": 7,
+          "avgTempMin": 5.9,
+          "avgTempMax": 11.8,
+          "avgPrecipitation": 106.6,
+          "avgRainyDays": 9.9
+        },
+        {
+          "month": 8,
+          "avgTempMin": 6.4,
+          "avgTempMax": 12.5,
+          "avgPrecipitation": 109.1,
+          "avgRainyDays": 11.6
+        },
+        {
+          "month": 9,
+          "avgTempMin": 7.8,
+          "avgTempMax": 14.1,
+          "avgPrecipitation": 101.9,
+          "avgRainyDays": 11.5
+        },
+        {
+          "month": 10,
+          "avgTempMin": 9.2,
+          "avgTempMax": 15.8,
+          "avgPrecipitation": 117.5,
+          "avgRainyDays": 12.6
+        },
+        {
+          "month": 11,
+          "avgTempMin": 10.8,
+          "avgTempMax": 17.5,
+          "avgPrecipitation": 100,
+          "avgRainyDays": 11.4
+        },
+        {
+          "month": 12,
+          "avgTempMin": 12.9,
+          "avgTempMax": 19.7,
+          "avgPrecipitation": 109,
+          "avgRainyDays": 11.9
+        }
+      ]
+    },
+    {
+      "name": "Nydia Bay",
+      "lat": -41.1501,
+      "lon": 173.7824,
+      "elevation": 30,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 13.4,
+          "avgTempMax": 22.2,
+          "avgPrecipitation": 76.9,
+          "avgRainyDays": 8.3
+        },
+        {
+          "month": 2,
+          "avgTempMin": 13.4,
+          "avgTempMax": 22.2,
+          "avgPrecipitation": 80.2,
+          "avgRainyDays": 7.5
+        },
+        {
+          "month": 3,
+          "avgTempMin": 11.8,
+          "avgTempMax": 20.4,
+          "avgPrecipitation": 81.3,
+          "avgRainyDays": 8
+        },
+        {
+          "month": 4,
+          "avgTempMin": 9.7,
+          "avgTempMax": 17.5,
+          "avgPrecipitation": 97.9,
+          "avgRainyDays": 9.1
+        },
+        {
+          "month": 5,
+          "avgTempMin": 7.5,
+          "avgTempMax": 15,
+          "avgPrecipitation": 102.1,
+          "avgRainyDays": 9.4
+        },
+        {
+          "month": 6,
+          "avgTempMin": 5.1,
+          "avgTempMax": 12.4,
+          "avgPrecipitation": 111.7,
+          "avgRainyDays": 10
+        },
+        {
+          "month": 7,
+          "avgTempMin": 4,
+          "avgTempMax": 11.7,
+          "avgPrecipitation": 106,
+          "avgRainyDays": 9.6
+        },
+        {
+          "month": 8,
+          "avgTempMin": 4.7,
+          "avgTempMax": 12.6,
+          "avgPrecipitation": 111.2,
+          "avgRainyDays": 11.6
+        },
+        {
+          "month": 9,
+          "avgTempMin": 6.5,
+          "avgTempMax": 14.4,
+          "avgPrecipitation": 103.7,
+          "avgRainyDays": 11.4
+        },
+        {
+          "month": 10,
+          "avgTempMin": 8,
+          "avgTempMax": 16.3,
+          "avgPrecipitation": 120,
+          "avgRainyDays": 12.6
+        },
+        {
+          "month": 11,
+          "avgTempMin": 9.8,
+          "avgTempMax": 18.2,
+          "avgPrecipitation": 101.2,
+          "avgRainyDays": 11.4
+        },
+        {
+          "month": 12,
+          "avgTempMin": 12.1,
+          "avgTempMax": 20.4,
+          "avgPrecipitation": 111.6,
+          "avgRainyDays": 12.2
+        }
+      ]
+    },
+    {
+      "name": "Kaiuma Saddle",
+      "lat": -41.2022,
+      "lon": 173.7872,
+      "elevation": 387,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 10.9,
+          "avgTempMax": 20,
+          "avgPrecipitation": 78.5,
+          "avgRainyDays": 8.5
+        },
+        {
+          "month": 2,
+          "avgTempMin": 11,
+          "avgTempMax": 20,
+          "avgPrecipitation": 79.4,
+          "avgRainyDays": 7.6
+        },
+        {
+          "month": 3,
+          "avgTempMin": 9.4,
+          "avgTempMax": 18.2,
+          "avgPrecipitation": 80.8,
+          "avgRainyDays": 8
+        },
+        {
+          "month": 4,
+          "avgTempMin": 7.2,
+          "avgTempMax": 15.3,
+          "avgPrecipitation": 96.5,
+          "avgRainyDays": 9
+        },
+        {
+          "month": 5,
+          "avgTempMin": 5,
+          "avgTempMax": 12.7,
+          "avgPrecipitation": 101.1,
+          "avgRainyDays": 9.3
+        },
+        {
+          "month": 6,
+          "avgTempMin": 2.6,
+          "avgTempMax": 10.1,
+          "avgPrecipitation": 110.5,
+          "avgRainyDays": 10.2
+        },
+        {
+          "month": 7,
+          "avgTempMin": 1.5,
+          "avgTempMax": 9.4,
+          "avgPrecipitation": 107,
+          "avgRainyDays": 9.8
+        },
+        {
+          "month": 8,
+          "avgTempMin": 2.2,
+          "avgTempMax": 10.4,
+          "avgPrecipitation": 111.3,
+          "avgRainyDays": 11.6
+        },
+        {
+          "month": 9,
+          "avgTempMin": 3.9,
+          "avgTempMax": 12.1,
+          "avgPrecipitation": 104.4,
+          "avgRainyDays": 11.4
+        },
+        {
+          "month": 10,
+          "avgTempMin": 5.5,
+          "avgTempMax": 14.1,
+          "avgPrecipitation": 120.9,
+          "avgRainyDays": 12.6
+        },
+        {
+          "month": 11,
+          "avgTempMin": 7.4,
+          "avgTempMax": 16,
+          "avgPrecipitation": 102.2,
+          "avgRainyDays": 11.4
+        },
+        {
+          "month": 12,
+          "avgTempMin": 9.6,
+          "avgTempMax": 18.2,
+          "avgPrecipitation": 112.6,
+          "avgRainyDays": 12.1
+        }
+      ]
+    }
+  ]
+}

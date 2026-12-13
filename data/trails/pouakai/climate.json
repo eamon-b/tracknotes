@@ -1,0 +1,285 @@
+{
+  "generatedAt": "2026-12-13T00:39:03.555Z",
+  "dataYears": {
+    "start": 1994,
+    "end": 2023
+  },
+  "locations": [
+    {
+      "name": "North Egmont",
+      "lat": -39.27214,
+      "lon": 174.09376,
+      "elevation": 975,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 9.3,
+          "avgTempMax": 16.2,
+          "avgPrecipitation": 128.6,
+          "avgRainyDays": 12.7
+        },
+        {
+          "month": 2,
+          "avgTempMin": 9.8,
+          "avgTempMax": 16.6,
+          "avgPrecipitation": 136.2,
+          "avgRainyDays": 11.6
+        },
+        {
+          "month": 3,
+          "avgTempMin": 8.4,
+          "avgTempMax": 14.9,
+          "avgPrecipitation": 126.2,
+          "avgRainyDays": 13.1
+        },
+        {
+          "month": 4,
+          "avgTempMin": 6.4,
+          "avgTempMax": 12.4,
+          "avgPrecipitation": 170.6,
+          "avgRainyDays": 14.5
+        },
+        {
+          "month": 5,
+          "avgTempMin": 4.8,
+          "avgTempMax": 10,
+          "avgPrecipitation": 198.5,
+          "avgRainyDays": 15.4
+        },
+        {
+          "month": 6,
+          "avgTempMin": 2.8,
+          "avgTempMax": 7.7,
+          "avgPrecipitation": 183.9,
+          "avgRainyDays": 15.7
+        },
+        {
+          "month": 7,
+          "avgTempMin": 1.6,
+          "avgTempMax": 6.8,
+          "avgPrecipitation": 211.6,
+          "avgRainyDays": 18.3
+        },
+        {
+          "month": 8,
+          "avgTempMin": 1.6,
+          "avgTempMax": 7.3,
+          "avgPrecipitation": 204.5,
+          "avgRainyDays": 17.7
+        },
+        {
+          "month": 9,
+          "avgTempMin": 2.9,
+          "avgTempMax": 8.7,
+          "avgPrecipitation": 200.3,
+          "avgRainyDays": 17.6
+        },
+        {
+          "month": 10,
+          "avgTempMin": 4.1,
+          "avgTempMax": 10.3,
+          "avgPrecipitation": 203.5,
+          "avgRainyDays": 18.5
+        },
+        {
+          "month": 11,
+          "avgTempMin": 5.6,
+          "avgTempMax": 12.1,
+          "avgPrecipitation": 174.9,
+          "avgRainyDays": 15.8
+        },
+        {
+          "month": 12,
+          "avgTempMin": 7.9,
+          "avgTempMax": 14.4,
+          "avgPrecipitation": 197.7,
+          "avgRainyDays": 16.4
+        }
+      ]
+    },
+    {
+      "name": "Holly Hut",
+      "lat": -39.26541,
+      "lon": 174.04593,
+      "elevation": 978,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 9.4,
+          "avgTempMax": 15.7,
+          "avgPrecipitation": 128.6,
+          "avgRainyDays": 12.7
+        },
+        {
+          "month": 2,
+          "avgTempMin": 9.9,
+          "avgTempMax": 16.1,
+          "avgPrecipitation": 136.2,
+          "avgRainyDays": 11.6
+        },
+        {
+          "month": 3,
+          "avgTempMin": 8.6,
+          "avgTempMax": 14.5,
+          "avgPrecipitation": 126.2,
+          "avgRainyDays": 13.1
+        },
+        {
+          "month": 4,
+          "avgTempMin": 6.6,
+          "avgTempMax": 12.2,
+          "avgPrecipitation": 170.6,
+          "avgRainyDays": 14.5
+        },
+        {
+          "month": 5,
+          "avgTempMin": 5.1,
+          "avgTempMax": 9.8,
+          "avgPrecipitation": 198.5,
+          "avgRainyDays": 15.4
+        },
+        {
+          "month": 6,
+          "avgTempMin": 3.1,
+          "avgTempMax": 7.7,
+          "avgPrecipitation": 183.9,
+          "avgRainyDays": 15.7
+        },
+        {
+          "month": 7,
+          "avgTempMin": 2,
+          "avgTempMax": 6.7,
+          "avgPrecipitation": 211.6,
+          "avgRainyDays": 18.3
+        },
+        {
+          "month": 8,
+          "avgTempMin": 1.9,
+          "avgTempMax": 7.1,
+          "avgPrecipitation": 204.5,
+          "avgRainyDays": 17.7
+        },
+        {
+          "month": 9,
+          "avgTempMin": 3.1,
+          "avgTempMax": 8.5,
+          "avgPrecipitation": 200.3,
+          "avgRainyDays": 17.6
+        },
+        {
+          "month": 10,
+          "avgTempMin": 4.3,
+          "avgTempMax": 10,
+          "avgPrecipitation": 203.5,
+          "avgRainyDays": 18.5
+        },
+        {
+          "month": 11,
+          "avgTempMin": 5.8,
+          "avgTempMax": 11.7,
+          "avgPrecipitation": 174.9,
+          "avgRainyDays": 15.8
+        },
+        {
+          "month": 12,
+          "avgTempMin": 8,
+          "avgTempMax": 14,
+          "avgPrecipitation": 197.7,
+          "avgRainyDays": 16.4
+        }
+      ]
+    },
+    {
+      "name": "Pouākai Hut",
+      "lat": -39.23517,
+      "lon": 174.03744,
+      "elevation": 1190,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 7.5,
+          "avgTempMax": 14,
+          "avgPrecipitation": 128.6,
+          "avgRainyDays": 12.7
+        },
+        {
+          "month": 2,
+          "avgTempMin": 8.1,
+          "avgTempMax": 14.4,
+          "avgPrecipitation": 136.2,
+          "avgRainyDays": 11.6
+        },
+        {
+          "month": 3,
+          "avgTempMin": 6.7,
+          "avgTempMax": 12.8,
+          "avgPrecipitation": 126.2,
+          "avgRainyDays": 13.1
+        },
+        {
+          "month": 4,
+          "avgTempMin": 4.8,
+          "avgTempMax": 10.5,
+          "avgPrecipitation": 170.6,
+          "avgRainyDays": 14.5
+        },
+        {
+          "month": 5,
+          "avgTempMin": 3.3,
+          "avgTempMax": 8.2,
+          "avgPrecipitation": 198.5,
+          "avgRainyDays": 15.4
+        },
+        {
+          "month": 6,
+          "avgTempMin": 1.3,
+          "avgTempMax": 6,
+          "avgPrecipitation": 183.9,
+          "avgRainyDays": 15.7
+        },
+        {
+          "month": 7,
+          "avgTempMin": 0.2,
+          "avgTempMax": 5.1,
+          "avgPrecipitation": 211.6,
+          "avgRainyDays": 18.3
+        },
+        {
+          "month": 8,
+          "avgTempMin": 0.2,
+          "avgTempMax": 5.5,
+          "avgPrecipitation": 204.5,
+          "avgRainyDays": 17.7
+        },
+        {
+          "month": 9,
+          "avgTempMin": 1.3,
+          "avgTempMax": 6.8,
+          "avgPrecipitation": 200.3,
+          "avgRainyDays": 17.6
+        },
+        {
+          "month": 10,
+          "avgTempMin": 2.5,
+          "avgTempMax": 8.3,
+          "avgPrecipitation": 203.5,
+          "avgRainyDays": 18.5
+        },
+        {
+          "month": 11,
+          "avgTempMin": 3.9,
+          "avgTempMax": 10,
+          "avgPrecipitation": 174.9,
+          "avgRainyDays": 15.8
+        },
+        {
+          "month": 12,
+          "avgTempMin": 6.2,
+          "avgTempMax": 12.3,
+          "avgPrecipitation": 197.7,
+          "avgRainyDays": 16.4
+        }
+      ]
+    }
+  ]
+}
