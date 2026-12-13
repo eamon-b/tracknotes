@@ -10,6 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.tracknotes.app",
+      "associatedDomains": ["applinks:tracknotes.info"],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "LSSupportsOpeningDocumentsInPlace": true,
@@ -69,6 +70,18 @@
         "android.permission.POST_NOTIFICATIONS"
       ],
       "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "category": ["DEFAULT", "BROWSABLE"],
+          "data": [
+            {
+              "scheme": "https",
+              "host": "tracknotes.info",
+              "path": "/shared-plan.html"
+            }
+          ]
+        },
         {
           "action": "VIEW",
           "autoVerify": false,

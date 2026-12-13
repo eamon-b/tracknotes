@@ -8,6 +8,7 @@ keep this file in step with the code it describes.
 The site and the app are both **Tracknotes**, and the site is served at `https://tracknotes.info` (the Vercel project; `trail-maps.vercel.app` is retired and nothing keeps it working).
 Every page title ends ` - Tracknotes`, except the landing page's (`Tracknotes - Long-Distance Hiking Trail Guides`) and the two standalone policy pages in `public/` (`Tracknotes Privacy Policy`, `Tracknotes Terms of Service`).
 The origin is written down in two places that must move together: `SITE_ORIGIN` in `src/lib/contribution-licence.ts` (the privacy and terms links the app and store listings use) and `SITE_BASE` in `workers/comments-api/wrangler.toml` (shared-plan links).
+The shared-plan link is also an app link: `public/.well-known/apple-app-site-association` and `public/.well-known/assetlinks.json` vouch for the phone app (`com.tracknotes.app`) on this origin, and `vercel.json` serves the extensionless Apple file as `application/json` (docs/architecture/mobile.md, `navigation/`).
 Browser storage keys are `tracknotes-*` (theme, list filter, POI filter).
 The theme key is also read by a pre-paint script in the `<head>` of every page built from `src/web/` (not the standalone `public/privacy.html` and `terms.html`, which follow the system setting only).
 The hand-written top-level pages carry a `<!-- @theme-head -->` marker that the `theme-head` Vite plugin replaces with that script and the `theme.ts` module, from the one copy in `theme-head.ts`;
@@ -191,6 +192,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   A plan from before the day planner, still only under its legacy key, is migrated first (`loadOrMigratePlan`), so it is listed beside the copy rather than hidden by it.
   The copy is added as another of the hiker's plans for the trail under a new id, named apart from the ones the browser and the account hold (`newPlanName`), so nothing is replaced and nothing is asked;
   at the per-trail cap the API's `plan_limit` says so.
+  On a phone with the app installed the page's own URL opens the app instead (an app link).
   A plan on a community route (a phone syncs those) loads the route from the API's detail and public `trailUrl`, as `community-route.html` does, and offers no copy, since this site has no plan page for a route.
   The worker's `SITE_BASE` var builds the share URL and must point at the deployed site
 - `api/community.ts` - Typed client for the community-routes API;

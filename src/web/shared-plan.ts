@@ -13,6 +13,10 @@
  * stop notes and the owner's display name were all typed by a stranger, so
  * every one of them reaches the page through `textContent` or `escapeHtml`.
  *
+ * On a phone with Tracknotes installed, this page's URL is an app link and
+ * opens the app instead (`mobile/src/navigation/app-links.ts`), so the page is
+ * seen there only when the link was opened from inside a browser or the app
+ * is not installed.
  * Two actions sit in the header. "Open in Tracknotes" is the `tracknotes://`
  * deep link the phone app claims. "Copy to my plans" appears only for a
  * browser that is linked to an account, and writes the document into that

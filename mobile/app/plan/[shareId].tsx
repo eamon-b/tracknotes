@@ -9,10 +9,13 @@
  * "join their plan". It is added as another of the hiker's named plans for
  * the trail (#400), beside any they have, so nothing is replaced.
  *
- * Deep linking needs no manifest work: `app.json` already declares the
- * `tracknotes` scheme (the dev client uses it), and Expo Router maps the path
- * onto this file. There are no associated domains, so a site URL does NOT open
- * the app; the website's "Open in Tracknotes" button is what produces this URL.
+ * Two URLs reach it. `tracknotes://plan/<shareId>` (the website's "Open in
+ * Tracknotes" button) is mapped onto this file by Expo Router off `app.json`'s
+ * `tracknotes` scheme. The share link itself,
+ * `https://tracknotes.info/shared-plan.html?s=<shareId>`, is an app link
+ * (`ios.associatedDomains` and a verified Android filter in `app.json`, proved
+ * by the site's `.well-known` files), rewritten to this route by
+ * `app/+native-intent.tsx` (`src/navigation/app-links.ts`).
  *
  * The trail is the one thing that cannot be shared: a plan names a trail id,
  * and a phone that does not have that guide has nothing to compute days
