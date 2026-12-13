@@ -199,4 +199,36 @@ describe('useGuidePosition state machine', () => {
     expect(latest.status).toBe('acquiring');
     expect(captured).not.toBeNull();
   });
+
+  it('forgets where the hiker left the trail when location is turned off', async () => {
+    await act(async () => {
+      TestRenderer.create(<Harness />);
+    });
+    await act(async () => {
+      await latest.start();
+    });
+    await act(async () => {
+      captured!(makeUpdate(0, 0.002));
+    });
+    await act(async () => {
+      captured!(makeUpdate(0.01, 0.002));
+    });
+    expect(latest.status).toBe('off-trail');
+    expect(latest.lastOnTrail).toEqual({ lat: 0, lon: 0.002 });
+
+    await act(async () => {
+      latest.stop();
+    });
+    expect(latest.lastOnTrail).toBeNull();
+
+    // Back on, still off trail: nothing to point back to from the old session.
+    await act(async () => {
+      await latest.start();
+    });
+    await act(async () => {
+      captured!(makeUpdate(0.01, 0.003));
+    });
+    expect(latest.status).toBe('off-trail');
+    expect(latest.lastOnTrail).toBeNull();
+  });
 });

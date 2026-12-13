@@ -129,7 +129,6 @@ function GuidePanes() {
       <RecordingBanner />
 
       <DistanceStrip />
-      {/* Headless: the off-route haptic buzz, while this guide is open. */}
 
       <View style={styles.panes}>
         <FrozenPane active={pane === 'map'}>
