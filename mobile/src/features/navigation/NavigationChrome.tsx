@@ -249,6 +249,9 @@ function LandmarkRows({ nav }: { nav: MapNavigation }) {
   const { colors } = useTheme();
   const { landmark, heading } = nav;
   const shown = landmark.lockedBearing ?? heading;
+  // The OS had no true heading (no fix yet, on Android): say so, as every
+  // other bearing on screen is from true north.
+  const magnetic = landmark.lockedBearing != null ? landmark.lockedMagnetic : nav.headingMagnetic;
   return (
     <View style={styles.landmark}>
       <View style={styles.row}>
@@ -262,7 +265,9 @@ function LandmarkRows({ nav }: { nav: MapNavigation }) {
             accessibilityLiveRegion={landmark.lockedBearing != null ? 'polite' : 'none'}
             style={[styles.bearing, { color: colors.textPrimary }]}
           >
-            {shown != null ? formatBearing(shown) : 'No compass reading'}
+            {shown != null
+              ? `${formatBearing(shown)}${magnetic ? ' magnetic' : ''}`
+              : 'No compass reading'}
           </Text>
         </View>
         {landmark.lockedBearing != null ? (

@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import { facingFromReading, watchCompass } from '../services/location-service';
+import { facingFromReading, isMagneticReading, watchCompass } from '../services/location-service';
 
 /** Smallest turn (degrees) that moves the arrow. */
 export const HEADING_STEP_DEG = 3;
@@ -31,9 +31,14 @@ export interface CompassState {
    * a phone with no compass is never nagged.
    */
   uncalibrated: boolean;
+  /**
+   * `heading` is from magnetic north, not true north: the OS had no true
+   * heading (see `isMagneticReading`). False while there is no heading.
+   */
+  magnetic: boolean;
 }
 
-const COMPASS_OFF: CompassState = { heading: null, uncalibrated: false };
+const COMPASS_OFF: CompassState = { heading: null, uncalibrated: false, magnetic: false };
 
 /**
  * The compass while `enabled`: the heading (published in `HEADING_STEP_DEG`
@@ -50,14 +55,24 @@ export function useCompass(enabled: boolean): CompassState {
       if (cancelled) return;
       const next = facingFromReading(reading);
       const uncalibrated = reading.accuracy <= 0;
+      const nextMagnetic = next !== null && isMagneticReading(reading);
       setState((prev) => {
         let heading = next;
-        if (next !== null && prev.heading !== null) {
+        // Switching between magnetic and true north is always a new answer;
+        // within one, only a turn of a step or more is.
+        if (next !== null && prev.heading !== null && nextMagnetic === prev.magnetic) {
           heading = headingDelta(prev.heading, next) >= HEADING_STEP_DEG ? next : prev.heading;
         }
+        const magnetic = heading !== null && nextMagnetic;
         // Same answer: keep the object, so nothing downstream re-renders.
-        if (heading === prev.heading && uncalibrated === prev.uncalibrated) return prev;
-        return { heading, uncalibrated };
+        if (
+          heading === prev.heading &&
+          uncalibrated === prev.uncalibrated &&
+          magnetic === prev.magnetic
+        ) {
+          return prev;
+        }
+        return { heading, uncalibrated, magnetic };
       });
     }).then(
       (sub) => {

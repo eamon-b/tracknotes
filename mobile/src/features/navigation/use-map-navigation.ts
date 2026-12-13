@@ -11,6 +11,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useIsFocused } from 'expo-router';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import {
   bearingAndDistance,
@@ -20,8 +21,10 @@ import {
   type LatLon,
 } from '@lib/nav-geometry';
 import { useCompass } from '../../hooks/useDeviceHeading';
+import { latestOsFixTime } from '../../services/location-service';
 import { useSettingsStore } from '../../state/settings-store';
 import { useGuide } from '../guide/GuideContext';
+import { useGuideFocus } from '../guide/GuideFocusContext';
 import { useGuidePositionContext } from '../guide/GuidePositionContext';
 import { fixQuality, type FixQuality } from './fix-quality';
 import { useNavPrefsStore } from './nav-prefs-store';
@@ -84,12 +87,18 @@ export function useMapNavigation() {
   const [measurePoints, setMeasurePoints] = useState<LatLon[]>([]);
   /** The landmark tool: open, its locked bearing, and whether it is drawn. */
   const [landmarkOpen, setLandmarkOpen] = useState(false);
-  const [lockedBearing, setLockedBearing] = useState<number | null>(null);
+  const [locked, setLocked] = useState<{ deg: number; magnetic: boolean } | null>(null);
+  const lockedBearing = locked?.deg ?? null;
   const [drawBearing, setDrawBearing] = useState(false);
   const [calibrationDismissed, setCalibrationDismissed] = useState(false);
 
-  // The compass runs while there is a puck to turn or a bearing to take.
-  const compass = useCompass(position !== null || landmarkOpen);
+  // The compass runs while there is a puck to turn or a bearing to take, and
+  // only while the map is on screen: the pane stays mounted (hidden) under the
+  // other panes and under pushed screens, where it would drain the battery
+  // and re-render for nothing.
+  const isFocused = useIsFocused();
+  const mapShown = useGuideFocus().pane === 'map' && isFocused;
+  const compass = useCompass(mapShown && (position !== null || landmarkOpen));
 
   // --- Keep the screen on while following ---------------------------------
   const keepAwake = wantsKeepAwake(mapMode);
@@ -112,23 +121,50 @@ export function useMapNavigation() {
   const staleFixMinutes = useNavPrefsStore((s) => s.staleFixMinutes);
   const vagueFixMeters = useNavPrefsStore((s) => s.vagueFixMeters);
   const [tick, setTick] = useState(() => Date.now());
+  /**
+   * The OS's own latest fix, when newer than the last one the watch reported:
+   * a hiker standing still gets no callbacks (the watch waits for 10 m of
+   * movement) but is still being fixed, so the puck is not stale.
+   */
+  const [osFixAt, setOsFixAt] = useState<number | null>(null);
+  const staleMs = staleFixMinutes * 60_000;
   useEffect(() => {
     if (fixTimestamp == null) return;
-    const id = setInterval(() => setTick(Date.now()), FIX_AGE_TICK_MS);
-    return () => clearInterval(id);
-  }, [fixTimestamp]);
+    let cancelled = false;
+    const id = setInterval(() => {
+      const t = Date.now();
+      setTick(t);
+      // Ask the OS once the reported fix is half-way to stale, so a hiker at
+      // rest is never flagged even for one tick.
+      if (t - fixTimestamp <= staleMs / 2) return;
+      latestOsFixTime().then(
+        (at) => {
+          if (!cancelled && at != null && at > fixTimestamp) {
+            setOsFixAt((prev) => (prev != null && prev >= at ? prev : at));
+          }
+        },
+        () => undefined,
+      );
+    }, FIX_AGE_TICK_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [fixTimestamp, staleMs]);
+  // The freshest fix the phone has: the watch's, or the OS's newer one.
+  const freshestFix = fixTimestamp == null ? null : Math.max(fixTimestamp, osFixAt ?? fixTimestamp);
   // A fix's own time is a fresh reading of the clock, so a new fix is never
   // aged by a tick from before it arrived.
-  const now = Math.max(tick, fixTimestamp ?? 0);
+  const now = Math.max(tick, freshestFix ?? 0);
   const quality: FixQuality = useMemo(
     () =>
       fixQuality(
-        { timestamp: fixTimestamp, accuracy },
+        { timestamp: freshestFix, accuracy },
         now,
         { staleFixMinutes, vagueFixMeters },
         units,
       ),
-    [fixTimestamp, accuracy, now, staleFixMinutes, vagueFixMeters, units],
+    [freshestFix, accuracy, now, staleFixMinutes, vagueFixMeters, units],
   );
 
   // --- Back to the trail ---------------------------------------------------
@@ -181,19 +217,22 @@ export function useMapNavigation() {
 
   // --- Landmark bearing ----------------------------------------------------
   const openLandmark = useCallback(() => {
-    setLockedBearing(null);
+    setLocked(null);
     setDrawBearing(false);
     setLandmarkOpen(true);
   }, []);
   const closeLandmark = useCallback(() => {
     setLandmarkOpen(false);
-    setLockedBearing(null);
+    setLocked(null);
     setDrawBearing(false);
   }, []);
   const lockBearing = useCallback(() => {
-    if (compass.heading != null) setLockedBearing(compass.heading);
-  }, [compass.heading]);
-  const unlockBearing = useCallback(() => setLockedBearing(null), []);
+    if (compass.heading != null) setLocked({ deg: compass.heading, magnetic: compass.magnetic });
+  }, [compass.heading, compass.magnetic]);
+  const unlockBearing = useCallback(() => setLocked(null), []);
+  // A magnetic bearing is not drawn: the map is true north, and the two can
+  // be 20° or more apart.
+  const lockedMagnetic = locked?.magnetic ?? false;
 
   // --- Overlay -------------------------------------------------------------
   const overlay = useMemo(
@@ -205,7 +244,7 @@ export function useMapNavigation() {
         target,
         measure: measuring ? measurePoints : [],
         landmark:
-          landmarkOpen && drawBearing && lockedBearing != null
+          landmarkOpen && drawBearing && lockedBearing != null && !lockedMagnetic
             ? { bearingDeg: lockedBearing, lengthM: LANDMARK_LINE_M }
             : null,
       }),
@@ -219,6 +258,7 @@ export function useMapNavigation() {
       landmarkOpen,
       drawBearing,
       lockedBearing,
+      lockedMagnetic,
     ],
   );
 
@@ -229,6 +269,8 @@ export function useMapNavigation() {
   return {
     units,
     heading: compass.heading,
+    /** `heading` is from magnetic north (the OS has no true heading yet). */
+    headingMagnetic: compass.magnetic,
     mapMode,
     cycleMapMode,
     onUserPan,
@@ -245,8 +287,10 @@ export function useMapNavigation() {
     landmark: {
       open: landmarkOpen,
       lockedBearing,
+      /** The locked bearing is from magnetic north, not true. */
+      lockedMagnetic,
       drawn: drawBearing,
-      canDraw: position !== null,
+      canDraw: position !== null && !lockedMagnetic,
       openTool: openLandmark,
       close: closeLandmark,
       lock: lockBearing,

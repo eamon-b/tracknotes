@@ -8,7 +8,11 @@ import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import * as Location from 'expo-location';
 import { headingDelta, useCompass, useDeviceHeading, type CompassState } from '../useDeviceHeading';
-import { facingFromReading, type CompassReading } from '../../services/location-service';
+import {
+  facingFromReading,
+  isMagneticReading,
+  type CompassReading,
+} from '../../services/location-service';
 
 const watchHeading = Location.watchHeadingAsync as jest.Mock;
 
@@ -25,6 +29,8 @@ describe('facingFromReading', () => {
 
   it('wraps 360 to 0', () => {
     expect(facingFromReading({ trueHeading: 360, magHeading: 0, accuracy: 2 })).toBe(0);
+    expect(isMagneticReading({ trueHeading: -1, magHeading: 80, accuracy: 3 })).toBe(true);
+    expect(isMagneticReading({ trueHeading: 90, magHeading: 80, accuracy: 3 })).toBe(false);
   });
 });
 
@@ -107,12 +113,28 @@ describe('useDeviceHeading', () => {
     });
     await flush();
     // No reading yet (or no compass at all): no hint.
-    expect(state).toEqual({ heading: null, uncalibrated: false });
+    expect(state).toEqual({ heading: null, uncalibrated: false, magnetic: false });
     act(() => emit(reading(45, 0)));
-    expect(state).toEqual({ heading: null, uncalibrated: true });
+    expect(state).toEqual({ heading: null, uncalibrated: true, magnetic: false });
     act(() => emit(reading(45, 2)));
-    expect(state).toEqual({ heading: 45, uncalibrated: false });
+    expect(state).toEqual({ heading: 45, uncalibrated: false, magnetic: false });
     act(() => tree.update(<CompassProbe enabled={false} />));
-    expect(state).toEqual({ heading: null, uncalibrated: false });
+    expect(state).toEqual({ heading: null, uncalibrated: false, magnetic: false });
+  });
+  it('says when the heading is from magnetic north, and moves to true north when the OS has it', async () => {
+    let state!: CompassState;
+    function CompassProbe() {
+      state = useCompass(true);
+      return null;
+    }
+    act(() => {
+      TestRenderer.create(<CompassProbe />);
+    });
+    await flush();
+    act(() => emit({ trueHeading: -1, magHeading: 40, accuracy: 3 }));
+    expect(state).toEqual({ heading: 40, uncalibrated: false, magnetic: true });
+    // True north arrives within the jitter step: still a new answer.
+    act(() => emit({ trueHeading: 41, magHeading: 40, accuracy: 3 }));
+    expect(state).toEqual({ heading: 41, uncalibrated: false, magnetic: false });
   });
 });
