@@ -16,6 +16,7 @@ import { fixAgeText, fixQuality, GOOD_FIX } from '../fix-quality';
 import { buildNavOverlay, EMPTY_NAV_OVERLAY } from '../nav-overlay';
 import {
   formatDms,
+  isInAustralia,
   localGrid,
   locationFormats,
   locationShareText,
@@ -141,14 +142,19 @@ describe('location formats', () => {
     expect(localGrid(27.8, 86.7)?.system).toBe('UTM');
   });
 
-  it('lists every format for sharing, what3words only once fetched', () => {
+  it('knows Australia offline, for the Emergency+ pointer', () => {
+    expect(isInAustralia(-33.87, 151.21)).toBe(true);
+    expect(isInAustralia(-41.2865, 174.7762)).toBe(false);
+    expect(isInAustralia(27.8, 86.7)).toBe(false);
+  });
+
+  it('lists every format for sharing', () => {
     const f = locationFormats(-41.2865, 174.7762);
     expect(f.plusCode).toBe(encodePlusCode(-41.2865, 174.7762));
     expect(f.decimal).toBe('-41.28650, 174.77620');
     const text = locationShareText(f);
     expect(text).toContain(f.grid!.text);
-    expect(text).not.toContain('what3words');
-    expect(locationShareText(f, 'filled.count.soap')).toContain('what3words ///filled.count.soap');
+    expect(text).toContain(`Plus Code ${f.plusCode}`);
   });
 });
 
