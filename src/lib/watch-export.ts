@@ -36,6 +36,7 @@ import {
   encodeFitCourse,
   type FitCourseTiming,
 } from './fit-course';
+import { haversineDistance } from './distance';
 import { planExportFileName } from './plan-export';
 import { calculateElevationBetween, type ElevationPoint } from './track-geometry';
 import { waypointTypeLabel } from './waypoint-taxonomy';
@@ -43,12 +44,14 @@ import { watchGpx } from './watch-gpx';
 import {
   buildWatchRoute,
   courseName,
+  coursePointsSharing,
   trackBreakStarts,
   type CourseNameParts,
   type KmRange,
   type LongSegment,
   type PlanStopInput,
   type WatchRouteStretch,
+  type WatchTrackPoint,
   type WatchTrail,
 } from './watch-route';
 
@@ -70,7 +73,14 @@ export interface WatchFormatInfo {
    * filter lists. A browser saves either by the file name.
    */
   mimeType: string;
-  /** The types an Android "Open with" tries, in order. */
+  /**
+   * Whether a phone offers "Open with" for the format. True for GPX, which route apps register for.
+   * False for FIT: no app on the Android test phone filters on a FIT type, and the only type left,
+   * octet-stream, lists apps that cannot read one (a podcast player, a wallet); COROS picked from that
+   * list opened an empty map. A FIT is shared or saved, never opened with a guess.
+   */
+  openWith: boolean;
+  /** The types an Android "Open with" tries, in order; empty when `openWith` is false. */
   viewMimeTypes: readonly string[];
   /** The iOS uniform type identifier, or null to let iOS go by the file's extension. */
   uti: string | null;
@@ -90,6 +100,7 @@ export const WATCH_FORMATS: Record<WatchFormat, WatchFormatInfo> = {
     label: 'GPX',
     extension: 'gpx',
     mimeType: 'application/gpx+xml',
+    openWith: true,
     viewMimeTypes: ['application/gpx+xml', 'application/octet-stream'],
     uti: 'com.topografix.gpx',
     asciiNames: false,
@@ -99,7 +110,8 @@ export const WATCH_FORMATS: Record<WatchFormat, WatchFormatInfo> = {
     label: 'Garmin by USB cable (FIT)',
     extension: 'fit',
     mimeType: 'application/octet-stream',
-    viewMimeTypes: ['application/octet-stream'],
+    openWith: false,
+    viewMimeTypes: [],
     uti: null,
     asciiNames: true,
     needsPace: true,
@@ -273,6 +285,11 @@ export interface WatchFileStats {
    * checkpoints. 0 unless the stretch or the track budget is too short to move them in from the start.
    */
   waypointsOnFirstPoint: number;
+  /**
+   * Course points written at a position an earlier one of the file holds, of which COROS's app keeps
+   * one. 0 unless the stretch or the track budget is too short to give each a point of its own.
+   */
+  waypointsSharingAPosition: number;
   /** FIT only: the walking time the file states, from the pace given. */
   estimatedHours?: number;
 }
@@ -306,6 +323,44 @@ function budgetFigure(budget: WatchBudget, key: keyof WatchBudget, what: string)
   return Math.floor(value);
 }
 
+/**
+ * The km of each point of a stretch as a FIT's records carry them.
+ *
+ * A trail's own km, wherever every step with a length has one. The phone's
+ * reduced tracks round km to 0.1, so runs of points read the same km: written
+ * as they are, a course's distance stood still for several records and then
+ * jumped 100 m, each run sharing one timestamp at speed 0. For such a track
+ * the km are worked out from the positions instead (`haversineDistance`),
+ * scaled so the stretch still runs from its own first km to its last: the
+ * course is as long as the route says, and every record moves on.
+ */
+function fitKmLadder(points: readonly WatchTrackPoint[]): number[] {
+  const own = points.map(point => point.dist);
+  const steps: number[] = [0];
+  let coarse = false;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    const metres = haversineDistance(a.lat, a.lon, b.lat, b.lon);
+    steps.push(metres);
+    // Five metres: more than the last-digit rounding of a full track's km can hide.
+    if (b.dist <= a.dist && metres >= 5) coarse = true;
+  }
+  if (!coarse) return own;
+  const walked = steps.reduce((total, metres) => total + metres, 0);
+  const span = own[own.length - 1] - own[0];
+  if (!(walked > 0) || !(span > 0)) return own;
+  const ladder: number[] = [];
+  let along = 0;
+  for (let i = 0; i < points.length; i++) {
+    along += steps[i];
+    ladder.push(own[0] + (along / walked) * span);
+  }
+  // Exactly the route's last km, whatever the rounding of the sum.
+  ladder[ladder.length - 1] = own[own.length - 1];
+  return ladder;
+}
+
 /** The trail's climb over a stretch (`calculateElevationBetween`), or null when its points carry no elevation. */
 function climbOf(
   elevated: ElevationPoint[] | null,
@@ -320,6 +375,7 @@ function climbOf(
 function timingFor(
   pace: WatchPace,
   stretch: WatchRouteStretch,
+  ladder: readonly number[],
   elevated: ElevationPoint[] | null,
   breakStarts: ReadonlySet<number>
 ): { timing: FitCourseTiming; hours: number } {
@@ -330,9 +386,9 @@ function timingFor(
   const index = buildTimeIndex(elevated, breakStarts);
   const elapsedSeconds: number[] = [];
   let previous = 0;
-  for (const point of stretch.points) {
+  for (const km of ladder) {
     // The descent allowance is per query, so a running maximum keeps the clock from stepping back.
-    const seconds = hoursBetweenIndexed(index, stretch.fromKm, point.dist, pace.baseKmh) * 3600;
+    const seconds = hoursBetweenIndexed(index, stretch.fromKm, km, pace.baseKmh) * 3600;
     previous = Math.max(previous, seconds);
     elapsedSeconds.push(previous);
   }
@@ -412,15 +468,16 @@ export function exportForWatch(input: WatchExportInput): WatchExportFile[] {
     let contents: string | Uint8Array;
     let estimatedHours: number | undefined;
     if (format === 'fit') {
-      const { timing, hours } = timingFor(pace as WatchPace, stretch, elevated, breakStarts);
+      const ladder = fitKmLadder(stretch.points);
+      const { timing, hours } = timingFor(pace as WatchPace, stretch, ladder, elevated, breakStarts);
       estimatedHours = hours;
       contents = encodeFitCourse({
         name,
-        points: stretch.points,
+        points: stretch.points.map((point, i) => ({ ...point, dist: ladder[i] })),
         coursePoints: coursePoints.map(cp => ({
           lat: cp.lat,
           lon: cp.lon,
-          dist: cp.km,
+          dist: ladder[cp.index],
           name: cp.shortName,
           type: input.fitLegacyTypes ? cp.symbols.fitLegacy : cp.symbols.fit,
         })),
@@ -466,6 +523,7 @@ export function exportForWatch(input: WatchExportInput): WatchExportFile[] {
         cappedByType: counts.cappedByType,
         waypointsMoved: coursePoints.filter(cp => cp.snapM > 0).length,
         waypointsOnFirstPoint: coursePoints.filter(cp => cp.index === 0).length,
+        waypointsSharingAPosition: coursePointsSharing(coursePoints),
         ...(estimatedHours !== undefined ? { estimatedHours } : {}),
       },
     };
@@ -502,6 +560,8 @@ export interface WatchStatsText {
   moved?: string;
   /** Present when a waypoint is still on the route's first point (`WatchFileStats.waypointsOnFirstPoint`). */
   atStart?: string;
+  /** Present when waypoints of the file share a position (`WatchFileStats.waypointsSharingAPosition`). */
+  shared?: string;
 }
 
 /**
@@ -532,6 +592,11 @@ export function watchStatsText(
     ...(stats.waypointsMoved > 0
       ? {
           moved: `${grouped(stats.waypointsMoved)} ${stats.waypointsMoved === 1 ? 'waypoint was' : 'waypoints were'} moved a short way along the route, to a point the file keeps`,
+        }
+      : {}),
+    ...(stats.waypointsSharingAPosition > 0
+      ? {
+          shared: `${grouped(stats.waypointsSharingAPosition)} ${stats.waypointsSharingAPosition === 1 ? 'waypoint shares' : 'waypoints share'} a point of the route with another, where some watch apps show only one`,
         }
       : {}),
     ...(stats.waypointsOnFirstPoint > 0
