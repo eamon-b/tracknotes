@@ -1,5 +1,6 @@
 /**
- * Day-planner plans: one live document per (user, trail).
+ * Day-planner plans: any number of named live documents per (user, trail), up
+ * to `PLAN_LIMITS.plansPerTrailMax` (#400; one per trail before migration 0016).
  *
  * Unlike comments, plans are private — every read is scoped to the
  * authenticated user, and the only public surface is a share link the owner
@@ -24,7 +25,7 @@ import {
   validatePlanDocument,
 } from './validation';
 import { resolveTrail } from './trails';
-import type { PlanDocument } from '../../../src/lib/plan-types';
+import { PLAN_LIMITS, type PlanDocument } from '../../../src/lib/plan-types';
 import type {
   PlanSyncEntry,
   PlanSyncEntryUnion,
@@ -93,8 +94,10 @@ function assertNotBanned(user: AuthUser): void {
 
 /**
  * The 409 for "this trail already has a plan on this account", with the id the
- * client should adopt. Both the pre-check and the race that slips past it
- * answer with exactly this, so a client only ever has one shape to handle.
+ * client should adopt. Only a database that still has the one-plan-per-trail
+ * index (migration 0016 not yet applied: it is a hand-applied drop) answers
+ * this now; it is the answer the old worker gave, so every client already
+ * knows it.
  */
 function planExistsResponse(existingId: string): Response {
   return json(
@@ -218,16 +221,27 @@ export async function putPlan(request: Request, env: Env, ctx: ExecutionContext,
   const document = keepFieldsNewerThanClient(sent, stored, planSchema);
   const documentJson = serialisePlanDocument(document);
 
-  // One live plan per trail per user: a different id already holding this
-  // trail is a client that lost track of its document, not a second plan.
-  const clash = await env.DB.prepare(
-    `SELECT id FROM plans
-      WHERE user_id = ? AND trail_id = ? AND deleted_at IS NULL AND id != ?`
-  )
-    .bind(user.id, document.trailId, id)
-    .first<{ id: string }>();
-  if (clash) {
-    return planExistsResponse(clash.id);
+  // Several named plans per trail (#400), but not without end. A write that
+  // keeps a plan live on its trail never counts against it — only one that
+  // makes a new live plan there (a create, an undelete, a trail change). The
+  // count is a read, so parallel creates can pass it together and overshoot by
+  // a few; it is a ceiling on clutter, not a security boundary, and the daily
+  // write budget below bounds the rest.
+  const staysLive = existing !== null && existing.deleted_at === null && existing.trail_id === document.trailId;
+  if (!staysLive) {
+    const live = await env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM plans
+        WHERE user_id = ? AND trail_id = ? AND deleted_at IS NULL AND id != ?`
+    )
+      .bind(user.id, document.trailId, id)
+      .first<{ n: number }>();
+    if ((live?.n ?? 0) >= PLAN_LIMITS.plansPerTrailMax) {
+      throw new HttpError(
+        409,
+        'plan_limit',
+        `This account already has ${PLAN_LIMITS.plansPerTrailMax} plans for this trail; delete one first`
+      );
+    }
   }
 
   // Spent before the write, not recorded after it: a count read here and a
@@ -242,8 +256,10 @@ export async function putPlan(request: Request, env: Env, ctx: ExecutionContext,
     ctx
   );
 
-  // A unique-index violation with a live sibling plan for the trail is the
-  // situation the pre-check catches, lost to a race: answer it the same way.
+  // A unique-index violation with a live sibling plan for the trail can only
+  // come from the one-plan-per-trail index, still in place until migration
+  // 0016 is applied by hand: answer it as the worker before #400 did, so an
+  // undeployed migration is a refusal every client handles, never a 500.
   const planExistsOrRethrow = async (err: unknown): Promise<Response> => {
     if (!isUniqueConstraintError(err)) throw err;
     const winner = await env.DB.prepare(
@@ -262,8 +278,8 @@ export async function putPlan(request: Request, env: Env, ctx: ExecutionContext,
   if (existing) {
     // Full replace — including an undelete, so a plan the user removed on one
     // device and rebuilt on another lands on the same id.
-    // Reviving a deleted plan, or moving one to another trail, can meet a plan
-    // that went live for that trail since the check above: same answer as below.
+    // Reviving a deleted plan, or moving one to another trail, meets the old
+    // index if it is still there: same answer as below.
     try {
       row = await env.DB.prepare(
         `UPDATE plans
@@ -277,10 +293,8 @@ export async function putPlan(request: Request, env: Env, ctx: ExecutionContext,
       return await planExistsOrRethrow(err);
     }
   } else {
-    // The check above is a read, so two PUTs of different ids for one trail can
-    // both pass it; the partial unique index is what actually holds the line.
-    // Losing that race is the same situation the pre-check catches, so it gets
-    // the same answer rather than a 500.
+    // A second plan for the trail is an ordinary create now; only a database
+    // still carrying the old unique index refuses it, as `plan_exists`.
     try {
       row = await env.DB.prepare(
         `INSERT INTO plans (id, user_id, trail_id, document_json, share_id, created_at, updated_at, deleted_at)

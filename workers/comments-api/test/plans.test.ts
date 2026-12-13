@@ -120,22 +120,101 @@ describe('PUT /v1/plans/:id', () => {
     expect((await planRow(id))?.user_id).toBe(owner.userId);
   });
 
-  it('409 plan_exists with the existing id for a second live plan on one trail', async () => {
+  it('keeps a second named plan for one trail beside the first (#400)', async () => {
     const device = await registerDevice('Double');
-    const { id: first } = await createPlan(device);
+    const { id: first } = await createPlan(device, { name: 'Fast' });
     const second = crypto.randomUUID();
 
-    const res = await putPlan(device, second, planBody(second));
-    expect(res.status).toBe(409);
-    const body = (await res.json()) as { error: { code: string }; existingId: string };
-    expect(body.error.code).toBe('plan_exists');
-    expect(body.existingId).toBe(first);
-    expect(await planRow(second)).toBeNull();
+    const res = await putPlan(device, second, planBody(second, { name: 'Slow' }));
+    expect(res.status).toBe(201);
 
-    // A different trail is fine.
-    const third = crypto.randomUUID();
-    const ok = await putPlan(device, third, planBody(third, { trailId: 'larapinta' }));
-    expect(ok.status).toBe(201);
+    const live = await env.DB.prepare(
+      `SELECT id FROM plans WHERE user_id = ? AND trail_id = 'heysen' AND deleted_at IS NULL ORDER BY id`
+    )
+      .bind(device.userId)
+      .all<{ id: string }>();
+    expect(live.results.map((r) => r.id)).toEqual([first, second].sort());
+
+    // Writing either one leaves the other exactly as it was.
+    expect((await putPlan(device, first, planBody(first, { name: 'Faster' }))).status).toBe(200);
+    const listed = (await (await listPlans(device)).json()) as PlansSyncResponse;
+    const names = Object.fromEntries(
+      listed.plans.map((p) => [p.id, 'document' in p ? p.document.name : null])
+    );
+    expect(names).toEqual({ [first]: 'Faster', [second]: 'Slow' });
+  });
+
+  it(`refuses a plan past ${PLAN_LIMITS.plansPerTrailMax} for one trail, but not an edit of one`, async () => {
+    const device = await registerDevice('Hoarder');
+    const ids: string[] = [];
+    for (let i = 0; i < PLAN_LIMITS.plansPerTrailMax; i++) {
+      const { id, res } = await createPlan(device, { name: `Plan ${i + 1}` });
+      expect(res.status).toBe(201);
+      ids.push(id);
+    }
+
+    const extra = crypto.randomUUID();
+    const refused = await putPlan(device, extra, planBody(extra));
+    expect(refused.status).toBe(409);
+    expect(((await refused.json()) as { error: { code: string } }).error.code).toBe('plan_limit');
+    expect(await planRow(extra)).toBeNull();
+
+    // Every one already there can still be saved.
+    expect((await putPlan(device, ids[0], planBody(ids[0], { name: 'Edited' }))).status).toBe(200);
+    // Another trail has its own count.
+    const elsewhere = crypto.randomUUID();
+    expect((await putPlan(device, elsewhere, planBody(elsewhere, { trailId: 'larapinta' }))).status).toBe(201);
+    // Deleting one makes room, and so does an undelete count against it.
+    expect((await deletePlan(device, ids[1])).status).toBe(204);
+    expect((await putPlan(device, extra, planBody(extra))).status).toBe(201);
+    expect((await putPlan(device, ids[1], planBody(ids[1]))).status).toBe(409);
+  });
+
+  describe('a client from before several plans per trail', () => {
+    // Installed app builds from before #400 hold one plan per trail and know
+    // nothing of the others. Whatever they send must touch only the plan they
+    // name: they never learn of the rest, so they must never overwrite them.
+
+    it('saves its own plan without touching the trail’s other plans', async () => {
+      const phone = await registerDevice('Old phone');
+      const { id: phonePlan } = await createPlan(phone, { name: 'Phone plan' });
+      const { id: webPlan } = await createPlan(phone, { name: 'Web plan' });
+
+      // No planSchema: the oldest builds.
+      const res = await putPlan(phone, phonePlan, planBody(phonePlan, { name: 'Phone plan, edited' }));
+      expect(res.status).toBe(200);
+
+      const listed = (await (await listPlans(phone)).json()) as PlansSyncResponse;
+      const web = listed.plans.find((p) => p.id === webPlan);
+      expect(web && 'document' in web ? web.document.name : null).toBe('Web plan');
+    });
+
+    it('gets a new plan stored as another plan, never 409 plan_exists onto someone else’s', async () => {
+      // Before #400 a second id for the trail came back 409 `plan_exists` with
+      // the existing id, and the client re-sent its document under that id —
+      // over the other plan. Now there is nothing to adopt, so nothing is
+      // overwritten: the old client's document becomes a plan of its own.
+      const phone = await registerDevice('Lazy minter');
+      const { id: existing } = await createPlan(phone, { name: 'Made on the web' });
+      const minted = crypto.randomUUID();
+
+      const res = await putPlan(phone, minted, planBody(minted, { name: '' }));
+      expect(res.status).toBe(201);
+
+      const row = await env.DB.prepare(`SELECT document_json FROM plans WHERE id = ?`)
+        .bind(existing)
+        .first<{ document_json: string }>();
+      expect((JSON.parse(row?.document_json ?? '{}') as PlanDocument).name).toBe('Made on the web');
+    });
+
+    it('deletes only the plan it names', async () => {
+      const phone = await registerDevice('Old deleter');
+      const { id: a } = await createPlan(phone);
+      const { id: b } = await createPlan(phone);
+      expect((await deletePlan(phone, a)).status).toBe(204);
+      expect((await planRow(a))?.deleted_at).not.toBeNull();
+      expect((await planRow(b))?.deleted_at).toBeNull();
+    });
   });
 
   it('allows a new plan for a trail whose previous plan was deleted', async () => {
@@ -227,36 +306,38 @@ describe('PUT /v1/plans/:id', () => {
     }
   });
 
-  it('answers the lost race for a trail with plan_exists, never a 500', async () => {
-    // Two ids for one trail at once: both can pass the read-only pre-check, so
-    // the partial unique index is what stops the second — and it must come back
-    // as the documented 409, whichever way the two requests interleave.
-    const device = await registerDevice('Racer');
-    const first = crypto.randomUUID();
-    const second = crypto.randomUUID();
+  /**
+   * Put back the one-plan-per-trail index migration 0016 drops — the state of
+   * a database the new worker meets if it is deployed before that hand-applied
+   * migration — for the length of `run`. Scoped to one account: storage is
+   * shared across this file, where other accounts already hold several plans
+   * for a trail and the index as it was would refuse to build.
+   */
+  async function withOnePlanIndex(userId: string, run: () => Promise<void>): Promise<void> {
+    expect(userId).toMatch(/^[0-9a-f-]+$/);
+    await env.DB.prepare(
+      `CREATE UNIQUE INDEX idx_plans_user_trail_live ON plans(user_id, trail_id)
+        WHERE deleted_at IS NULL AND user_id = '${userId}'`
+    ).run();
+    try {
+      await run();
+    } finally {
+      await env.DB.prepare(`DROP INDEX IF EXISTS idx_plans_user_trail_live`).run();
+    }
+  }
 
-    const [a, b] = await Promise.all([
-      putPlan(device, first, planBody(first)),
-      putPlan(device, second, planBody(second)),
-    ]);
-
-    const created = a.status === 201 ? a : b;
-    const refused = a.status === 201 ? b : a;
-    expect(created.status).toBe(201);
-    expect(refused.status).toBe(409);
-
-    const winner = (await created.json()) as PlanSyncEntry;
-    const body = (await refused.json()) as { error: { code: string }; existingId: string };
-    expect(body.error.code).toBe('plan_exists');
-    expect(body.existingId).toBe(winner.id);
-
-    // Exactly one live plan for the trail, and it is the winner.
-    const { results } = await env.DB.prepare(
-      `SELECT id FROM plans WHERE user_id = ? AND trail_id = 'heysen' AND deleted_at IS NULL`
-    )
-      .bind(device.userId)
-      .all<{ id: string }>();
-    expect(results.map((r) => r.id)).toEqual([winner.id]);
+  it('answers the old index’s refusal with plan_exists, never a 500', async () => {
+    const device = await registerDevice('Unmigrated');
+    const { id: first } = await createPlan(device);
+    await withOnePlanIndex(device.userId, async () => {
+      const second = crypto.randomUUID();
+      const res = await putPlan(device, second, planBody(second));
+      expect(res.status).toBe(409);
+      const body = (await res.json()) as { error: { code: string }; existingId: string };
+      expect(body.error.code).toBe('plan_exists');
+      expect(body.existingId).toBe(first);
+      expect(await planRow(second)).toBeNull();
+    });
   });
 
   /**
@@ -312,26 +393,27 @@ describe('PUT /v1/plans/:id', () => {
     return res;
   }
 
-  it('maps a lost index race to plan_exists rather than a 500', async () => {
-    // Another device's plan for this trail lands between the check and the INSERT.
+  it('maps the old index refusing an INSERT to plan_exists rather than a 500', async () => {
+    // Another device's plan for this trail lands just before the INSERT, on a
+    // database that still has the one-plan index.
     const device = await registerDevice('Interleaved');
     const sneaked = crypto.randomUUID();
     const mine = crypto.randomUUID();
-    const { db, state } = racingDb(/INSERT INTO plans/, () => sneakInPlan(device.userId, sneaked));
+    await withOnePlanIndex(device.userId, async () => {
+      const { db, state } = racingDb(/INSERT INTO plans/, () => sneakInPlan(device.userId, sneaked));
 
-    const res = await putThrough(db, device, mine);
+      const res = await putThrough(db, device, mine);
 
-    expect(state.injected).toBe(true);
-    expect(res.status).toBe(409);
-    const body = (await res.json()) as { error: { code: string }; existingId: string };
-    expect(body.error.code).toBe('plan_exists');
-    expect(body.existingId).toBe(sneaked);
-    expect(await planRow(mine)).toBeNull();
+      expect(state.injected).toBe(true);
+      expect(res.status).toBe(409);
+      const body = (await res.json()) as { error: { code: string }; existingId: string };
+      expect(body.error.code).toBe('plan_exists');
+      expect(body.existingId).toBe(sneaked);
+      expect(await planRow(mine)).toBeNull();
+    });
   });
 
-  it('maps a lost index race on an undelete (the UPDATE) to plan_exists too', async () => {
-    // A deleted plan revived by its id meets a plan for the same trail that went
-    // live between the check and the UPDATE.
+  it('maps the old index refusing an undelete (the UPDATE) to plan_exists too', async () => {
     const device = await registerDevice('Revived');
     const mine = crypto.randomUUID();
     const sneaked = crypto.randomUUID();
@@ -340,16 +422,29 @@ describe('PUT /v1/plans/:id', () => {
     const deletedAt = (await planRow(mine))?.deleted_at;
     expect(deletedAt).not.toBeNull();
 
-    const { db, state } = racingDb(/UPDATE plans\s+SET trail_id/, () => sneakInPlan(device.userId, sneaked));
-    const res = await putThrough(db, device, mine);
+    await withOnePlanIndex(device.userId, async () => {
+      const { db, state } = racingDb(/UPDATE plans\s+SET trail_id/, () => sneakInPlan(device.userId, sneaked));
+      const res = await putThrough(db, device, mine);
 
-    expect(state.injected).toBe(true);
-    expect(res.status).toBe(409);
-    const body = (await res.json()) as { error: { code: string }; existingId: string };
-    expect(body.error.code).toBe('plan_exists');
-    expect(body.existingId).toBe(sneaked);
-    // The refused revival left the plan as it was: still deleted.
-    expect((await planRow(mine))?.deleted_at).toBe(deletedAt);
+      expect(state.injected).toBe(true);
+      expect(res.status).toBe(409);
+      const body = (await res.json()) as { error: { code: string }; existingId: string };
+      expect(body.error.code).toBe('plan_exists');
+      expect(body.existingId).toBe(sneaked);
+      // The refused revival left the plan as it was: still deleted.
+      expect((await planRow(mine))?.deleted_at).toBe(deletedAt);
+    });
+  });
+
+  it('still revives and creates plans racing in alongside, once the index is gone', async () => {
+    const device = await registerDevice('Unraced');
+    const first = crypto.randomUUID();
+    const second = crypto.randomUUID();
+    const [a, b] = await Promise.all([
+      putPlan(device, first, planBody(first)),
+      putPlan(device, second, planBody(second)),
+    ]);
+    expect([a.status, b.status]).toEqual([201, 201]);
   });
 
   it('rejects two stops at the same place', async () => {
