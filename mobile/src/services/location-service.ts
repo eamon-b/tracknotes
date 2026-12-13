@@ -9,7 +9,10 @@
  *    independent screens can track simultaneously without tearing each other's
  *    session down.
  *
- * This shared watch is foreground only. Background location exists for one
+ * This shared watch is foreground only: it pauses while the app is in the
+ * background and resumes when it comes back, so even with "Always" / "Allow
+ * all the time" granted it never receives a fix off screen. Background
+ * location exists for one
  * purpose, an armed breadcrumb recording, and lives in its own module
  * (`background-location.ts`), which takes its cadence from the profile here
  * (`onTrackingProfileChange`) so the battery tiers apply to it too.
@@ -21,6 +24,7 @@
 
 import * as Location from 'expo-location';
 import * as Battery from 'expo-battery';
+import { AppState, type AppStateStatus } from 'react-native';
 
 // ---------------------------------------------------------------------------
 // Tracking profiles (battery-aware tiers)
@@ -116,6 +120,36 @@ type ForegroundLocationCallback = (update: LocationUpdate) => void;
 const foregroundSubscribers = new Set<ForegroundLocationCallback>();
 let subscription: Location.LocationSubscription | null = null;
 let subscriptionStarting: Promise<void> | null = null;
+/** The app is in the background: subscribers stay, the OS watch does not. */
+let paused = false;
+let appStateSub: { remove: () => void } | null = null;
+
+function onAppStateChange(state: AppStateStatus): void {
+  if (state === 'background') {
+    paused = true;
+    // An in-flight start is torn down when it lands (`startWatch`).
+    subscription?.remove();
+    subscription = null;
+  } else if (state === 'active' && paused) {
+    paused = false;
+    if (foregroundSubscribers.size > 0 && !subscription && !subscriptionStarting) {
+      startWatch().catch(() => undefined);
+    }
+  }
+}
+
+/** Follow the app's state exactly while anyone is subscribed. */
+function reconcileAppStateListener(): void {
+  if (foregroundSubscribers.size > 0) {
+    if (!appStateSub && typeof AppState.addEventListener === 'function') {
+      appStateSub = AppState.addEventListener('change', onAppStateChange);
+    }
+  } else {
+    appStateSub?.remove();
+    appStateSub = null;
+    paused = false;
+  }
+}
 
 /** Request foreground location permission. */
 export async function requestLocationPermission(): Promise<PermissionStatus> {
@@ -143,8 +177,9 @@ function startWatch(): Promise<void> {
     (sub) => {
       subscription = sub;
       subscriptionStarting = null;
-      // Everyone unsubscribed while the watch was starting — tear it down.
-      if (foregroundSubscribers.size === 0) {
+      // Everyone unsubscribed, or the app went to the background, while the
+      // watch was starting — tear it down.
+      if (foregroundSubscribers.size === 0 || paused) {
         sub.remove();
         subscription = null;
       }
@@ -167,6 +202,13 @@ function startWatch(): Promise<void> {
  */
 export async function startLocationTracking(callback: ForegroundLocationCallback): Promise<void> {
   foregroundSubscribers.add(callback);
+  reconcileAppStateListener();
+  if (AppState.currentState === 'background') paused = true;
+  if (paused) {
+    // Off screen: the watch starts when the app comes back.
+    reconcileAutoBattery();
+    return;
+  }
   if (!subscription && !subscriptionStarting) {
     // Observed through `subscriptionStarting` below; this handle would only
     // report the same rejection a second time, unhandled.
@@ -179,6 +221,7 @@ export async function startLocationTracking(callback: ForegroundLocationCallback
     // it would stay in the set and receive a later caller's fixes as if its own
     // start had worked.
     foregroundSubscribers.delete(callback);
+    reconcileAppStateListener();
     reconcileAutoBattery();
     throw err;
   }
@@ -238,6 +281,7 @@ export async function stopLocationTracking(callback?: ForegroundLocationCallback
     subscription.remove();
     subscription = null;
   }
+  reconcileAppStateListener();
   reconcileAutoBattery();
 }
 
