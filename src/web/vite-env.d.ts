@@ -30,3 +30,9 @@ interface ImportMeta {
   /** Vite's compile-time glob import (`admin-descriptions.ts` bundles each trail's descriptions.json with it). */
   readonly glob: import('vite/types/importGlob').ImportGlobFunction;
 }
+
+/**
+ * Vite bundles a stylesheet imported for its side effect (`tracknotes-gl.ts` imports MapLibre's).
+ * TypeScript 6 checks that side-effect imports resolve (`noUncheckedSideEffectImports` is on by default), so CSS needs a module declaration.
+ */
+declare module '*.css' {}

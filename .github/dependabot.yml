@@ -11,6 +11,8 @@
 # - TypeScript majors, in every package: the root cannot take one until
 #   typescript-eslint's peer range allows it, and the comments API type-checks
 #   src/lib too, so the packages move together in one hand-made PR.
+#   The root and both workers are on 6.0 (pinned ~6.0, as typescript-eslint
+#   8.75 caps at <6.1.0); 7 waits on that peer range (#364).
 # - @types/node majors at the root: the types follow the Node that runs the code
 #   (engines.node, node-version in the workflows), so they move with it.
 #
