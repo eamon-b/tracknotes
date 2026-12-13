@@ -147,6 +147,15 @@ describe('automatic triggers', () => {
     ).toBeNull();
   });
 
+  it('ignores an off-trail fix whose accuracy radius reaches back to the trail', () => {
+    const on = { offTrail: true, offTrackSections: false };
+    // ±90 m, 55 m off: could be on the trail.
+    expect(autoTriggerFor(fix(1, { off: 55, accuracy: 90 }), on, [])).toBeNull();
+    expect(autoTriggerFor(fix(1, { off: 55, accuracy: 56 }), on, [])).toBeNull();
+    expect(autoTriggerFor(fix(1, { off: 55, accuracy: 55 }), on, [])).toBe('off-trail');
+    expect(autoTriggerFor(fix(1, { off: 200, accuracy: 90 }), on, [])).toBe('off-trail');
+  });
+
   it('fires in a marked section only when turned on, and never without sections', () => {
     const f = fix(1, { km: 11 });
     expect(autoTriggerFor(f, { offTrail: false, offTrackSections: true }, sections)).toBe(

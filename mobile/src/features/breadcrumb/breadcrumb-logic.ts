@@ -170,6 +170,18 @@ export function thinFixes<T extends BreadcrumbFix>(
 // Triggers
 // ---------------------------------------------------------------------------
 
+/**
+ * Whether a fix is sure enough to say the hiker is off the trail: its
+ * accuracy radius must not reach back to the line, i.e. be no larger than the
+ * distance off it that it reports (itself beyond `OFF_TRAIL_THRESHOLD_M`). A
+ * vague fix (±90 m, 55 m off) could be on the trail, so it starts nothing.
+ * A fix without an accuracy is taken as given.
+ */
+export function fixIsSurelyOffTrail(fix: SnappedBreadcrumbFix): boolean {
+  if (!fixIsOffTrail(fix)) return false;
+  return fix.accuracy == null || fix.accuracy <= (fix.offTrailM ?? 0);
+}
+
 /** Which automatic triggers the hiker turned on. */
 export interface AutoTriggers {
   offTrail: boolean;
@@ -185,7 +197,7 @@ export function autoTriggerFor(
   triggers: AutoTriggers,
   sections: readonly OffTrackSection[],
 ): Exclude<RecordingTrigger, 'manual'> | null {
-  if (triggers.offTrail && fixIsOffTrail(fix)) return 'off-trail';
+  if (triggers.offTrail && fixIsSurelyOffTrail(fix)) return 'off-trail';
   if (triggers.offTrackSections && sectionAt(fix.km, sections)) return 'off-track-section';
   return null;
 }
