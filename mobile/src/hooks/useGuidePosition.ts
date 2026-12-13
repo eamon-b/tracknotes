@@ -48,7 +48,8 @@ export interface GuidePosition {
   fixTimestamp: number | null;
   /**
    * The last fix that was on the trail (within the off-trail threshold): where
-   * the hiker left it. Kept while they are off trail; null until one arrives.
+   * the hiker left it. Kept while they are off trail; null until one arrives,
+   * and cleared when location is turned off.
    */
   lastOnTrail: { lat: number; lon: number } | null;
   /** State machine value driving what the distance strip / puck render. */
@@ -113,6 +114,10 @@ export function useGuidePosition(): GuidePosition {
     setSeenLocation(location);
     if (location && location.trailKm != null && !isOffTrail(location.offTrailMeters)) {
       setLastOnTrail({ lat: location.raw.latitude, lon: location.raw.longitude });
+    } else if (!location) {
+      // Location turned off: where they left the trail belonged to that
+      // session, and a later one must not point back to it.
+      setLastOnTrail(null);
     }
   }
 
