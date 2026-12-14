@@ -1,0 +1,377 @@
+{
+  "generatedAt": "2026-12-14T00:41:40.166Z",
+  "dataYears": {
+    "start": 1994,
+    "end": 2023
+  },
+  "locations": [
+    {
+      "name": "River Road car park",
+      "lat": -38.67562,
+      "lon": 176.69908,
+      "elevation": 393,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 12.3,
+          "avgTempMax": 22,
+          "avgPrecipitation": 93.7,
+          "avgRainyDays": 10.6
+        },
+        {
+          "month": 2,
+          "avgTempMin": 12.9,
+          "avgTempMax": 21.9,
+          "avgPrecipitation": 91.3,
+          "avgRainyDays": 9.7
+        },
+        {
+          "month": 3,
+          "avgTempMin": 11.2,
+          "avgTempMax": 19.6,
+          "avgPrecipitation": 89.4,
+          "avgRainyDays": 9.6
+        },
+        {
+          "month": 4,
+          "avgTempMin": 9,
+          "avgTempMax": 16.7,
+          "avgPrecipitation": 98.2,
+          "avgRainyDays": 9.8
+        },
+        {
+          "month": 5,
+          "avgTempMin": 6.9,
+          "avgTempMax": 13.8,
+          "avgPrecipitation": 99,
+          "avgRainyDays": 10.9
+        },
+        {
+          "month": 6,
+          "avgTempMin": 4.9,
+          "avgTempMax": 11.2,
+          "avgPrecipitation": 107.8,
+          "avgRainyDays": 12
+        },
+        {
+          "month": 7,
+          "avgTempMin": 4,
+          "avgTempMax": 10.4,
+          "avgPrecipitation": 128,
+          "avgRainyDays": 13.3
+        },
+        {
+          "month": 8,
+          "avgTempMin": 4,
+          "avgTempMax": 11.3,
+          "avgPrecipitation": 108.7,
+          "avgRainyDays": 13
+        },
+        {
+          "month": 9,
+          "avgTempMin": 5.3,
+          "avgTempMax": 13.3,
+          "avgPrecipitation": 120.3,
+          "avgRainyDays": 13.6
+        },
+        {
+          "month": 10,
+          "avgTempMin": 6.9,
+          "avgTempMax": 15.7,
+          "avgPrecipitation": 114.6,
+          "avgRainyDays": 13.7
+        },
+        {
+          "month": 11,
+          "avgTempMin": 8.5,
+          "avgTempMax": 17.9,
+          "avgPrecipitation": 108.1,
+          "avgRainyDays": 12.7
+        },
+        {
+          "month": 12,
+          "avgTempMin": 11.2,
+          "avgTempMax": 20.3,
+          "avgPrecipitation": 116.8,
+          "avgRainyDays": 13.3
+        }
+      ]
+    },
+    {
+      "name": "Central Whirinaki Hut",
+      "lat": -38.77076,
+      "lon": 176.65303,
+      "elevation": 602,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 11.3,
+          "avgTempMax": 20.9,
+          "avgPrecipitation": 94.9,
+          "avgRainyDays": 11.1
+        },
+        {
+          "month": 2,
+          "avgTempMin": 11.9,
+          "avgTempMax": 20.7,
+          "avgPrecipitation": 92,
+          "avgRainyDays": 9.9
+        },
+        {
+          "month": 3,
+          "avgTempMin": 10.2,
+          "avgTempMax": 18.5,
+          "avgPrecipitation": 88.5,
+          "avgRainyDays": 9.7
+        },
+        {
+          "month": 4,
+          "avgTempMin": 8.1,
+          "avgTempMax": 15.6,
+          "avgPrecipitation": 97.2,
+          "avgRainyDays": 10.3
+        },
+        {
+          "month": 5,
+          "avgTempMin": 6.1,
+          "avgTempMax": 12.8,
+          "avgPrecipitation": 101.8,
+          "avgRainyDays": 11.1
+        },
+        {
+          "month": 6,
+          "avgTempMin": 4.1,
+          "avgTempMax": 10.2,
+          "avgPrecipitation": 109.1,
+          "avgRainyDays": 12.5
+        },
+        {
+          "month": 7,
+          "avgTempMin": 3.2,
+          "avgTempMax": 9.3,
+          "avgPrecipitation": 128.4,
+          "avgRainyDays": 13.6
+        },
+        {
+          "month": 8,
+          "avgTempMin": 3.1,
+          "avgTempMax": 10.1,
+          "avgPrecipitation": 107.8,
+          "avgRainyDays": 13.4
+        },
+        {
+          "month": 9,
+          "avgTempMin": 4.4,
+          "avgTempMax": 12.3,
+          "avgPrecipitation": 124.9,
+          "avgRainyDays": 13.9
+        },
+        {
+          "month": 10,
+          "avgTempMin": 5.9,
+          "avgTempMax": 14.6,
+          "avgPrecipitation": 115,
+          "avgRainyDays": 13.9
+        },
+        {
+          "month": 11,
+          "avgTempMin": 7.5,
+          "avgTempMax": 16.8,
+          "avgPrecipitation": 110.4,
+          "avgRainyDays": 13
+        },
+        {
+          "month": 12,
+          "avgTempMin": 10.2,
+          "avgTempMax": 19.2,
+          "avgPrecipitation": 116.3,
+          "avgRainyDays": 13.5
+        }
+      ]
+    },
+    {
+      "name": "Upper Te Hoe Hut",
+      "lat": -38.83975,
+      "lon": 176.72006,
+      "elevation": 764,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 10.3,
+          "avgTempMax": 19.8,
+          "avgPrecipitation": 93,
+          "avgRainyDays": 11.2
+        },
+        {
+          "month": 2,
+          "avgTempMin": 10.9,
+          "avgTempMax": 19.7,
+          "avgPrecipitation": 90.7,
+          "avgRainyDays": 10.2
+        },
+        {
+          "month": 3,
+          "avgTempMin": 9.2,
+          "avgTempMax": 17.4,
+          "avgPrecipitation": 87.4,
+          "avgRainyDays": 10.3
+        },
+        {
+          "month": 4,
+          "avgTempMin": 7.1,
+          "avgTempMax": 14.6,
+          "avgPrecipitation": 91.7,
+          "avgRainyDays": 10.1
+        },
+        {
+          "month": 5,
+          "avgTempMin": 5.1,
+          "avgTempMax": 11.7,
+          "avgPrecipitation": 94.4,
+          "avgRainyDays": 11.2
+        },
+        {
+          "month": 6,
+          "avgTempMin": 3,
+          "avgTempMax": 9.1,
+          "avgPrecipitation": 108.5,
+          "avgRainyDays": 12.3
+        },
+        {
+          "month": 7,
+          "avgTempMin": 2.2,
+          "avgTempMax": 8.3,
+          "avgPrecipitation": 123.9,
+          "avgRainyDays": 13.5
+        },
+        {
+          "month": 8,
+          "avgTempMin": 2.1,
+          "avgTempMax": 9.1,
+          "avgPrecipitation": 102,
+          "avgRainyDays": 13.2
+        },
+        {
+          "month": 9,
+          "avgTempMin": 3.4,
+          "avgTempMax": 11.2,
+          "avgPrecipitation": 122.9,
+          "avgRainyDays": 13.9
+        },
+        {
+          "month": 10,
+          "avgTempMin": 4.8,
+          "avgTempMax": 13.5,
+          "avgPrecipitation": 111.5,
+          "avgRainyDays": 13.9
+        },
+        {
+          "month": 11,
+          "avgTempMin": 6.5,
+          "avgTempMax": 15.7,
+          "avgPrecipitation": 107.1,
+          "avgRainyDays": 13
+        },
+        {
+          "month": 12,
+          "avgTempMin": 9.2,
+          "avgTempMax": 18.1,
+          "avgPrecipitation": 112.6,
+          "avgRainyDays": 13.7
+        }
+      ]
+    },
+    {
+      "name": "Mangakahika Hut",
+      "lat": -38.8066,
+      "lon": 176.77277,
+      "elevation": 756,
+      "monthly": [
+        {
+          "month": 1,
+          "avgTempMin": 10.2,
+          "avgTempMax": 19.8,
+          "avgPrecipitation": 95.2,
+          "avgRainyDays": 11.5
+        },
+        {
+          "month": 2,
+          "avgTempMin": 10.8,
+          "avgTempMax": 19.6,
+          "avgPrecipitation": 94.6,
+          "avgRainyDays": 10.2
+        },
+        {
+          "month": 3,
+          "avgTempMin": 9.1,
+          "avgTempMax": 17.3,
+          "avgPrecipitation": 91.2,
+          "avgRainyDays": 10.5
+        },
+        {
+          "month": 4,
+          "avgTempMin": 7,
+          "avgTempMax": 14.5,
+          "avgPrecipitation": 93.8,
+          "avgRainyDays": 10.5
+        },
+        {
+          "month": 5,
+          "avgTempMin": 5,
+          "avgTempMax": 11.8,
+          "avgPrecipitation": 90.4,
+          "avgRainyDays": 11.1
+        },
+        {
+          "month": 6,
+          "avgTempMin": 3,
+          "avgTempMax": 9.1,
+          "avgPrecipitation": 112.1,
+          "avgRainyDays": 12.4
+        },
+        {
+          "month": 7,
+          "avgTempMin": 2.1,
+          "avgTempMax": 8.3,
+          "avgPrecipitation": 122.1,
+          "avgRainyDays": 13.3
+        },
+        {
+          "month": 8,
+          "avgTempMin": 2,
+          "avgTempMax": 9.1,
+          "avgPrecipitation": 99.3,
+          "avgRainyDays": 13
+        },
+        {
+          "month": 9,
+          "avgTempMin": 3.3,
+          "avgTempMax": 11.2,
+          "avgPrecipitation": 123,
+          "avgRainyDays": 13.9
+        },
+        {
+          "month": 10,
+          "avgTempMin": 4.8,
+          "avgTempMax": 13.7,
+          "avgPrecipitation": 111.8,
+          "avgRainyDays": 13.7
+        },
+        {
+          "month": 11,
+          "avgTempMin": 6.5,
+          "avgTempMax": 15.7,
+          "avgPrecipitation": 111.3,
+          "avgRainyDays": 13.1
+        },
+        {
+          "month": 12,
+          "avgTempMin": 9.1,
+          "avgTempMax": 18.2,
+          "avgPrecipitation": 113,
+          "avgRainyDays": 13.7
+        }
+      ]
+    }
+  ]
+}
