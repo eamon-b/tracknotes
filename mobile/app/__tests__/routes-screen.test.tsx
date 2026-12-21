@@ -31,6 +31,9 @@ const ROUTE: Route = {
   descentM: 200,
   trackKey: null,
   offTrailPoints: 0,
+  category: null,
+  customCategory: null,
+  climbPartial: false,
   createdAt: '2026-07-29T00:00:00Z',
   updatedAt: '2026-07-29T00:00:00Z',
 };
@@ -98,6 +101,27 @@ describe('RoutesScreen', () => {
     expect(hydrate).toHaveBeenCalledTimes(2);
     expect(texts(tree!)).toContain('Day loop');
     expect(texts(tree!)).not.toContain('Couldn’t load');
+  });
+
+  it('shows each route’s type, and says when its climb covers only the trail', async () => {
+    useRoutesStore.setState({
+      byTrail: {
+        larapinta: [
+          { ...ROUTE, category: 'side-trip', climbPartial: true },
+          { ...ROUTE, id: 'r2', category: 'custom', customCategory: 'Bail-out' },
+          { ...ROUTE, id: 'r3', ascentM: 0, climbPartial: true },
+        ],
+      },
+      hydrate: jest.fn(async () => {}),
+    });
+    await act(async () => {
+      tree = TestRenderer.create(<RoutesScreen />);
+    });
+    const shown = texts(tree!);
+    expect(shown).toContain('Side trip · 10.0 km · ↑ 300 m (trail only)');
+    expect(shown).toContain('Bail-out · 10.0 km · ↑ 300 m|');
+    // An untyped route off the trail: neither a type nor a climb of zero.
+    expect(shown).toContain('|10.0 km|');
   });
 
   it('says so when showing a route fails', async () => {

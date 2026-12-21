@@ -86,13 +86,13 @@ export const useRoutesStore = create<RoutesState>((set, get) => ({
       const moved = new Map<string, RoutePoint[]>();
       for (const route of stale) {
         const saved = await routesRepo.getRoutePoints(db, route.id);
-        const { points, offTrail } = resnapRoutePoints(saved, track);
+        const { points, offTrail } = resnapRoutePoints(saved, track, undefined, breakStarts);
         const stats = computeRouteStats(points, track, breakStarts);
         await routesRepo.replaceRouteGeometry(db, route.id, {
           ...stats,
           trackKey,
           offTrailPoints: route.offTrailPoints + offTrail,
-          points: points.map(({ kind, lat, lon, km }) => ({ kind, lat, lon, km })),
+          points,
         });
         moved.set(route.id, points);
       }

@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { withTransaction } from './transaction';
 
-const SCHEMA_VERSION = 10;
+const SCHEMA_VERSION = 11;
 
 // Fresh v1 schema for Tracknotes. Waypoints and track geometry stay OUT of
 // SQLite — bundled trails ship as JSON assets, and user-imported trails are
@@ -396,6 +396,31 @@ const MIGRATIONS: Record<number, string> = {
       SELECT trail_id, id FROM plans WHERE deleted_at IS NULL;
 
     UPDATE schema_version SET version = 10;
+  `,
+
+  // Migration 11: what a custom route is, and how it gets from point to point.
+  //
+  // `category` is the hiker's label ('custom' with their own word in
+  // `custom_category`); NULL is a route saved before there was one. No CHECK, so
+  // another category later needs no table rebuild.
+  //
+  // Until now a leg was derived from its two points: both on the trail meant
+  // along it, anything else a straight line. The builder's modes make that a
+  // choice, so each point records how the route arrives: `leg_mode` 'trail',
+  // 'path' or 'straight' (NULL on a route's first point, and on every point
+  // saved before this, which keeps the old rule). A 'path' leg follows
+  // OpenStreetMap paths found from the map tiles when it was drawn, and those
+  // tiles may be gone or changed later, so its length (`leg_km`) and line
+  // (`leg_path`, a JSON array of [lon, lat]) are stored.
+  11: `
+    ALTER TABLE routes ADD COLUMN category TEXT;
+    ALTER TABLE routes ADD COLUMN custom_category TEXT;
+
+    ALTER TABLE route_points ADD COLUMN leg_mode TEXT;
+    ALTER TABLE route_points ADD COLUMN leg_km REAL;
+    ALTER TABLE route_points ADD COLUMN leg_path TEXT;
+
+    UPDATE schema_version SET version = 11;
   `,
 };
 
