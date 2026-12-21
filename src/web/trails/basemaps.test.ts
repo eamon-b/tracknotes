@@ -275,6 +275,48 @@ describe('addBaseLayers', () => {
     expect(f.added[1]).toContain('opentopomap.org');
   });
 
+  it('falls back to OpenTopoMap when the MapLibre worker will not load, but not for a failed tile', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const lf = RealLeaflet as unknown as typeof Leaflet;
+    const el = document.createElement('div');
+    document.body.append(el);
+    const map = lf.map(el).setView([-41.7, 145.95], 12);
+    let onError: ((event: { error: Error }) => void) | null = null;
+    const FakeGlLayer = lf.Layer.extend({
+      onAdd() {},
+      onRemove() {},
+      getMaplibreMap: () => ({
+        setStyle: () => {},
+        on: (_type: string, listener: typeof onError) => {
+          onError = listener;
+        },
+      }),
+    });
+    let made: Leaflet.Layer | null = null;
+    addBaseLayers(lf, map, {
+      newZealand: false,
+      loadGl: async () => ({ maplibreGL: () => (made = new FakeGlLayer()) }) as never,
+      checkCanopy: async () => false,
+    });
+    await vi.waitFor(() => expect(onError).not.toBeNull());
+    const hasRaster = () => {
+      let found = false;
+      map.eachLayer(l => (found ||= l instanceof lf.TileLayer));
+      return found;
+    };
+
+    onError!({ error: new Error('AJAXError: Failed to fetch (0)') });
+    await Promise.resolve();
+    expect(map.hasLayer(made!)).toBe(true);
+    expect(hasRaster()).toBe(false);
+
+    onError!({ error: new Error('Worker failed to load. Check that the worker URL is correct.') });
+    await vi.waitFor(() => expect(hasRaster()).toBe(true));
+    expect(map.hasLayer(made!)).toBe(false);
+    map.remove();
+    el.remove();
+  });
+
   it('draws the canopy only when the health check finds it', async () => {
     const withCanopy = fakeGlModule();
     const f = fakeLeaflet();

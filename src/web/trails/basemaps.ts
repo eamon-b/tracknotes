@@ -127,7 +127,7 @@ export function tracknotesStyle(theme: BasemapTheme, sources: BasemapSources): B
 }
 
 /**
- * MapLibre GL 5 needs WebGL 2. Without it (an old phone, a locked-down
+ * MapLibre GL needs WebGL 2. Without it (an old phone, a locked-down
  * browser) the Tracknotes map is not offered and OpenTopoMap is the default.
  */
 export function supportsWebGL2(): boolean {
@@ -159,6 +159,11 @@ function storageSet(key: string, value: string): void {
 }
 
 type GlModule = typeof import('./tracknotes-gl');
+
+/** MapLibre's report that its worker script did not load; it has no error class of its own. */
+function isWorkerLoadFailure(event: { error?: { message?: string } }): boolean {
+  return !!event.error?.message?.startsWith('Worker failed to load');
+}
 
 /**
  * While the Tracknotes basemap is shown its long credit line is kept to one
@@ -297,8 +302,13 @@ function tracknotesLayer(
         // onAdd runs inside Leaflet's addLayer; leave it before undoing it.
         guardStart(layer, error => queueMicrotask(() => abandon(layer, error)));
         // MapLibre logs every failed tile (offline, say) to the console unless someone listens; the layers that
-        // have tiles still draw, so there is nothing to tell the hiker.
-        gl.on('add', () => gl?.getMaplibreMap()?.on('error', () => {}));
+        // have tiles still draw, so there is nothing to tell the hiker. Without its worker, though, nothing draws at
+        // all (a page left open across a deploy, say), so that one falls back.
+        gl.on('add', () =>
+          layer.getMaplibreMap()?.on('error', event => {
+            if (isWorkerLoadFailure(event)) queueMicrotask(() => abandon(layer, event.error));
+          })
+        );
         if (map.hasLayer(group)) show(gl);
       })
       .catch(fail);

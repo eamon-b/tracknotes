@@ -36,3 +36,9 @@ interface ImportMeta {
  * TypeScript 6 checks that side-effect imports resolve (`noUncheckedSideEffectImports` is on by default), so CSS needs a module declaration.
  */
 declare module '*.css' {}
+
+/** A dependency's worker script that Vite bundles on its own, giving its URL (`tracknotes-gl.ts`, MapLibre's). */
+declare module '*?worker&url' {
+  const url: string;
+  export default url;
+}
