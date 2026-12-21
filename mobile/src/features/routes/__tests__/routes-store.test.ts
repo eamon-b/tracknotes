@@ -33,6 +33,9 @@ function route(id: string, name = id): Route {
     descentM: 200,
     trackKey: null,
     offTrailPoints: 0,
+    category: null,
+    customCategory: null,
+    climbPartial: false,
     createdAt: '2026-07-29T00:00:00Z',
     updatedAt: '2026-07-29T00:00:00Z',
   };

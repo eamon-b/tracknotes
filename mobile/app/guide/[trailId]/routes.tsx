@@ -1,8 +1,8 @@
 /**
  * Routes screen — the trail's saved custom routes.
  *
- * Lists each saved route with its denormalized stats (unit-aware distance +
- * ascent), lets the hiker activate one (overlaid on the map + highlighted on
+ * Lists each saved route with its type (day, alternate, …) and denormalized
+ * stats (unit-aware distance + ascent), lets the hiker activate one (overlaid on the map + highlighted on
  * the elevation profile via the routes store) or clear the active route, and
  * delete a route with confirmation. Routes are BUILT on the map pane (Draw
  * route); this screen only manages the saved set.
@@ -11,11 +11,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { formatDistance, formatElevation } from '@lib/format-distance';
+import { formatDistance, formatElevation, type DistanceUnit } from '@lib/format-distance';
 import { useTheme } from '../../../src/theme';
 import { radii, spacing, typography } from '../../../src/tokens';
 import { useSettingsStore } from '../../../src/state/settings-store';
 import { useGuide } from '../../../src/features/guide/GuideContext';
+import { routeCategoryLabel } from '../../../src/features/routes/route-category';
 import { useRoutesStore } from '../../../src/features/routes/routes-store';
 import type { Route } from '../../../src/db/routes-repo';
 import { ScreenScrollView } from '../../../src/navigation/ScreenScrollView';
@@ -106,8 +107,8 @@ export default function RoutesScreen() {
         <View style={styles.empty}>
           <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>No routes yet</Text>
           <Text style={[styles.emptyHint, { color: colors.textSecondary }]}>
-            Open the map and tap the ✎ button to draw a route — tap along the trail to add points,
-            then save it here.
+            Open the map and tap the ✎ button to draw a route along the trail, along mapped paths or
+            in straight lines, then save it here.
           </Text>
           <Pressable
             onPress={() => router.back()}
@@ -162,7 +163,7 @@ export default function RoutesScreen() {
                   )}
                 </View>
                 <Text style={[styles.stats, { color: colors.textSecondary }]}>
-                  {formatDistance(route.totalKm, units)} · ↑ {formatElevation(route.ascentM, units)}
+                  {routeStats(route, units)}
                 </Text>
                 {route.offTrailPoints > 0 && (
                   <Text style={[styles.notice, { color: colors.warning }]}>
@@ -186,6 +187,18 @@ export default function RoutesScreen() {
       )}
     </ScreenScrollView>
   );
+}
+
+/** "Day · 12.3 km · ↑ 480 m", the climb left out or qualified where it is not known. */
+function routeStats(route: Route, units: DistanceUnit): string {
+  const climb = `↑ ${formatElevation(route.ascentM, units)}`;
+  return [
+    routeCategoryLabel(route),
+    formatDistance(route.totalKm, units),
+    !route.climbPartial ? climb : route.ascentM > 0 ? `${climb} (trail only)` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /**

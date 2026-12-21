@@ -54,6 +54,68 @@ describe('routes-repo', () => {
     expect(points.map((p) => p.seq)).toEqual([0, 1, 2]);
   });
 
+  it('keeps how each point is reached, and the line of a path leg', async () => {
+    const d = await db();
+    const { id } = await routesRepo.createRoute(
+      d,
+      sampleRoute({
+        points: [
+          { kind: 'snap', lat: -23.5, lon: 133.2, km: 0 },
+          { kind: 'snap', lat: -23.6, lon: 133.3, km: 12.5, leg: { mode: 'trail' } },
+          {
+            kind: 'sketch',
+            lat: -23.7,
+            lon: 133.4,
+            km: null,
+            leg: { mode: 'path', km: 1.25, path: [[133.35000012, -23.65]] },
+          },
+        ],
+      }),
+    );
+    const points = await routesRepo.getRoutePoints(d, id);
+    expect(points.map((p) => p.leg)).toEqual([
+      undefined,
+      { mode: 'trail' },
+      { mode: 'path', km: 1.25, path: [[133.35, -23.65]] },
+    ]);
+  });
+
+  it('stores the type, with the hiker’s own word only for a custom one', async () => {
+    const d = await db();
+    const day = await routesRepo.createRoute(
+      d,
+      sampleRoute({ category: 'day', customCategory: 'ignored' }),
+    );
+    const own = await routesRepo.createRoute(
+      d,
+      sampleRoute({ category: 'custom', customCategory: 'Bail-out' }),
+    );
+    const untyped = await routesRepo.createRoute(d, sampleRoute());
+    expect(await storedRoute(d, day.id)).toMatchObject({ category: 'day', customCategory: null });
+    expect(await storedRoute(d, own.id)).toMatchObject({
+      category: 'custom',
+      customCategory: 'Bail-out',
+    });
+    expect((await storedRoute(d, untyped.id))?.category).toBeNull();
+  });
+
+  it('says when some of a route is off the trail, so its climb is partial', async () => {
+    const d = await db();
+    const a = { kind: 'snap' as const, lat: -23.5, lon: 133.2, km: 0 };
+    const b = { kind: 'snap' as const, lat: -23.6, lon: 133.3, km: 12.5 };
+    const cases: [NewRoute['points'], boolean][] = [
+      [[a, b], false], // saved before legs were recorded
+      [[a, { ...b, leg: { mode: 'trail' } }], false],
+      [[a, { ...b, leg: { mode: 'straight' } }], true],
+      [[a, { kind: 'sketch', lat: 0, lon: 0, km: null }], true],
+    ];
+    for (const [points, partial] of cases) {
+      const route = await routesRepo.createRoute(d, sampleRoute({ points }));
+      expect(route.climbPartial).toBe(partial);
+      expect((await storedRoute(d, route.id))?.climbPartial).toBe(partial);
+    }
+  });
+
   it('records the track a route was snapped to, unknown by default', async () => {
     const d = await db();
     const unknown = await routesRepo.createRoute(d, sampleRoute());

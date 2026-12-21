@@ -1180,6 +1180,24 @@ export const GuideMap = memo(
       [colors.textSecondary],
     );
 
+    // The distance to each point of the route being drawn.
+    const routeVertexLabelStyle = useMemo(
+      () => ({
+        textField: ['get', 'label'] as unknown as string,
+        textFont: labelFont,
+        textSize: 13,
+        textColor: ink.labelText,
+        textHaloColor: ink.labelHalo,
+        textHaloWidth: 2.5,
+        textOffset: [0, -0.9] as [number, number],
+        textAnchor: 'bottom' as const,
+        textAllowOverlap: false,
+        // Later points first, so where they crowd the newest figure shows.
+        symbolSortKey: ['-', 0, ['get', 'order']] as unknown as number,
+      }),
+      [labelFont, ink.labelText, ink.labelHalo],
+    );
+
     const routeVertexStyle = useMemo(
       () => ({
         circleRadius: 5,
@@ -1794,6 +1812,12 @@ export const GuideMap = memo(
             id="guide-route-vertices"
             filter={ROUTE_VERTEX_FILTER}
             style={routeVertexStyle}
+          />
+          <Layer
+            type="symbol"
+            id="guide-route-vertex-labels"
+            filter={ROUTE_VERTEX_FILTER}
+            style={routeVertexLabelStyle}
           />
         </GeoJSONSource>
 
