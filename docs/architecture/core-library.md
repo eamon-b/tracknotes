@@ -223,6 +223,7 @@ Shared processing modules (used by both web and mobile):
 - `path-network.ts` - Walking routes along mapped OpenStreetMap paths, from the vector tiles the maps already draw (the basemap's `roads` layer), for the phone's route builder.
   `PathNetwork` joins the tiles' lines into a graph and `route` finds the way between two places (A*, distance weighted by `walkingCost`: paths first, big roads and private ways last; motorways, rail and ferries never).
   Tiles are simplified, so lines meet where an end lies within 3 m of another line and where two cross, except on a bridge or in a tunnel, which join only at their ends.
+  The z14 tiles leave out flights of steps, so there a dead end meets another line within 20 m.
   `tilesForLeg` / `tilesAround` say which tiles to load (z15, or z14 for a long leg; none when it is too far); the caller fetches them and tries each wider area in turn.
 - `vector-tile-lines.ts` - `decodeTileLines`: the line features of one layer of a Mapbox Vector Tile, dependency-free and RN-safe
 - `decision-points.ts` - `nextDecisionPoint`: the next junction, ford or hazard waypoint (`DECISION_POINT_TYPES`, exact types: a gate shares the junction glyph but asks nothing) or alternate/side-trip junction ahead of a km on a direction-applied trail; termini and variants hanging off another alternate (`parent`) are left out

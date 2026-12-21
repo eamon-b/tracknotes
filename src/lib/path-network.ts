@@ -68,7 +68,7 @@ export type PathRouteResult = { ok: true; route: PathRoute } | { ok: false; reas
 
 // --- Which tiles --------------------------------------------------------------
 
-/** Every path is in the deepest tiles; the level above leaves out only pavements and crossings. */
+/** Every path is in the deepest tiles; the level above leaves out steps, pavements and crossings. */
 const DETAIL_ZOOM = 15;
 const WIDE_ZOOM = 14;
 const MAX_DETAIL_TILES = 36;
@@ -143,6 +143,12 @@ export function walkingCost(properties: Record<string, TileProperty>): number | 
 
 // --- The network --------------------------------------------------------------
 
+/**
+ * Above the deepest tiles, a dead end this close to another line meets it. A
+ * flight of steps is a line of its own there and missing here, so a track with
+ * steps in it would otherwise stop at every one.
+ */
+const JOIN_DEAD_END_M = 20;
 /** A line's end this close to another line meets it. */
 const JOIN_END_M = 3;
 /** Any other vertex has to be on the line, give or take the tiles' rounding. */
@@ -153,6 +159,8 @@ const CELL = 128;
 interface Segment {
   a: number;
   b: number;
+  /** Which of the tiles' lines it is part of. */
+  line: number;
   cost: number;
   /** On a bridge or in a tunnel: others do not meet it part-way. */
   separated: boolean;
@@ -205,7 +213,7 @@ export class PathNetwork {
         }
       }
     }
-    this.join(segments, new Set(shared.values()), ends);
+    this.join(segments, new Set(shared.values()), ends, (first?.z ?? 0) < DETAIL_ZOOM);
     this.labelComponents();
   }
 
@@ -253,6 +261,7 @@ export class PathNetwork {
     ends: Set<number>
   ): void {
     const count = coords.length / 2;
+    const line = segments.length; // the index of its first segment, so its own
     let previous = -1;
     for (let i = 0; i < count; i++) {
       const x = Math.round(coords[2 * i] + dx);
@@ -269,13 +278,18 @@ export class PathNetwork {
         if (known === undefined) shared.set(key, node);
         if (isEnd) ends.add(node);
       }
-      if (previous >= 0 && previous !== node) segments.push({ a: previous, b: node, cost, separated });
+      if (previous >= 0 && previous !== node) segments.push({ a: previous, b: node, line, cost, separated });
       previous = node;
     }
   }
 
   /** Meet lines where they touch or cross, and turn the segments into edges. */
-  private join(segments: readonly Segment[], shared: ReadonlySet<number>, ends: ReadonlySet<number>): void {
+  private join(
+    segments: readonly Segment[],
+    shared: ReadonlySet<number>,
+    ends: ReadonlySet<number>,
+    stepsMissing: boolean
+  ): void {
     const { xs, ys } = this;
     const cells = new Map<number, number[]>();
     const cellKey = (cx: number, cy: number) => (cy + 1) * 0x100000 + cx + 1;
@@ -296,29 +310,73 @@ export class PathNetwork {
       else splits.set(index, [{ t, node }]);
     };
 
-    const joinEndUnits = JOIN_END_M / this.metresPerUnit;
-    for (const node of shared) {
-      const reach = ends.has(node) ? Math.max(joinEndUnits, JOIN_VERTEX_UNITS) : JOIN_VERTEX_UNITS;
+    /** The segments within `reach` of a node, other than its own. */
+    const near = (node: number, reach: number) => {
       const x = xs[node];
       const y = ys[node];
-      const seen = new Set<number>();
+      const found = new Map<number, ReturnType<typeof nearestOnSegment>>();
       for (let cy = Math.floor((y - reach) / CELL); cy <= Math.floor((y + reach) / CELL); cy++) {
         for (let cx = Math.floor((x - reach) / CELL); cx <= Math.floor((x + reach) / CELL); cx++) {
           for (const index of cells.get(cellKey(cx, cy)) ?? []) {
-            if (seen.has(index)) continue;
-            seen.add(index);
             const s = segments[index];
-            if (s.a === node || s.b === node) continue;
-            const near = nearestOnSegment(x, y, xs[s.a], ys[s.a], xs[s.b], ys[s.b]);
-            if (near.distance > reach) continue;
-            if (near.t > 0 && near.t < 1) {
-              if (!s.separated) split(index, near.t, node);
-            } else {
-              const end = near.t <= 0 ? s.a : s.b;
-              if (shared.has(end)) this.addEdge(node, end, s.cost);
-            }
+            if (found.has(index) || s.a === node || s.b === node) continue;
+            const at = nearestOnSegment(x, y, xs[s.a], ys[s.a], xs[s.b], ys[s.b]);
+            if (at.distance <= reach) found.set(index, at);
           }
         }
+      }
+      return found;
+    };
+
+    /** How many lines each node is on or met by, to tell a dead end. */
+    const meets = new Map<number, number>();
+    const meet = (node: number) => meets.set(node, (meets.get(node) ?? 0) + 1);
+    const lineOf = new Map<number, number>();
+    for (const s of segments) {
+      for (const node of [s.a, s.b]) {
+        meet(node);
+        lineOf.set(node, s.line);
+      }
+    }
+
+    const joinEndUnits = JOIN_END_M / this.metresPerUnit;
+    for (const node of shared) {
+      const reach = ends.has(node) ? Math.max(joinEndUnits, JOIN_VERTEX_UNITS) : JOIN_VERTEX_UNITS;
+      for (const [index, at] of near(node, reach)) {
+        const s = segments[index];
+        if (at.t > 0 && at.t < 1) {
+          if (s.separated) continue;
+          split(index, at.t, node);
+        } else {
+          const end = at.t <= 0 ? s.a : s.b;
+          if (!shared.has(end)) continue;
+          this.addEdge(node, end, s.cost);
+          meet(end);
+        }
+        meet(node);
+      }
+    }
+
+    if (stepsMissing) {
+      const reach = JOIN_DEAD_END_M / this.metresPerUnit;
+      for (const node of ends) {
+        if (meets.get(node) !== 1) continue;
+        let best: { index: number; t: number; x: number; y: number; distance: number } | null = null;
+        for (const [index, at] of near(node, reach)) {
+          const s = segments[index];
+          // The line that ends here is no way on, nor is the middle of a bridge.
+          if (s.line === lineOf.get(node)) continue;
+          if (at.t > 0 && at.t < 1 ? s.separated : !shared.has(at.t <= 0 ? s.a : s.b)) continue;
+          if (!best || at.distance < best.distance) best = { index, ...at };
+        }
+        if (!best) continue;
+        const s = segments[best.index];
+        let onto = best.t <= 0 ? s.a : s.b;
+        if (best.t > 0 && best.t < 1) {
+          onto = this.addNode(best.x, best.y);
+          split(best.index, best.t, onto);
+        }
+        this.addEdge(node, onto, 1);
       }
     }
 

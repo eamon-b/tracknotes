@@ -90,6 +90,25 @@ describe('PathNetwork.route', () => {
     expect(result.ok && result.route.distanceKm).toBeCloseTo(km(at(3000, 500), at(1000, 500, 1)), 3);
   });
 
+  it('carries on over steps the wide tiles leave out, but not over a real gap', () => {
+    // A z14 unit is two z15 ones on the ground.
+    const wide = (gap: number) =>
+      new PathNetwork([
+        { ...tile([path([500, 500, 2000, 500]), path([2000 + gap, 500, 3500, 500])]), z: 14, x: X / 2, y: Y / 2 },
+      ]);
+    const place = (x: number): PathPoint => ({ lat: at(0, 1000).lat, lon: at(2 * x, 0).lon });
+    expect(wide(15).route(place(600), place(3400), 50).ok).toBe(true);
+    expect(wide(100).route(place(600), place(3400), 50)).toEqual({ ok: false, reason: 'not-connected' });
+    // The steps can come out part-way along another path, too.
+    const onto = new PathNetwork([
+      { ...tile([path([500, 500, 2000, 500]), path([2015, 100, 2015, 3000])]), z: 14, x: X / 2, y: Y / 2 },
+    ]);
+    expect(onto.route(place(600), { lat: at(0, 5000).lat, lon: at(4030, 0).lon }, 50).ok).toBe(true);
+    // The deepest tiles have the steps, so a gap there is one.
+    const detail = new PathNetwork([tile([path([500, 500, 2000, 500]), path([2030, 500, 3500, 500])])]);
+    expect(detail.route(at(600, 500), at(3400, 500), 50)).toEqual({ ok: false, reason: 'not-connected' });
+  });
+
   it('takes the shorter way round', () => {
     const lines = [path([500, 500, 3500, 500]), path([500, 500, 500, 3500, 3500, 3500, 3500, 500])];
     expect(route(lines, at(500, 500), at(3500, 500)).points).toHaveLength(2);
