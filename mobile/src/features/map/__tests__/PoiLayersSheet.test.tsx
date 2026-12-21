@@ -244,7 +244,8 @@ describe('PoiLayersSheet — the resupply legs switch', () => {
   });
 });
 
-describe('PoiLayersSheet — the background map (New Zealand guides)', () => {
+describe('PoiLayersSheet — the background map', () => {
+  const NZ = ['default', 'relief', 'nz-topo50'] as const;
   const renderWith = (
     background?: React.ComponentProps<typeof PoiLayersSheet>['background'],
     showPoiControls = true,
@@ -269,14 +270,14 @@ describe('PoiLayersSheet — the background map (New Zealand guides)', () => {
       (n) => n.props.accessibilityRole === 'radio' && typeof n.props.onPress === 'function',
     );
 
-  it('is not offered off New Zealand', () => {
+  it('is left out when the pane passes none', () => {
     const tree = renderWith(undefined);
     expect(radios(tree)).toHaveLength(0);
     expect(texts(tree)).not.toContain('Background map');
   });
 
   it('offers the standard map and NZ Topo50, marking the one in use', () => {
-    const tree = renderWith({ value: 'nz-topo50', onChange: jest.fn() });
+    const tree = renderWith({ options: NZ, value: 'nz-topo50', onChange: jest.fn() });
     expect(texts(tree)).toEqual(
       expect.arrayContaining(['Map layers', 'Background map', 'Standard map', 'NZ Topo50']),
     );
@@ -286,21 +287,37 @@ describe('PoiLayersSheet — the background map (New Zealand guides)', () => {
     ]);
     expect(checked).toEqual([
       ['Standard map', false],
+      ['LiDAR relief', false],
       ['NZ Topo50', true],
     ]);
   });
 
   it('hands the pick back to the pane', () => {
     const onChange = jest.fn();
-    const tree = renderWith({ value: 'default', onChange });
+    const tree = renderWith({ options: NZ, value: 'default', onChange });
     act(() => {
-      (radios(tree)[1].props.onPress as () => void)();
+      (radios(tree)[2].props.onPress as () => void)();
     });
     expect(onChange).toHaveBeenCalledWith('nz-topo50');
   });
 
   it('says Topo50 needs a connection', () => {
-    const tree = renderWith({ value: 'default', onChange: jest.fn() }, false);
-    expect(texts(tree).join(' ')).toMatch(/loads over the internet/);
+    const tree = renderWith({ options: NZ, value: 'default', onChange: jest.fn() }, false);
+    expect(texts(tree).join(' ')).toMatch(/load over the internet/);
+  });
+
+  it('offers only the maps the guide has', () => {
+    const tree = renderWith({
+      options: ['default', 'relief', 'vegetation'],
+      value: 'default',
+      onChange: jest.fn(),
+    });
+    expect(radios(tree).map((n) => n.props.accessibilityLabel)).toEqual([
+      'Standard map',
+      'LiDAR relief',
+      'Vegetation',
+    ]);
+    expect(texts(tree).join(' ')).toMatch(/Only the standard map works offline/);
+    expect(texts(tree).join(' ')).not.toMatch(/Topo50/);
   });
 });
