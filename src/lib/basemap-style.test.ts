@@ -6,6 +6,7 @@ import {
   CANOPY_LAYER_IDS,
   CANOPY_MIN_ZOOM,
   CONTOUR_LAYER_IDS,
+  LIDAR_DEM,
   MAPTERHORN_DEM,
   ONLINE_FONTS,
   ONLINE_GLYPHS,
@@ -30,6 +31,35 @@ function tierZoom(elevation: number): number {
   if (elevation % 20 === 0) return 12;
   return 13;
 }
+
+describe('buildBasemapStyle views', () => {
+  const sources = { ...ALL, dem: LIDAR_DEM, vegetation: { type: 'raster', tiles: ['https://example.test/veg'] } };
+  const view = (v?: 'topo' | 'relief' | 'vegetation') =>
+    buildBasemapStyle({ theme: 'light', view: v, sources, glyphs: ONLINE_GLYPHS, fonts: ONLINE_FONTS });
+  const ids = (v?: 'topo' | 'relief' | 'vegetation') => view(v).layers.map(l => l.id);
+
+  it('is the topo unless asked, with no vegetation raster', () => {
+    expect(view()).toEqual(view('topo'));
+    expect(ids()).toContain('canopy');
+    expect(ids()).not.toContain('vegetation');
+    expect(view().sources.vegetation).toBeUndefined();
+  });
+
+  it('relief: no land cover or fine contours, but the water, paths and 100 m lines', () => {
+    const relief = ids('relief');
+    for (const id of ['canopy', 'forest-fallback', 'landuse-scrub', 'contour-10', 'contour-20', 'vegetation'])
+      expect(relief).not.toContain(id);
+    expect(relief).toEqual(expect.arrayContaining(['hillshade', 'water', 'road-path', 'contour-100', 'cliff']));
+    expect(view('relief').sources.canopy).toBeUndefined();
+  });
+
+  it('vegetation: the raster is the only land cover, under the shading', () => {
+    const veg = ids('vegetation');
+    expect(veg.indexOf('vegetation')).toBeGreaterThan(veg.indexOf('background'));
+    expect(veg.indexOf('vegetation')).toBeLessThan(veg.indexOf('hillshade'));
+    expect(veg.filter(id => /canopy|forest|landuse/.test(id))).toEqual([]);
+  });
+});
 
 describe('buildBasemapStyle', () => {
   for (const theme of ['light', 'dark'] as const) {

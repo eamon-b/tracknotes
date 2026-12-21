@@ -24,11 +24,13 @@
 
 import {
   buildBasemapStyle,
+  LIDAR_DEM,
   MAPTERHORN_DEM,
   ONLINE_FONTS,
   ONLINE_GLYPHS,
   type BasemapSources,
 } from '@lib/basemap-style';
+import { DEA_GREEN_COVER_SOURCE } from '@lib/vegetation-cover';
 import type { MapBasemap, MapTheme } from '../features/map/map-style';
 import {
   CANOPY_MAX_ZOOM,
@@ -119,6 +121,10 @@ function vectorSource(tileUrl: string, source: string, minzoom: number, maxzoom:
  * services/nz-topo50-style): the Tracknotes basemap's background and glyphs,
  * the Topo50 raster, and no contours or canopy, so neither worker's health is
  * asked about at all.
+ *
+ * `'relief'` and `'vegetation'` are the basemap's own views: terrain at LiDAR
+ * detail in place of the land cover, with the vegetation raster over it for
+ * the second. Neither draws canopy, so its health is not asked about.
  */
 export async function getOnlineMapStyle(
   theme: MapTheme = 'light',
@@ -135,6 +141,7 @@ export async function getOnlineMapStyle(
     return topo50OnlineStyle(base as unknown as Parameters<typeof topo50OnlineStyle>[0], theme);
   }
 
+  const view = basemap === 'default' ? 'topo' : basemap;
   const contourTileUrl = getContourTileUrl();
   if (!contourTileUrl) {
     console.warn(
@@ -145,7 +152,7 @@ export async function getOnlineMapStyle(
 
   const [contoursHealthy, canopyHealthy] = await Promise.all([
     contourTileUrl ? isSourceHealthy(contourTileUrl, CONTOUR_SOURCE) : Promise.resolve(false),
-    isSourceHealthy(basemapTileUrl, CANOPY_SOURCE),
+    view === 'topo' ? isSourceHealthy(basemapTileUrl, CANOPY_SOURCE) : Promise.resolve(false),
   ]);
 
   if (contourTileUrl && !contoursHealthy) {
@@ -156,8 +163,9 @@ export async function getOnlineMapStyle(
 
   const sources: BasemapSources = {
     base: vectorSource(basemapTileUrl, BASE_SOURCE, 0, CORRIDOR_MAX_ZOOM),
-    dem: MAPTERHORN_DEM,
+    dem: view === 'topo' ? MAPTERHORN_DEM : LIDAR_DEM,
   };
+  if (view === 'vegetation') sources.vegetation = DEA_GREEN_COVER_SOURCE;
   if (contourTileUrl && contoursHealthy) {
     sources.contour = vectorSource(
       contourTileUrl,
@@ -172,5 +180,5 @@ export async function getOnlineMapStyle(
     sources.canopy = vectorSource(basemapTileUrl, CANOPY_SOURCE, CANOPY_MIN_ZOOM, CANOPY_MAX_ZOOM);
   }
 
-  return buildBasemapStyle({ theme, sources, glyphs: ONLINE_GLYPHS, fonts: ONLINE_FONTS });
+  return buildBasemapStyle({ theme, view, sources, glyphs: ONLINE_GLYPHS, fonts: ONLINE_FONTS });
 }

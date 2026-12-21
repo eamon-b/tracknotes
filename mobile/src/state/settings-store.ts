@@ -22,6 +22,8 @@
  *    (`'default'`) or NZ Topo50 (the layers sheet's "Background map"). One
  *    value for every NZ guide, as the website's one localStorage key is; a
  *    display preference of this phone, never part of a synced plan.
+ *  - `basemap` — the same choice on every other guide: the standard map, LiDAR
+ *    relief or, in Australia, vegetation cover.
  *  - `currentTrailId` — the guide the walker is on right now, or null. My
  *    Guides lists it first, and a fresh launch opens straight into it, so a
  *    walker mid-trail is not scrolling past every other trail each time.
@@ -59,6 +61,8 @@ export interface SettingsState {
   showResupplyLegs: boolean;
   /** Background map on a New Zealand guide (the layers sheet's choice). */
   nzBasemap: MapBasemap;
+  /** Background map on every other guide. */
+  basemap: MapBasemap;
 
   setUnits: (units: Units) => void;
   setDirection: (trailId: string, direction: Direction) => void;
@@ -70,12 +74,18 @@ export interface SettingsState {
   setGpsOnGuideOpen: (on: boolean) => void;
   setShowResupplyLegs: (on: boolean) => void;
   setNzBasemap: (basemap: MapBasemap) => void;
+  setBasemap: (basemap: MapBasemap) => void;
   /** Mark a trail as the one being hiked now; null clears it. */
   setCurrentTrail: (trailId: string | null) => void;
   /** Clear the current trail only if it is `trailId` (e.g. that guide was deleted). */
   clearCurrentTrailIf: (trailId: string) => void;
   /** Imperative read (non-reactive). Components should select the field. */
   getDirection: (trailId: string) => Direction;
+}
+
+/** A saved background map, or the default when it is not one of `choices`. */
+function knownBasemap(saved: unknown, choices: MapBasemap[]): MapBasemap {
+  return choices.find((choice) => choice === saved) ?? 'default';
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -88,6 +98,7 @@ export const useSettingsStore = create<SettingsState>()(
       currentTrailId: null,
       showResupplyLegs: false,
       nzBasemap: 'default',
+      basemap: 'default',
 
       setUnits: (units) => set({ units }),
 
@@ -128,6 +139,7 @@ export const useSettingsStore = create<SettingsState>()(
       setGpsOnGuideOpen: (gpsOnGuideOpen) => set({ gpsOnGuideOpen }),
       setShowResupplyLegs: (showResupplyLegs) => set({ showResupplyLegs }),
       setNzBasemap: (nzBasemap) => set({ nzBasemap }),
+      setBasemap: (basemap) => set({ basemap }),
       setCurrentTrail: (trailId) => set({ currentTrailId: trailId }),
 
       clearCurrentTrailIf: (trailId) =>
@@ -146,6 +158,7 @@ export const useSettingsStore = create<SettingsState>()(
         currentTrailId: s.currentTrailId,
         showResupplyLegs: s.showResupplyLegs,
         nzBasemap: s.nzBasemap,
+        basemap: s.basemap,
       }),
       // A blob written by an older build knows nothing about categories added
       // since, and a corrupted one knows nothing at all; normalising on the way
@@ -159,9 +172,10 @@ export const useSettingsStore = create<SettingsState>()(
           gpsOnGuideOpen: saved.gpsOnGuideOpen === true,
           currentTrailId: typeof saved.currentTrailId === 'string' ? saved.currentTrailId : null,
           showResupplyLegs: saved.showResupplyLegs === true,
-          // Anything but the one other choice (an older build's blob, or a
+          // Anything but a choice that store offers (an older build's blob, or a
           // value a later build added) reads as the default map.
-          nzBasemap: saved.nzBasemap === 'nz-topo50' ? 'nz-topo50' : 'default',
+          nzBasemap: knownBasemap(saved.nzBasemap, ['nz-topo50', 'relief']),
+          basemap: knownBasemap(saved.basemap, ['relief', 'vegetation']),
         };
       },
     },

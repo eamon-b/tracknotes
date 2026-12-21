@@ -33,6 +33,7 @@ import { debounce, loadGeneratedTrail, niceAxisTicks } from './viewer-utils';
 import { linkifyText } from '../linkify-text';
 import { addBaseLayers, currentBasemapTheme } from './basemaps';
 import { isNewZealandTrail } from '@lib/nz-topo50';
+import { isAustralianTrail } from '@lib/vegetation-cover';
 import { mainRouteColors } from './route-colors';
 import { buildGpx, csvBlob, csvQuote } from './trail-export';
 import { loadWatchPrefs, saveWatchPrefs } from './watch-export-prefs';
@@ -1025,7 +1026,7 @@ function initMap(trail: Trail): void {
       scrollWheelZoom: true,
     });
 
-    addBaseLayers(L, map, { newZealand: isNewZealandTrail(trail) });
+    addBaseLayers(L, map, { newZealand: isNewZealandTrail(trail), australia: isAustralianTrail(trail) });
 
     L.control.scale({ metric: true, imperial: false }).addTo(map);
     addExpandControl(map);
