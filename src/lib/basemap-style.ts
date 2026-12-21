@@ -26,9 +26,18 @@
  *    built for. Inside the coverage the classes are the only forest drawn; outside
  *    it (or with no canopy source at all) OSM wood/forest stands in.
  *  - `dem` (optional): a terrarium-encoded raster-dem for shaded relief.
+ *  - `vegetation` (optional): a raster of vegetation cover, drawn only by the
+ *    `vegetation` view.
+ *
+ * `view` picks what the ground shows, under the same water, paths and labels:
+ * `topo` (the default, everything above), `relief` (bare shaded ground, for
+ * reading LiDAR terrain) or `vegetation` (the vegetation raster over that relief).
  */
 
 export type BasemapTheme = 'light' | 'dark';
+
+/** What the ground shows: the full topo, bare relief, or vegetation cover. */
+export type BasemapView = 'topo' | 'relief' | 'vegetation';
 
 /** A MapLibre source definition (vector, raster-dem), passed through as is. */
 export type BasemapSource = Record<string, unknown>;
@@ -38,6 +47,7 @@ export interface BasemapSources {
   contour?: BasemapSource;
   canopy?: BasemapSource;
   dem?: BasemapSource;
+  vegetation?: BasemapSource;
 }
 
 /** Font stacks the glyph server (or the bundled glyphs) can serve. */
@@ -49,6 +59,8 @@ export interface BasemapFonts {
 
 export interface BasemapStyleOptions {
   theme: BasemapTheme;
+  /** Default `topo`. */
+  view?: BasemapView;
   sources: BasemapSources;
   /** Glyph URL template with `{fontstack}` and `{range}`. */
   glyphs: string;
@@ -114,7 +126,21 @@ export const MAPTERHORN_DEM: BasemapSource = {
   attribution: '<a href="https://mapterhorn.com/attribution">© Mapterhorn</a>',
 };
 
+/**
+ * The same terrain at its full detail. Above z12 Mapterhorn serves national
+ * LiDAR models where they exist: Australia 5 m (to z14), Tasmania 2 m,
+ * New Zealand and much of the US 1 m (to z16). Where there is none it answers
+ * 404, and MapLibre scales up the deepest tile it has (30 m Copernicus).
+ */
+export const LIDAR_DEM: BasemapSource = { ...MAPTERHORN_DEM, maxzoom: 16 };
+
 interface Palette {
+  /** Ground of the `relief` and `vegetation` views: a mid tone, so light and shade both show. */
+  reliefGround: string;
+  reliefShadow: string;
+  reliefHighlight: string;
+  /** `raster-brightness-max` of the vegetation raster. */
+  vegetationBrightness: number;
   ground: string;
   /** Canopy class 1..5 fills, index 0 = class 1. */
   canopy: [string, string, string, string, string];
@@ -155,6 +181,10 @@ interface Palette {
 
 const PALETTES: Record<BasemapTheme, Palette> = {
   light: {
+    reliefGround: '#dcd8cf',
+    reliefShadow: '#2b241b',
+    reliefHighlight: '#ffffff',
+    vegetationBrightness: 1,
     ground: '#f5f2e9',
     canopy: ['#d6e7b6', '#c4dea2', '#acd18d', '#92c378', '#6fa45d'],
     canopyOpacity: 1,
@@ -191,6 +221,10 @@ const PALETTES: Record<BasemapTheme, Palette> = {
     peak: '#4b3622',
   },
   dark: {
+    reliefGround: '#3a3e3d',
+    reliefShadow: '#000000',
+    reliefHighlight: '#a9b4bd',
+    vegetationBrightness: 0.6,
     ground: '#171b19',
     canopy: ['#1e2f20', '#1f3421', '#203a21', '#1f4022', '#1d4723'],
     canopyOpacity: 1,
@@ -240,6 +274,27 @@ export const CONTOUR_LAYER_IDS = [
 /** Layer ids drawn from the canopy source. */
 export const CANOPY_LAYER_IDS = ['canopy-mask', 'canopy'];
 
+/**
+ * Land-cover fills the `relief` and `vegetation` views leave out: colour that
+ * means something else would hide the shading, or read as vegetation.
+ */
+const LAND_COVER_LAYER_IDS = new Set([
+  'forest-fallback-low',
+  'forest-fallback',
+  'landuse-urban',
+  'landuse-grass',
+  'landuse-scrub',
+  'landuse-rock',
+  'landuse-ice',
+  'landuse-wetland',
+]);
+
+/**
+ * Contours the `relief` view also leaves out: they come from 30 m satellite
+ * heights and visibly disagree with LiDAR ground. The 100 m lines stay, for scale.
+ */
+const FINE_CONTOUR_LAYER_IDS = new Set(['contour-10', 'contour-20', 'contour-50']);
+
 const zoomRamp = (...stops: number[]): unknown[] => ['interpolate', ['linear'], ['zoom'], ...stops];
 const kindIn = (kinds: string[]): unknown[] => ['in', ['get', 'kind'], ['literal', kinds]];
 
@@ -251,14 +306,19 @@ const kindIn = (kinds: string[]): unknown[] => ['in', ['get', 'kind'], ['literal
 export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
   const P = PALETTES[opts.theme];
   const F = opts.fonts;
-  const { base, contour, canopy, dem } = opts.sources;
+  const view = opts.view ?? 'topo';
+  const topo = view === 'topo';
+  const { base, contour, dem } = opts.sources;
+  const canopy = topo ? opts.sources.canopy : undefined;
+  const vegetation = view === 'vegetation' ? opts.sources.vegetation : undefined;
   const sources: Record<string, BasemapSource> = { base };
   if (contour) sources.contour = contour;
   if (canopy) sources.canopy = canopy;
   if (dem) sources.dem = dem;
+  if (vegetation) sources.vegetation = vegetation;
 
   const layers: BasemapLayer[] = [
-    { id: 'background', type: 'background', paint: { 'background-color': P.ground } },
+    { id: 'background', type: 'background', paint: { 'background-color': topo ? P.ground : P.reliefGround } },
     // Forest from OSM, for wherever the canopy source does not reach (and the
     // whole map when there is none). Low zooms have only Protomaps' landcover.
     {
@@ -372,7 +432,30 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
     }
   );
 
-  if (dem) {
+  if (vegetation)
+    layers.push({
+      id: 'vegetation',
+      type: 'raster',
+      source: 'vegetation',
+      paint: { 'raster-brightness-max': P.vegetationBrightness },
+    });
+
+  if (dem && !topo) {
+    // Lit from four sides, so a gully or cliff line shows whichever way it runs.
+    layers.push({
+      id: 'hillshade',
+      type: 'hillshade',
+      source: 'dem',
+      paint: {
+        'hillshade-method': 'multidirectional',
+        'hillshade-illumination-direction': [225, 270, 315, 360],
+        'hillshade-illumination-altitude': [35, 35, 35, 35],
+        'hillshade-shadow-color': Array(4).fill(P.reliefShadow),
+        'hillshade-highlight-color': Array(4).fill(P.reliefHighlight),
+        'hillshade-exaggeration': view === 'relief' ? 0.85 : 0.15,
+      },
+    });
+  } else if (dem) {
     layers.push({
       id: 'hillshade',
       type: 'hillshade',
@@ -691,10 +774,12 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
 
   return {
     version: 8,
-    name: `Tracknotes ${opts.theme === 'dark' ? 'night' : 'canopy topo'}`,
+    name: `Tracknotes ${topo ? '' : `${view} `}${opts.theme === 'dark' ? 'night' : topo ? 'canopy topo' : 'day'}`,
     glyphs: opts.glyphs,
     sources,
-    layers,
+    layers: topo
+      ? layers
+      : layers.filter(l => !LAND_COVER_LAYER_IDS.has(l.id) && !(view === 'relief' && FINE_CONTOUR_LAYER_IDS.has(l.id))),
   };
 }
 
@@ -783,5 +868,9 @@ export function basemapAttribution(sources: BasemapSources): string[] {
     );
   if (sources.canopy) out.push('Tree canopy: Hansen/UMD/Google/USGS/NASA Global Forest Change (CC BY 4.0)');
   if (sources.dem) out.push('Relief: <a href="https://mapterhorn.com/attribution">© Mapterhorn</a>');
+  if (sources.vegetation)
+    out.push(
+      'Vegetation: <a href="https://www.dea.ga.gov.au/">Digital Earth Australia</a> © Commonwealth of Australia (Geoscience Australia), CC BY 4.0'
+    );
   return out;
 }

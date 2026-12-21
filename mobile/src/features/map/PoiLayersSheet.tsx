@@ -22,10 +22,11 @@
  * planner's numbers (#287). A trail with no POIs to offer
  * opens the sheet for that switch alone (`showPoiControls` false).
  *
- * On a New Zealand guide a "Background map" choice comes first: the standard
- * map (OpenFreeMap online, the downloaded pack offline; the default) or NZ Topo50 from the LINZ Data Service (`settings-store`
- * `nzBasemap`, passed in by the pane as `background`). Topo50 is online only:
- * the note says the downloaded map shows instead without a signal.
+ * A "Background map" choice comes first: the standard map (the default), LiDAR
+ * relief, vegetation cover in Australia and NZ Topo50 in New Zealand
+ * (`map-style` `offeredBasemaps`; the pick is `settings-store` `nzBasemap` or
+ * `basemap`, passed in by the pane as `background`). The others are drawn over
+ * the internet: the note says the downloaded map shows without a signal.
  *
  * The footer is not decoration: POIs are uncurated third-party data drawn
  * beside the trail's own checked waypoints, and the walker is told so wherever
@@ -72,16 +73,34 @@ export interface PoiLayersSheetProps {
   showPoiControls?: boolean;
   /** The "Resupply legs" switch; absent when the trail has no resupply to plan. */
   resupplyLegs?: { value: boolean; onChange: (next: boolean) => void };
-  /** The "Background map" choice; only a New Zealand guide passes it. */
-  background?: { value: MapBasemap; onChange: (next: MapBasemap) => void };
+  /** The "Background map" choice, with the maps this guide offers. */
+  background?: {
+    options: readonly MapBasemap[];
+    value: MapBasemap;
+    onChange: (next: MapBasemap) => void;
+  };
 }
 
-/** The background maps on offer, in the order the sheet lists them. */
+/** How the sheet names each background map (`background.options` says which are offered). */
 export const BACKGROUND_OPTIONS: { value: MapBasemap; label: string; detail: string }[] = [
   {
     value: 'default',
     label: 'Standard map',
     detail: 'OpenStreetMap with contour lines (OpenFreeMap, or your offline map)',
+  },
+  {
+    value: 'relief',
+    label: 'LiDAR relief',
+    detail:
+      'Shape of the ground under the trees, 1–5 m detail where LiDAR has been flown. ' +
+      'Smooth, blurry ground is 30 m satellite data. Surveys can be years old',
+  },
+  {
+    value: 'vegetation',
+    label: 'Vegetation',
+    detail:
+      'How much ground stays green all year: pale is bare, dark is dense. Satellite, 30 m, ' +
+      'latest full year. It cannot see scrub under trees',
   },
   {
     value: 'nz-topo50',
@@ -166,46 +185,48 @@ export function PoiLayersSheet({
                 <Text style={[styles.backgroundHeading, { color: colors.textPrimary }]}>
                   Background map
                 </Text>
-                {BACKGROUND_OPTIONS.map((option) => {
-                  const selected = background.value === option.value;
-                  return (
-                    <Pressable
-                      key={option.value}
-                      onPress={() => background.onChange(option.value)}
-                      accessibilityRole="radio"
-                      accessibilityLabel={option.label}
-                      accessibilityState={{ checked: selected }}
-                      style={({ pressed }) => [
-                        styles.row,
-                        styles.backgroundRow,
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <View style={styles.rowText}>
-                        <Text style={[styles.rowLabel, { color: colors.textPrimary }]}>
-                          {option.label}
-                        </Text>
-                        <Text style={[styles.rowCount, { color: colors.textSecondary }]}>
-                          {option.detail}
-                        </Text>
-                      </View>
-                      <View
-                        style={[
-                          styles.radio,
-                          { borderColor: selected ? colors.accent : colors.border },
+                {BACKGROUND_OPTIONS.filter((o) => background.options.includes(o.value)).map(
+                  (option) => {
+                    const selected = background.value === option.value;
+                    return (
+                      <Pressable
+                        key={option.value}
+                        onPress={() => background.onChange(option.value)}
+                        accessibilityRole="radio"
+                        accessibilityLabel={option.label}
+                        accessibilityState={{ checked: selected }}
+                        style={({ pressed }) => [
+                          styles.row,
+                          styles.backgroundRow,
+                          pressed && styles.pressed,
                         ]}
                       >
-                        {selected ? (
-                          <View style={[styles.radioDot, { backgroundColor: colors.accent }]} />
-                        ) : null}
-                      </View>
-                    </Pressable>
-                  );
-                })}
+                        <View style={styles.rowText}>
+                          <Text style={[styles.rowLabel, { color: colors.textPrimary }]}>
+                            {option.label}
+                          </Text>
+                          <Text style={[styles.rowCount, { color: colors.textSecondary }]}>
+                            {option.detail}
+                          </Text>
+                        </View>
+                        <View
+                          style={[
+                            styles.radio,
+                            { borderColor: selected ? colors.accent : colors.border },
+                          ]}
+                        >
+                          {selected ? (
+                            <View style={[styles.radioDot, { backgroundColor: colors.accent }]} />
+                          ) : null}
+                        </View>
+                      </Pressable>
+                    );
+                  },
+                )}
                 <Text style={[styles.note, styles.legsNote, { color: colors.textSecondary }]}>
-                  NZ Topo50 loads over the internet. Without a signal it shows only where you have
-                  downloaded it on the Offline maps screen, and elsewhere the map shows your
-                  downloaded offline map instead.
+                  {background.options.includes('nz-topo50')
+                    ? 'LiDAR relief and NZ Topo50 load over the internet. Without a signal the map shows your downloaded offline map instead, and NZ Topo50 only where you have downloaded it on the Offline maps screen.'
+                    : 'Only the standard map works offline. Without a signal the map shows your downloaded offline map, whichever you pick here.'}
                 </Text>
               </View>
             ) : null}

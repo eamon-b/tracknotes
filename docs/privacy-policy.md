@@ -17,7 +17,7 @@ Where Cloudflare actually holds the data, and how that is checked, is in
 `docs/data-residency.md`.
 -->
 
-**Last updated: 2026-12-13**
+**Last updated: 2026-12-22**
 
 Tracknotes is a hiking guide app for long-distance trails, mostly in
 Australia, with built-in guides for New Zealand, the United States, Japan and
@@ -255,6 +255,7 @@ beyond Cloudflare's own request handling.
 We do not log or keep them beyond Cloudflare's own request handling.
 To draw that map the app and the website also load hill shading from Mapterhorn (tiles.mapterhorn.com) and the fonts for its labels from OpenFreeMap (tiles.openfreemap.org), which are third parties.
 If you choose another map in the map's layer switcher, the website loads it instead from OpenTopoMap (tile.opentopomap.org).
+The website and the app also offer a LiDAR relief view, which loads more detailed hill shading from Mapterhorn, and, on an Australian trail, a vegetation view, which loads vegetation cover from Geoscience Australia's Digital Earth Australia service (ows.dea.ga.gov.au), if you choose them.
 On a New Zealand trail the website and the app can instead load NZ Topo50 from the Toitū Te Whenua LINZ Data Service (data-cdn.linz.govt.nz), if you choose it.
 The app asks LINZ for NZ Topo50 tiles whenever you have chosen it and are online, even when you have downloaded the trail's offline map, which it shows instead while you have no signal.
 The same goes for an optional NZ Topo50 offline map you have downloaded: that map comes from the same place as the trail's offline maps, and the app draws it from the phone, but it covers only the land near the trail, so while you are online the app still asks LINZ for the tiles of whatever you look at and draws the downloaded map over them.

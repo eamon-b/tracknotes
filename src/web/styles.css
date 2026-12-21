@@ -794,6 +794,39 @@ input::placeholder {
   cursor: auto;
 }
 
+.map-view-key {
+  max-width: 220px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+  line-height: 1.35;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+}
+
+.map-view-key summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.map-view-key-ramp {
+  display: block;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 2px;
+}
+
+/* The night map dims the raster to 0.6 (`vegetationBrightness`), so the key does too. */
+html[data-theme='dark'] .map-view-key-ramp {
+  filter: brightness(0.6);
+}
+
+.map-view-key-scale {
+  display: flex;
+  justify-content: space-between;
+}
+
 .leaflet-control-layers,
 .leaflet-touch .leaflet-control-layers {
   background: var(--surface);

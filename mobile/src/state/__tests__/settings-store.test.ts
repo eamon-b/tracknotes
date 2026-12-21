@@ -160,4 +160,16 @@ describe('settings-store', () => {
     expect((merge({ nzBasemap: 'nz-topo50' }, state) as SettingsState).nzBasemap).toBe('nz-topo50');
     expect(useSettingsStore.persist.getOptions().partialize!(state)).toHaveProperty('nzBasemap');
   });
+
+  it('keeps the background map of other guides apart, taking only what they offer', () => {
+    const merge = useSettingsStore.persist.getOptions().merge!;
+    const state = useSettingsStore.getState();
+    const saved = (blob: object) => merge(blob, state) as SettingsState;
+    expect(saved({}).basemap).toBe('default');
+    expect(saved({ basemap: 'vegetation' }).basemap).toBe('vegetation');
+    expect(saved({ basemap: 'nz-topo50' }).basemap).toBe('default');
+    expect(saved({ nzBasemap: 'relief' }).nzBasemap).toBe('relief');
+    expect(saved({ nzBasemap: 'vegetation' }).nzBasemap).toBe('default');
+    expect(useSettingsStore.persist.getOptions().partialize!(state)).toHaveProperty('basemap');
+  });
 });
