@@ -1,126 +1,137 @@
 /**
- * Route-builder toolbar + save prompt.
+ * The route builder's toolbar, pinned to the bottom of the map while drawing.
  *
- * Shown pinned to the bottom of the map pane while the builder is active. Left
- * side reads the running total distance + point count; right side offers Undo,
- * Cancel, and Save. Save opens an inline name modal (the same lightweight
- * pattern the waypoint composer uses for the display-name prompt) and only then
- * commits, so an unnamed tap never persists a route.
+ * Top to bottom: what the next tap follows (the trail, mapped paths, or a
+ * straight line); how far the route is and what the last tap added; what the
+ * builder has to say (how to start, that it is searching, why a tap added
+ * nothing); then Undo, Back to start, Close and Save. Close leaves nothing
+ * behind, so measuring a distance needs no save.
  */
 
-import React, { useCallback, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { formatDistance, type DistanceUnit } from '@lib/format-distance';
+import React, { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { formatElevation, type DistanceUnit } from '@lib/format-distance';
 import { useTheme } from '../../theme';
-import { KeyboardAvoidingModalContent } from '../../navigation/KeyboardAwareScrollView';
 import { radii, spacing, touchTarget, typography } from '../../tokens';
+import type { Route } from '../../db/routes-repo';
+import { SegmentedControl } from '../guide/SegmentedControl';
+import { legDistance } from '../navigation/NavigationChrome';
+import { BUILDER_MODES } from './route-builder';
+import { usedCustomCategories, type RouteDetails } from './route-category';
+import { SaveRouteSheet } from './SaveRouteSheet';
+import type { RouteBuilder } from './use-route-builder';
+
+const MODE_OPTIONS = BUILDER_MODES.map(({ mode, label }) => ({ value: mode, label }));
 
 export interface RouteBuilderBarProps {
-  totalKm: number;
-  pointCount: number;
+  builder: RouteBuilder;
   unit: DistanceUnit;
-  onUndo: () => void;
-  onCancel: () => void;
-  /** Commit the route under a chosen name (already trimmed, non-empty). */
-  onSave: (name: string) => void;
+  /** What is wrong with the GPS fix a route would start from ("fix 6 min old"), if anything. */
+  fixWarning: string | null;
+  /** The trail's saved routes, for the custom types already in use. */
+  savedRoutes: readonly Route[] | undefined;
+  onSave: (details: RouteDetails) => Promise<void>;
 }
 
-/** A route needs at least two points before it can be saved. */
-const MIN_POINTS = 2;
+/** "↑ 320 m ↓ 80 m", saying so when it leaves out the parts off the trail. */
+function climbText(builder: RouteBuilder, unit: DistanceUnit): string | null {
+  const { ascentM, descentM, climbPartial } = builder;
+  if (ascentM === 0 && descentM === 0) return null;
+  const climb = `↑ ${formatElevation(ascentM, unit)} ↓ ${formatElevation(descentM, unit)}`;
+  return climbPartial ? `${climb} (trail only)` : climb;
+}
 
 export function RouteBuilderBar({
-  totalKm,
-  pointCount,
+  builder,
   unit,
-  onUndo,
-  onCancel,
+  fixWarning,
+  savedRoutes,
   onSave,
 }: RouteBuilderBarProps) {
   const { colors } = useTheme();
-  const [promptOpen, setPromptOpen] = useState(false);
-  const [nameDraft, setNameDraft] = useState('');
-
-  const canUndo = pointCount > 0;
-  const canSave = pointCount >= MIN_POINTS;
-
-  const confirmSave = useCallback(() => {
-    const name = nameDraft.trim();
-    if (name.length === 0) return;
-    setPromptOpen(false);
-    setNameDraft('');
-    onSave(name);
-  }, [nameDraft, onSave]);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const { points, mode, totalKm, lastKm, searching, problem, locating } = builder;
+  const started = points.length > 0;
+  const total = legDistance(totalKm * 1000, unit);
+  const details = [
+    lastKm !== null ? `Last +${legDistance(lastKm * 1000, unit)}` : null,
+    climbText(builder, unit),
+  ].filter(Boolean);
+  const hint = BUILDER_MODES.find((m) => m.mode === mode)?.hint;
 
   return (
     <View
       style={[styles.bar, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}
     >
-      <View style={styles.readout}>
-        <Text style={[styles.km, { color: colors.textPrimary }]}>
-          {formatDistance(totalKm, unit)}
-        </Text>
-        <Text style={[styles.count, { color: colors.textSecondary }]}>
-          {pointCount} {pointCount === 1 ? 'point' : 'points'}
-        </Text>
-      </View>
+      <SegmentedControl options={MODE_OPTIONS} value={mode} onChange={builder.setMode} />
+
+      {started ? (
+        <View accessibilityLiveRegion="polite" style={styles.readout}>
+          <Text style={[styles.km, { color: colors.textPrimary }]}>{total}</Text>
+          <Text style={[styles.details, { color: colors.textSecondary }]}>
+            {details.length > 0 ? details.join(' · ') : hint}
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.readout}>
+          <Text style={[styles.details, { color: colors.textSecondary }]}>
+            {hint}. Tap the map to start, or:
+          </Text>
+          <BarButton
+            label={locating ? 'Finding you…' : 'Start at my location'}
+            onPress={builder.startHere}
+            disabled={locating || searching}
+          />
+        </View>
+      )}
+      {!started && fixWarning && (
+        <Text style={[styles.message, { color: colors.warning }]}>{fixWarning}</Text>
+      )}
+
+      {searching && (
+        <View style={styles.messageRow} accessibilityLiveRegion="polite">
+          <ActivityIndicator size="small" color={colors.accent} />
+          <Text style={[styles.message, { color: colors.textSecondary }]}>Following paths…</Text>
+        </View>
+      )}
+      {problem && (
+        <View style={styles.messageRow}>
+          <Text accessibilityRole="alert" style={[styles.message, { color: colors.warning }]}>
+            {problem}
+          </Text>
+          {builder.canGoStraight && (
+            <BarButton
+              label={started ? 'Straight line' : 'Start there'}
+              onPress={builder.straightInstead}
+            />
+          )}
+        </View>
+      )}
 
       <View style={styles.actions}>
-        <BarButton label="Undo" onPress={onUndo} disabled={!canUndo} tone="neutral" />
-        <BarButton label="Cancel" onPress={onCancel} tone="neutral" />
+        <BarButton label="Undo" onPress={builder.undo} disabled={!builder.canUndo} />
+        <BarButton
+          label="Back to start"
+          onPress={builder.backToStart}
+          disabled={points.length < 2 || searching}
+        />
+        <BarButton label="Close" onPress={builder.close} />
         <BarButton
           label="Save"
-          onPress={() => setPromptOpen(true)}
-          disabled={!canSave}
-          tone="accent"
+          accent
+          onPress={() => setSaveOpen(true)}
+          disabled={points.length < 2 || searching}
         />
       </View>
 
-      <Modal
-        visible={promptOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setPromptOpen(false)}
-      >
-        <KeyboardAvoidingModalContent>
-          <View style={[styles.modalBackdrop, { backgroundColor: colors.scrim }]}>
-            <View style={[styles.modalCard, { backgroundColor: colors.surfaceElevated }]}>
-              <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
-                Name this route
-              </Text>
-              <Text style={[styles.modalHint, { color: colors.textSecondary }]}>
-                {formatDistance(totalKm, unit)} · {pointCount} points
-              </Text>
-              <TextInput
-                style={[styles.input, { color: colors.textPrimary, borderColor: colors.border }]}
-                placeholder="e.g. Day 1 – Redbank Gorge"
-                placeholderTextColor={colors.textSecondary}
-                value={nameDraft}
-                onChangeText={setNameDraft}
-                autoFocus
-                maxLength={60}
-              />
-              <View style={styles.modalActions}>
-                <Pressable
-                  onPress={() => setPromptOpen(false)}
-                  accessibilityRole="button"
-                  style={styles.modalButton}
-                >
-                  <Text style={[styles.link, { color: colors.textSecondary }]}>Cancel</Text>
-                </Pressable>
-                <Pressable
-                  onPress={confirmSave}
-                  disabled={nameDraft.trim().length === 0}
-                  accessibilityRole="button"
-                  accessibilityLabel="Save route"
-                  style={[styles.modalButton, styles.modalSave, { backgroundColor: colors.accent }]}
-                >
-                  <Text style={[styles.saveText, { color: colors.accentText }]}>Save</Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        </KeyboardAvoidingModalContent>
-      </Modal>
+      {saveOpen && (
+        <SaveRouteSheet
+          summary={total}
+          customCategories={usedCustomCategories(savedRoutes)}
+          onClose={() => setSaveOpen(false)}
+          onSave={onSave}
+        />
+      )}
     </View>
   );
 }
@@ -128,29 +139,29 @@ export function RouteBuilderBar({
 function BarButton({
   label,
   onPress,
-  disabled,
-  tone,
+  disabled = false,
+  accent = false,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
-  tone: 'neutral' | 'accent';
+  accent?: boolean;
 }) {
   const { colors } = useTheme();
-  const accent = tone === 'accent';
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
+      accessibilityState={{ disabled }}
       style={({ pressed }) => [
         styles.button,
-        accent && { backgroundColor: colors.accent },
-        !accent && { borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth },
+        accent
+          ? { backgroundColor: colors.accent }
+          : { borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth },
         disabled && styles.disabled,
-        pressed && !disabled && styles.pressed,
+        pressed && styles.pressed,
       ]}
     >
       <Text style={[styles.buttonText, { color: accent ? colors.accentText : colors.textPrimary }]}>
@@ -166,92 +177,56 @@ const styles = StyleSheet.create({
     left: spacing.md,
     right: spacing.md,
     bottom: spacing.xl,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    gap: spacing.sm,
+    padding: spacing.md,
     borderRadius: radii.lg,
     borderWidth: StyleSheet.hairlineWidth,
   },
   readout: {
-    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    minHeight: touchTarget.min,
   },
   km: {
-    ...typography.titleSmall,
+    ...typography.displayLarge,
     fontVariant: ['tabular-nums'],
   },
-  count: {
-    ...typography.caption,
+  details: {
+    ...typography.bodySmall,
+    flexShrink: 1,
+    fontVariant: ['tabular-nums'],
   },
-  actions: {
+  messageRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
+  message: {
+    ...typography.bodySmall,
+    flexShrink: 1,
+  },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
   button: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
     borderRadius: radii.full,
     minHeight: touchTarget.min,
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonText: {
-    ...typography.titleSmall,
+    ...typography.dataSmall,
   },
   disabled: {
     opacity: 0.4,
   },
   pressed: {
     opacity: 0.6,
-  },
-
-  modalBackdrop: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  modalCard: {
-    width: '100%',
-    borderRadius: radii.lg,
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  modalTitle: {
-    ...typography.titleLarge,
-  },
-  modalHint: {
-    ...typography.bodySmall,
-    fontVariant: ['tabular-nums'],
-  },
-  input: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: radii.sm,
-    padding: spacing.md,
-    minHeight: touchTarget.min,
-    ...typography.body,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: spacing.sm,
-  },
-  modalButton: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.sm,
-  },
-  modalSave: {
-    minWidth: touchTarget.min,
-    alignItems: 'center',
-  },
-  link: {
-    ...typography.titleSmall,
-  },
-  saveText: {
-    ...typography.titleSmall,
   },
 });
