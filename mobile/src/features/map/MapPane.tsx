@@ -3,7 +3,8 @@
  *
  * Owns the online/offline decision (subscribed to the downloads store so a
  * finished download flips the base map), a status pill, a degraded-map banner,
- * a recenter button, and the custom-route builder. In builder mode the
+ * a recenter button, and the route builder (`useRouteBuilder`: draw and measure
+ * along the trail, mapped paths or straight lines). In builder mode the
  * pane switches the map into tap-to-add-point mode, overlays the in-progress
  * route, and swaps the FAB stack for a builder toolbar; otherwise it overlays
  * the trail's active saved route (if any). The map itself lives in GuideMap.
@@ -68,7 +69,7 @@ import { useResupplyLegLines } from '../plan/use-resupply-leg-lines';
 import { useGuidePaneFocus, type MapPoint } from '../guide/GuideFocusContext';
 import { useGuidePositionContext } from '../guide/GuidePositionContext';
 import { useMapNavigation } from '../navigation/use-map-navigation';
-import { NavigationChrome } from '../navigation/NavigationChrome';
+import { NavigationChrome, legDistance } from '../navigation/NavigationChrome';
 import { NavToolsSheet } from '../navigation/NavToolsSheet';
 import {
   boundsForKmRange,
@@ -80,13 +81,12 @@ import { hasPois, useVisiblePois } from '../guide/use-visible-pois';
 import { useWaterStatus } from '../guide/use-water-status';
 import { useRoutesStore } from '../routes/routes-store';
 import { RouteBuilderBar } from '../routes/RouteBuilderBar';
+import { useRouteBuilder } from '../routes/use-route-builder';
+import type { RouteDetails } from '../routes/route-category';
 import {
   buildRouteOverlayGeoJSON,
-  classifyTap,
-  computeRouteStats,
   routePointsToActive,
   routePointsToNobo,
-  type RoutePointInput,
   type RouteTrackPoint,
 } from '../routes/route-geometry';
 import { GuideMap, type GuideMapHandle, type ViewportBounds } from './GuideMap';
@@ -307,7 +307,15 @@ export function MapPane() {
   const { trail: plannedRouteTrail } = usePlanRoute(usePlansStore(selectPlan(trailId)));
   const plannedResupplyIds = usePlannedResupplyIds(trailId, plannedRouteTrail);
 
-  const { position, accuracy, status, start, currentKm, isTracking } = useGuidePositionContext();
+  const {
+    position,
+    accuracy,
+    status,
+    start,
+    currentKm,
+    isTracking,
+    error: gpsError,
+  } = useGuidePositionContext();
   // The navigation tools, and the compass (which runs only while there is a
   // puck to turn or a bearing to take).
   const nav = useMapNavigation();
@@ -526,14 +534,27 @@ export function MapPane() {
   );
 
   // --- Route builder + active-route overlay --------------------------------
-  const [building, setBuilding] = useState(false);
-  const [builderPoints, setBuilderPoints] = useState<RoutePointInput[]>([]);
   const savedActivePoints = useRoutesStore((s) => s.activePointsByTrail[trailId]);
+  const savedRoutes = useRoutesStore((s) => s.byTrail[trailId]);
+  const hydrateRoutes = useRoutesStore((s) => s.hydrate);
   const saveRoute = useRoutesStore((s) => s.save);
   const activateRoute = useRoutesStore((s) => s.activate);
   // Saved routes are NOBO-absolute; the track drawn here is direction-applied.
   const planDirection = planDirectionOf(direction);
   const totalKm = trail.track.totalDistance || 0;
+  const startGps = useCallback(() => void start(), [start]);
+  const builder = useRouteBuilder({
+    track: routeTrack,
+    breakStarts: routeBreakStartSet,
+    direction: planDirection,
+    trackKm: totalKm,
+    // The pack the map itself would mount: not one being rewritten.
+    packId: basePlan.vectorPack ? packTrailId : null,
+    position,
+    startGps,
+    gpsError,
+  });
+  const { active: building, points: builderPoints, close: closeBuilder } = builder;
   const activePoints = useMemo(
     () =>
       savedActivePoints
@@ -546,6 +567,7 @@ export function MapPane() {
     if (building) {
       return buildRouteOverlayGeoJSON(builderPoints, routeTrack, {
         includeVertices: true,
+        distanceLabel: (km) => legDistance(km * 1000, units),
         breakStarts: routeBreakStartSet,
       });
     }
@@ -555,87 +577,61 @@ export function MapPane() {
       });
     }
     return undefined;
-  }, [building, builderPoints, activePoints, routeTrack, routeBreakStartSet]);
-
-  const builderStats = useMemo(
-    () => computeRouteStats(builderPoints, routeTrack, routeBreakStartSet),
-    [builderPoints, routeTrack, routeBreakStartSet],
-  );
+  }, [building, builderPoints, activePoints, routeTrack, routeBreakStartSet, units]);
 
   // Banner is suppressed while a re-download is already running (it is being
   // fixed) and while the route builder owns the screen.
   const showBanner = degradation != null && degradation !== dismissed && !downloading && !building;
 
-  const onMapPress = useCallback(
-    (lat: number, lon: number) => {
-      setBuilderPoints((prev) => [...prev, classifyTap(lat, lon, routeTrack)]);
-    },
-    [routeTrack],
-  );
-
   // The active route stays active while drawing: `routeOverlay` already shows
   // only the builder's points in builder mode, so a cancel brings the route
   // the hiker had on back without having to remember and re-activate it.
   const stopMeasuring = nav.stopMeasuring;
+  const openBuilder = builder.open;
   const startBuilding = useCallback(() => {
     stopMeasuring(); // one tool owns map taps at a time
     setSelectedVariantId(null); // the builder owns the bottom of the screen
-    setBuilderPoints([]);
-    setBuilding(true);
-  }, [stopMeasuring]);
+    // For the custom types already in use; without them the save still works.
+    hydrateRoutes(trailId).catch(() => {});
+    openBuilder();
+  }, [stopMeasuring, openBuilder, hydrateRoutes, trailId]);
 
-  const cancelBuilding = useCallback(() => {
-    setBuilding(false);
-    setBuilderPoints([]);
-  }, []);
-
-  const undoPoint = useCallback(() => {
-    setBuilderPoints((prev) => prev.slice(0, -1));
-  }, []);
-
+  const { totalKm: builderKm, ascentM: builderAscent, descentM: builderDescent } = builder;
   const onSaveRoute = useCallback(
-    (name: string) => {
-      const stats = computeRouteStats(builderPoints, routeTrack, routeBreakStartSet);
-      // Tapped km are in the active direction; stored ones are NOBO-absolute,
-      // so the route still marks the same stretch after a direction flip.
-      const points = routePointsToNobo(builderPoints, planDirection, totalKm);
-      void (async () => {
-        let route;
-        try {
-          route = await saveRoute({
-            trailId,
-            name,
-            totalKm: stats.totalKm,
-            ascentM: stats.ascentM,
-            descentM: stats.descentM,
-            points: points.map((p) => ({
-              kind: p.kind,
-              lat: p.lat,
-              lon: p.lon,
-              km: p.km,
-            })),
-          });
-        } catch {
-          // The builder stays open with its points, so a retry loses nothing.
-          Alert.alert('Couldn’t save route', 'The route wasn’t saved. Please try again.');
-          return;
-        }
-        setBuilding(false);
-        setBuilderPoints([]);
-        // Saved; showing it is a convenience. A failure here must not read as
-        // a failed save (a retry would save it twice) — the Routes screen can
-        // still turn it on.
-        activateRoute(trailId, route.id).catch(() => {});
-      })();
+    async (details: RouteDetails) => {
+      let route;
+      try {
+        route = await saveRoute({
+          trailId,
+          ...details,
+          totalKm: builderKm,
+          ascentM: builderAscent,
+          descentM: builderDescent,
+          // Tapped km are in the active direction; stored ones are NOBO-absolute,
+          // so the route still marks the same stretch after a direction flip.
+          points: routePointsToNobo(builderPoints, planDirection, totalKm),
+        });
+      } catch {
+        // The builder stays open with its points, so a retry loses nothing.
+        Alert.alert('Couldn’t save route', 'The route wasn’t saved. Please try again.');
+        return;
+      }
+      closeBuilder();
+      // Saved; showing it is a convenience. A failure here must not read as
+      // a failed save (a retry would save it twice) — the Routes screen can
+      // still turn it on.
+      activateRoute(trailId, route.id).catch(() => {});
     },
     [
       builderPoints,
-      routeTrack,
-      routeBreakStartSet,
+      builderKm,
+      builderAscent,
+      builderDescent,
       planDirection,
       totalKm,
       saveRoute,
       activateRoute,
+      closeBuilder,
       trailId,
     ],
   );
@@ -773,7 +769,7 @@ export function MapPane() {
           breadcrumb={breadcrumb}
           routeOverlay={routeOverlay}
           builderMode={building || nav.measuring}
-          onMapPress={building ? onMapPress : nav.onMeasureTap}
+          onMapPress={building ? builder.tap : nav.onMeasureTap}
           onMapLongPress={building || nav.measuring ? undefined : onMapLongPress}
           onStyleResolved={onStyleResolved}
           onVisibleBoundsChange={onVisibleBoundsChange}
@@ -816,7 +812,9 @@ export function MapPane() {
         >
           {building ? (
             <Text style={[styles.pillText, { color: colors.textPrimary }]}>
-              Tap the map to add route points
+              {builderPoints.length === 0
+                ? 'Tap the map where the route starts'
+                : 'Tap the map to add to the route'}
             </Text>
           ) : (
             <>
@@ -873,11 +871,10 @@ export function MapPane() {
 
       {building && (
         <RouteBuilderBar
-          totalKm={builderStats.totalKm}
-          pointCount={builderPoints.length}
+          builder={builder}
           unit={units}
-          onUndo={undoPoint}
-          onCancel={cancelBuilding}
+          fixWarning={nav.fixQuality.text}
+          savedRoutes={savedRoutes}
           onSave={onSaveRoute}
         />
       )}
@@ -990,7 +987,7 @@ export function MapPane() {
           <Pressable
             onPress={startBuilding}
             accessibilityRole="button"
-            accessibilityLabel="Draw a route"
+            accessibilityLabel="Draw or measure a route"
             style={({ pressed }) => [
               styles.drawRoute,
               { backgroundColor: colors.surfaceElevated, borderColor: colors.border },

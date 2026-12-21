@@ -59,12 +59,20 @@ describe('classifyTap', () => {
     expect(classifyTap(0.005, 0.02, TRACK, 2000).kind).toBe('snap');
   });
 
-  it('snaps to the nearer end of the segment the tap lands on', () => {
-    // Four fifths of the way from km 0 to km 1: km 1, not the segment start.
-    expect(classifyTap(0, 0.008, TRACK).km).toBe(1);
-    expect(classifyTap(0, 0.002, TRACK).km).toBe(0);
-    // The last segment's far end is the end of the track.
-    expect(classifyTap(0, 0.0399, TRACK).km).toBe(4);
+  it('lands on the line between two track points, not on the nearer of them', () => {
+    const pt = classifyTap(0.0001, 0.008, TRACK);
+    expect(pt.km).toBeCloseTo(0.8, 6);
+    expect(pt.lon).toBeCloseTo(0.008, 9);
+    expect(pt.lat).toBeCloseTo(0, 9);
+    // Past the end is the end.
+    expect(classifyTap(0, 0.0405, TRACK).km).toBe(4);
+  });
+
+  it('never lands on the line across a route break', () => {
+    // The step from km 1 to km 2 is a ferry.
+    const pt = classifyTap(0, 0.014, TRACK, 2000, new Set([2]));
+    expect(pt.km).toBe(1);
+    expect(pt.lon).toBe(0.01);
   });
 });
 
@@ -384,5 +392,79 @@ describe('routeTrackKey', () => {
     // Heights too: the stored ascent and descent come from them.
     const raised = TRACK.map((p, i) => (i === 3 ? { ...p, ele: p.ele + 10 } : p));
     expect(routeTrackKey(raised)).not.toBe(routeTrackKey(TRACK));
+  });
+});
+
+describe('leg modes', () => {
+  const PATH: [number, number][] = [
+    [0.01, 0.001],
+    [0.02, 0.002],
+  ];
+  const byPath = (p: RoutePointInput): RoutePointInput => ({
+    ...p,
+    leg: { mode: 'path', km: 2.5, path: PATH },
+  });
+
+  it('measures a path leg by the length found for it, with no climb', () => {
+    const [leg] = computeRouteLegs([snap(0), byPath(snap(3))], TRACK);
+    expect(leg).toMatchObject({ mode: 'path', straight: false, distanceKm: 2.5, ascentM: 0 });
+  });
+
+  it('draws a path leg along its line, from point to point', () => {
+    const { features } = buildRouteOverlayGeoJSON([snap(0), byPath(sketch(0.003, 0.03))], TRACK);
+    expect(features).toHaveLength(1);
+    expect(features[0].properties).toEqual({ straight: false });
+    expect(features[0].geometry).toEqual({
+      type: 'LineString',
+      coordinates: [[0, 0], ...PATH, [0.03, 0.003]],
+    });
+  });
+
+  it('keeps a leg drawn straight between two points on the trail straight', () => {
+    const [leg] = computeRouteLegs([snap(0), { ...snap(3), leg: { mode: 'straight' } }], TRACK);
+    expect(leg).toMatchObject({ mode: 'straight', straight: true, ascentM: 0 });
+    expect(
+      routeHighlightRanges([snap(0), { ...snap(3), leg: { mode: 'straight' } }], TRACK),
+    ).toEqual([]);
+  });
+
+  it('draws a trail leg between its own two points, not the track points around them', () => {
+    const from = classifyTap(0, 0.005, TRACK);
+    const to = { ...classifyTap(0, 0.025, TRACK), leg: { mode: 'trail' as const } };
+    const { features } = buildRouteOverlayGeoJSON([from, to], TRACK);
+    const line = features[0].geometry as { coordinates: number[][] };
+    expect(line.coordinates.map((c) => Number(c[0].toFixed(6)))).toEqual([
+      0.005, 0.01, 0.02, 0.025,
+    ]);
+  });
+
+  it('measures a short trail leg along its line where the track km are too coarse', () => {
+    // Three points ~33 m apart that all round to km 1.0.
+    const coarse: RouteTrackPoint[] = [
+      { lat: 0, lon: 0, ele: 0, dist: 1 },
+      { lat: 0, lon: 0.0003, ele: 0, dist: 1 },
+      { lat: 0, lon: 0.0006, ele: 0, dist: 1 },
+      { lat: 0, lon: 0.01, ele: 0, dist: 2 },
+    ];
+    const from = classifyTap(0, 0, coarse);
+    const to = classifyTap(0, 0.0006, coarse);
+    expect(computeRouteLegs([from, to], coarse)[0].distanceKm).toBeCloseTo(0.0667, 3);
+  });
+
+  it('labels each vertex after the first with the distance to it', () => {
+    const { features } = buildRouteOverlayGeoJSON([snap(0), snap(1), snap(3)], TRACK, {
+      includeVertices: true,
+      distanceLabel: (km) => `${km} km`,
+    });
+    const labels = features
+      .filter((f) => f.geometry.type === 'Point')
+      .map((f) => f.properties?.label);
+    expect(labels).toEqual(['', '1 km', '3 km']);
+  });
+
+  it('keeps how each point is reached through a re-snap and a direction flip', () => {
+    const points = [snap(0), byPath(snap(3))];
+    expect(resnapRoutePoints(points, TRACK).points[1].leg).toEqual(points[1].leg);
+    expect(routePointsToNobo(points, 'SOBO', 4)[1]).toMatchObject({ km: 1, leg: points[1].leg });
   });
 });

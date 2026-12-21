@@ -59,7 +59,7 @@ const CANOPY_SOURCE = 'canopy';
 
 const trimSlash = (url: string) => url.replace(/\/$/, '');
 
-function getBasemapTileUrl(): string {
+export function getBasemapTileUrl(): string {
   return trimSlash(process.env.EXPO_PUBLIC_BASEMAP_TILE_URL || DEFAULT_BASEMAP_TILE_URL);
 }
 
