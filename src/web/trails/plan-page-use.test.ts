@@ -340,3 +340,25 @@ describe('planning from a location', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('the plan in one line', () => {
+  const summary = () => document.querySelector('.days-summary')?.textContent?.replace(/\s+/g, ' ').trim();
+  const setStart = (iso: string) => {
+    ($('plan-start-date') as HTMLInputElement).value = iso;
+    $('plan-start-date').dispatchEvent(new Event('change'));
+  };
+
+  it('counts the days and says where and when the plan ends, rest days included', async () => {
+    await boot();
+    expect(summary()).toBeUndefined();
+    clickRow('Camp One');
+    // 60 km after it is over a day at 8 h: not planned yet.
+    expect(summary()).toBe('1 walking day · 10.0 km Planned as far as Camp One');
+    clickRow('Camp One');
+    clickRow('Salida');
+    clickRow('High Hut');
+    stopItem('Salida').querySelector<HTMLElement>('.nights-btn[data-nights-delta="1"]')!.click();
+    setStart('2027-02-27');
+    expect(summary()).toBe('3 walking days · 1 rest day · 70.0 km Reaches Trail End on Tue, 2 Mar 2027');
+  });
+});

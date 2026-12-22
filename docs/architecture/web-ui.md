@@ -90,6 +90,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   every day card's date moves on by its whole days (`computePlanDays`), a line above Day 1 says how many, and a shared (read-only) plan shows it in the header text instead of the box.
   A day card whose stretch crosses off-track sections adds a muted line, "3.2 km off-track: glacier, rock-hopping" (`offTrackLine`, `@lib/off-track` `offTrackBetween` over `activeTrail()`'s sections, which the splice and the reversal have already put in route km), and says nothing more.
   A dated day card states its hours of daylight in the stats row, in the estimate's form ("~8.8h", "10.7h daylight"), and adds a muted line when the estimated walking time is longer (`@lib/daylight` `dayDaylight`; nothing is shown without a start date).
+  Above the day cards a summary line (`planSummaryHtml`) gives the walking days, rest days and km, and where and on what date the plan ends: the last stop while there is a "not planned yet" tail.
   The day-detail subtitle carries the same figure; the print table and the "not planned yet" card do not.
   The resupply page counts it in the summary's total days.
   The header's pace preset and hours/day inputs are persisted per browser in `PlanUiPrefs` (`trail-plan-ui-<id>`, see `plan-state.ts` below; never in the plan document) and feed both `computeDays` and the Resupply tab's legs — the page fixes neither figure.
