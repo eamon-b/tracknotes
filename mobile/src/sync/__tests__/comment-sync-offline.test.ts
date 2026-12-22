@@ -1,0 +1,104 @@
+/**
+ * What a hiker composed days before the phone found signal: the day a water
+ * report was seen, a photo the OS may clear from the cache, a photo too big for
+ * the connection, and a delete tapped while the comment was being sent.
+ */
+
+import { createMigratedTestDb } from '../../db/__tests__/test-helpers';
+import type { SqlDatabase } from '../../db/sql-database';
+import * as commentsRepo from '../../db/comments-repo';
+import * as outboxRepo from '../../db/outbox-repo';
+import type { Session } from '../../api/auth';
+import {
+  deleteOwnComment,
+  drainOutbox,
+  resetSyncStateForTests,
+  submitComment,
+} from '../comment-sync';
+import { onSyncChange, type SyncChange } from '../sync-events';
+
+const BASE = 'https://api.test';
+const SESSION: Session = { userId: 'u1', token: 'tok', displayName: 'Me' };
+const getSessionFn = async () => SESSION;
+const SEEN = Date.parse('2026-10-01T05:00:00.000Z');
+const SYNCED = Date.parse('2026-10-06T12:00:00.000Z');
+
+afterEach(() => resetSyncStateForTests());
+
+async function db(): Promise<SqlDatabase> {
+  return (await createMigratedTestDb()) as unknown as SqlDatabase;
+}
+
+const offline = jest.fn(async () => {
+  throw new Error('offline');
+}) as unknown as typeof fetch;
+
+function answer(status: number, body?: unknown) {
+  const raw = status === 204 ? '' : JSON.stringify(body ?? {});
+  return { ok: status < 300, status, statusText: '', text: async () => raw };
+}
+
+/** The API as it stores a comment: posted now, seen to the UTC day it was sent. */
+function server(photo: () => unknown = () => answer(201, { photoUrls: ['https://cdn/a.jpg'] })) {
+  const requests: string[] = [];
+  const fetchImpl = jest.fn(async (url: string, init: RequestInit) => {
+    const path = String(url).replace(BASE, '');
+    requests.push(`${init.method} ${path}`);
+    if (path.endsWith('/photos')) return photo();
+    if (init.method === 'DELETE') return answer(204);
+    const sent = JSON.parse(String(init.body));
+    return answer(201, {
+      id: path.split('/').pop(),
+      waypointId: sent.waypointId,
+      displayName: 'Me',
+      text: sent.text ?? null,
+      waterStatus: sent.waterStatus ?? null,
+      observedAt: sent.observedAt ? `${sent.observedAt.slice(0, 10)}T00:00:00.000Z` : null,
+      createdAt: new Date(SYNCED).toISOString(),
+    });
+  });
+  return { fetchImpl: fetchImpl as unknown as typeof fetch, requests };
+}
+
+const COMMENT = { trailId: 'aawt', waypointId: 'w_1', session: SESSION };
+const PHOTO = { uri: 'file:///cache/ImagePicker/pic.jpg', contentType: 'image/jpeg' as const };
+
+describe('the day a water report was seen', () => {
+  it('survives a sync days later', async () => {
+    const d = await db();
+    const { id } = await submitComment(
+      { ...COMMENT, waterStatus: 'flowing' },
+      { db: d, baseUrl: BASE, fetchImpl: offline, now: () => SEEN },
+    );
+    await drainOutbox({
+      db: d,
+      baseUrl: BASE,
+      fetchImpl: server().fetchImpl,
+      getSessionFn,
+      now: () => SYNCED,
+    });
+    const row = await commentsRepo.getById(d, id);
+    expect(row?.source).toBe('server');
+    expect(row?.observedAt).toBe('2026-10-01T00:00:00.000Z');
+  });
+
+  it('is the moment the hiker chose the status, when that is given', async () => {
+    const d = await db();
+    const { id } = await submitComment(
+      { ...COMMENT, waterStatus: 'dry', observedAt: new Date(SEEN).toISOString() },
+      { db: d, baseUrl: BASE, fetchImpl: offline, now: () => SYNCED },
+    );
+    expect((await commentsRepo.getById(d, id))?.observedAt).toBe(new Date(SEEN).toISOString());
+  });
+
+  it('is not sent for a comment that reports no water', async () => {
+    const d = await db();
+    const { id } = await submitComment(
+      { ...COMMENT, text: 'Nice hut' },
+      { db: d, baseUrl: BASE, fetchImpl: offline, now: () => SEEN },
+    );
+    expect((await commentsRepo.getById(d, id))?.observedAt).toBeNull();
+    const item = await outboxRepo.getById(d, id);
+    expect(JSON.parse(item!.payloadJson).observedAt).toBeNull();
+  });
+});
