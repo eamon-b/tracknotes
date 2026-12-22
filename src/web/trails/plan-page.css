@@ -111,7 +111,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   color: var(--text-secondary);
   white-space: nowrap;
 }
-#save-status.unsaved { color: var(--tint-warn-text); }
+/* Wraps: a refused edit or save says why. */
+#save-status.unsaved { color: var(--tint-warn-text); white-space: normal; }
 
 /* ---- Three-panel area ---- */
 #plan-body {

@@ -290,3 +290,30 @@ describe('undoing a removed stop', () => {
     expect(saved().stops).toEqual([]);
   });
 });
+
+describe('a save the browser refuses', () => {
+  const leavingAsks = (): boolean => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+  it('says why and what to do, and asks before the page goes', async () => {
+    await boot();
+    clickRow('Salida');
+    flushSave();
+    expect(leavingAsks()).toBe(false);
+
+    const refuse = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    clickRow('High Hut');
+    flushSave();
+    expect($('save-status').textContent).toMatch(/storage is full or blocked. Export or print/);
+    expect($('save-status').getAttribute('role')).toBe('alert');
+    expect(leavingAsks()).toBe(true);
+
+    refuse.mockRestore();
+    clickRow('Camp Two');
+    flushSave();
+    expect($('save-status').textContent).toBe('Saved');
+    expect(saved().stops).toHaveLength(3);
+    expect(leavingAsks()).toBe(false);
+  });
+});
