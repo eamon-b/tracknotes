@@ -22,6 +22,7 @@ import { createHash } from 'crypto';
 
 import {
   activeDownload,
+  CATALOG_TIMEOUT_MS,
   trailDataUpdatedAt,
   trailDataVersion,
   checkForTrailDataUpdates,
@@ -601,6 +602,24 @@ describe('a download that fails its checks', () => {
     await expect(ensureTrailDownloaded('gamma')).rejects.toThrow('Checksum mismatch');
     expect(filesInRoot().filter((name) => name.endsWith('.part'))).toEqual([]);
     expect(activeDownload('gamma')).toBeNull();
+  });
+});
+
+describe('a catalog request that never answers', () => {
+  it('is given up on, so that a later check can run', async () => {
+    fetchMock.mockImplementation(() => new Promise(() => {}));
+    jest.useFakeTimers();
+    try {
+      const stuck = checkForTrailDataUpdates({ force: true, now: T0 }).catch(() => null);
+      await jest.advanceTimersByTimeAsync(CATALOG_TIMEOUT_MS);
+      await stuck;
+    } finally {
+      jest.useRealTimers();
+    }
+    serveCatalog([]);
+    await expect(checkForTrailDataUpdates({ force: true, now: T0 })).resolves.toEqual(
+      expect.objectContaining({ checked: true }),
+    );
   });
 });
 
