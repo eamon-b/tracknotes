@@ -62,6 +62,10 @@ import { RecordingBanner } from '../src/features/breadcrumb/RecordingBanner';
 // Module-level so remounting this screen never opens it a second time.
 let launchHandled = false;
 
+/** What `deleteLocalTrailData` clears, for the two questions asked before it. */
+const GOES_WITH_IT =
+  'Its plans, notes, favourites, routes and offline map on this phone go with it. This can’t be undone.';
+
 /** Resolves once the persisted settings (and so `currentTrailId`) are loaded. */
 function settingsHydrated(): Promise<void> {
   if (useSettingsStore.persist.hasHydrated()) return Promise.resolve();
@@ -197,26 +201,35 @@ export default function GuideListScreen() {
     if (own.length > 0) hydrate(own);
   }, [hydrate, borrowedPacks]);
 
+  // Whatever happened, the list is re-read: a removal that stopped part-way may
+  // or may not have taken the guide's own row with it.
+  const removeGuide = async (trail: TrailIndexEntry, remove: () => Promise<unknown>) => {
+    try {
+      await remove();
+    } catch (err) {
+      console.warn(`[guides] could not remove ${trail.id}`, err);
+      Alert.alert(
+        'Couldn’t delete everything',
+        `“${trail.name}”, or some of what was saved with it, may still be on this phone.`,
+      );
+    } finally {
+      await refresh();
+    }
+  };
+
   const confirmDelete = (trail: TrailIndexEntry) => {
     if (trail.source !== 'imported') return;
-    Alert.alert(
-      'Delete guide',
-      `Delete “${trail.name}”? Its notes, favourites and routes on this device go with it. This can’t be undone.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              const db = await getDatabase();
-              await deleteImportedTrailEverywhere(db, trail.id);
-              await refresh();
-            })();
-          },
-        },
-      ],
-    );
+    Alert.alert('Delete guide', `Delete “${trail.name}”? ${GOES_WITH_IT}`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () =>
+          void removeGuide(trail, async () =>
+            deleteImportedTrailEverywhere(await getDatabase(), trail.id),
+          ),
+      },
+    ]);
   };
 
   // Long-press on an imported guide: share it to the community (when the API is
@@ -239,21 +252,13 @@ export default function GuideListScreen() {
   const confirmRemoveCommunity = (trail: TrailIndexEntry) => {
     Alert.alert(
       'Remove from this phone',
-      `Remove “${trail.name}” from this phone? Its plan, favourites and routes on this phone go with it. This can’t be undone.`,
+      `Remove “${trail.name}” from this phone? ${GOES_WITH_IT}`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Remove',
           style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              try {
-                await removeCommunityRouteFromDevice(trail.id);
-              } finally {
-                await refresh();
-              }
-            })();
-          },
+          onPress: () => void removeGuide(trail, () => removeCommunityRouteFromDevice(trail.id)),
         },
       ],
     );
