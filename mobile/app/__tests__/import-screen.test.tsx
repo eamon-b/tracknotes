@@ -186,3 +186,25 @@ describe('ImportScreen — a guide already on the phone', () => {
     expect(text).toContain('saving without fetching one removes it');
   });
 });
+
+describe('ImportScreen — a save that fails', () => {
+  it('keeps the review and the typed name, and can save again', async () => {
+    (saveImport as jest.Mock).mockRejectedValueOnce(new Error('No space left on device'));
+    const tree = await render();
+    const nameField = () =>
+      tree.root.find(
+        (n) =>
+          n.props.accessibilityLabel === 'Guide name' && typeof n.props.onChangeText === 'function',
+      );
+    act(() => nameField().props.onChangeText('Easter loop'));
+
+    await act(async () => pressSave(tree));
+    expect(allText(tree)).toContain('Couldn’t save this guide: No space left on device');
+    expect(nameField().props.value).toBe('Easter loop');
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    await act(async () => pressSave(tree));
+    expect(saveImport).toHaveBeenLastCalledWith(IMPORTED, 'Easter loop');
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+});

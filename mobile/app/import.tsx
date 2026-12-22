@@ -77,6 +77,9 @@ export default function ImportScreen() {
 
   const [state, setState] = useState<ScreenState>({ status: 'working', stage: 'reading' });
   const [name, setName] = useState('');
+  // Why the last Save failed, shown over the button. Not a ScreenState: the
+  // review, with its name and any fetched elevation, stays to save again.
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [backfill, setBackfill] = useState<BackfillState>({ status: 'idle' });
   // Whether to bring the file's plan along; only read when the file has one.
   const [includePlan, setIncludePlan] = useState(true);
@@ -169,6 +172,7 @@ export default function ImportScreen() {
   const save = useCallback(
     async (imported: ImportedGpx, withPlan: boolean) => {
       setState({ status: 'saving' });
+      setSaveError(null);
       try {
         const trailId = await saveImport(imported, name);
         if (withPlan && imported.plan) {
@@ -188,10 +192,10 @@ export default function ImportScreen() {
         // Guides, not on a review screen for a trail that already exists.
         router.replace({ pathname: '/guide/[trailId]', params: { trailId } });
       } catch (err: unknown) {
-        setState({
-          status: 'failed',
-          message: err instanceof Error ? err.message : 'Could not save this trail.',
-        });
+        // Saving again is safe: the id is the file's, so it overwrites.
+        saveStarted.current = false;
+        setSaveError(err instanceof Error && err.message ? err.message : 'Please try again.');
+        setState({ status: 'ready', imported });
       }
     },
     [name, router],
@@ -382,6 +386,12 @@ export default function ImportScreen() {
             </Text>
           )}
         </View>
+      )}
+
+      {saveError && (
+        <Text accessibilityRole="alert" style={[styles.warning, { color: colors.danger }]}>
+          Couldn’t save this guide: {saveError}
+        </Text>
       )}
 
       <Pressable
