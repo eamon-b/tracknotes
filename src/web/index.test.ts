@@ -4,6 +4,7 @@ import { resolve } from 'path';
 import type { CommunityRouteDetail, CommunityRouteSummary } from '@lib/community-types';
 import { ApiError } from './api/client';
 import type { ImportedTrailSummary } from './imported-trails-db';
+import { inlineLandingStatic } from './landing-static';
 import { UNVERIFIED_EXPLANATION, VERIFIED_EXPLANATION } from './community-labels';
 import {
   FILTER_STORAGE_KEY,
@@ -697,6 +698,57 @@ describe('initLandingPage', () => {
     });
     expect($('no-trails').hidden).toBe(false);
     expect($('curated-error').hidden).toBe(true);
+  });
+});
+
+describe('initLandingPage over the list built into the page', () => {
+  const $ = (id: string) => document.getElementById(id)!;
+  const cards = () => $('trail-list').querySelectorAll('.trail-card').length;
+  const quiet = { fetchCommunity: async () => null, fetchImported: async () => [] };
+
+  beforeEach(() => {
+    const html = inlineLandingStatic(readFileSync(resolve(__dirname, 'index.html'), 'utf-8'), curated);
+    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>'));
+  });
+
+  it('has every trail and the filter bar before any script', () => {
+    expect(cards()).toBe(5);
+    expect(document.body.textContent).not.toContain('Loading trails');
+    expect($('trail-search')).toBeTruthy();
+  });
+
+  it('leaves the built elements in place when it would draw the same', async () => {
+    const card = $('trail-list').querySelector('.trail-card');
+    const search = $('trail-search');
+    await initLandingPage(document, { storage: memoryStorage(), fetchCurated: async () => curated, ...quiet });
+    expect($('trail-list').querySelector('.trail-card')).toBe(card);
+    expect($('trail-search')).toBe(search);
+  });
+
+  it('keeps the list when the index cannot be read, and gives it back after a search', async () => {
+    const fetchCurated = async () => {
+      throw new Error('offline');
+    };
+    await initLandingPage(document, { storage: memoryStorage(), fetchCurated, ...quiet });
+    expect(cards()).toBe(5);
+    expect($('curated-error-text').textContent).toContain('Search and sorting could not be loaded');
+
+    const search = $('trail-search') as HTMLInputElement;
+    search.value = 'foot';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(cards()).toBe(0);
+    search.value = '';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(cards()).toBe(5);
+  });
+
+  it('applies a remembered filter, but text typed before the script ran wins', async () => {
+    const storage = memoryStorage({ [FILTER_STORAGE_KEY]: JSON.stringify({ query: 'cdt', bands: ['long'] }) });
+    ($('trail-search') as HTMLInputElement).value = 'araroa';
+    await initLandingPage(document, { storage, fetchCurated: async () => curated, ...quiet });
+    expect(($('trail-search') as HTMLInputElement).value).toBe('araroa');
+    expect($('trail-filter').querySelector('[data-band="long"]')!.getAttribute('aria-pressed')).toBe('true');
+    expect(cards()).toBe(1);
   });
 });
 

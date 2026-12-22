@@ -429,7 +429,28 @@ export async function initLandingPage(doc: Document = document, deps: LandingDep
   let myRoutes: Load<CommunityRouteDetail[] | null> | { status: 'unlinked' } = { status: 'loading' };
 
   const filterBar = byId(doc, 'trail-filter');
-  if (filterBar) filterBar.innerHTML = renderFilterBar(state);
+  // The built page already has the bar with nothing set (landing-static.ts).
+  // Text typed into it before this script ran wins over the remembered filter.
+  const typed = byId<HTMLInputElement>(doc, 'trail-search')?.value ?? '';
+  if (typed !== '') state = { ...state, query: typed };
+  const barIsCurrent = !!byId(doc, 'trail-search') && state.bands.length === 0 && state.sort === DEFAULT_FILTER.sort;
+  if (filterBar && !(barIsCurrent && state.query === typed)) filterBar.innerHTML = renderFilterBar(state);
+
+  // The curated list as built into the page, or null in a page without one.
+  const builtList = byId(doc, 'trail-list');
+  const builtHtml = builtList?.querySelector('.trail-card') ? builtList.innerHTML.trim() : null;
+  let shownCurated = builtHtml;
+  /** Draw the curated list, unless it is what is already on screen. */
+  const showCurated = (html: string) => {
+    const list = byId(doc, 'trail-list');
+    if (!list) return;
+    const template = doc.createElement('template');
+    template.innerHTML = html;
+    const next = template.innerHTML.trim();
+    if (next === shownCurated) return;
+    shownCurated = next;
+    list.innerHTML = next;
+  };
 
   const mountMap = deps.mountMap ?? ((container: HTMLElement) => mountLandingMap(container));
   let mapHandle: LandingMapHandle | null = null;
@@ -448,31 +469,35 @@ export async function initLandingPage(doc: Document = document, deps: LandingDep
 
     // Curated
     const curatedSection = byId(doc, 'curated-section');
-    const curatedList = byId(doc, 'trail-list');
     const noTrails = byId(doc, 'no-trails');
     const curatedError = byId(doc, 'curated-error');
     setHidden(curatedError, curated.status !== 'error');
     if (curated.status === 'loading') {
       settled = false;
-      if (curatedList) curatedList.innerHTML = LOADING_HTML;
+      showCurated(active || builtHtml === null ? LOADING_HTML : builtHtml);
       setHidden(noTrails, true);
       setHidden(curatedSection, false);
     } else if (curated.status === 'error') {
       // Not settled: "No trails match" would be untrue of a list never read.
       settled = false;
-      if (curatedList) curatedList.innerHTML = '';
+      const listed = !active && builtHtml !== null;
+      showCurated(listed ? builtHtml : '');
       const text = byId(doc, 'curated-error-text');
-      if (text) text.textContent = 'The trail list could not be loaded. Check your connection.';
+      if (text) {
+        text.textContent = listed
+          ? 'Search and sorting could not be loaded. Check your connection.'
+          : 'The trail list could not be loaded. Check your connection.';
+      }
       setHidden(noTrails, true);
       setHidden(curatedSection, false);
     } else if (curated.data.length === 0) {
-      if (curatedList) curatedList.innerHTML = '';
+      showCurated('');
       setHidden(noTrails, false);
       setHidden(curatedSection, active);
     } else {
       const { html, count } = renderCurated(curated.data, state, collapsed);
       total += count;
-      if (curatedList) curatedList.innerHTML = html;
+      showCurated(html);
       setHidden(noTrails, true);
       setHidden(curatedSection, count === 0);
     }
