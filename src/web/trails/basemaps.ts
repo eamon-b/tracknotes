@@ -7,7 +7,16 @@
  * with the site theme. OpenTopoMap is the alternative. A New Zealand trail
  * also offers NZ Topo50, the map New Zealand trampers carry: 20 m contours,
  * huts, tracks and fords as Toitū Te Whenua LINZ surveys them, served by the
- * LINZ Data Service. The hiker picks one in the layers control; the choice is
+ * LINZ Data Service.
+ *
+ * Two more views of the Tracknotes basemap swap its land cover for one
+ * dataset each: "LiDAR relief" (the shape of the ground, from LiDAR where it
+ * has been flown) and, on an Australian trail, "Vegetation" (how much of the
+ * ground stays green, latest year). Each shows a key saying what it draws.
+ * A trail with a LiDAR point cloud processed (`@lib/bush-map`) also offers
+ * "Bush map": vegetation thickness, cliffs and possible boulders in
+ * orienteering colours.
+ * The hiker picks one in the layers control; the choice is
  * remembered in this browser.
  */
 
@@ -15,18 +24,28 @@ import type * as Leaflet from 'leaflet';
 import {
   basemapAttribution,
   buildBasemapStyle,
+  BUSH_CLASSES,
+  BUSH_INK,
   CANOPY_MIN_ZOOM,
+  LIDAR_DEM,
   MAPTERHORN_DEM,
   ONLINE_FONTS,
   ONLINE_GLYPHS,
   type BasemapSources,
   type BasemapStyle,
   type BasemapTheme,
+  type BasemapView,
 } from '@lib/basemap-style';
+import { bushAreaFor, bushSource, type BushArea } from '@lib/bush-map';
 import { NZ_TOPO_50_SUBDOMAINS, nzTopo50TileUrl } from '@lib/nz-topo50';
+import { DEA_GREEN_COVER_SOURCE, GREEN_COVER_RAMP } from '@lib/vegetation-cover';
 import { onThemeChange } from '../theme';
+import { SITE_ROOT } from '../web-utils';
 
 export const TRACKNOTES_MAP = 'Tracknotes';
+export const LIDAR_RELIEF = 'LiDAR relief';
+export const VEGETATION = 'Vegetation';
+export const BUSH_MAP = 'Bush map (LiDAR)';
 export const OPEN_TOPO_MAP = 'OpenTopoMap';
 export const NZ_TOPO_50 = 'NZ Topo50 (LINZ)';
 
@@ -83,6 +102,61 @@ export function tracknotesSources(
   return sources;
 }
 
+/**
+ * A view's sources: every view but the topo reads the terrain at LiDAR detail
+ * and draws no canopy. The bush view needs the area it draws.
+ */
+export function viewSources(
+  view: BasemapView,
+  env: { VITE_BASEMAP_TILE_URL?: string; VITE_CONTOUR_TILE_URL?: string } = import.meta.env,
+  opts: { canopy?: boolean; bushArea?: BushArea } = {}
+): BasemapSources {
+  if (view === 'topo') return tracknotesSources(env, opts);
+  const sources: BasemapSources = { ...tracknotesSources(env), dem: LIDAR_DEM };
+  if (view === 'vegetation') sources.vegetation = DEA_GREEN_COVER_SOURCE;
+  if (view === 'bush' && opts.bushArea) sources.bush = bushSource(opts.bushArea, bushTilesBase());
+  return sources;
+}
+
+/** The website's own `data/bush` directory: the trail and plan pages are two levels below the root. */
+function bushTilesBase(): string {
+  return new URL(`${SITE_ROOT.trailPage}data/bush`, document.baseURI).href;
+}
+
+/** Maps narrower than this open a view's key closed: it would cover the trail. */
+const KEY_OPEN_MIN_WIDTH = 500;
+
+/** What each view's key says (static HTML, a summary and its body). */
+const VIEW_KEYS: Partial<Record<BasemapView, string>> = {
+  relief:
+    '<summary>Shape of the ground</summary>' +
+    'The ground under the trees, from LiDAR where it has been flown (1–5 m detail). ' +
+    'Smooth, blurry ground is 30 m satellite data. Surveys can be years old.',
+  vegetation:
+    '<summary>Ground that stays green all year</summary>' +
+    `<span class="map-view-key-ramp" style="background:linear-gradient(to right,${GREEN_COVER_RAMP.join(',')})"></span>` +
+    '<span class="map-view-key-scale"><span>0%</span><span>50%</span><span>100%</span></span>' +
+    'Seen from above by satellite at 30 m, latest full year. It cannot see scrub under trees.',
+};
+
+/** The bush map's key: its colours follow the theme, so each swatch carries both. */
+function bushKey(area: BushArea): string {
+  const swatch = (light: string, dark: string, label: string, mark = ''): string =>
+    `<li><i class="${mark}" style="--key-light:${light};--key-dark:${dark}"></i>${label}</li>`;
+  const clear = BUSH_CLASSES[1];
+  const swatches = [
+    ...BUSH_CLASSES.map(k => swatch(k.light, k.dark, k.label)),
+    swatch(BUSH_INK.light.ground, BUSH_INK.dark.ground, 'Laser saw too little ground'),
+    swatch(clear.light, clear.dark, 'Steep drop, 3 m or more', 'is-cliff'),
+    swatch(clear.light, clear.dark, 'Possible boulder', 'is-boulder'),
+  ].join('');
+  return (
+    `<summary>Bush in ${area.surveyed}</summary><ul class="map-view-key-list">${swatches}</ul>` +
+    'Worked out by computer from LiDAR and not checked on the ground. Cliffs and boulders can be missing. ' +
+    'Vegetation has grown since.'
+  );
+}
+
 /** How long the canopy health check may take before the map goes without it. */
 export const HEALTH_TIMEOUT_MS = 2500;
 
@@ -122,8 +196,12 @@ export function currentBasemapTheme(): BasemapTheme {
 }
 
 /** The Tracknotes basemap style for a theme. */
-export function tracknotesStyle(theme: BasemapTheme, sources: BasemapSources): BasemapStyle {
-  return buildBasemapStyle({ theme, sources, glyphs: ONLINE_GLYPHS, fonts: ONLINE_FONTS });
+export function tracknotesStyle(
+  theme: BasemapTheme,
+  sources: BasemapSources,
+  view: BasemapView = 'topo'
+): BasemapStyle {
+  return buildBasemapStyle({ theme, view, sources, glyphs: ONLINE_GLYPHS, fonts: ONLINE_FONTS });
 }
 
 /**
@@ -233,18 +311,38 @@ function guardStart(layer: Leaflet.MaplibreGL, onError: (error: unknown) => void
  * map, imports `tracknotes-gl.ts` and puts the GL layer in itself. The GL
  * map follows the site theme by re-setting its style. If MapLibre cannot
  * start (no WebGL after all, or the import fails) `onFail` is called once.
+ * `view` picks what the basemap's ground shows; a view with a key shows it in
+ * the bottom left corner while it is the base layer.
  */
 function tracknotesLayer(
   lf: typeof Leaflet,
   map: Leaflet.Map,
+  view: BasemapView,
   onFail: () => void,
   loadGl: () => Promise<GlModule>,
-  checkCanopy: () => Promise<boolean>
+  checkCanopy: () => Promise<boolean>,
+  bushArea?: BushArea
 ): Leaflet.LayerGroup {
   let sources: BasemapSources | null = null;
   const group = lf.layerGroup();
   const credits = compactAttribution(map);
   group.on('remove', credits.off);
+  const keyHtml = view === 'bush' && bushArea ? bushKey(bushArea) : VIEW_KEYS[view];
+  if (keyHtml) {
+    const key = new lf.Control({ position: 'bottomleft' });
+    key.onAdd = () => {
+      const el = document.createElement('details');
+      el.className = 'map-view-key';
+      el.innerHTML = keyHtml;
+      el.open = map.getSize().x >= KEY_OPEN_MIN_WIDTH;
+      lf.DomEvent.disableClickPropagation(el);
+      return el;
+    };
+    group.on('add', () => {
+      if (!failed) key.addTo(map);
+    });
+    group.on('remove', () => key.remove());
+  }
   let gl: Leaflet.MaplibreGL | null = null;
   let loading = false;
   let failed = false;
@@ -290,12 +388,12 @@ function tracknotesLayer(
     // The health check runs alongside the library load, so it costs no time.
     Promise.all([loadGl(), checkCanopy()])
       .then(([{ maplibreGL }, canopy]) => {
-        const resolved = tracknotesSources(import.meta.env, { canopy });
+        const resolved = viewSources(view, import.meta.env, { canopy, bushArea });
         sources = resolved;
         // The layer hands `customAttribution` to Leaflet's attribution
         // control (MapLibre's own control stays off).
         const layer = maplibreGL({
-          style: tracknotesStyle(currentBasemapTheme(), resolved) as never,
+          style: tracknotesStyle(currentBasemapTheme(), resolved, view) as never,
           attributionControl: { customAttribution: basemapAttribution(resolved).join(' | ') },
         });
         gl = layer;
@@ -316,7 +414,7 @@ function tracknotesLayer(
 
   onThemeChange(() => {
     if (!gl || !sources) return;
-    const style = tracknotesStyle(currentBasemapTheme(), sources);
+    const style = tracknotesStyle(currentBasemapTheme(), sources, view);
     (gl.options as { style?: unknown }).style = style;
     gl.getMaplibreMap()?.setStyle(style as never);
   });
@@ -326,14 +424,22 @@ function tracknotesLayer(
 
 /**
  * Add the background map to `map`: the Tracknotes basemap by default, with a
- * top-right layers control offering OpenTopoMap (and NZ Topo50 on a New
- * Zealand trail), starting on the one the hiker last picked here. A stored
- * name the control does not offer falls back to the default.
+ * top-right layers control offering its LiDAR relief view, its vegetation view
+ * on an Australian trail, the bush map where there is one, OpenTopoMap (and NZ Topo50 on a New Zealand trail),
+ * starting on the one the hiker last picked here. A stored name the control
+ * does not offer falls back to the default.
  */
 export function addBaseLayers(
   lf: typeof Leaflet,
   map: Leaflet.Map,
-  opts: { newZealand: boolean; loadGl?: () => Promise<GlModule>; checkCanopy?: () => Promise<boolean> }
+  opts: {
+    newZealand: boolean;
+    australia?: boolean;
+    /** The bundled trail's id: a trail with a bush map area offers it. */
+    trailId?: string;
+    loadGl?: () => Promise<GlModule>;
+    checkCanopy?: () => Promise<boolean>;
+  }
 ): void {
   map.setMaxZoom(MAX_ZOOM);
   const openTopo = lf.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
@@ -342,26 +448,37 @@ export function addBaseLayers(
   });
   const bases: Record<string, Leaflet.Layer> = {};
   if (supportsWebGL2()) {
-    const tracknotes: Leaflet.LayerGroup = tracknotesLayer(
-      lf,
-      map,
-      () => {
-        // Drop the entry and show OpenTopoMap instead.
-        control.removeLayer(tracknotes);
-        delete bases[TRACKNOTES_MAP];
-        if (map.hasLayer(tracknotes)) {
-          try {
-            map.removeLayer(tracknotes);
-          } catch {
-            // a GL layer that failed to start may not come off cleanly
-          }
-          openTopo.addTo(map);
+    const views: [string, BasemapView][] = [
+      [TRACKNOTES_MAP, 'topo'],
+      [LIDAR_RELIEF, 'relief'],
+    ];
+    if (opts.australia) views.push([VEGETATION, 'vegetation']);
+    const bushArea = bushAreaFor(opts.trailId);
+    if (bushArea) views.push([BUSH_MAP, 'bush']);
+    const loadGl = opts.loadGl ?? (() => import('./tracknotes-gl'));
+    const checkCanopy = opts.checkCanopy ?? (() => canopyAvailable());
+    // One view failing means MapLibre cannot run here: drop them all and show
+    // OpenTopoMap instead.
+    const dropViews = (): void => {
+      for (const [name] of views) {
+        const layer = bases[name];
+        if (!layer) continue;
+        control.removeLayer(layer);
+        delete bases[name];
+        if (!map.hasLayer(layer)) continue;
+        try {
+          map.removeLayer(layer);
+        } catch {
+          // a GL layer that failed to start may not come off cleanly
         }
-      },
-      opts.loadGl ?? (() => import('./tracknotes-gl')),
-      opts.checkCanopy ?? (() => canopyAvailable())
-    );
-    bases[TRACKNOTES_MAP] = tracknotes;
+        openTopo.addTo(map);
+      }
+    };
+    for (const [name, view] of views) {
+      // Only the topo draws canopy, so only it asks whether there is any.
+      const canopy = view === 'topo' ? checkCanopy : async () => false;
+      bases[name] = tracknotesLayer(lf, map, view, dropViews, loadGl, canopy, bushArea);
+    }
   }
   bases[OPEN_TOPO_MAP] = openTopo;
   if (opts.newZealand) {

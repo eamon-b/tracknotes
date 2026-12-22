@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildBasemapStyle,
+  BUSH_CLASSES,
+  BUSH_INK,
   basemapAttribution,
   CANOPY_CLASSES,
   CANOPY_LAYER_IDS,
   CANOPY_MIN_ZOOM,
   CONTOUR_LAYER_IDS,
+  LIDAR_DEM,
   MAPTERHORN_DEM,
   ONLINE_FONTS,
   ONLINE_GLYPHS,
@@ -30,6 +33,71 @@ function tierZoom(elevation: number): number {
   if (elevation % 20 === 0) return 12;
   return 13;
 }
+
+describe('buildBasemapStyle views', () => {
+  const sources = { ...ALL, dem: LIDAR_DEM, vegetation: { type: 'raster', tiles: ['https://example.test/veg'] } };
+  const view = (v?: 'topo' | 'relief' | 'vegetation') =>
+    buildBasemapStyle({ theme: 'light', view: v, sources, glyphs: ONLINE_GLYPHS, fonts: ONLINE_FONTS });
+  const ids = (v?: 'topo' | 'relief' | 'vegetation') => view(v).layers.map(l => l.id);
+
+  it('is the topo unless asked, with no vegetation raster', () => {
+    expect(view()).toEqual(view('topo'));
+    expect(ids()).toContain('canopy');
+    expect(ids()).not.toContain('vegetation');
+    expect(view().sources.vegetation).toBeUndefined();
+  });
+
+  it('relief: no land cover or fine contours, but the water, paths and 100 m lines', () => {
+    const relief = ids('relief');
+    for (const id of ['canopy', 'forest-fallback', 'landuse-scrub', 'contour-10', 'contour-20', 'vegetation'])
+      expect(relief).not.toContain(id);
+    expect(relief).toEqual(expect.arrayContaining(['hillshade', 'water', 'road-path', 'contour-100', 'cliff']));
+    expect(view('relief').sources.canopy).toBeUndefined();
+  });
+
+  it('bush: thickness under the shading, cliffs and boulders over it, its own contours only', () => {
+    const bush = { type: 'vector', tiles: ['https://example.test/bush'], attribution: 'Survey' };
+    const style = buildBasemapStyle({
+      theme: 'light',
+      view: 'bush',
+      sources: { ...sources, bush },
+      glyphs: '',
+      fonts: ONLINE_FONTS,
+    });
+    const order = style.layers.map(l => l.id);
+    expect(order.indexOf('bush-vegetation')).toBeLessThan(order.indexOf('hillshade'));
+    expect(order.indexOf('hillshade')).toBeLessThan(order.indexOf('bush-cliff'));
+    expect(order).toEqual(expect.arrayContaining(['bush-contour', 'bush-boulder', 'water', 'road-path']));
+    for (const id of ['canopy', 'forest-fallback', 'contour-20', 'contour-100', 'contour-label', 'vegetation'])
+      expect(order).not.toContain(id);
+    expect(basemapAttribution({ ...sources, bush })).toContain('Survey');
+    expect(view('relief').layers.some(l => l.id.startsWith('bush-'))).toBe(false);
+  });
+
+  it('bush: in both themes each thicker class is clearly darker, and rock is darker than all of them', () => {
+    const luminance = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map(i => {
+        const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => (luminance(a) + 0.05) / (luminance(b) + 0.05);
+    for (const theme of ['light', 'dark'] as const) {
+      const forest = BUSH_CLASSES.slice(1).map(k => k[theme]);
+      for (let i = 1; i < forest.length; i++) expect(contrast(forest[i - 1], forest[i])).toBeGreaterThan(1.2);
+      for (const ground of [...forest, BUSH_INK[theme].ground])
+        expect(contrast(ground, BUSH_INK[theme].rock)).toBeGreaterThan(2.5);
+    }
+  });
+
+  it('vegetation: the raster is the only land cover, under the shading', () => {
+    const veg = ids('vegetation');
+    expect(veg.indexOf('vegetation')).toBeGreaterThan(veg.indexOf('background'));
+    expect(veg.indexOf('vegetation')).toBeLessThan(veg.indexOf('hillshade'));
+    expect(veg.filter(id => /canopy|forest|landuse/.test(id))).toEqual([]);
+  });
+});
 
 describe('buildBasemapStyle', () => {
   for (const theme of ['light', 'dark'] as const) {

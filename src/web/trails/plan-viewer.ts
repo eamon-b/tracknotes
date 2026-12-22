@@ -104,6 +104,7 @@ import { waypointFamilyClass, waypointIcon } from './waypoint-icons';
 import { accessPathLayer, hasAccessPath } from './access-path';
 import { addBaseLayers } from './basemaps';
 import { isNewZealandTrail } from '@lib/nz-topo50';
+import { isAustralianTrail } from '@lib/vegetation-cover';
 import { servicesStripHtml } from './stop-services';
 import { waypointOsmDetailsHtml } from './trail-pois-ui';
 import { stopWalk } from '@lib/day-calculator';
@@ -742,7 +743,11 @@ function initMap(): void {
 
   map = L.map('plan-map', { zoomControl: true, scrollWheelZoom: true });
 
-  addBaseLayers(L, map, { newZealand: isNewZealandTrail(trail) });
+  addBaseLayers(L, map, {
+    newZealand: isNewZealandTrail(trail),
+    australia: isAustralianTrail(trail),
+    trailId: trail.config.id,
+  });
 
   L.control.scale({ metric: true, imperial: false }).addTo(map);
 

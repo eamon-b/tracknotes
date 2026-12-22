@@ -19,7 +19,8 @@
 
 import { NZ_TOPO_50_SOURCE_URL } from '@lib/nz-topo50';
 import { safeHttpUrl } from '@lib/poi-display';
-import type { Topo50Drawn } from '../features/map/map-style';
+import type { BushArea } from '@lib/bush-map';
+import { isOnlineView, type MapBasemap, type Topo50Drawn } from '../features/map/map-style';
 
 /** The base map that mounted (`map-style`'s `MapStyleSource`), or null for the bare fallback. */
 export type CreditBasemap = 'online' | 'offline' | null;
@@ -89,6 +90,26 @@ export const CANOPY_LINE: CreditLine = {
   text: 'Hansen/UMD/Google/USGS/NASA Global Forest Change tree cover (CC BY 4.0).',
 };
 
+export const VEGETATION_LINE: CreditLine = {
+  label: 'Vegetation',
+  text:
+    'Digital Earth Australia Fractional Cover, © Commonwealth of Australia ' +
+    '(Geoscience Australia), CC BY 4.0.',
+  url: 'https://www.dea.ga.gov.au/',
+  linkText: 'dea.ga.gov.au',
+};
+
+/** The point cloud behind a guide's bush map, which Tracknotes processed. */
+export function bushLine(area: BushArea): CreditLine {
+  const { text, licence, url } = area.credit;
+  return {
+    label: 'Bush map',
+    text: `${text} (${area.surveyed}), ${licence}; processed by Tracknotes.`,
+    url,
+    linkText: url.replace(/^https:\/\//, ''),
+  };
+}
+
 const RELIEF_LINE: CreditLine = {
   label: 'Relief',
   text: '© Mapterhorn (online map).',
@@ -146,11 +167,16 @@ export function trailDataCredit(dataSource: unknown): CreditLine | null {
  * alone (`'pack-only'`) leave only Topo50, OpenStreetMap (the POIs) and the
  * trail. A section pack's line says Tracknotes reprojected and tiled it. The
  * bare fallback has no Topo50.
+ *
+ * `view` is the background map drawn: the relief, vegetation and bush views draw
+ * no canopy, and the last two add their own source (`bushArea` for the bush map).
  */
 export function mapCredits(
   basemap: CreditBasemap,
   dataSource: unknown,
   topo50: Topo50Drawn = null,
+  view: MapBasemap = 'default',
+  bushArea?: BushArea,
 ): CreditLine[] {
   const lines: CreditLine[] = [];
   const drawn = basemap === null ? null : topo50;
@@ -162,7 +188,9 @@ export function mapCredits(
   if (basemapDrawn) lines.push(BASEMAP_LINE);
   lines.push(OSM_LINE);
   if (!topo50Only) lines.push(CONTOURS_LINE);
-  if (basemapDrawn) lines.push(CANOPY_LINE);
+  if (basemapDrawn && !isOnlineView(view)) lines.push(CANOPY_LINE);
+  if (basemapDrawn && view === 'vegetation') lines.push(VEGETATION_LINE);
+  if (basemapDrawn && view === 'bush' && bushArea) lines.push(bushLine(bushArea));
   if (basemapDrawn && basemap === 'online') lines.push(RELIEF_LINE);
   const trail = trailDataCredit(dataSource);
   if (trail) lines.push(trail);
@@ -192,6 +220,7 @@ export function appCredits(): CreditLine[] {
     CONTOURS_LINE,
     CANOPY_LINE,
     RELIEF_LINE,
+    VEGETATION_LINE,
     CLIMATE_LINE,
   ];
 }

@@ -11,6 +11,7 @@ import {
   mapDegradation,
   mapInk,
   mapRemountKey,
+  offeredBasemaps,
   planBaseMap,
   redownloadTargets,
   resolveStyleSource,
@@ -355,6 +356,37 @@ describe('mapInk', () => {
   it('inverts label ink so names read against either basemap', () => {
     expect(luminance(mapInk('light').labelText)).toBeLessThan(0.1);
     expect(luminance(mapInk('dark').labelText)).toBeGreaterThan(0.8);
+  });
+});
+
+describe('the online views (LiDAR relief, vegetation)', () => {
+  it('are offered by country', () => {
+    expect(offeredBasemaps({ newZealand: false, australia: false })).toEqual(['default', 'relief']);
+    expect(offeredBasemaps({ newZealand: false, australia: true })).toContain('vegetation');
+    expect(offeredBasemaps({ newZealand: true, australia: false, bush: true })).toEqual([
+      'default',
+      'relief',
+      'bush',
+      'nz-topo50',
+    ]);
+    expect(offeredBasemaps({ newZealand: true, australia: false })).toEqual([
+      'default',
+      'relief',
+      'nz-topo50',
+    ]);
+  });
+
+  it('mount online even with a pack on the phone, and give way to the default without a signal', () => {
+    for (const view of ['relief', 'vegetation', 'bush'] as const) {
+      expect(planBaseMap({ state: 'complete' }, view, [])).toEqual({
+        source: 'online',
+        vectorPack: false,
+        topo50PackIds: [],
+      });
+      expect(effectiveBasemap(view, 'online', true)).toBe(view);
+      expect(effectiveBasemap(view, 'online', null)).toBe(view);
+      expect(effectiveBasemap(view, 'offline', false)).toBe('default');
+    }
   });
 });
 

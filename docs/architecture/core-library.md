@@ -59,8 +59,15 @@ Shared processing modules (used by both web and mobile):
 - `waypoint-classifier.ts` - Classify waypoint types (town, hut, water, etc.).
   Five tiers: CalTopo folder → `KNOWN_TOWNS` → name prefix (`C:`/`WT:`…, delimiter required) → `KEYWORD_RULES` word matching → `waypoint`.
   The keyword tier is opt-in (`inferFromKeywords`) and is **on for user imports, off for the curated build** — guessing types for curated trails would churn `public/data/generated/*.json` for no gain
+- `vegetation-cover.ts` - The vegetation view's source, drawn live from Digital Earth Australia's WMS: Fractional Cover Percentiles, green cover, 10th percentile (30 m Landsat, latest calendar year, CC BY 4.0), Australia only, and `isAustralianTrail`.
+  It is satellite cover seen from above, so it cannot show scrub under a canopy; `bush-map.ts` can, where a LiDAR point cloud has been processed.
+- `bush-map.ts` - The LiDAR bush map: `BUSH_AREAS` (each area's tiles directory, trails, bounds, survey year and credit), `bushAreaFor(trailId)` and `bushSource`.
+  The tiles are committed under `public/data/bush/<id>/` and built by `scripts/lidar/` (`build-scripts.md`); the site reads its own copy and the app reads the site's.
 - `basemap-style.ts` - The Tracknotes basemap, one MapLibre style in two themes: `light` (canopy topo: tree-canopy density in five greens on warm paper, soft relief, brown contours) and `dark` (the same map for night, which both apps use as their dark mode).
   `buildBasemapStyle({ theme, sources, glyphs, fonts })` builds it from one layer list and a palette per theme; each platform passes its own sources (z/x/y URLs online, `mbtiles://` files offline) and glyphs, and an optional source it leaves out (contours, canopy, relief) drops its layers.
+  `view` swaps the land cover for one dataset: `relief` is bare ground lit from four sides over `LIDAR_DEM`, with only the 100 m contours (the finer ones come from 30 m heights and disagree with LiDAR), and `vegetation` draws the `vegetation` raster under faint relief.
+  `bush` draws a `bush` source's vegetation thickness (`BUSH_CLASSES`, orienteering colours), cliffs, possible boulders and 5 m contours in place of the land cover and the world contours.
+  `LIDAR_DEM` is Mapterhorn asked to z16 rather than z12: above z12 it holds Geoscience Australia's 5 m LiDAR model (to z14), Tasmania's 2 m, LINZ's 1 m and USGS 1 m, and answers 404 elsewhere, where MapLibre scales up the z12 tile (checked December 2026: no LiDAR on the Grampians Peaks, Larapinta or Three Passes trails, and only parts of the Heysen, AAWT and Kep).
   Land cover above z7 is OSM `landuse` kinds from the Protomaps basemap (`wood`, `scrub`, `bare_rock`, ...): its `landcover` layer stops at z7.
   Canopy comes from the `canopy` archive (`scripts/build-canopy.ts`, classes `CANOPY_CLASSES`); inside its `coverage` it is the only forest drawn, and outside it OSM wood/forest stands in.
   Contour layers step their interval with zoom (100 m from z9, 50 m for z10.5–12, 20 m from z12, 10 m from z14), never starting before their data tier (`CONTOUR_TIERS`)

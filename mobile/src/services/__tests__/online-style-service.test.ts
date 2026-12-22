@@ -172,6 +172,32 @@ describe('getOnlineMapStyle', () => {
   });
 });
 
+describe('getOnlineMapStyle views', () => {
+  it('draws LiDAR relief at full depth, with no canopy and no canopy health check', async () => {
+    const s = (await getOnlineMapStyle('light', 'relief')) as Style;
+    expect(s.name).toBe('Tracknotes relief day');
+    expect(s.sources.dem.maxzoom).toBe(16);
+    expect(Object.keys(s.sources).sort()).toEqual(['base', 'contour', 'dem']);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws the bush map of the guide’s area, and none on a guide without one', async () => {
+    const s = (await getOnlineMapStyle('light', 'bush', 'abel_tasman')) as Style;
+    expect(s.sources.bush.tiles?.[0]).toBe(
+      'https://tracknotes.info/data/bush/abel-tasman-torrent-bay/{z}/{x}/{y}.pbf',
+    );
+    expect(layerIds(s)).toContain('bush-cliff');
+    const none = (await getOnlineMapStyle('light', 'bush', 'nowhere')) as Style;
+    expect(none.sources.bush).toBeUndefined();
+  });
+
+  it('draws the vegetation raster under the relief shading', async () => {
+    const s = (await getOnlineMapStyle('dark', 'vegetation')) as Style;
+    expect(s.sources.vegetation.tiles?.[0]).toContain('ows.dea.ga.gov.au');
+    expect(layerIds(s).indexOf('vegetation')).toBeLessThan(layerIds(s).indexOf('hillshade'));
+  });
+});
+
 describe('getOnlineMapStyle with NZ Topo50', () => {
   it('draws Topo50 over Liberty’s background, with no contours and no contour health check', async () => {
     const style = (await getOnlineMapStyle('light', 'nz-topo50')) as {

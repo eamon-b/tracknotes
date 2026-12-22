@@ -4,11 +4,15 @@ import * as RealLeaflet from 'leaflet';
 import { CANOPY_MIN_ZOOM } from '@lib/basemap-style';
 import {
   canopyAvailable,
+  BUSH_MAP,
+  LIDAR_RELIEF,
   addBaseLayers,
   BASE_LAYER_KEY,
   NZ_BASE_LAYER_KEY,
   NZ_TOPO_50,
   OPEN_TOPO_MAP,
+  VEGETATION,
+  viewSources,
   tracknotesSources,
   TRACKNOTES_MAP,
 } from './basemaps';
@@ -39,6 +43,18 @@ describe('tracknotesSources', () => {
       minzoom: CANOPY_MIN_ZOOM,
       maxzoom: 12,
     });
+  });
+});
+
+describe('viewSources', () => {
+  it('reads LiDAR-depth terrain, and no canopy, outside the topo view', () => {
+    expect(viewSources('topo', {}, { canopy: true })).toEqual(tracknotesSources({}, { canopy: true }));
+    for (const view of ['relief', 'vegetation'] as const) {
+      const s = viewSources(view, {}, { canopy: true });
+      expect(s.dem?.maxzoom).toBe(16);
+      expect(s.canopy).toBeUndefined();
+      expect(!!s.vegetation).toBe(view === 'vegetation');
+    }
   });
 });
 
@@ -161,6 +177,10 @@ function fakeLeaflet() {
       };
       return group;
     },
+    Control: class {
+      addTo() {}
+      remove() {}
+    },
     control: {
       layers: (bases: Record<string, unknown>) => {
         const control = {
@@ -199,7 +219,7 @@ describe('addBaseLayers', () => {
     const gl = fakeGlModule();
     addBaseLayers(f.lf, f.map, { newZealand: false, loadGl: gl.load as never });
     expect(f.added).toEqual([TRACKNOTES_MAP]);
-    expect(Object.keys(f.controls[0])).toEqual([TRACKNOTES_MAP, OPEN_TOPO_MAP]);
+    expect(Object.keys(f.controls[0])).toEqual([TRACKNOTES_MAP, LIDAR_RELIEF, OPEN_TOPO_MAP]);
     await vi.waitFor(() => expect(gl.made).toHaveLength(1));
     expect(JSON.stringify(gl.made[0].options.attributionControl)).toContain('OpenStreetMap');
     expect((gl.made[0].options.style as { name: string }).name).toBe('Tracknotes canopy topo');
@@ -209,10 +229,45 @@ describe('addBaseLayers', () => {
     const f = fakeLeaflet();
     addBaseLayers(f.lf, f.map, { newZealand: true, loadGl: fakeGlModule().load as never });
     expect(f.added).toEqual([TRACKNOTES_MAP]);
-    expect(Object.keys(f.controls[0])).toEqual([TRACKNOTES_MAP, OPEN_TOPO_MAP, NZ_TOPO_50]);
+    expect(Object.keys(f.controls[0])).toEqual([TRACKNOTES_MAP, LIDAR_RELIEF, OPEN_TOPO_MAP, NZ_TOPO_50]);
     expect((f.controls[0][NZ_TOPO_50] as { url: string }).url).toMatch(
       /^https:\/\/tiles-\{s\}\.data-cdn\.linz\.govt\.nz\/services;key=\w+\/tiles\/v4\/layer=50767\/EPSG:3857\/\{z\}\/\{x\}\/\{y\}\.png$/
     );
+  });
+
+  it('offers vegetation only in Australia, credited, and never asks about canopy for it', async () => {
+    localStorage.setItem(BASE_LAYER_KEY, VEGETATION);
+    const away = fakeLeaflet();
+    addBaseLayers(away.lf, away.map, { newZealand: false, loadGl: fakeGlModule().load as never });
+    expect(Object.keys(away.controls[0])).not.toContain(VEGETATION);
+
+    const f = fakeLeaflet();
+    const gl = fakeGlModule();
+    const checkCanopy = vi.fn(async () => true);
+    addBaseLayers(f.lf, f.map, { newZealand: false, australia: true, loadGl: gl.load as never, checkCanopy });
+    expect(Object.keys(f.controls[0])).toEqual([TRACKNOTES_MAP, LIDAR_RELIEF, VEGETATION, OPEN_TOPO_MAP]);
+    await vi.waitFor(() => expect(gl.made).toHaveLength(1));
+    expect((gl.made[0].options.style as { name: string }).name).toBe('Tracknotes vegetation day');
+    expect(JSON.stringify(gl.made[0].options.attributionControl)).toContain('Digital Earth Australia');
+    expect(checkCanopy).not.toHaveBeenCalled();
+  });
+
+  it('offers the bush map only on a trail with an area, reading the site’s own tiles', async () => {
+    localStorage.setItem(NZ_BASE_LAYER_KEY, BUSH_MAP);
+    const other = fakeLeaflet();
+    addBaseLayers(other.lf, other.map, { newZealand: true, trailId: 'nowhere', loadGl: fakeGlModule().load as never });
+    expect(Object.keys(other.controls[0])).not.toContain(BUSH_MAP);
+
+    const f = fakeLeaflet();
+    const gl = fakeGlModule();
+    addBaseLayers(f.lf, f.map, { newZealand: true, trailId: 'abel_tasman', loadGl: gl.load as never });
+    await vi.waitFor(() => expect(gl.made).toHaveLength(1));
+    const style = gl.made[0].options.style as { name: string; sources: { bush: { tiles: string[] } } };
+    expect(style.name).toBe('Tracknotes bush day');
+    expect(style.sources.bush.tiles[0]).toMatch(
+      /^http.*\/data\/bush\/abel-tasman-torrent-bay\/\{z\}\/\{x\}\/\{y\}\.pbf$/
+    );
+    expect(JSON.stringify(gl.made[0].options.attributionControl)).toContain('Tasman District Council');
   });
 
   it('remembers the hiker’s pick, per kind of trail', () => {

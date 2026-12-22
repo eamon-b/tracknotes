@@ -46,6 +46,8 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { isNewZealandTrail, nzIsland, nzTopo50Packs } from '@lib/nz-topo50';
+import { bushAreaFor } from '@lib/bush-map';
+import { isAustralianTrail } from '@lib/vegetation-cover';
 import { routeBreakStarts } from '@lib/route-breaks';
 import { useTheme } from '../../theme';
 import { glyphSizes, radii, spacing, touchTarget, typography } from '../../tokens';
@@ -102,6 +104,8 @@ import { ScaleBar, type ScaleBarHandle } from './ScaleBar';
 import {
   degradationMessage,
   effectiveBasemap,
+  isOnlineView,
+  offeredBasemaps,
   isRedownloadFixable,
   mapDegradation,
   planBaseMap,
@@ -154,13 +158,26 @@ export function MapPane() {
 
   const download = useDownloadsStore((s) => (packTrailId ? s.byTrail[packTrailId] : undefined));
 
-  // The background map: on a New Zealand guide the hiker can pick NZ Topo50
-  // in the layers sheet (one per-device choice for every NZ guide); anywhere
-  // else it is always the default map, whatever the setting says.
+  // The background map the hiker picked in the layers sheet: one per-device
+  // choice for every New Zealand guide (which alone offer NZ Topo50) and one
+  // for every other. A pick this guide does not offer (vegetation, outside
+  // Australia) reads as the default map.
   const newZealand = useMemo(() => isNewZealandTrail(trail), [trail]);
   const nzBasemap = useSettingsStore((s) => s.nzBasemap);
   const setNzBasemap = useSettingsStore((s) => s.setNzBasemap);
-  const picked: MapBasemap = newZealand ? nzBasemap : 'default';
+  const otherBasemap = useSettingsStore((s) => s.basemap);
+  const setOtherBasemap = useSettingsStore((s) => s.setBasemap);
+  const basemapOptions = useMemo(
+    () =>
+      offeredBasemaps({
+        newZealand,
+        australia: isAustralianTrail(trail),
+        bush: bushAreaFor(trailId) !== undefined,
+      }),
+    [newZealand, trail, trailId],
+  );
+  const stored = newZealand ? nzBasemap : otherBasemap;
+  const picked: MapBasemap = basemapOptions.includes(stored) ? stored : 'default';
   // Each switch of what is drawn remounts the map (it keeps its camera), so a
   // signal coming and going is settled first. Null until the first reading.
   const online = useIsOnline(NETWORK_SETTLE_MS);
@@ -199,9 +216,11 @@ export function MapPane() {
   // duration: an update replaces the mbtiles while on-disk state is still
   // 'complete', and MapLibre must not be holding those files open while that
   // happens. A downloaded Topo50 section is enough to mount offline.
+  // An online view with no signal is the default map, pack and all.
+  const planned = isOnlineView(picked) && online === false ? 'default' : picked;
   const basePlan = useMemo(
-    () => planBaseMap(download, picked, topo50Downloads),
-    [download, picked, topo50Downloads],
+    () => planBaseMap(download, planned, topo50Downloads),
+    [download, planned, topo50Downloads],
   );
   // GuideMap keys its style on the pack ids, not on this object's identity.
   const topo50 = useMemo(
@@ -422,7 +441,7 @@ export function MapPane() {
   const showResupplyLegs = useSettingsStore((s) => s.showResupplyLegs);
   const setShowResupplyLegs = useSettingsStore((s) => s.setShowResupplyLegs);
   const resupplyLegs = useResupplyLegLines(showResupplyLegs);
-  const showLayers = showPoiLayers || resupplyLegs.available || newZealand;
+  const showLayers = showPoiLayers || resupplyLegs.available || basemapOptions.length > 1;
   const displayPoints = trail.track.displayPoints;
   const routeBreaks = trail.track.breaks;
   const routeTrack = displayPoints as RouteTrackPoint[];
@@ -507,8 +526,15 @@ export function MapPane() {
             : 'pack-only'
           : 'online';
   const credits = useMemo(
-    () => mapCredits(creditBasemap, trail.config.dataSource, topo50Drawn),
-    [creditBasemap, trail.config.dataSource, topo50Drawn],
+    () =>
+      mapCredits(
+        creditBasemap,
+        trail.config.dataSource,
+        topo50Drawn,
+        basemap,
+        bushAreaFor(trailId),
+      ),
+    [creditBasemap, trail.config.dataSource, topo50Drawn, basemap],
   );
 
   const planGlance = usePlanGlance();
@@ -1137,7 +1163,11 @@ export function MapPane() {
               ? { value: showResupplyLegs, onChange: setShowResupplyLegs }
               : undefined
           }
-          background={newZealand ? { value: nzBasemap, onChange: setNzBasemap } : undefined}
+          background={{
+            options: basemapOptions,
+            value: picked,
+            onChange: newZealand ? setNzBasemap : setOtherBasemap,
+          }}
         />
       )}
     </View>
