@@ -254,6 +254,27 @@ describe('distance-consistency', () => {
     t.track.totalDistance *= 1.05;
     expect(byId(runCommunityChecks(t, META).checks, 'distance-consistency').level).toBe('fail');
   });
+  it('accepts the km of a long import, measured before it was thinned', () => {
+    let points = '';
+    let seed = 11;
+    for (let i = 0; i < 12000; i++) {
+      // GPS jitter of a few metres either side.
+      seed = (seed * 16807) % 2147483647;
+      const wiggle = (seed / 2147483647 - 0.5) * 0.0002;
+      points += `<trkpt lat="${-37 + i * 0.0001}" lon="${147 + wiggle}"><ele>500</ele></trkpt>`;
+    }
+    const { trail, report } = importGpx(
+      `<gpx version="1.1"><trk><name>Long</name><trkseg>${points}</trkseg></trk></gpx>`
+    );
+    expect(report.simplified).toBe(true);
+    const result = runCommunityChecks(trail, META);
+    // Longer than its points by more than the 2 % an edited file is held to.
+    expect(trail.track.totalDistance / result.trail!.track.totalDistance).toBeGreaterThan(1.02);
+    expect(byId(result.checks, 'distance-consistency').level).toBe('pass');
+
+    trail.track.totalDistance *= 3;
+    expect(byId(runCommunityChecks(trail, META).checks, 'distance-consistency').level).toBe('fail');
+  });
   it('fails when distances go backwards', () => {
     const t = thorsborne();
     const mid = Math.floor(t.track.points.length / 2);

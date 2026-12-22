@@ -4,6 +4,8 @@ export interface GpxPoint {
   lon: number;
   ele: number;
   time: string | null;
+  /** The file gave this point no usable `<ele>`: its `ele` of 0 is a placeholder, not sea level. */
+  eleMissing?: true;
 }
 
 /**
@@ -94,6 +96,8 @@ export interface GpxWaypoint extends WaypointAccess {
    * classification so an export→import round trip preserves the type.
    */
   type?: string;
+  /** The `<sym>` text when the file gives one. Only an import reads it. */
+  sym?: string;
 }
 
 export interface GpxSegment {

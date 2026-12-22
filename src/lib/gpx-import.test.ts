@@ -7,6 +7,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { hashString, importGpx, mintImportedWaypointIds } from './gpx-import';
+import { fillMissingElevation } from './gpx-optimizer';
+import { parseGpx } from './gpx-parser';
 import { fxpXmlAdapter } from './xml-adapter-fxp';
 import { calculateElevationBetween } from './track-geometry';
 import { isResupplyWaypoint, isWaterWaypoint } from './waypoint-taxonomy';
@@ -88,6 +90,91 @@ describe('importGpx', () => {
     expect(report.elevationLooksNoisy).toBe(false);
     expect(trail.track.totalAscent).toBe(0);
     expect(report.warnings.some(w => /No elevation data/.test(w))).toBe(true);
+  });
+
+  it('places a waypoint beside a long straight leg on the route', () => {
+    const wpt = '<wpt lat="-37.0002" lon="147.05"><name>Halfway Campsite</name></wpt>';
+    const line = [147, 147.1].map(lon => `<trkpt lat="-37" lon="${lon}"><ele>100</ele></trkpt>`).join('');
+    const plain = importGpx(`<gpx><trk><trkseg>${line}</trkseg></trk></gpx>`);
+    const { trail, report } = importGpx(`<gpx>${wpt}<trk><trkseg>${line}</trkseg></trk></gpx>`);
+    expect(report.offTrailWaypointCount).toBe(0);
+    expect(trail.waypoints[0].totalDistance).toBeCloseTo(plain.trail.track.totalDistance / 2, 1);
+    expect(trail.track.totalDistance).toBeCloseTo(plain.trail.track.totalDistance, 3);
+    expect(report.sourcePointCount).toBe(2);
+  });
+
+  it('does not place a waypoint on the jump between two segments, and reports the jump', () => {
+    const seg = (from: number) =>
+      `<trkseg><trkpt lat="-37" lon="${from}"/><trkpt lat="-37" lon="${from + 0.01}"/></trkseg>`;
+    const wpt = '<wpt lat="-37" lon="147.25"><name>Far shore</name></wpt>';
+    const { report } = importGpx(`<gpx>${wpt}<trk><name>W</name>${seg(147)}${seg(147.5)}</trk></gpx>`);
+    expect(report.offTrailWaypointCount).toBe(1);
+    expect(
+      report.warnings.some(w => /^"W" stops and starts again somewhere else once \(43\d\d\dm apart\)/.test(w))
+    ).toBe(true);
+    // A recorder pausing is not a gap.
+    const paused = importGpx(`<gpx><trk><name>W</name>${seg(147)}${seg(147.0105)}</trk></gpx>`);
+    expect(paused.report.warnings.some(w => w.includes('stops and starts'))).toBe(false);
+  });
+
+  it('uses the route when the only track is empty', () => {
+    const { trail } = importGpx(
+      '<gpx><trk><name>Empty</name></trk><rte><name>R</name>' +
+        '<rtept lat="-37" lon="147"/><rtept lat="-37" lon="147.1"/></rte></gpx>'
+    );
+    expect(trail.track.totalDistance).toBeGreaterThan(8);
+  });
+
+  it('counts an alternate the way it counts the main route', () => {
+    // One noisy recording, walked as the main line and again 90 m to the east.
+    let seed = 3;
+    let main = '';
+    let beside = '';
+    for (let i = 0; i < 600; i++) {
+      seed = (seed * 16807) % 2147483647;
+      const ele = 500 + Math.sin(i / 60) * 40 + (seed / 2147483647 - 0.5) * 6;
+      main += `<trkpt lat="${-37 + i * 0.0001}" lon="147"><ele>${ele}</ele></trkpt>`;
+      beside += `<trkpt lat="${-37 + i * 0.0001}" lon="147.001"><ele>${ele}</ele></trkpt>`;
+    }
+    const wpt = '<wpt lat="-36.97" lon="147.001"><name>Camp</name></wpt>';
+    const { trail } = importGpx(
+      `<gpx>${wpt}<trk><name>Main</name><trkseg>${main}</trkseg></trk>` +
+        `<trk><name>Alt: beside</name><trkseg>${beside}</trkseg></trk></gpx>`
+    );
+    const [alternate] = trail.alternates;
+    expect(trail.track.totalAscent).toBeGreaterThan(50);
+    expect(alternate.elevation).toEqual({
+      ascent: Math.round(trail.track.totalAscent),
+      descent: Math.round(trail.track.totalDescent),
+    });
+    expect(alternate.waypoints![0].totalAscent).toBe(trail.waypoints[0].totalAscent);
+  });
+
+  it('fills the height of points that have none, instead of dropping them to sea level', () => {
+    // A level walk at 1,000 m with a hand-drawn stretch, a void and an open end.
+    const heights = Array.from({ length: 200 }, (_, i) => {
+      if (i >= 60 && i < 90) return '';
+      if (i >= 120 && i < 125) return '<ele>-32768</ele>';
+      return i >= 195 ? '' : '<ele>1000</ele>';
+    });
+    const points = heights.map((ele, i) => `<trkpt lat="${-37 + i * 0.0005}" lon="147">${ele}</trkpt>`).join('');
+    const { trail, report } = importGpx(`<gpx><trk><name>W</name><trkseg>${points}</trkseg></trk></gpx>`);
+    expect(trail.track.totalAscent).toBe(0);
+    expect(trail.track.points.every(p => p.ele === 1000)).toBe(true);
+    expect(report.elevationLooksNoisy).toBe(false);
+    expect(report.warnings).toEqual([
+      '40 of 200 points have no elevation: their height was filled in from the points either side.',
+    ]);
+  });
+
+  it('keeps a real 0 m, and climbs evenly across a stretch with no heights', () => {
+    const heights = [0, 0, 0, null, null, null, 40, 40];
+    const points = heights
+      .map((e, i) => `<trkpt lat="${-37 + i * 0.001}" lon="147">${e === null ? '' : `<ele>${e}</ele>`}</trkpt>`)
+      .join('');
+    const xml = `<gpx><trk><name>W</name><trkseg>${points}</trkseg></trk></gpx>`;
+    const filled = fillMissingElevation(parseGpx(xml).tracks[0].segments[0].points).map(p => Math.round(p.ele));
+    expect(filled).toEqual([0, 0, 0, 10, 20, 30, 40, 40]);
   });
 
   it('does not flag clean elevation as noisy', () => {
@@ -264,6 +351,59 @@ describe('importGpx', () => {
     expect(report.pointCount).toBe(trail.track.points.length);
     // Track indices still address the built track after simplification.
     for (const wp of trail.waypoints) expect(trail.track.points[wp.trackIndex]).toBeDefined();
+  });
+
+  it('measures a thinned track on every point of the file', () => {
+    // 6,000 points of a weaving, rolling line, with a camp every 500 points.
+    let points = '';
+    let alternate = '';
+    let camps = '';
+    for (let i = 0; i < 6000; i++) {
+      const lat = -37 + i * 0.0001;
+      const lon = 147 + Math.sin(i / 4) * 0.0002;
+      points += `<trkpt lat="${lat}" lon="${lon}"><ele>${500 + Math.sin(i / 40) * 60}</ele></trkpt>`;
+      alternate += `<trkpt lat="${lat}" lon="${lon + 0.002}"><ele>${500 + Math.sin(i / 40) * 60}</ele></trkpt>`;
+      if (i % 500 === 250) camps += `<wpt lat="${lat}" lon="${lon}"><name>Camp ${i}</name></wpt>`;
+    }
+    const xml =
+      `<gpx version="1.1">${camps}<trk><name>Walk</name><trkseg>${points}</trkseg></trk>` +
+      `<trk><name>Alt: beside it</name><trkseg>${alternate}</trkseg></trk></gpx>`;
+    const full = importGpx(xml, { targetPoints: 0 }).trail;
+    const { trail, report } = importGpx(xml, { targetPoints: 1000 });
+
+    expect(report.simplified).toBe(true);
+    expect(report.pointCount).toBe(trail.track.points.length);
+    expect(trail.track.points.length).toBeLessThan(1200);
+    expect(trail.track.totalDistance).toBe(full.track.totalDistance);
+    expect(trail.track.totalAscent).toBe(full.track.totalAscent);
+    const last = trail.track.points[trail.track.points.length - 1];
+    expect(last.dist).toBe(full.track.totalDistance);
+    expect(last.cumAscent).toBe(Math.round(full.track.totalAscent));
+
+    // Every waypoint keeps its km and its own point.
+    expect(trail.waypoints).toHaveLength(12);
+    expect(trail.waypoints.map(w => ({ ...w, trackIndex: 0 }))).toEqual(
+      full.waypoints.map(w => ({ ...w, trackIndex: 0 }))
+    );
+    trail.waypoints.forEach((w, i) => {
+      expect(trail.track.points[w.trackIndex]).toEqual(full.track.points[full.waypoints[i].trackIndex]);
+    });
+
+    const [alt] = trail.alternates;
+    const [fullAlt] = full.alternates;
+    expect(alt.points.length).toBeLessThan(1200);
+    expect([alt.distance, alt.startDistance, alt.endDistance]).toEqual([
+      fullAlt.distance,
+      fullAlt.startDistance,
+      fullAlt.endDistance,
+    ]);
+    expect(trail.track.points[alt.startTrackIndex!]).toEqual(full.track.points[fullAlt.startTrackIndex!]);
+    alt.waypoints!.forEach((w, i) => {
+      expect(alt.points[w.variantTrackIndex]).toEqual(fullAlt.points[fullAlt.waypoints![i].variantTrackIndex]);
+    });
+    // The drawn line is still a subset of the track's own points.
+    const own = new Set(trail.track.points);
+    expect(trail.track.displayPoints.every(p => own.has(p))).toBe(true);
   });
 
   it('keeps full resolution when targetPoints is 0', () => {

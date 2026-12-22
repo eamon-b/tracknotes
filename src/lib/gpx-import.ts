@@ -18,12 +18,24 @@
  */
 
 import { parseGpx, type GpxParseLimits } from './gpx-parser';
-import { calculateElevationStats, removeElevationSpikes, smoothElevation } from './gpx-optimizer';
-import { simplifyToTarget } from './track-simplify';
-import { buildTrail, flattenGpx, type BuildTrailDiagnostics, type ParsedGpxResult } from './trail-ingest';
+import { calculateElevationStats, fillMissingElevation, removeElevationSpikes, smoothElevation } from './gpx-optimizer';
+import { importedWaypointType, waypointTypeFromSymbol } from './import-waypoint-types';
+import { simplifyToTargetIndices, simplifyTrack } from './track-simplify';
+import {
+  buildTrail,
+  calculateAdaptiveTolerance,
+  DEFAULT_TARGET_DISPLAY_POINTS,
+  DEFAULT_WAYPOINT_MAX_DISTANCE_METERS,
+  flattenGpx,
+  type BuildTrailDiagnostics,
+  type ParsedGpxResult,
+} from './trail-ingest';
+import { GAP_WARNING_THRESHOLD_METERS } from './track-classification';
+import { addWaypointVertices } from './waypoint-vertices';
+import { haversineDistance } from './distance';
 import type { SelfRetrace } from './track-spurs';
-import type { CombineTracksWarning, GpxPoint } from './types';
-import type { ProcessedTrail, TrailConfig, TrailWaypoint } from './trail-types';
+import type { CombineTracksWarning, GpxPoint, GpxTrack } from './types';
+import type { ProcessedTrail, RouteVariant, TrailConfig, TrailWaypoint } from './trail-types';
 import type { XmlAdapter } from './xml-adapter';
 
 /** Point budget for the full-resolution track of an imported trail. */
@@ -43,8 +55,8 @@ export interface ImportGpxOptions {
   /** Override the trail name (defaults to `<metadata><name>`, then track name). */
   name?: string;
   /**
-   * Simplify the source track to about this many points before building, so
-   * indices, distances and the elevation profile all stay consistent. Pass 0
+   * Thin each source track to about this many points once the trail is built
+   * and measured (see `thinTrail`). Pass 0
    * to keep full resolution. Defaults to {@link IMPORT_TARGET_POINTS}.
    */
   targetPoints?: number;
@@ -139,9 +151,25 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
   // both places would leave `buildTrail` nothing to do and report zero
   // keyword-typed waypoints. `flattenGpx` offers the same flag for callers that
   // stop at flattening.
-  const gpx = flattenGpx(parsed);
+  const beside = (points: GpxPoint[]): GpxPoint[] =>
+    addWaypointVertices(points, parsed.waypoints, options.waypointMaxDistance ?? DEFAULT_WAYPOINT_MAX_DISTANCE_METERS);
+  const gpx = flattenGpx({
+    ...parsed,
+    // Within a segment only: the jump from one to the next is not trail.
+    tracks: parsed.tracks.map(track => ({
+      ...track,
+      segments: track.segments.map(segment => ({ ...segment, points: beside(segment.points) })),
+    })),
+    routes: parsed.routes.map(route => ({ ...route, points: beside(route.points) })),
+    waypoints: parsed.waypoints.map(wp => ({ ...wp, type: importedWaypointType(wp.type) })),
+  });
+  // A symbol settles what no type, prefix or known town did, before the words in the name are tried.
+  gpx.waypoints.forEach((wp, i) => {
+    if (wp.type === 'waypoint') wp.type = waypointTypeFromSymbol(parsed.waypoints[i].sym) ?? wp.type;
+  });
 
-  const sourcePointCount = gpx.tracks.reduce((sum, t) => sum + t.points.length, 0);
+  const source = flattenGpx(parsed).tracks.flatMap(track => track.points);
+  const sourcePointCount = source.length;
   if (sourcePointCount === 0) {
     throw new Error('GPX file contains no track or route points');
   }
@@ -154,15 +182,7 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
   const elevationLooksNoisy = hasElevation && cleanElevation && looksNoisy(longestTrackPoints(gpx));
 
   const targetPoints = options.targetPoints ?? IMPORT_TARGET_POINTS;
-  let simplified = false;
-  if (targetPoints > 0) {
-    for (const track of gpx.tracks) {
-      if (track.points.length > targetPoints) {
-        track.points = simplifyToTarget(track.points, targetPoints);
-        simplified = true;
-      }
-    }
-  }
+  const simplified = targetPoints > 0 && gpx.tracks.some(track => track.points.length > targetPoints);
 
   const config: TrailConfig = {
     id: trailId,
@@ -183,9 +203,15 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
   const collected: BuildTrailDiagnostics[] = [];
   const warnings: string[] = [];
 
-  const trail = buildTrail(gpx, {
+  const targetDisplayPoints = options.targetDisplayPoints ?? DEFAULT_TARGET_DISPLAY_POINTS;
+
+  // Built from every point in the file, then thinned: distance, climb and
+  // waypoint positions measured along an already thinned line come out short
+  // (25 km of the Bibbulmun's 980, and half its climb).
+  const fullTrail = buildTrail(gpx, {
     config,
-    targetDisplayPoints: options.targetDisplayPoints,
+    // The display copy of a track about to be thinned is made from the thinned one.
+    targetDisplayPoints: simplified ? Infinity : targetDisplayPoints,
     combineUnclassifiedTracks: true,
     // A user's file has no CalTopo folders and no `C:`/`WT:` prefixes, so
     // without keyword inference every waypoint lands on 'waypoint' and the plan
@@ -212,10 +238,24 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
   const built = collected[0];
   if (!built) throw new Error('buildTrail reported no diagnostics');
 
+  const trail = simplified
+    ? thinTrail(fullTrail, built.mainTrackPointCounts, targetPoints, targetDisplayPoints)
+    : fullTrail;
+
   for (const gap of built.gapWarnings) {
     warnings.push(
       `${gap.gapMeters.toFixed(0)}m gap between "${gap.fromTrack}" and "${gap.toTrack}" — ` +
         'the route may be discontinuous here.'
+    );
+  }
+  for (const track of parsed.tracks) {
+    const gaps = segmentGaps(track);
+    if (gaps.length === 0) continue;
+    warnings.push(
+      `"${track.name || 'Unnamed'}" stops and starts again somewhere else ` +
+        `${gaps.length === 1 ? 'once' : `${gaps.length} times`} ` +
+        `(${gaps.length === 1 ? '' : 'at most '}${Math.max(...gaps).toFixed(0)}m apart) — ` +
+        'the gap is drawn as a straight line and counted in the length.'
     );
   }
   for (const retrace of built.selfRetraces) {
@@ -223,8 +263,17 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
   }
   if (!hasElevation) {
     warnings.push('No elevation data in this file: the profile is flat and day estimates are distance-only.');
-  } else if (elevationLooksNoisy) {
-    warnings.push('Elevation looks noisy (barometric?); spikes were smoothed before totalling ascent.');
+  } else {
+    if (elevationLooksNoisy) {
+      warnings.push('Elevation looks noisy (barometric?); spikes were smoothed before totalling ascent.');
+    }
+    const missing = source.filter(p => p.eleMissing).length;
+    if (missing > 0 && cleanElevation) {
+      warnings.push(
+        `${missing.toLocaleString('en')} of ${sourcePointCount.toLocaleString('en')} points have no elevation: ` +
+          'their height was filled in from the points either side.'
+      );
+    }
   }
 
   const report: ImportReport = {
@@ -233,7 +282,7 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
     hasElevation,
     elevationLooksNoisy,
     sourcePointCount,
-    pointCount: built.pointCount,
+    pointCount: trail.track.points.length,
     waypointCount: built.waypointCount,
     offTrailWaypointCount: built.offTrailWaypointCount,
     keywordTypedWaypointCount: built.keywordTypedWaypointCount,
@@ -251,6 +300,78 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
   };
 
   return { trail, report };
+}
+
+/**
+ * The jumps between one `<trkseg>` and the next that are too long to be a
+ * recorder pausing, in metres. The segments are joined into one line, so
+ * nothing downstream can tell a jump from ground that was walked.
+ */
+function segmentGaps(track: GpxTrack): number[] {
+  const segments = track.segments.filter(segment => segment.points.length > 0);
+  const gaps: number[] = [];
+  for (let i = 1; i < segments.length; i++) {
+    const from = segments[i - 1].points[segments[i - 1].points.length - 1];
+    const to = segments[i].points[0];
+    const metres = haversineDistance(from.lat, from.lon, to.lat, to.lon);
+    if (metres > GAP_WARNING_THRESHOLD_METERS) gaps.push(metres);
+  }
+  return gaps;
+}
+
+/**
+ * Bring a built trail down to the point budget, `targetPoints` per source
+ * track. Every figure stays the one measured on all the points: a kept point
+ * keeps its km and running climb, as in the bundled trails' phone copies. A
+ * waypoint's and a junction's own point is always kept, so indices move exactly.
+ * An imported trail has no route breaks, so there are none to carry.
+ */
+function thinTrail(
+  trail: ProcessedTrail,
+  mainTrackPointCounts: readonly number[],
+  targetPoints: number,
+  targetDisplayPoints: number
+): ProcessedTrail {
+  const budget = mainTrackPointCounts.reduce((sum, count) => sum + Math.min(count, targetPoints), 0);
+  const variants = [...trail.alternates, ...trail.sideTrips];
+  const pinned = [
+    ...trail.waypoints.map(wp => wp.trackIndex),
+    ...variants.flatMap(v => [v.startTrackIndex, v.endTrackIndex].filter(i => i !== undefined)),
+  ];
+  const kept = simplifyToTargetIndices(trail.track.points, budget, pinned);
+  const moved = new Map(kept.map((from, to) => [from, to]));
+  const points = kept.map(i => trail.track.points[i]);
+  const displayPoints =
+    points.length > targetDisplayPoints
+      ? simplifyTrack(points, calculateAdaptiveTolerance(points, targetDisplayPoints, trail.track.totalDistance))
+      : points;
+
+  const thinVariant = (variant: RouteVariant): RouteVariant => {
+    const own = simplifyToTargetIndices(
+      variant.points,
+      targetPoints,
+      (variant.waypoints ?? []).map(wp => wp.variantTrackIndex)
+    );
+    const ownMoved = new Map(own.map((from, to) => [from, to]));
+    const thinned: RouteVariant = { ...variant, points: own.map(i => variant.points[i]) };
+    if (variant.startTrackIndex !== undefined) thinned.startTrackIndex = moved.get(variant.startTrackIndex);
+    if (variant.endTrackIndex !== undefined) thinned.endTrackIndex = moved.get(variant.endTrackIndex);
+    if (variant.waypoints) {
+      thinned.waypoints = variant.waypoints.map(wp => ({
+        ...wp,
+        variantTrackIndex: ownMoved.get(wp.variantTrackIndex) as number,
+      }));
+    }
+    return thinned;
+  };
+
+  return {
+    ...trail,
+    track: { ...trail.track, points, displayPoints },
+    waypoints: trail.waypoints.map(wp => ({ ...wp, trackIndex: moved.get(wp.trackIndex) as number })),
+    alternates: trail.alternates.map(thinVariant),
+    sideTrips: trail.sideTrips.map(thinVariant),
+  };
 }
 
 /**
@@ -329,7 +450,8 @@ function longestTrackPoints(gpx: ParsedGpxResult): GpxPoint[] {
  * per-step filter it threw away most of a dense, clean track's climb, so a
  * smooth DEM export was called noisy for agreeing with itself.
  */
-function looksNoisy(points: GpxPoint[]): boolean {
+function looksNoisy(source: GpxPoint[]): boolean {
+  const points = fillMissingElevation(source);
   if (points.length < 3) return false;
   const raw = calculateElevationStats(points, 0).gain;
   const cleaned = calculateElevationStats(

@@ -28,7 +28,7 @@ calls are elevation backfill and the points-of-interest search (below).
 ### 1. Tracks and waypoints are read
 
 - Every `<trk>` becomes a track; its `<trkseg>`s are joined end to end.
-- If the file has no `<trk>` at all, all `<rte>` points are used as a single
+- If the file has no `<trk>` with points in it, all `<rte>` points are used as a single
   track called "Route".
 - Every `<wpt>` becomes a waypoint. Its `<name>`, `<desc>` and `<type>` are
   kept.
@@ -91,7 +91,8 @@ has an end closest to either end of the route so far, reversing tracks where
 that closes the gap. A track that fits before the first one is put in front
 of it, so the first track is never turned round. A gap of more than
 100 m between two legs is reported ("…m gap between "Day 2" and "Day 3"") —
-the route is still built, with a straight line across the gap.
+the route is still built, with a straight line across the gap. A jump of more
+than 100 m between two `<trkseg>` pieces of one track is reported the same way.
 
 **Gotcha:** two tracks that overlap or run parallel (say a recorded track
 *and* a planned one) will both be treated as main route and chained into a
@@ -100,11 +101,14 @@ alternate.
 
 ### 5. Big tracks are thinned
 
-Tracks over 5,000 points are simplified (Douglas–Peucker, keeping the shape)
-down to about 5,000 before anything else is computed, so distances, the
-profile and waypoint positions all agree. A second, lighter copy of around
-3,000 points is made for drawing the map. The report says "simplified" when
-this happened; distances are unaffected in practice.
+A long recording has more points than a map needs, so a track over 20,000
+points (on the website) or 5,000 (on the phone) is simplified (Douglas–Peucker,
+keeping the shape) down to about that many. This happens last, once steps 6 to
+9 are done: the length, the climb and every waypoint's kilometre are measured
+on all the points in your file, and the points that stay keep those figures. A
+waypoint's own point always stays. A second, lighter copy of around 3,000
+points is made for drawing the map. The report says "simplified" when this
+happened.
 
 ### 6. Elevation is cleaned
 
@@ -114,6 +118,9 @@ this happened; distances are unaffected in practice.
   (up to 2,000 samples, interpolated between) are sent. A sample the service
   has no ground for — a hole in its terrain data, which comes back as
   −32,768 m — is skipped and interpolated over from the samples either side.
+- If only some points have a usable `<ele>` (a stretch drawn by hand in a
+  recorded track, or a hole marked −9999 or −32768), the others are given a
+  height between the known points either side, and the report says how many.
 - If elevation is present, single-point spikes of more than 50 m are removed,
   a 7-point moving average is applied, and ascent and descent ignore any rise
   or fall of less than 3 m: a change only counts once the track has gone
@@ -123,7 +130,9 @@ this happened; distances are unaffected in practice.
   is. The trail's totals and each waypoint's climb from the one before are
   measured the same way, so they add up, and every track point keeps that
   running count, so a planned day (or any stretch) climbs exactly its share of
-  the totals rather than every metre of noise in between. Fetched elevation is
+  the totals rather than every metre of noise in between. Alternates and side
+  trips are cleaned and counted the same way, so an alternate's climb can be
+  set beside the main route's. Fetched elevation is
   counted the same way. Barometric recordings routinely
   inflate ascent 2–3× without this; if the raw total was more than 1.5× the
   cleaned one the report says the elevation "looks noisy".
@@ -148,7 +157,9 @@ part of the way out and back (an access track to the loop, say).
 
 ### 8. Waypoints are placed on the route
 
-Each waypoint is snapped to the nearest point of the main route. Waypoints
+Each waypoint is snapped to the nearest point of the main route. Where a leg
+runs straight for 100 m or more between two points of the file, that includes
+the places along it. Waypoints
 within 500 m of the route get a km position and show in the list and on the
 profile; anything further away is kept as "off-trail" (on the map, not in the
 distance list). The report gives both counts. On a loop, a waypoint at the
@@ -165,10 +176,13 @@ buy food. The types the guide understands are `campsite`, `hut`, `water`,
 
 The type is decided by the first of these that produces an answer:
 
-1. **The GPX `<type>` element**, taken as-is and never overridden. If your
-   file says `<type>campsite</type>`, that is the type — including a word of
-   your own the guide has never heard of, which is kept verbatim and shown
-   with a tidied-up label.
+1. **The GPX `<type>` element**, never overridden. If your file says
+   `<type>campsite</type>`, that is the type. Capitals, spaces and underscores
+   do not matter for a word the guide knows (`Water Tank` is `water-tank`,
+   `Drinking Water` is `water`); a word of your own it has never heard of is
+   kept verbatim and shown with a tidied-up label. `user`, `waypoint` and
+   `wpt` say nothing about the place (Garmin BaseCamp writes `user` on every
+   waypoint), so the next steps decide instead.
 2. **A prefix on the name**, which is then *stripped from the name*:
 
    | Prefix | Type | Prefix | Type |
@@ -187,8 +201,13 @@ The type is decided by the first of these that produces an answer:
 3. **A built-in list of Australian trail towns** (Alice Springs, Walhalla,
    Pemberton, Quorn and about two dozen others) → `town`. This outranks
    prefixes, so `Mt Hotham` is a town rather than a mountain.
-4. **Words anywhere in the name** — see below. *Imported files only.*
-5. Otherwise the waypoint is left **not categorised**, rather than guessed at.
+4. **The GPX `<sym>` element**, when it is one of these Garmin symbols:
+   Drinking Water or Water Source (water), Campground (campsite), RV Park
+   (caravan park), Lodging (accommodation), Shopping Center (resupply),
+   Restaurant (food), Trail Head, Summit (mountain), Beach, Scenic Area (point
+   of interest), Mile Marker. Any other symbol is ignored. *Imported files only.*
+5. **Words anywhere in the name** — see below. *Imported files only.*
+6. Otherwise the waypoint is left **not categorised**, rather than guessed at.
 
 #### Types guessed from the name
 
@@ -517,6 +536,8 @@ Anyone can open a community route's page, see it on the map and profile, and
 | --- | --- | --- |
 | *…m gap between "A" and "B"* | Two main-route legs don't meet | Fine if the gap is a ferry/road transfer; otherwise fix the recording or add the missing leg |
 | *No elevation data in this file* | No `<ele>` values | Use **Fetch elevation**, or export the file with elevation |
+| *"A" stops and starts again somewhere else* | One track has pieces that don't meet (a drive, a ferry, a lost signal) | The straight line counts in the length; fill in the missing stretch, or put a drive's two sides in files of their own |
+| *N of M points have no elevation* | Part of the file has no heights | Fine for a short stretch; for a long one, export the file with elevation |
 | *Elevation looks noisy* | Ascent was cleaned (see step 6) | Nothing needed; the cleaned figure is the one shown |
 | *The route doubles back on itself* | An out-and-back inside the main route | Leave it if it's the walk; otherwise make it a `Side trip:` track |
 | *N waypoints off trail* | Further than 500 m from the route | Move them closer, or accept they're map-only |

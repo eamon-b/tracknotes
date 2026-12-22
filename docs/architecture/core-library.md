@@ -7,7 +7,8 @@ keep this file in step with the code it describes.
 Shared processing modules (used by both web and mobile):
 - `distance.ts` - `haversineDistance` and `EARTH_RADIUS_METERS`, the one copy of each
 - `gpx-parser.ts` - Parse GPX XML into structured data;
-  `parseGpx(xml, adapter?, limits?)` is platform-neutral (see XML adapters below) and parses coordinates strictly (throws instead of plotting 0,0)
+  `parseGpx(xml, adapter?, limits?)` is platform-neutral (see XML adapters below) and parses coordinates strictly (throws instead of plotting 0,0);
+  a track point with no usable `<ele>` reads as 0 and is marked `eleMissing`
 - `xml-adapter.ts` - Minimal XML node interface (`querySelectorAll`/`querySelector`/`childElement`/`getAttribute`/`textContent`, tag selectors only) + the DOMParser adapter.
   `querySelector` searches every descendant, so a field that must be the element's *own* (`<wpt>`'s `<name>`/`<type>`, not its `<link>`'s) goes through `childElement`
 - `xml-adapter-fxp.ts` - fast-xml-parser adapter (the React Native path — Hermes has no DOMParser)
@@ -33,9 +34,9 @@ Shared processing modules (used by both web and mobile):
 - `comments-api-types.ts` - Wire types for the comments API, imported by the app and the worker.
   Plain types only: no runtime imports, no DOM or Node globals
 - `moderation-attention.ts` - `needsAttention`: which reported or reviewed comments and shared waypoints still need an admin, shared by the moderation page and the comments API's counts route (`GET /v1/admin/moderation/counts`, which the daily moderation check `scripts/moderation-queue.ts` reads, and whose tests check its SQL agrees)
-- `gpx-optimizer.ts` - `douglasPeuckerIndices` (the one Douglas-Peucker; `community-checks` keeps a budgeted copy of its own) and its `perpendicularDistance` (metres from a point to a segment, exported so `watch-route` measures a simplification's error with the same function that made it), elevation spike removal and smoothing, `calculateElevationStats`/`cumulativeElevationChange` (the hysteresis climb) and `GPX_OPTIMIZER_DEFAULTS` (spike threshold, smoothing window).
+- `gpx-optimizer.ts` - `douglasPeuckerIndices` (the one Douglas-Peucker, its distance inlined for speed and held to `perpendicularDistance` by a test; `community-checks` keeps a budgeted copy of its own) and its `perpendicularDistance` (metres from a point to a segment, exported so `watch-route` measures a simplification's error with the same function that made it), `fillMissingElevation` (a height for the points the parser marked `eleMissing`, between the known ones either side; imports only), elevation spike removal and smoothing, `calculateElevationStats`/`cumulativeElevationChange` (the hysteresis climb) and `GPX_OPTIMIZER_DEFAULTS` (spike threshold, smoothing window).
   The gpx-tools optimise/batch/serialise pipeline it was ported with is gone: nothing called it
-- `track-simplify.ts` - Target-point-count simplification + coordinate truncation (the mobile point budget); `simplifyTrack` is `douglasPeuckerIndices` mapped back to the points
+- `track-simplify.ts` - Target-point-count simplification + coordinate truncation (the mobile point budget); `simplifyTrack` is `douglasPeuckerIndices` mapped back to the points, and `simplifyToTargetIndices` gives the kept indices with chosen ones pinned
 - `track-file.ts` - The phone's full-resolution track file (`<id>.track.json`; `docs/trail-data-updates.md`): what the mobile point budget drops, as flat number arrays (`lat, lon, ele, dist` per main-route point at 6 decimals, 0.1 m and 0.1 m of km; `lat, lon, ele` per variant point) with the indices into them (`breaks`, `waypointIndices` and the matching `waypointIds`, each variant's junctions and waypoint indices).
   `buildTrackFile(id, trail)` writes it from a built trail and throws on an index that does not point into the trail's own points or a waypoint with no id;
   `parseTrackFile(raw, id)` is the reader's check (format, id, whole finite points, every index in range);
@@ -58,6 +59,8 @@ Shared processing modules (used by both web and mobile):
   Used for the web plan page's day lines, its next-days preview and its Resupply tab's leg lines, and the phone's resupply legs (`use-resupply-leg-lines.ts`)
 - `waypoint-classifier.ts` - Classify waypoint types (town, hut, water, etc.).
   Five tiers: CalTopo folder → `KNOWN_TOWNS` → name prefix (`C:`/`WT:`…, delimiter required) → `KEYWORD_RULES` word matching → `waypoint`.
+  An import first reads the file's own words through `import-waypoint-types.ts`: `<type>` in our spelling (`Water Tank` → `water-tank`; `user` and `waypoint` count as no type), then, below prefixes and known towns, a Garmin `<sym>` that can only mean one type.
+  A `<type>` ending in `-access` keeps its suffix there, so a turn-off to water stays out of the water family.
   The keyword tier is opt-in (`inferFromKeywords`) and is **on for user imports, off for the curated build** — guessing types for curated trails would churn `public/data/generated/*.json` for no gain
 - `basemap-style.ts` - The Tracknotes basemap, one MapLibre style in two themes: `light` (canopy topo: tree-canopy density in five greens on warm paper, soft relief, brown contours) and `dark` (the same map for night, which both apps use as their dark mode).
   `buildBasemapStyle({ theme, sources, glyphs, fonts })` builds it from one layer list and a palette per theme; each platform passes its own sources (z/x/y URLs online, `mbtiles://` files offline) and glyphs, and an optional source it leaves out (contours, canopy, relief) drops its layers.
@@ -92,6 +95,7 @@ Shared processing modules (used by both web and mobile):
   `offTrackSections` (the build passes a trail's `off-track.json`; imports pass none) are resolved once the main-route waypoints are placed and published after `direction`, and add no key when there are none.
   **Waypoint km must stay on the track's own scale**: `enrichWaypoints`/`calculateSegmentStats` take the break indices and skip the same legs, or waypoints drift past the end of the trail they are measured along.
   With `elevation.ascentThreshold` (imports; `recomputeTrailElevation` for the elevation backfill) the hysteresis climb is also written onto every track point as `cumAscent`/`cumDescent` (whole metres), so `calculateElevationBetween`, the day calculator and the reversed first leg, which all prefer those fields, climb what the header total says rather than the raw steps;
+  variants are cleaned and counted the same way (`buildVariant`, and the climb of the waypoints on them);
   the curated build sets no threshold, so its output carries none.
   **Matching is not every point against every waypoint**: `findWaypointVisits` checks each track point only against the waypoints already being tracked and those a unit-sphere grid (`nearbyWaypoints`) says may be in range, in waypoint order, so its visits and their order are exactly the full scan's (`trail-ingest.test.ts` holds it to one);
   nearest-point lookups go through `nearestTrackPointFinder` (points sorted by latitude, searched outwards until the latitude difference alone is further than the best), which answers exactly as the scan, lowest index on a tie.
@@ -113,6 +117,11 @@ Shared processing modules (used by both web and mobile):
   an alternate with none is enriched exactly as before, and an entry naming an alternate the trail lacks is warned about and ignored.
   The place's off-trail row (it is still beyond the main route's radius) stays, as every alternate's waypoints always have
 - `gpx-import.ts` - `importGpx(xmlText, options)`: runtime import for user-supplied GPX (elevation cleaning on, `u_`/`uw_` synthetic ids, `ImportReport`).
+  The trail is built from every point in the file and thinned afterwards (`thinTrail`, `targetPoints` per source track): kept points keep the km and `cumAscent`/`cumDescent` measured on all of them, and every waypoint's and junction's own point is pinned (`simplifyToTargetIndices`).
+  Thinning first made an imported Bibbulmun 25 km short with half its climb.
+  `community-checks` rebuilds a shared route from the thinned points, so its km can be shorter than the import's; `distance-consistency` allows for that from 2,500 points up.
+  `buildTrail` matches a waypoint to the nearest track *point*, so an import first adds one beside each waypoint on a long straight step (`waypoint-vertices.ts`), within a segment only.
+  A jump of over 100 m between a track's segments is a report warning; the segments are still joined.
   The user-facing spec of the pipeline is `docs/gpx-import.md` — keep it in step with behaviour changes here and in `trail-ingest.ts`.
   It is rendered into the site as `how-import-works.html` at build time (the `gpx-import-doc` plugin in `vite.config.ts`)
 - `elevation-backfill.ts` - Open-Elevation backfill for GPX without `<ele>` (`backfillElevation` batches of 100, ≤2000 samples interpolated by distance; `applyElevation` re-derives ascent/waypoint stats via `recomputeTrailElevation`);
@@ -215,7 +224,7 @@ Shared processing modules (used by both web and mobile):
 - `trail-poi-search.ts` - A whole trail's search for an interactive client: `planTrailPoiSearch` (the build's route and corridor, `INTERACTIVE_MAX_VERTICES` 150 per query, and a `PoiSearchEstimate` — queries, km searched, upload, a download range of 0.5-15 KB per km measured on the bundled `pois.json` files) and `finishTrailPois` (placement, `toTrailPOIs`, then the build's passes in the build's order — noise, duplicates, city thinning — and `slimPoi`; `[]` when nothing was found, never `undefined`; `indexed` passes through to `placePois`).
   The phone and the comments API's community-route enrichment both finish through it.
   Also `POI_SEARCH_RADIUS_KM` (2, the build's) and `INTERACTIVE_OVERPASS_ENDPOINTS` (overpass-api.de, overpass.private.coffee, overpass.kumi.systems — `maps.mail.ru` left out on purpose: this list decides where a hiker's route outline goes)
-- `position-on-trail.ts` - `snapToTrail(lat, lon, points, hintIndex?, breakStarts?)`: the one projection of a position onto a track — the nearest *segment* (not vertex; bundled tracks are thinned to ~900 m spacing on the CDT), a windowed scan around the hint with an exact full scan as fallback, route breaks never snapped across, antimeridian-safe.
+- `position-on-trail.ts` - `snapToTrail(lat, lon, points, hintIndex?, breakStarts?)`: the one projection of a position onto a track — the nearest *segment* (not vertex; bundled tracks are thinned to ~900 m spacing on the CDT), a windowed scan around the hint with an exact full scan when that is not on the trail (the full scan wins if it alone is, so the other leg of a switchback or loop is found), route breaks never snapped across, antimeridian-safe.
   Returns the segment's start `index`, `currentKm` and `offTrailMeters`;
   `isOffTrail` / `OFF_TRAIL_THRESHOLD_M` (50 m).
   Used by the phone's GPS position (`useLocation`, `use-plan-route`), custom routes, waypoint detail and hiker-waypoint placement (`user-waypoints.ts`)
