@@ -319,6 +319,24 @@
 }
 
 @media (max-width: 480px) {
+  /* Bring the search and the first trails onto the first screen. */
+  .landing .page-bar {
+    margin-bottom: 0;
+  }
+
+  .landing .hero {
+    padding: 0;
+    margin-bottom: 1.25rem;
+  }
+
+  .landing .hero h1 {
+    font-size: 2rem;
+  }
+
+  .landing .tagline {
+    font-size: 1rem;
+  }
+
   .filter-row {
     flex-direction: column;
     align-items: stretch;
