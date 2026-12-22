@@ -12,12 +12,15 @@ import type { TestDatabase } from '../../../db/__tests__/sqlite-test-adapter';
 import type { SqlDatabase } from '../../../db/sql-database';
 import { purgeLocalAccountData } from '../account-deletion';
 import { deleteCommentExportFile } from '../comment-export-file';
+import { useCommentDraftsStore } from '../../comments/comment-drafts-store';
+import { deleteKeptPhotos } from '../../comments/photo-files';
 import { deletePlanExportFile } from '../../plan/plan-export-file';
 import { deleteHandoffFiles } from '../../watch-export/handoff-file';
 
 jest.mock('../comment-export-file', () => ({ deleteCommentExportFile: jest.fn() }));
 jest.mock('../../plan/plan-export-file', () => ({ deletePlanExportFile: jest.fn() }));
 jest.mock('../../watch-export/handoff-file', () => ({ deleteHandoffFiles: jest.fn() }));
+jest.mock('../../comments/photo-files', () => ({ deleteKeptPhotos: jest.fn() }));
 
 const mockDeleteCommentExport = deleteCommentExportFile as jest.Mock;
 const mockDeletePlanExport = deletePlanExportFile as jest.Mock;
@@ -54,6 +57,7 @@ beforeEach(async () => {
   mockDeleteCommentExport.mockReset();
   mockDeletePlanExport.mockReset();
   mockDeleteWatchExport.mockReset();
+  (deleteKeptPhotos as jest.Mock).mockReset();
 });
 
 afterEach(async () => {
@@ -67,6 +71,13 @@ describe('purgeLocalAccountData', () => {
     expect(mockDeleteCommentExport).toHaveBeenCalledTimes(1);
     expect(mockDeletePlanExport).toHaveBeenCalledTimes(1);
     expect(mockDeleteWatchExport).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops unposted comment drafts and the photos waiting to upload', async () => {
+    useCommentDraftsStore.getState().update('larapinta/wp-1', { text: 'Not posted yet' });
+    await purgeLocalAccountData(db as unknown as SqlDatabase, ME);
+    expect(useCommentDraftsStore.getState().drafts).toEqual({});
+    expect(deleteKeptPhotos).toHaveBeenCalledTimes(1);
   });
 
   it('finishes the purge when removing an export file fails', async () => {

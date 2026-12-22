@@ -89,6 +89,11 @@ import { useIdentityStore } from '../state/identity-store';
 import { uuidv4 } from '../api/uuid';
 import { isServerKnown } from '../services/server-trails';
 import type { SelectedPhoto } from '../features/comments/photo-upload';
+import {
+  discardPhoto as discardKeptPhoto,
+  keepPhoto as keepPickedPhoto,
+  keptPhotoUri,
+} from '../features/comments/photo-files';
 import { parseReportPayload, validateReport } from '../features/comments/report-comment';
 import { emitSyncChange } from './sync-events';
 
@@ -110,7 +115,7 @@ export type ReadBytes = (uri: string) => Promise<Uint8Array>;
  * filesystem entirely.
  */
 async function defaultReadBytes(uri: string): Promise<Uint8Array> {
-  const res = await fetch(uri);
+  const res = await fetch(keptPhotoUri(uri));
   const buf = await res.arrayBuffer();
   return new Uint8Array(buf);
 }
@@ -141,6 +146,9 @@ export interface SyncDeps {
   force?: boolean;
   /** Test seam for reading photo bytes from a local URI. */
   readBytes?: ReadBytes;
+  /** Test seams for the queued photo's own copy (default: `features/comments/photo-files`). */
+  keepPhoto?: (uri: string) => Promise<string>;
+  discardPhoto?: (uri: string) => void;
   /**
    * Nudge the in-memory plan cache for a trail whose plan the pull changed.
    * Defaults to re-reading it from SQLite through `state/plans-store`; tests
@@ -508,6 +516,7 @@ export async function pullTrail(trailId: string, deps: SyncDeps = {}): Promise<P
   // busy trail is thousands of entries (one commit each was the cost), and the
   // mark must never land without the rows it covers.
   const changedWaypoints = new Set<string>();
+  const droppedPhotos: string[] = [];
   const applied = await withTransaction(db, async (tx) => {
     // A comment of ours with a delete still queued stays deleted: the server
     // keeps answering it as live until that delete drains, and re-inserting it
@@ -519,6 +528,7 @@ export async function pullTrail(trailId: string, deps: SyncDeps = {}): Promise<P
         await commentsRepo.applyTombstone(tx, entry.id);
         // Its queued photos can never attach now; left behind they are re-gated
         // on every drain, never sent and never failed.
+        droppedPhotos.push(...(await outboxRepo.queuedPhotoUris(tx, entry.id)));
         await outboxRepo.removePhotosFor(tx, entry.id);
       } else if (queuedDeletes.has(entry.id)) {
         continue;
@@ -542,6 +552,8 @@ export async function pullTrail(trailId: string, deps: SyncDeps = {}): Promise<P
     await writeSince(tx, trailId, result.syncedAt);
     return count;
   });
+  // Only once the transaction holds: a rolled-back pull still needs the files.
+  droppedPhotos.forEach((uri) => (deps.discardPhoto ?? discardKeptPhoto)(uri));
 
   // Descriptions ride the same trigger but are a SEPARATE channel: a failure
   // here (offline mid-pull, endpoint not deployed yet) must not turn a
@@ -818,7 +830,14 @@ async function drainOutboxNow(deps: SyncDeps = {}): Promise<DrainResult> {
   };
   const readBytes = deps.readBytes ?? defaultReadBytes;
 
-  const items = await outboxRepo.listPending(db);
+  // Photos go last. One is megabytes to everything else's hundred bytes, and an
+  // upload that outlasts its timeout stops the drain like any lost connection:
+  // in queue order, a photo too big for the signal held back every comment,
+  // report and plan queued after it, on every drain. (Sort is stable, so each
+  // half keeps its FIFO order; a photo waits for its comment either way.)
+  const items = (await outboxRepo.listPending(db)).sort(
+    (a, b) => Number(a.kind === 'photo') - Number(b.kind === 'photo'),
+  );
   let sent = 0;
   let failed = 0;
   /** Items the server failed (5xx) this drain, left pending for their backoff. */
@@ -910,6 +929,8 @@ async function drainOutboxNow(deps: SyncDeps = {}): Promise<DrainResult> {
       // `createdAt`, so without this every drain re-sent it once it was an hour old.
       if (!deps.force && item.status === 'failed') continue;
 
+      /** The uploaded photo's local copy, removed once its row is settled. */
+      let uploadedUri: string | null = null;
       try {
         // A photo can only be attached once its comment exists server-side. Gate
         // the upload on the comment row being `source='server'` (the PUT
@@ -970,6 +991,7 @@ async function drainOutboxNow(deps: SyncDeps = {}): Promise<DrainResult> {
             payload.contentType,
           );
           await commentsRepo.setPhotoUrls(db, payload.commentId, res.photoUrls);
+          uploadedUri = payload.localUri;
         } else if (item.kind === 'report') {
           // Pre-checked above, so this parse always succeeds; reports own no
           // local comment row, the outbox row IS the whole record.
@@ -1018,6 +1040,7 @@ async function drainOutboxNow(deps: SyncDeps = {}): Promise<DrainResult> {
           });
         }
         await outboxRepo.remove(db, item.id);
+        if (uploadedUri) (deps.discardPhoto ?? discardKeptPhoto)(uploadedUri);
         noteChange(item);
         sent += 1;
       } catch (e) {
@@ -1274,6 +1297,7 @@ export interface SubmitCommentInput {
   waypointId: string;
   text?: string | null;
   waterStatus?: WaterStatus | null;
+  /** When the hiker saw the water; a water report without one takes the posting time. */
   observedAt?: string | null;
   session: Session;
   /** Optional photo to attach; uploaded after the comment itself confirms. */
@@ -1304,9 +1328,16 @@ export async function submitComment(
   const trimmed = input.text?.trim() ?? '';
   const text = trimmed.length > 0 ? trimmed : null;
   const waterStatus = input.waterStatus ?? null;
-  const observedAt = input.observedAt ?? null;
+  // A water report is worth its age, and the server stamps `createdAt` when it
+  // receives the comment: one written at a tank and synced in town five days
+  // later read as today's. So it carries the time it was made (the server keeps
+  // only the day, issue #248).
+  const observedAt = input.observedAt ?? (waterStatus ? createdAt : null);
 
-  const photo = input.photo ?? null;
+  // Before the transaction: the queue must never name a file that is not there.
+  const photo = input.photo
+    ? { ...input.photo, uri: await (deps.keepPhoto ?? keepPickedPhoto)(input.photo.uri) }
+    : null;
 
   // One transaction: the row, its outbox write and its photo's are one
   // compose. Apart, a crash between them left a comment on screen that was
@@ -1363,6 +1394,10 @@ export async function submitComment(
       });
     }
   });
+
+  // The new row counts already: without this the list's water status kept the
+  // old verdict until the report was sent, days later on a trail with no signal.
+  emitSyncChange({ trailId: input.trailId, waypointIds: [input.waypointId] });
 
   const drain = await drainOutbox({
     ...deps,
@@ -1436,7 +1471,9 @@ export async function submitReport(
  * simply cancelled (its optimistic row + pending outbox item are removed); a
  * server-confirmed comment is optimistically removed locally and a `delete`
  * write is enqueued + drained. So is a local comment whose create is in flight
- * (outbox row `sending`): the PUT may land, so it gets a `delete` too.
+ * (outbox row `sending`): the PUT may land, so it gets a `delete` too. One that
+ * was sent after the screen last read it is server-confirmed, whatever
+ * `source` says.
  *
  * Each branch is one transaction, so a crash cannot leave half of it (a row
  * gone with its delete never queued).
@@ -1448,44 +1485,49 @@ export async function deleteOwnComment(
   const db = await resolveDb(deps);
   const createdAt = new Date((deps.now ?? Date.now)()).toISOString();
 
+  let droppedPhotos: string[] = [];
+  let deleted: commentsRepo.CommentRecord | null = null;
   const queuedDelete = await withTransaction(db, async (tx) => {
     // A photo still queued (or failed) for a comment being deleted can only
     // fail against a comment the server no longer has; for a cancelled one,
     // the photo rows are keyed by their own ids, so removing the comment's
     // row alone left them gated forever on a comment that will never confirm.
+    droppedPhotos = await outboxRepo.queuedPhotoUris(tx, input.id);
     await outboxRepo.removePhotosFor(tx, input.id);
+    // What the screen showed when Delete was tapped can be out of date: a drain
+    // may have sent the comment while the hiker was confirming. The stored row
+    // is asked too, or the server copy would stay up with nothing to remove it.
+    const stored = await commentsRepo.getById(tx, input.id);
+    deleted = stored;
+    const onServer = input.source === 'server' || stored?.source === 'server';
     await commentsRepo.deleteById(tx, input.id);
 
-    if (input.source === 'local') {
-      const create = await outboxRepo.getById(tx, input.id);
-      // Removing the row is what stops a drain that has not reached it yet
-      // (its `markSending` finds nothing). One already sending cannot be
-      // recalled.
-      await outboxRepo.remove(tx, input.id);
-      if (create?.status !== 'sending') return false;
-      // The create may land, so the comment is deleted after it. Its own id:
-      // the in-flight create still settles under the comment's id, and its
-      // `remove` on success would otherwise take this row with it.
-      await outboxRepo.enqueue(tx, {
-        id: uuidv4(),
-        kind: 'delete',
-        trailId: create.trailId,
-        waypointId: create.waypointId,
-        payload: { id: input.id },
-        createdAt,
-      });
-      return true;
-    }
+    // Removing the create's row is what stops a drain that has not reached it
+    // yet (its `markSending` finds nothing). One already sending cannot be
+    // recalled.
+    const queued = await outboxRepo.getById(tx, input.id);
+    const create = queued?.kind === 'comment' ? queued : null;
+    if (create) await outboxRepo.remove(tx, input.id);
+    const inFlight = create?.status === 'sending';
+    if (!onServer && !inFlight) return false;
 
     await outboxRepo.enqueue(tx, {
-      id: input.id,
+      // The create may land, so the comment is deleted after it, under a row id
+      // of its own: the in-flight create still settles under the comment's id,
+      // and its `remove` on success would otherwise take this row with it.
+      id: inFlight ? uuidv4() : input.id,
       kind: 'delete',
+      trailId: create?.trailId,
+      waypointId: create?.waypointId,
       payload: { id: input.id },
       createdAt,
     });
     return true;
   });
 
+  droppedPhotos.forEach((uri) => (deps.discardPhoto ?? discardKeptPhoto)(uri));
+  const gone = deleted as commentsRepo.CommentRecord | null;
+  if (gone) emitSyncChange({ trailId: gone.trailId, waypointIds: [gone.waypointId] });
   return queuedDelete ? drainOutbox({ ...deps, db }) : undefined;
 }
 

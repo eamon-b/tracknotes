@@ -10,7 +10,7 @@
  * and renders the failure inline. Retrying is then one tap.
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -27,8 +27,20 @@ import { useTheme } from '../../theme';
 import { KeyboardAvoidingModalContent } from '../../navigation/KeyboardAwareScrollView';
 import { glyphSizes, radii, spacing, touchTarget, typography } from '../../tokens';
 import { apiErrorMessage } from '../../api/error-message';
-import { WATER_STATUS_OPTIONS, isWaterFamily, waterStatusMeta } from '../guide/waypoint-detail';
-import { hasComposerContent, selectedPhotoFromResult, type SelectedPhoto } from './photo-upload';
+import {
+  WATER_STATUS_OPTIONS,
+  isWaterFamily,
+  relativeDate,
+  waterStatusMeta,
+} from '../guide/waypoint-detail';
+import { useCommentDraftsStore } from './comment-drafts-store';
+import { photoExists } from './photo-files';
+import {
+  MAX_COMMENT_LENGTH,
+  canPostComment,
+  selectedPhotoFromResult,
+  type SelectedPhoto,
+} from './photo-upload';
 import { MAX_DISPLAY_NAME_LENGTH, validateDisplayName } from './display-name';
 import { ContributionLicence } from './ContributionLicence';
 
@@ -38,33 +50,63 @@ export const POST_FAILED_MESSAGE = "Couldn't post your comment. Please try again
 /** Shown when the OS picker / camera throws (denied, cancelled mid-flight, …). */
 export const PHOTO_FAILED_MESSAGE = "Couldn't attach that photo. Please try again.";
 
+/** Characters remaining at which the composer starts counting down. */
+const COUNTDOWN_FROM = 200;
+
 export interface ComposerSubmitArgs {
   text: string | null;
   waterStatus: WaterStatus | null;
+  /** When the hiker chose the water status, ISO; null without one. */
+  observedAt: string | null;
   photo: SelectedPhoto | null;
   displayName?: string;
 }
 
 export function Composer({
+  draftKey,
   waypointType,
   registered,
   onSubmit,
 }: {
+  /** Which place's draft this is (`comment-drafts-store` `commentDraftKey`). */
+  draftKey: string;
   waypointType: string;
   registered: boolean;
   onSubmit: (args: ComposerSubmitArgs) => Promise<void>;
 }) {
   const { colors } = useTheme();
   const showWater = isWaterFamily(waypointType);
-  const [text, setText] = useState('');
-  const [waterStatus, setWaterStatus] = useState<WaterStatus | null>(null);
-  const [photo, setPhoto] = useState<SelectedPhoto | null>(null);
+  // The draft lives in the store, not here, so it outlasts this screen and the app.
+  const draft = useCommentDraftsStore((s) => s.drafts[draftKey]);
+  const updateDraft = useCommentDraftsStore((s) => s.update);
+  const clearDraft = useCommentDraftsStore((s) => s.clear);
+  const text = draft?.text ?? '';
+  const waterStatus = draft?.waterStatus ?? null;
+  const observedAt = waterStatus ? (draft?.waterStatusAt ?? null) : null;
+  const photo = draft?.photo ?? null;
+  const [openedAtMs] = useState(() => Date.now());
+  /** The hiker has changed the draft since this screen opened: it is no longer a find. */
+  const [touched, setTouched] = useState(false);
+  const change = useCallback(
+    (next: Parameters<typeof updateDraft>[1]) => {
+      setTouched(true);
+      updateDraft(draftKey, next);
+    },
+    [updateDraft, draftKey],
+  );
+  const setPhoto = useCallback((next: SelectedPhoto | null) => change({ photo: next }), [change]);
+  // An old draft's photo may have been cleared from the cache since.
+  const photoUri = photo?.uri;
+  useEffect(() => {
+    if (photoUri && !photoExists(photoUri)) updateDraft(draftKey, { photo: null });
+  }, [photoUri, updateDraft, draftKey]);
   const [busy, setBusy] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const hasContent = hasComposerContent({ text, waterStatus, photo });
+  const hasContent = canPostComment({ text, waterStatus });
+  const charactersLeft = MAX_COMMENT_LENGTH - text.length;
 
   // Both picker flows are fire-and-forget from an onPress, so they own their
   // failures rather than leaving a rejected promise behind.
@@ -82,7 +124,7 @@ export function Composer({
     } catch {
       setError(PHOTO_FAILED_MESSAGE);
     }
-  }, []);
+  }, [setPhoto]);
 
   const takePhoto = useCallback(async () => {
     setError(null);
@@ -98,7 +140,7 @@ export function Composer({
     } catch {
       setError(PHOTO_FAILED_MESSAGE);
     }
-  }, []);
+  }, [setPhoto]);
 
   // Never rejects: a failed submit becomes inline error state with the draft
   // (and the typed display name) intact.
@@ -110,12 +152,11 @@ export function Composer({
         await onSubmit({
           text: text.trim().length > 0 ? text.trim() : null,
           waterStatus,
+          observedAt,
           photo,
           displayName,
         });
-        setText('');
-        setWaterStatus(null);
-        setPhoto(null);
+        clearDraft(draftKey);
         setPromptOpen(false);
       } catch (err) {
         // Keep `promptOpen` as-is so "Save & post" is the retry button.
@@ -124,7 +165,7 @@ export function Composer({
         setBusy(false);
       }
     },
-    [onSubmit, text, waterStatus, photo],
+    [onSubmit, text, waterStatus, observedAt, photo, clearDraft, draftKey],
   );
 
   const handleSubmit = useCallback(() => {
@@ -157,6 +198,23 @@ export function Composer({
     <View
       style={[styles.composer, { borderColor: colors.border, backgroundColor: colors.surface }]}
     >
+      {draft && !touched && (
+        <View style={styles.draftRow}>
+          <Text style={[styles.hint, { color: colors.textSecondary }]}>
+            {`Unsent draft · ${relativeDate(draft.savedAt, openedAtMs)}`}
+          </Text>
+          <Pressable
+            onPress={() => clearDraft(draftKey)}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel="Discard draft"
+            hitSlop={spacing.md}
+          >
+            <Text style={[styles.actionLink, { color: colors.textSecondary }]}>Discard</Text>
+          </Pressable>
+        </View>
+      )}
+
       {showWater && (
         <View style={styles.waterChips}>
           {WATER_STATUS_OPTIONS.map((status) => {
@@ -166,8 +224,15 @@ export function Composer({
             return (
               <Pressable
                 key={status}
-                onPress={() => setWaterStatus(active ? null : status)}
+                onPress={() =>
+                  change(
+                    active
+                      ? { waterStatus: null, waterStatusAt: null }
+                      : { waterStatus: status, waterStatusAt: new Date().toISOString() },
+                  )
+                }
                 accessibilityRole="button"
+                accessibilityLabel={`Water report: ${meta.label}`}
                 accessibilityState={{ selected: active }}
                 style={[
                   styles.waterChip,
@@ -192,12 +257,20 @@ export function Composer({
         placeholderTextColor={colors.textSecondary}
         value={text}
         onChangeText={(next) => {
-          setText(next);
+          change({ text: next });
           setError(null);
         }}
         multiline
+        // The server refuses a longer one for good, and by then the hiker may be
+        // days past where it was written.
+        maxLength={MAX_COMMENT_LENGTH}
         editable={!busy}
       />
+      {charactersLeft <= COUNTDOWN_FROM && (
+        <Text style={[styles.hint, { color: colors.textSecondary }]}>
+          {`${charactersLeft} character${charactersLeft === 1 ? '' : 's'} left`}
+        </Text>
+      )}
 
       {photo ? (
         <View style={styles.photoChip}>
@@ -244,6 +317,14 @@ export function Composer({
             <Text style={[styles.photoButtonText, { color: colors.textSecondary }]}>Camera</Text>
           </Pressable>
         </View>
+      )}
+
+      {photo && !hasContent && (
+        <Text style={[styles.hint, { color: colors.textSecondary }]}>
+          {showWater
+            ? 'Add a few words or a water report to post this photo.'
+            : 'Add a few words to post this photo.'}
+        </Text>
       )}
 
       {/* Inline failure surface. While the name prompt is open the same message
@@ -349,6 +430,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.sm,
   },
+  draftRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   waterChips: { flexDirection: 'row', gap: spacing.sm },
   waterChip: {
     paddingHorizontal: spacing.md,
@@ -366,6 +448,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   error: { ...typography.bodySmall },
+  hint: { ...typography.bodySmall },
 
   photoActions: { flexDirection: 'row', gap: spacing.sm },
   photoButton: {

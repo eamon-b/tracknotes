@@ -258,6 +258,19 @@ export async function hasPending(db: SqlDatabase, kind: OutboxKind, key: string)
 }
 
 /**
+ * The local files behind the rows {@link removePhotosFor} is about to drop, so
+ * the caller can delete them once its transaction has committed.
+ */
+export async function queuedPhotoUris(db: SqlDatabase, commentId: string): Promise<string[]> {
+  const rows = await db.getAllAsync<{ uri: string | null }>(
+    `SELECT json_extract(payload_json, '$.localUri') AS uri FROM outbox
+     WHERE kind = 'photo' AND json_extract(payload_json, '$.commentId') = ? AND status != 'sending'`,
+    [commentId],
+  );
+  return rows.map((row) => row.uri).filter((uri): uri is string => typeof uri === 'string');
+}
+
+/**
  * Drop the not-in-flight photo uploads queued for one comment.
  *
  * A photo row is keyed by its own id, with the comment it attaches to in the

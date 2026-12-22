@@ -36,7 +36,7 @@ import { commentTargetFitsTrail, commentTargetKind } from '@lib/comment-targets'
 import { isCommunityRouteId } from '@lib/community-types';
 import { useTheme } from '../../theme';
 import { radii, spacing, typography } from '../../tokens';
-import { relativeDate, waterStatusMeta } from '../guide/waypoint-detail';
+import { relativeDate, seenLine, waterStatusMeta } from '../guide/waypoint-detail';
 import { isServerKnown } from '../../services/server-trails';
 import { getDatabase } from '../../db/database';
 import * as commentsRepo from '../../db/comments-repo';
@@ -53,7 +53,9 @@ import {
 import { onSyncChange } from '../../sync/sync-events';
 import { Composer } from './Composer';
 import { ReportDialog } from './ReportDialog';
-import { confirmDeleteComment, retryComment } from './comment-actions';
+import { commentDraftKey } from './comment-drafts-store';
+import { keptPhotoUri } from './photo-files';
+import { confirmDeleteComment, failureReason, retryComment } from './comment-actions';
 
 /** Comments revealed per "show earlier" tap (and in the initial window). */
 const COMMENT_PAGE_SIZE = 20;
@@ -258,9 +260,11 @@ export function CommentsSection({
 
       {isApiConfigured() && commentWaypointId && (
         <Composer
+          key={commentWaypointId}
+          draftKey={commentDraftKey(trailId, commentWaypointId)}
           waypointType={waypointType}
           registered={identityStatus === 'registered'}
-          onSubmit={async ({ text, waterStatus, photo, displayName }) => {
+          onSubmit={async ({ text, waterStatus, observedAt, photo, displayName }) => {
             let activeSession = session;
             if (!activeSession) {
               if (!displayName) return; // guarded by the composer prompt
@@ -271,6 +275,7 @@ export function CommentsSection({
               waypointId: commentWaypointId,
               text,
               waterStatus,
+              observedAt,
               photo,
               session: activeSession,
             });
@@ -370,7 +375,7 @@ function PhotoThumbnails({ urls, onOpen }: { urls: string[]; onOpen: (uri: strin
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.thumbRow}
     >
-      {urls.map((uri, i) => (
+      {urls.map(keptPhotoUri).map((uri, i) => (
         <Pressable
           key={`${uri}-${i}`}
           onPress={() => onOpen(uri)}
@@ -416,6 +421,7 @@ function CommentItem({
   onRetry: () => void;
 }) {
   const { colors } = useTheme();
+  const seen = comment.waterStatus ? seenLine(comment.observedAt, comment.createdAt, nowMs) : null;
   const pending = comment.outboxStatus === 'pending' || comment.outboxStatus === 'sending';
   const failed = comment.outboxStatus === 'failed';
   const photoFailed = comment.photoUploadStatus === 'failed';
@@ -436,6 +442,7 @@ function CommentItem({
       {comment.waterStatus && (
         <View style={styles.badgeRow}>
           <WaterBadge status={comment.waterStatus} />
+          {seen && <Text style={[styles.statusText, { color: colors.textSecondary }]}>{seen}</Text>}
         </View>
       )}
 
@@ -448,11 +455,31 @@ function CommentItem({
       )}
 
       {(photoPending || photoFailed) && (
-        <Text
-          style={[styles.statusText, { color: photoFailed ? colors.danger : colors.textSecondary }]}
-        >
-          {photoFailed ? 'Photo failed to upload' : 'Uploading photo…'}
-        </Text>
+        <View style={styles.statusRow}>
+          <Text
+            style={[
+              styles.statusText,
+              { color: photoFailed ? colors.danger : colors.textSecondary },
+            ]}
+          >
+            {photoFailed
+              ? `Photo failed to upload${failureReason(comment.photoLastError, 'it can’t be read on this phone')}`
+              : comment.photoUploadStatus === 'sending'
+                ? 'Uploading photo…'
+                : 'Photo waiting to send…'}
+          </Text>
+          {/* A failed comment's own Retry sends its photo too. */}
+          {photoFailed && !failed && (
+            <Pressable
+              onPress={onRetry}
+              accessibilityRole="button"
+              accessibilityLabel="Retry sending the photo"
+              hitSlop={spacing.md}
+            >
+              <Text style={[styles.actionLink, { color: colors.accent }]}>Retry</Text>
+            </Pressable>
+          )}
+        </View>
       )}
 
       {(pending || failed) && (
@@ -460,7 +487,9 @@ function CommentItem({
           <Text
             style={[styles.statusText, { color: failed ? colors.danger : colors.textSecondary }]}
           >
-            {failed ? 'Failed to send' : 'Waiting to send…'}
+            {failed
+              ? `Failed to send${failureReason(comment.outboxLastError)}`
+              : 'Waiting to send…'}
           </Text>
           {failed && (
             <Pressable onPress={onRetry} accessibilityRole="button" hitSlop={spacing.xs}>
@@ -516,7 +545,7 @@ const styles = StyleSheet.create({
   commentHead: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
   author: { ...typography.titleSmall, flexShrink: 1 },
   date: { ...typography.caption },
-  badgeRow: { flexDirection: 'row' },
+  badgeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   body: { ...typography.body },
   waterBadge: {
     alignSelf: 'flex-start',
@@ -527,7 +556,7 @@ const styles = StyleSheet.create({
   },
   waterBadgeText: { ...typography.caption, fontWeight: '600' },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  statusText: { ...typography.caption },
+  statusText: { ...typography.caption, flexShrink: 1 },
   actionLink: { ...typography.titleSmall },
   rowActions: {
     flexDirection: 'row',

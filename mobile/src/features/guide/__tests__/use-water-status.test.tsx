@@ -5,6 +5,7 @@
  */
 
 import React from 'react';
+import { AppState } from 'react-native';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { useWaterStatus } from '../use-water-status';
 import type { WaterAggregate } from '../water-aggregate';
@@ -101,6 +102,34 @@ describe('useWaterStatus', () => {
       emitSyncChange();
     });
     expect(listReports).toHaveBeenCalledTimes(1);
+  });
+
+  it('ages its reports when the app comes back to the front, with no signal to sync', async () => {
+    const listeners: ((status: string) => void)[] = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation(((
+      _type: string,
+      cb: (status: string) => void,
+    ) => {
+      listeners.push(cb);
+      return { remove: () => listeners.splice(listeners.indexOf(cb), 1) };
+    }) as never);
+    const start = Date.parse('2026-10-01T05:00:00.000Z');
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(start);
+    listReports.mockResolvedValue(
+      [row('w_creek', 'flowing')].map((r) => ({
+        ...r,
+        createdAt: new Date(start).toISOString(),
+      })),
+    );
+    await mount();
+    expect(Math.floor(latest.get('w_creek')!.ageDays)).toBe(0);
+
+    clock.mockReturnValue(start + 5 * 86_400_000);
+    await act(async () => listeners.forEach((cb) => cb('active')));
+    expect(Math.floor(latest.get('w_creek')!.ageDays)).toBe(5);
+
+    act(() => renderer!.unmount());
+    expect(listeners).toHaveLength(0);
   });
 
   it('stays empty when the database is unavailable', async () => {

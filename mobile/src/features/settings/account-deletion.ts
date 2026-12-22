@@ -28,6 +28,8 @@ import * as plansRepo from '../../db/plans-repo';
 import * as userWaypointsRepo from '../../db/user-waypoints-repo';
 import { isServerKnown } from '../../services/server-trails';
 import { PLANS_SYNC_KEY } from '../../sync/comment-sync';
+import { useCommentDraftsStore } from '../comments/comment-drafts-store';
+import { deleteKeptPhotos } from '../comments/photo-files';
 import { deletePlanExportFile } from '../plan/plan-export-file';
 import { deleteHandoffFiles } from '../watch-export/handoff-file';
 import { deleteCommentExportFile } from './comment-export-file';
@@ -58,11 +60,14 @@ import { deleteCommentExportFile } from './comment-export-file';
  * a place the hiker marked. Returns the trails whose hiker waypoints changed,
  * for the caller to announce.
  *
- * The export files are removed first and best-effort: the server account is
+ * Unposted comment drafts go too: they are what the account was about to say.
+ *
+ * The export files and the unsent photos are removed first and best-effort: the server account is
  * already gone, so a file-system error must not stop the rest of the purge.
  */
 export async function purgeLocalAccountData(db: SqlDatabase, userId: string): Promise<string[]> {
   removeExportFiles();
+  useCommentDraftsStore.getState().clearAll();
   await db.runAsync('DELETE FROM comments WHERE author_id = ?', [userId]);
   await plansRepo.purgeSynced(db, isServerKnown);
   await db.runAsync('DELETE FROM sync_state WHERE trail_id = ?', [PLANS_SYNC_KEY]);
@@ -70,9 +75,14 @@ export async function purgeLocalAccountData(db: SqlDatabase, userId: string): Pr
   return userWaypointsRepo.rekeyOwnAsPrivate(db, () => userWaypointId(uuidv4()), isServerKnown);
 }
 
-/** Delete the cached comment, plan and watch export files, each independently. */
+/** Delete the cached export files and the photos waiting to upload, each independently. */
 function removeExportFiles(): void {
-  for (const remove of [deleteCommentExportFile, deletePlanExportFile, deleteHandoffFiles]) {
+  for (const remove of [
+    deleteCommentExportFile,
+    deletePlanExportFile,
+    deleteHandoffFiles,
+    deleteKeptPhotos,
+  ]) {
     try {
       remove();
     } catch {

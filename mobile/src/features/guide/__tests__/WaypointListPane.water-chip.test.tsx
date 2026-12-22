@@ -146,4 +146,15 @@ describe('WaypointListPane water chip', () => {
     expect(allText(tree)).toContain('Legacy Spring');
     expect(allText(tree)).not.toContain('Dry');
   });
+
+  it('says everything a row shows in the row’s own label, which replaces its children’s', () => {
+    waterStatus.set('w_creek', aggregate({ status: 'dry', ageDays: 3 }));
+    const rows = render()
+      .root.findAll((n) => typeof n.props.onPress === 'function')
+      .map((n) => n.props.accessibilityLabel as string | undefined);
+    expect(rows).toContain(
+      'Open Kennedy Creek, Creek, at 4.0 km, water status: Dry, reported 3 days ago',
+    );
+    expect(rows).toContain('Open Ridge Camp, Campsite, at 12.0 km');
+  });
 });

@@ -85,6 +85,45 @@ function reportedA11y(waypoint: Waypoint, nowMs: number): string {
   return line ? `, ${line.toLowerCase().replace(' · ', ', ')}` : '';
 }
 
+/**
+ * What a screen reader says for a row: everything it shows, in the order a
+ * hiker wants it. A pressable's own label replaces its children's, so a row
+ * labelled only by its name never said how far the water was, or that it was dry.
+ */
+function rowA11yLabel(
+  waypoint: Waypoint,
+  row: {
+    units: 'km' | 'mi';
+    currentKm: number | null;
+    offLine: boolean;
+    offTrailM: number | null | undefined;
+    favorite: boolean;
+    planned: boolean;
+    water: WaterAggregate | null;
+  },
+): string {
+  const { units, currentKm, offLine } = row;
+  const km = waypoint.totalDistance ?? 0;
+  const parts = [
+    `Open ${waypoint.name}`,
+    waypointTypeLabel(waypoint.type),
+    currentKm != null
+      ? formatSignedDistance(km - currentKm, units, { offLine }).label
+      : `at ${formatDistance(km, units)}`,
+  ];
+  let label = parts.join(', ') + offTrailA11y(row.offTrailM, units);
+  if (row.water) {
+    const status = waterStatusAccessibilityLabel(row.water);
+    label += `, ${status[0].toLowerCase()}${status.slice(1)}`;
+  }
+  if (row.planned) label += ', planned resupply stop';
+  if (row.favorite) label += ', favorite';
+  if (waypoint.elevation != null) {
+    label += `, elevation ${formatElevation(waypoint.elevation, units)}`;
+  }
+  return label + reportedA11y(waypoint, Date.now());
+}
+
 export function WaypointListPane({ trail }: { trail: TrailJson }) {
   const { colors } = useTheme();
   // The pane runs to the bottom of the window (edge-to-edge), so the floating
@@ -293,30 +332,30 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
         );
       }
       const waypoint = row.waypoint;
+      const offTrailM = placeOffTrailM.get(waypoint);
+      const shown = {
+        units,
+        currentKm,
+        offLine: hikerOffTrail || isPlaceOffTrail(offTrailM),
+        offTrailM,
+        favorite: favoriteSet.has(row.key),
+        planned: plannedIds?.has(row.key) ?? false,
+        water:
+          waypoint.id && isWaterFamily(waypoint.type)
+            ? (waterByWaypoint.get(waypoint.id) ?? null)
+            : null,
+      };
       return (
         <Pressable
           onPress={() => openWaypoint(row.key)}
           accessibilityRole="button"
-          accessibilityLabel={`Open ${waypoint.name}${reportedA11y(waypoint, Date.now())}${offTrailA11y(
-            placeOffTrailM.get(waypoint),
-            units,
-          )}`}
+          accessibilityLabel={rowA11yLabel(waypoint, shown)}
           style={({ pressed }) => pressed && styles.pressed}
         >
           <WaypointRow
             waypoint={waypoint}
-            units={units}
-            currentKm={currentKm}
-            offLine={hikerOffTrail || isPlaceOffTrail(placeOffTrailM.get(waypoint))}
-            offTrailM={placeOffTrailM.get(waypoint)}
-            favorite={favoriteSet.has(row.key)}
-            planned={plannedIds?.has(row.key) ?? false}
             reportedBy={hikerReportLine(waypoint, Date.now())}
-            water={
-              waypoint.id && isWaterFamily(waypoint.type)
-                ? (waterByWaypoint.get(waypoint.id) ?? null)
-                : null
-            }
+            {...shown}
           />
         </Pressable>
       );

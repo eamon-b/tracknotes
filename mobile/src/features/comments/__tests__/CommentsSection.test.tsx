@@ -16,6 +16,7 @@ const mockList = jest.fn();
 const mockCount = jest.fn();
 const mockSubmit = jest.fn();
 const mockPull = jest.fn();
+const mockRetry = jest.fn();
 let mockComposerSubmit: ((args: ComposerSubmitArgs) => Promise<void>) | null = null;
 const mockSession = { userId: 'u1', token: 't', displayName: 'Me' };
 
@@ -39,7 +40,7 @@ jest.mock('../../../sync/comment-sync', () => ({
   pullTrail: (...args: unknown[]) => mockPull(...args),
   submitComment: (...args: unknown[]) => mockSubmit(...args),
   deleteOwnComment: jest.fn(),
-  retryOutbox: jest.fn(),
+  retryOutbox: () => mockRetry(),
   submitReport: jest.fn(),
 }));
 jest.mock('../../../sync/sync-events', () => ({
@@ -100,6 +101,7 @@ describe('CommentsSection', () => {
     mockCount.mockReset().mockResolvedValue(0);
     mockSubmit.mockReset().mockResolvedValue(undefined);
     mockPull.mockReset().mockResolvedValue({ outcome: 'pulled' });
+    mockRetry.mockReset().mockResolvedValue({ outcome: 'drained', sent: 1, failed: 0 });
   });
 
   it('reads the feed filed under the id it is given', async () => {
@@ -130,7 +132,12 @@ describe('CommentsSection', () => {
     await render();
     expect(mockComposerSubmit).not.toBeNull();
     await act(async () => {
-      await mockComposerSubmit?.({ text: 'Closed', waterStatus: null, photo: null });
+      await mockComposerSubmit?.({
+        text: 'Closed',
+        waterStatus: null,
+        observedAt: null,
+        photo: null,
+      });
     });
     expect(mockSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -181,5 +188,101 @@ describe('CommentsSection', () => {
     const tree = await render();
     expect(allText(tree)).toContain('no server is configured');
     expect(mockComposerSubmit).toBeNull();
+  });
+
+  /** The hiker's own comment, as the feed reads it. */
+  const mine = (over: Record<string, unknown> = {}) => ({
+    id: 'c1',
+    trailId: 'shikoku',
+    waypointId: 'osm_way_7',
+    authorId: 'u1',
+    authorName: 'Me',
+    body: 'Tap by the gate.',
+    waterStatus: null,
+    observedAt: null,
+    photoUrls: [],
+    createdAt: '2026-10-09T03:00:00Z',
+    source: 'local',
+    outboxStatus: null,
+    outboxAttempts: 0,
+    outboxLastError: null,
+    photoUploadStatus: null,
+    photoLastError: null,
+    ...over,
+  });
+  const show = async (over: Record<string, unknown>) => {
+    mockList.mockResolvedValue([mine(over)]);
+    mockCount.mockResolvedValue(1);
+    return render();
+  };
+
+  it('dates a water report by the day it was seen when it was posted days later', async () => {
+    const tree = await show({
+      source: 'server',
+      waterStatus: 'flowing',
+      observedAt: '2026-10-02T00:00:00.000Z',
+      createdAt: '2026-10-09T03:00:00Z',
+    });
+    expect(allText(tree)).toContain('Seen 2 Oct');
+  });
+
+  it('adds no second date to a report posted as it was seen', async () => {
+    const tree = await show({
+      source: 'server',
+      waterStatus: 'flowing',
+      observedAt: '2026-10-08T00:00:00.000Z',
+      createdAt: '2026-10-09T03:00:00Z',
+    });
+    expect(allText(tree)).not.toContain('Seen');
+  });
+
+  it('says why the server refused a comment', async () => {
+    const tree = await show({
+      outboxStatus: 'failed',
+      outboxLastError: 'banned: This account may not post comments',
+    });
+    expect(allText(tree)).toContain('Failed to send: This account may not post comments');
+  });
+
+  it('does not show a raw error page or a local exception as the reason', async () => {
+    const page = await show({
+      outboxStatus: 'failed',
+      outboxLastError: 'http_error: <html><body>Sign in to the network</body></html>',
+    });
+    expect(allText(page)).not.toContain('<html>');
+    const local = await show({ outboxStatus: 'failed', outboxLastError: 'local_error: x is not' });
+    expect(allText(local)).not.toContain('x is not');
+  });
+
+  it('says why a photo failed, and offers to send it again', async () => {
+    const tree = await show({
+      source: 'server',
+      photoUploadStatus: 'failed',
+      photoLastError: 'photo_too_large: Photo must be at most 5 MB',
+    });
+    expect(allText(tree)).toContain('Photo failed to upload: Photo must be at most 5 MB');
+    const [retry] = tree.root.findAll(
+      (n) =>
+        n.props.accessibilityLabel === 'Retry sending the photo' &&
+        typeof n.props.onPress === 'function',
+    );
+    await act(async () => (retry.props.onPress as () => void)());
+    expect(mockRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when the photo can no longer be read, rather than only that it failed', async () => {
+    const tree = await show({
+      source: 'server',
+      photoUploadStatus: 'failed',
+      photoLastError: 'local_error: ENOENT /data/user/0/…',
+    });
+    expect(allText(tree)).toContain('Photo failed to upload: it can’t be read on this phone');
+    expect(allText(tree)).not.toContain('ENOENT');
+  });
+
+  it('does not claim to be uploading a photo that is waiting for signal', async () => {
+    const tree = await show({ outboxStatus: 'pending', photoUploadStatus: 'pending' });
+    expect(allText(tree)).toContain('Photo waiting to send…');
+    expect(allText(tree)).not.toContain('Uploading photo…');
   });
 });

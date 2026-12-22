@@ -2,7 +2,8 @@
  * The waypoint feed's own-comment actions — delete and retry — as the screen
  * runs them: a delete is confirmed first (a tap on the wrong row should not
  * remove a trail report for good), and either one that fails says so instead
- * of becoming an unhandled rejection from an `onPress`.
+ * of becoming an unhandled rejection from an `onPress`. Also why a write the
+ * outbox gave up on was refused, in words.
  */
 
 import { Alert } from 'react-native';
@@ -24,6 +25,24 @@ export async function runCommentAction(
     Alert.alert(failureTitle, apiErrorMessage(error, fallbackMessage));
     return false;
   }
+}
+
+/**
+ * The reason a failed outbox row gives, as something to show after "Failed to
+ * send", or '' when it has none worth showing. A row stores `code: message`,
+ * and the server's messages are written for people ("Photo must be at most
+ * 5 MB"); a body that was not the API's (`http_error`, a hotspot's sign-in page)
+ * and an exception on this phone (`local_error`) are not; `localReason` is what
+ * to say for the latter, when the caller knows what it can only mean.
+ */
+export function failureReason(lastError: string | null, localReason = ''): string {
+  const split = lastError?.indexOf(': ') ?? -1;
+  if (!lastError || split < 0) return '';
+  const code = lastError.slice(0, split);
+  const message = lastError.slice(split + 2).trim();
+  if (code === 'local_error') return localReason && `: ${localReason}`;
+  if (code === 'http_error' || message === '') return '';
+  return `: ${message}`;
 }
 
 /** Ask before deleting the hiker's own comment; `onDelete` runs only on Delete. */
