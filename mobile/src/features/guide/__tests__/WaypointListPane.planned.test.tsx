@@ -132,9 +132,13 @@ function pressChip(tree: ReactTestRenderer, label: string): void {
 
 /** Row labels in render order ("Open X"). */
 function rowLabels(tree: ReactTestRenderer): string[] {
-  return tree.root
-    .findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.onPress != null)
-    .map((n) => n.props.accessibilityLabel as string);
+  return (
+    tree.root
+      .findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.onPress != null)
+      .map((n) => n.props.accessibilityLabel as string)
+      // Which rows, not their details: the full label has a test of its own.
+      .map((label) => label.split(',')[0] + (/, [^,]* off trail/.exec(label)?.[0] ?? ''))
+  );
 }
 
 /** A stored plan whose only interesting field is the resupply selection. */

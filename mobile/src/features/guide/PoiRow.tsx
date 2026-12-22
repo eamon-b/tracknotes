@@ -54,7 +54,10 @@ export function PoiRow({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Open ${name} (OpenStreetMap)${offTrailA11y(poi.distanceFromTrail * 1000, units)}`}
+      // The label replaces the row's own text for a screen reader, so it says it all.
+      accessibilityLabel={`Open ${name} (OpenStreetMap), ${poiCategoryLabel(poi.category)}, ${
+        signed ? signed.label : `at ${formatDistance(poi.distanceAlongTrail, units)}`
+      }${offTrailA11y(poi.distanceFromTrail * 1000, units)}`}
       style={({ pressed }) => pressed && styles.pressed}
     >
       <View style={styles.row}>
