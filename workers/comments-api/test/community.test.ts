@@ -199,6 +199,48 @@ describe('POST /v1/community/routes', () => {
     }
   });
 
+  it.each(['the private copy', 'the public copy', 'the GPX'])(
+    'leaves nothing behind, and hands the submission back, when storing %s fails',
+    async (which) => {
+      const device = await registerDevice();
+      const failAt = ['the private copy', 'the public copy', 'the GPX'].indexOf(which);
+      const before = (await env.PHOTOS.list({ prefix: 'community/' })).objects.map((o) => o.key);
+      let puts = 0;
+      const failing = envWithHook('put', async () => {});
+      const real = failing.PHOTOS;
+      failing.PHOTOS = {
+        ...real,
+        put: async (...args: Parameters<R2Bucket['put']>) => {
+          if (puts++ === failAt) throw new Error('R2 is having a moment');
+          return real.put(...args);
+        },
+      } as unknown as R2Bucket;
+      const ctx = createExecutionContext();
+      await expect(
+        submitCommunityRoute(
+          new Request(url('/v1/community/routes'), {
+            method: 'POST',
+            headers: authHeaders(device),
+            body: JSON.stringify(submitBody({ gpxBase64: base64(GPX_TEXT) })),
+          }),
+          failing,
+          ctx
+        )
+      ).rejects.toThrow('R2 is having a moment');
+      await waitOnExecutionContext(ctx);
+
+      expect((await env.PHOTOS.list({ prefix: 'community/' })).objects.map((o) => o.key)).toEqual(before);
+      const spent = await env.DB.prepare(
+        `SELECT COUNT(*) AS n FROM rate_events WHERE bucket = 'community_submit' AND key = ?`
+      )
+        .bind(device.userId)
+        .first<{ n: number }>();
+      expect(spent?.n).toBe(0);
+      // The same route goes through once storage is back.
+      expect((await submitRoute(device, submitBody({ gpxBase64: base64(GPX_TEXT) }))).status).toBe(201);
+    }
+  );
+
   it('accepts a GPX with a byte-order mark and a leading comment, sniffing only its head', async () => {
     const device = await registerDevice();
     const withBom = `\uFEFF<!-- exported -->\n${GPX_TEXT}`;
