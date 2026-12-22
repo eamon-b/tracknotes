@@ -1,11 +1,11 @@
 import { SELF, createExecutionContext, createScheduledController, env, waitOnExecutionContext } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
-import { authHeaders, banUser, registerDevice, url } from './helpers';
+import { authHeaders, banUser, createComment, registerDevice, url, wpId } from './helpers';
 import worker from '../src/index';
 import { getUser } from '../src/auth';
 import type { Env } from '../src/http';
 import { MAX_RATE_WINDOW_MS, RATE_BUCKETS, ipRateKey } from '../src/rate-limit';
-import type { MeResponse } from '../../../src/lib/comments-api-types';
+import type { BulkSyncResponse, MeResponse } from '../../../src/lib/comments-api-types';
 
 function errorCode(body: unknown): string {
   return (body as { error: { code: string } }).error.code;
@@ -97,6 +97,40 @@ describe('device registration + me', () => {
 
     const check = await SELF.fetch(url('/v1/me'), { headers: authHeaders(device) });
     expect(((await check.json()) as MeResponse).displayName).toBe('New Name');
+  });
+
+  it('PATCH /v1/me sends the new name to phones that already hold the account’s comments', async () => {
+    const device = await registerDevice('Full Legal Name');
+    const other = await registerDevice('Someone Else');
+    const sync = async (since?: string): Promise<BulkSyncResponse> =>
+      (await SELF.fetch(url(`/v1/trails/heysen/comments${since ? `?since=${encodeURIComponent(since)}` : ''}`))).json();
+    const rename = (displayName: string) =>
+      SELF.fetch(url('/v1/me'), {
+        method: 'PATCH',
+        headers: authHeaders(device),
+        body: JSON.stringify({ displayName }),
+      });
+    const { id: live } = await createComment(device, { waypointId: wpId('rename-wp') });
+    const { id: gone } = await createComment(device, { waypointId: wpId('rename-wp') });
+    const { id: reviewing } = await createComment(device, { waypointId: wpId('rename-wp') });
+    const { id: theirs } = await createComment(other, { waypointId: wpId('rename-wp') });
+    await SELF.fetch(url(`/v1/comments/${gone}`), { method: 'DELETE', headers: authHeaders(device) });
+    await env.DB.prepare(`UPDATE comments SET review_status = 'pending' WHERE id = ?`).bind(reviewing).run();
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 5));
+    await pause();
+    const mark = (await sync()).syncedAt;
+    await pause();
+
+    // Saving the same name touches nothing.
+    expect((await rename('Full Legal Name')).status).toBe(200);
+    expect((await sync(mark)).comments).toEqual([]);
+
+    expect((await rename('Trail Name')).status).toBe(200);
+    const delta = (await sync(mark)).comments;
+    // Not the deleted one or another account's, nor one under review: the
+    // review's own write is conditional on the row's stamp.
+    expect(delta).toEqual([expect.objectContaining({ id: live, displayName: 'Trail Name' })]);
+    expect(delta.map((c) => c.id)).not.toContain(theirs);
   });
 
   it('returns a JSON 404 for unknown routes', async () => {

@@ -6,6 +6,7 @@ import { HttpError, json, noContent, readJson } from './http';
 import type { Env } from './http';
 import { generateToken, requirePrimaryUser, requireUser, sha256Hex } from './auth';
 import type { UserRow } from './auth';
+import { writeStamp } from './cursor';
 import { deleteCommentPhotos } from './photos';
 import { deattributeStatement, deattributeStoredRoutes } from './community';
 import { RATE_BUCKETS, consumeRateLimit, ipRateKey } from './rate-limit';
@@ -82,7 +83,22 @@ export async function updateMe(request: Request, env: Env, ctx: ExecutionContext
   const body = await readJson(request);
   const displayName = validateDisplayName(body.displayName);
 
-  await env.DB.prepare(`UPDATE users SET display_name = ? WHERE id = ?`).bind(displayName, user.id).run();
+  if (displayName === user.display_name) return json(meResponse(user));
+
+  // Phones and other clients keep a copy of the name with each comment, and a
+  // delta sync only re-sends a row whose `updated_at` moved: without the touch
+  // the old name stayed on every phone that already had the comment. A comment
+  // under review is left alone, since the review's write is conditional on the
+  // stamp it read, and a rename must not be a way to void one. Shared waypoints
+  // are not touched: the app dates a place by `updated_at` ("Reported by Jo ·
+  // 12 Oct"), and a rename must not make old information look fresh.
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE users SET display_name = ? WHERE id = ?`).bind(displayName, user.id),
+    env.DB.prepare(
+      `UPDATE comments SET updated_at = ?
+        WHERE user_id = ? AND deleted_at IS NULL AND (review_status IS NULL OR review_status != 'pending')`
+    ).bind(writeStamp(), user.id),
+  ]);
 
   return json(meResponse({ ...user, display_name: displayName }));
 }
