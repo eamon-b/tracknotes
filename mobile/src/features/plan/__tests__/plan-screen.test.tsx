@@ -176,6 +176,18 @@ describe('the Stops list', () => {
   });
 });
 
+describe('the day cards', () => {
+  it('carry the booking and note of the stop each day ends at', async () => {
+    const key = { waypointId: 'w_c1', km: 20 };
+    await store().apply('syn', (p) =>
+      setStopBooked(setStopNote(toggleStop(p, CAMP_A), key, 'Ask Jo'), key, true),
+    );
+    await render();
+    expect(texts()).toContain('✓ Booked');
+    expect(texts()).toContain('Ask Jo');
+  });
+});
+
 describe('suggested days', () => {
   it('stay on screen as GPS fixes arrive, and say where they start', async () => {
     mockKm = 1;

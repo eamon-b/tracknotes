@@ -27,6 +27,7 @@ import { useTheme } from '../../../src/theme';
 import { spacing, typography } from '../../../src/tokens';
 import { useGuide } from '../../../src/features/guide/GuideContext';
 import { usePlanBasis } from '../../../src/features/plan/use-plan-glance';
+import { stopAtActiveKm } from '../../../src/features/plan/plan-stops';
 import { planGlance } from '../../../src/features/plan/plan-glance';
 import {
   currentPlanDay,
@@ -95,6 +96,7 @@ export default function DayScreen() {
         }
         endLead={endLead}
         entries={entries}
+        endStop={stopAtActiveKm(plan, day.endKm, options.direction, trail.track.totalDistance)}
         pois={pois}
         onForWatch={() =>
           router.push({

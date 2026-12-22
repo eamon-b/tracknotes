@@ -67,6 +67,7 @@ import {
 } from '../../src/features/plan/plan-adapters';
 import { formatPlanDate } from '../../src/features/plan/plan-format';
 import { DaySplitList } from '../../src/features/plan/DaySplitList';
+import { stopAtActiveKm } from '../../src/features/plan/plan-stops';
 import { StopIssuesCard } from '../../src/features/plan/StopIssuesCard';
 import { dayEndWarning, stopIssueRows } from '../../src/features/plan/stop-issues';
 import { planStopIssues, stopIssuesNotice, type StopIssuesTrail } from '@lib/plan-stop-issues';
@@ -395,6 +396,9 @@ export default function SharedPlanScreen() {
           startZeroDays={startZeroDaysOf(shared.document)}
           units={units}
           endWarning={endWarning}
+          endStop={(km) =>
+            routed ? stopAtActiveKm(routed.plan, km, issueDirection, routeTotalKm) : undefined
+          }
         />
 
         <Pressable

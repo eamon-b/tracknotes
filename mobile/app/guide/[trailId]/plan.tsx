@@ -98,6 +98,7 @@ import {
 } from '../../../src/features/plan/plan-adapters';
 import {
   planDirectionOf,
+  stopAtActiveKm,
   stopCandidates,
   stopKeyOf,
   stopLegs,
@@ -899,6 +900,7 @@ export default function PlanScreen() {
                   // implying OSM found nothing along every day.
                   pois={trail.pois === undefined ? undefined : visiblePois}
                   endWarning={endWarning}
+                  endStop={(km) => stopAtActiveKm(displayPlan, km, planDirection, totalKm)}
                   onDayPress={(day) =>
                     router.push({
                       pathname: '/guide/[trailId]/day',
