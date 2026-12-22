@@ -12,11 +12,17 @@ import React from 'react';
 import { Alert, Text } from 'react-native';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import type { PlanDocument } from '@lib/plan-types';
-import SharedPlanScreen, { LOAD_FAILED_MESSAGE, UNKNOWN_TRAIL_MESSAGE } from '../plan/[shareId]';
+import SharedPlanScreen, {
+  LOAD_FAILED_MESSAGE,
+  TRAIL_DOWNLOAD_FAILED_MESSAGE,
+  UNKNOWN_TRAIL_MESSAGE,
+} from '../plan/[shareId]';
 import { fetchSharedPlan } from '../../src/api/plans';
 import { getTrailJson } from '../../src/services/trail-loader';
 import { usePlansStore } from '../../src/state/plans-store';
-import { ApiError } from '../../src/api/client';
+import { ApiError, NetworkError } from '../../src/api/client';
+import { NETWORK_ERROR_MESSAGE } from '../../src/api/error-message';
+import { CommunityRouteTakenDownError } from '../../src/services/community-routes';
 import { DaySplitList } from '../../src/features/plan/DaySplitList';
 import { trailDataUpdatedAt } from '../../src/services/trail-data-updates';
 
@@ -55,6 +61,7 @@ jest.mock('../../src/api/uuid', () => ({ uuidv4: () => 'new-plan-id' }));
 const mockEnsureCommunity = jest.fn(async (_id: string) => false);
 jest.mock('../../src/services/community-routes', () => ({
   ensureCommunityRouteDownloaded: (id: string) => mockEnsureCommunity(id),
+  CommunityRouteTakenDownError: class CommunityRouteTakenDownError extends Error {},
 }));
 
 // When this phone's copy of the trail was published (`PlanDocument.dataUpdatedAt`).
@@ -195,6 +202,62 @@ describe('SharedPlanScreen', () => {
     mockFetchShared.mockRejectedValue(new ApiError(404, 'not_found', 'No such shared plan'));
     const r = await mount();
     expect(renderedText(r)).toContain('No such shared plan');
+  });
+
+  const retryButtons = (r: ReactTestRenderer) =>
+    r.root.findAll(
+      (n) => n.props?.accessibilityLabel === 'Try again' && typeof n.props?.onPress === 'function',
+    );
+  const retry = async (r: ReactTestRenderer) =>
+    act(async () => {
+      (retryButtons(r)[0].props.onPress as () => void)();
+      await new Promise((resolve) => setImmediate(resolve));
+    });
+
+  it('can be asked again when the phone was offline, and not for a revoked link', async () => {
+    mockFetchShared.mockRejectedValueOnce(new NetworkError('offline'));
+    const r = await mount();
+    expect(renderedText(r)).toContain(NETWORK_ERROR_MESSAGE);
+    await retry(r);
+    expect(renderedText(r)).toContain('Mount Hut');
+    act(() => r.unmount());
+
+    mockFetchShared.mockRejectedValue(new ApiError(404, 'not_found', 'No such shared plan'));
+    expect(retryButtons(await mount())).toHaveLength(0);
+  });
+
+  it('says a trail failed to download, rather than that the app does not have it', async () => {
+    const routeId = 'c_AbCdEfGhIjKlMnOp';
+    mockFetchShared.mockResolvedValue({
+      document: { ...DOC, trailId: routeId },
+      trailId: routeId,
+      ownerDisplayName: 'Trail Ghost',
+    });
+    let downloaded = false;
+    mockGetTrailJson.mockImplementation(() => (downloaded ? TRAIL : null));
+    mockEnsureCommunity.mockRejectedValueOnce(new NetworkError('offline'));
+    const r = await mount();
+    expect(renderedText(r)).toContain(TRAIL_DOWNLOAD_FAILED_MESSAGE);
+    expect(renderedText(r)).not.toContain(UNKNOWN_TRAIL_MESSAGE);
+
+    mockEnsureCommunity.mockImplementationOnce(async () => (downloaded = true));
+    await retry(r);
+    expect(renderedText(r)).toContain('Mount Hut');
+    expect(mockFetchShared).toHaveBeenCalledTimes(1);
+  });
+
+  it('still says a route no longer shared is not one this app has', async () => {
+    const routeId = 'c_AbCdEfGhIjKlMnOp';
+    mockFetchShared.mockResolvedValue({
+      document: { ...DOC, trailId: routeId },
+      trailId: routeId,
+      ownerDisplayName: 'Trail Ghost',
+    });
+    mockGetTrailJson.mockReturnValue(null);
+    mockEnsureCommunity.mockRejectedValueOnce(new CommunityRouteTakenDownError());
+    const r = await mount();
+    expect(renderedText(r)).toContain(UNKNOWN_TRAIL_MESSAGE);
+    expect(retryButtons(r)).toHaveLength(0);
   });
 
   it('falls back to its own copy when the failure says nothing useful', async () => {
