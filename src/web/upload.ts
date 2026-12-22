@@ -12,7 +12,16 @@ import { applyElevation, backfillElevation, estimateElevationRequests } from '@l
 import { importGpx, type ImportGpxResult } from '@lib/gpx-import';
 import { getApiBase } from './api/client';
 import type { CommunityShareController } from './community-share';
-import { isIndexedDbAvailable, putTrail, type ImportedTrailSummary } from './imported-trails-db';
+import { decodeGpxBytes, explainImportError } from './gpx-file';
+import { keepStoredEdits } from './imported-trail-edits';
+import {
+  getTrail,
+  isIndexedDbAvailable,
+  putTrailKeepingEdits,
+  storageErrorText,
+  type ImportedTrailRecord,
+  type ImportedTrailSummary,
+} from './imported-trails-db';
 import { escapeHtml, formatKm } from './web-utils';
 
 /**
@@ -43,9 +52,13 @@ interface Elements {
   dropZone: HTMLLabelElement;
   fileInput: HTMLInputElement;
   status: HTMLElement;
+  announce: HTMLElement;
   error: HTMLElement;
   errorMessage: HTMLElement;
   noStorage: HTMLElement;
+  alreadySaved: HTMLElement;
+  alreadySavedName: HTMLElement;
+  alreadySavedLink: HTMLAnchorElement;
   report: HTMLElement;
   reportStats: HTMLElement;
   reportWarnings: HTMLElement;
@@ -110,9 +123,13 @@ function collectElements(): Elements {
     dropZone: el<HTMLLabelElement>('drop-zone'),
     fileInput: el<HTMLInputElement>('file-input'),
     status: el('status'),
+    announce: el('import-announce'),
     error: el('error'),
     errorMessage: el('error-message'),
     noStorage: el('no-storage'),
+    alreadySaved: el('already-saved'),
+    alreadySavedName: el('already-saved-name'),
+    alreadySavedLink: el<HTMLAnchorElement>('already-saved-link'),
     report: el('report'),
     reportStats: el('report-stats'),
     reportWarnings: el('report-warnings'),
@@ -211,7 +228,9 @@ function resetOutput(ui: Elements): void {
   void communityShare?.then(share => share?.hide());
   show(ui.error, false);
   show(ui.report, false);
+  show(ui.alreadySaved, false);
   show(ui.saved, false);
+  ui.announce.textContent = '';
   show(ui.saveError, false);
   // The backfill affordance is per-import: a fresh file decides again whether it
   // is offered, and must never inherit the previous file's progress or error.
@@ -284,18 +303,25 @@ async function handleFetchElevation(ui: Elements): Promise<void> {
   show(ui.elevationProgress, false);
 
   pending.trail = withElevation;
-  pending.report.hasElevation = true;
-  // The "no elevation data" warning is now false; replace it with a note saying
-  // where the numbers actually came from.
-  pending.report.warnings = pending.report.warnings.filter(warning => !warning.startsWith(NO_ELEVATION_WARNING_PREFIX));
-  pending.report.warnings.push(BACKFILLED_ELEVATION_NOTE);
+  markBackfilled(pending);
+  ui.announce.textContent = 'Elevation filled in.';
 
   renderStats(ui, pending);
   renderWarnings(ui, pending);
   show(ui.elevationBackfill, false);
 
   await persistBackfillIfSaved(ui);
-  void communityShare?.then(share => share?.refresh(withElevation));
+  void communityShare?.then(share => share?.refresh(shareable(withElevation)));
+}
+
+/**
+ * The report of an import whose elevation was fetched: the "no elevation data"
+ * warning is false, so a note saying where the numbers came from replaces it.
+ */
+function markBackfilled(result: ImportGpxResult): void {
+  result.report.hasElevation = true;
+  result.report.warnings = result.report.warnings.filter(warning => !warning.startsWith(NO_ELEVATION_WARNING_PREFIX));
+  result.report.warnings.push(BACKFILLED_ELEVATION_NOTE);
 }
 
 /**
@@ -307,9 +333,9 @@ async function handleFetchElevation(ui: Elements): Promise<void> {
 async function persistBackfillIfSaved(ui: Elements): Promise<void> {
   if (!pending || !savedSummary) return;
   try {
-    await putTrail({ ...savedSummary, trail: pending.trail });
+    pending.trail = await putTrailKeepingEdits({ ...savedSummary, trail: pending.trail });
   } catch (err) {
-    ui.saveError.textContent = `Elevation was fetched, but re-saving the trail failed: ${messageOf(err)}. Press Save trail again.`;
+    ui.saveError.textContent = `Elevation was fetched, but re-saving the trail failed: ${storageErrorText(err)}. Press Save trail again.`;
     show(ui.saveError, true);
   }
 }
@@ -339,11 +365,12 @@ async function handleFile(ui: Elements, file: File): Promise<void> {
   }
 
   ui.status.textContent = `Reading ${file.name}…`;
+  ui.announce.textContent = ui.status.textContent;
   show(ui.status, true);
 
   let text: string;
   try {
-    text = await file.text();
+    text = decodeGpxBytes(await file.arrayBuffer());
   } catch (err) {
     if (!isStale()) fail(ui, `Could not read the file: ${messageOf(err)}`);
     return;
@@ -369,9 +396,15 @@ async function handleFile(ui: Elements, file: File): Promise<void> {
       }
     }
   } catch (err) {
-    fail(ui, messageOf(err));
+    fail(ui, explainImportError(text, err));
     return;
   }
+
+  // The same file again: preview (and save) it with what was added to the copy
+  // already stored, under the name that copy goes by.
+  const stored = await storedCopy(result.trail.config.id);
+  if (isStale()) return;
+  if (stored) adoptStoredCopy(ui, result, stored);
 
   pending = result;
   pendingGpxText = text;
@@ -382,14 +415,48 @@ async function handleFile(ui: Elements, file: File): Promise<void> {
   renderElevationBackfill(ui, result);
   ui.saveBtn.disabled = !isIndexedDbAvailable();
   show(ui.report, true);
+  ui.announce.textContent =
+    `Import preview ready: ${result.report.name}, ${formatKm(result.trail.track.totalDistance)} km` +
+    `${stored ? ', already saved in this browser' : ''}.`;
+}
+
+/** The stored trail with this id, or null (none, or storage cannot be read). */
+async function storedCopy(id: string): Promise<ImportedTrailRecord | null> {
+  if (!isIndexedDbAvailable()) return null;
+  try {
+    return await getTrail(id);
+  } catch {
+    return null;
+  }
+}
+
+function adoptStoredCopy(ui: Elements, result: ImportGpxResult, stored: ImportedTrailRecord): void {
+  result.trail = keepStoredEdits(result.trail, stored.trail);
+  result.report.name = stored.name;
+  if (result.trail.config.elevationSource === 'backfilled') markBackfilled(result);
+
+  ui.alreadySavedName.textContent = stored.name;
+  ui.alreadySavedLink.href = `./my-trail.html?id=${encodeURIComponent(stored.id)}`;
+  show(ui.alreadySaved, true);
+}
+
+/**
+ * The trail as the share step sends it. Points of interest found for a copy
+ * saved earlier are OpenStreetMap data, not the hiker's to release under CC0;
+ * the server finds a shared route's own.
+ */
+function shareable(trail: ImportGpxResult['trail']): ImportGpxResult['trail'] {
+  const { pois: _pois, ...rest } = trail;
+  return rest;
 }
 
 async function handleSave(ui: Elements): Promise<void> {
   if (!pending) return;
   show(ui.saveError, false);
 
-  const name = ui.trailName.value.trim() || pending.report.name;
-  const { trail } = pending;
+  const target = pending;
+  const name = ui.trailName.value.trim() || target.report.name;
+  const { trail } = target;
   const lengthKm = Math.round(trail.track.totalDistance * 10) / 10;
 
   // The edited name is the trail's identity from here on: the viewers read
@@ -408,9 +475,9 @@ async function handleSave(ui: Elements): Promise<void> {
   ui.saveBtn.disabled = true;
   ui.saveBtn.textContent = 'Saving…';
   try {
-    await putTrail({ ...summary, trail });
+    target.trail = await putTrailKeepingEdits({ ...summary, trail });
   } catch (err) {
-    ui.saveError.textContent = `Could not save this trail: ${messageOf(err)}`;
+    ui.saveError.textContent = `Could not save this trail: ${storageErrorText(err)}.`;
     show(ui.saveError, true);
     ui.saveBtn.disabled = false;
     ui.saveBtn.textContent = 'Save trail';
@@ -427,14 +494,14 @@ async function handleSave(ui: Elements): Promise<void> {
   ui.savedTrailLink.href = `./my-trail.html${query}`;
   ui.savedPlanLink.href = `./my-plan.html${query}`;
   show(ui.saved, true);
+  ui.announce.textContent = `${name} is saved in this browser.`;
   ui.saved.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
   // Offer the community share for what was just saved. `pending` is read again
   // after the await: a new file may have been chosen meanwhile.
-  const target = pending;
   const share = await loadCommunityShare();
-  if (share && target && pending === target) {
-    share.open({ trail: target.trail, name, gpxText: pendingGpxText });
+  if (share && pending === target) {
+    share.open({ trail: shareable(target.trail), name, gpxText: pendingGpxText });
   }
 }
 
