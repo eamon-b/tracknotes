@@ -151,7 +151,12 @@ import { PlanThresholdsCard } from '../../../src/features/plan/PlanThresholdsCar
 import { StopIssuesCard } from '../../../src/features/plan/StopIssuesCard';
 import { dayEndWarning, stopIssueRows } from '../../../src/features/plan/stop-issues';
 import { PlanUndoBar } from '../../../src/features/plan/PlanUndoBar';
-import { canUndo, undoEditor, undoFor, type PlanUndo } from '../../../src/features/plan/plan-undo';
+import {
+  applyUndoable,
+  canUndo,
+  undoEditor,
+  type PlanUndo,
+} from '../../../src/features/plan/plan-undo';
 import { PlanExportCard } from '../../../src/features/plan/PlanExportCard';
 import { sharePlanExport, type PlanExportKind } from '../../../src/features/plan/plan-export-share';
 import { planExportTrail, thinTrackNote } from '../../../src/features/plan/plan-export-trail';
@@ -581,19 +586,10 @@ export default function PlanScreen() {
   const undo = canUndo(plan, lastUndo) ? lastUndo : null;
   const editWithUndo = useCallback(
     async (fn: (stored: PlanDocument) => PlanDocument, opts?: { ifHeld?: boolean }) => {
-      let before: PlanDocument | null = null;
-      const after = await applyEdit(
-        trailId,
-        (p) => {
-          before = p;
-          return fn(p);
-        },
-        planDefaults,
-      );
-      // An edit that changed nothing (a refused tick) leaves the last undo standing.
-      if (before && after && after !== before) setLastUndo(undoFor(before, after, opts));
+      const next = await applyUndoable((e) => applyEdit(trailId, e, planDefaults), fn, opts);
+      if (next !== undefined) setLastUndo(next);
     },
-    [applyEdit, trailId, planDefaults],
+    [applyEdit, trailId, planDefaults, setLastUndo],
   );
   const setAlternate = useCallback(
     (name: string, take: boolean) =>
