@@ -156,6 +156,45 @@
 .waypoints-table tr.highlight-selected {
   background: var(--row-selected) !important;
 }
+/* On a phone the nine columns are over twice the width of the screen. The name
+   stays put while the figures scroll under it, and an opened row's text keeps to
+   the screen instead of running the width of the table. */
+@media (max-width: 768px) {
+  .waypoints-table > thead > tr > th:first-child,
+  .waypoints-table > tbody > tr > td:first-child:not([colspan]) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 8.5rem;
+    max-width: 10rem;
+    box-shadow: 1px 0 0 var(--border-color);
+  }
+  .waypoints-table > tbody > tr > td:first-child:not([colspan]) {
+    background: inherit;
+  }
+  /* Something opaque for that cell to inherit; every coloured row outranks it. */
+  :where(.waypoints-table > tbody > tr) {
+    background: var(--bg);
+  }
+  /* An OSM row is transparent on purpose (styles.css), so its cell cannot inherit. */
+  .waypoints-table > tbody > tr.poi-row > td:first-child {
+    background: var(--bg);
+    /* A collapsed border scrolls away with the table and leaves a gap. */
+    border-left: 0;
+  }
+  .waypoint-detail-panel,
+  .variant-marker {
+    position: sticky;
+    left: 0;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: calc(100vw - 2rem);
+  }
+  .section-header {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+}
 .popup-show-in-table {
   display: inline-block;
   margin-top: 6px;
