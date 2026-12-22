@@ -112,7 +112,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   It follows the resupply page's saves (`storage` event: a document is rebased onto this page's unsaved edits, and changed preferences refill the pace, hours/day and threshold inputs and the Stops tab's "show all" switch, `refreshPrefInputs`) and writes through `plan-edit-queue.ts`
 - `trails/plan-export-ui.ts` - The plan page's Export menu (`#plan-export` in `plan-shell.html`, so the bundled plan pages, `my-plan.html` and `shared-plan.html` all have it): GPX and Calendar (.ics) downloads written by `@lib/plan-export` from `plan-viewer`'s `planExportInput()` (the route-km plan, `activeTrail()`, the day cards and unplanned tail, and only an explicit resupply selection — the every-option default plans nothing — with the plan's `resupplyZeroDays`);
   the calendar button is disabled with a note until the plan has a start date (`refresh` from `renderAll`).
-  "Print / Save as PDF" fills `#plan-print` (`planPrintHtml`: heading with the hiker's pace and hours, days with rest-day rows and stop notes, resupply legs; all escaped) and calls `window.print()`;
+  "Print / Save as PDF" fills `#plan-print` (`planPrintHtml`: heading with the trail's own name for the direction and the hiker's pace and hours, days with rest-day rows and stop notes, resupply legs; all escaped) and calls `window.print()`;
   `beforeprint` fills it for a browser-menu print too.
   The `@media print` block at the end of `plan-page.css` hides everything but `#plan-print`, and overrides the under-900px rule that hides the shell.
   `downloadText` and `downloadBytes` (a FIT file) are the two ways a file leaves the page.

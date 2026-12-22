@@ -204,7 +204,7 @@ describe('planPrintHtml', () => {
         trail: { config: { name: 'T' }, track: { points: [], totalDistance: 60 } },
         days: [],
       },
-      { trailName: 'T', paceLabel: 'average pace (4 km/h)', dailyHours: 8 }
+      { trailName: 'T', directionLabel: 'Northbound', paceLabel: 'average pace (4 km/h)', dailyHours: 8 }
     );
     expect(html).not.toContain('<h2>Resupply</h2>');
     expect(html).toContain('Fixture &lt;plan&gt;');
@@ -220,7 +220,7 @@ describe('planPrintHtml', () => {
         days: [],
         resupplyLegs: [leg('Midtown', 30), leg('Endtown', 60)],
       },
-      { trailName: 'T', paceLabel: 'average pace (4 km/h)', dailyHours: 8 }
+      { trailName: 'T', directionLabel: 'Northbound', paceLabel: 'average pace (4 km/h)', dailyHours: 8 }
     );
     expect(html).toContain('Endtown');
     const withRunIn = planPrintHtml(
@@ -230,7 +230,7 @@ describe('planPrintHtml', () => {
         days: [],
         resupplyLegs: [leg('Midtown', 30), leg('Trail End', 60)],
       },
-      { trailName: 'T', paceLabel: 'average pace (4 km/h)', dailyHours: 8 }
+      { trailName: 'T', directionLabel: 'Northbound', paceLabel: 'average pace (4 km/h)', dailyHours: 8 }
     );
     expect(withRunIn).toContain('Midtown');
     expect(withRunIn).not.toContain('Trail End');
@@ -243,7 +243,7 @@ describe('planPrintHtml', () => {
         trail: { config: { name: 'T' }, track: { points: [], totalDistance: 60 } },
         days: [],
       },
-      { trailName: 'T', paceLabel: 'average pace (4 km/h)', dailyHours: 8 }
+      { trailName: 'T', directionLabel: 'Northbound', paceLabel: 'average pace (4 km/h)', dailyHours: 8 }
     );
     expect(html).toContain('2.5 zero days before day 1');
     expect(html.match(/Zero day before day 1/g)).toHaveLength(2);
