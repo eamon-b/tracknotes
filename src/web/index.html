@@ -26,6 +26,12 @@
 
     <div id="trail-filter" class="trail-filter" role="search"></div>
 
+    <!-- Filled only while a filter is on. The paragraph is always here so a screen reader hears it change. -->
+    <div class="filter-status">
+      <p id="filter-count" role="status"></p>
+      <button type="button" id="filter-clear" class="link-button" hidden>Clear filters</button>
+    </div>
+
     <div id="no-match" class="no-results" hidden>
       <p>No trails match.</p>
       <p><button type="button" id="clear-filter" class="link-button">Clear the search and filters</button></p>

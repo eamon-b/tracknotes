@@ -551,6 +551,18 @@ export async function initLandingPage(doc: Document = document, deps: LandingDep
 
     const noMatch = byId(doc, 'no-match');
     setHidden(noMatch, !(settled && active && total === 0));
+
+    // "Showing 3 of 59 trails". The reader's own shared routes are left out:
+    // the public ones among them are already counted in the community list.
+    const known =
+      (curated.status === 'ready' ? curated.data.length : 0) +
+      (community.status === 'ready' ? (community.data?.length ?? 0) : 0) +
+      (imported.status === 'ready' ? imported.data.length : 0);
+    const countText = active && known > 0 ? `Showing ${total - sharedCount} of ${known} trails` : '';
+    const countEl = byId(doc, 'filter-count');
+    // Rewritten only when it changes, or a screen reader repeats it.
+    if (countEl && countEl.textContent !== countText) countEl.textContent = countText;
+    setHidden(byId(doc, 'filter-clear'), !active);
   };
 
   const update = (next: ListFilterState) => {
@@ -576,11 +588,20 @@ export async function initLandingPage(doc: Document = document, deps: LandingDep
     update({ ...state, bands: LENGTH_BANDS.map(b => b.id).filter(id => bands.includes(id)) });
   });
 
-  byId(doc, 'clear-filter')?.addEventListener('click', () => {
+  const clearFilter = () => {
     const next = { ...DEFAULT_FILTER, bands: [], sort: state.sort };
     if (filterBar) filterBar.innerHTML = renderFilterBar(next);
     update(next);
-  });
+    // The button just pressed is now hidden: hand focus to the filter bar
+    // rather than lose it (not to the search box, which would open a phone's
+    // keyboard).
+    if (filterBar) {
+      filterBar.tabIndex = -1;
+      filterBar.focus({ preventScroll: true });
+    }
+  };
+  byId(doc, 'clear-filter')?.addEventListener('click', clearFilter);
+  byId(doc, 'filter-clear')?.addEventListener('click', clearFilter);
 
   // `toggle` does not bubble: listen in the capture phase to remember which
   // countries the reader closed, so typing in the search keeps them closed.
