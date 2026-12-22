@@ -344,6 +344,7 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
     A water report carries `observedAt`, the moment the hiker chose the status (`submitComment` falls back to the posting time), because the server stamps `createdAt` on arrival: without it a report written offline and synced days later read as today's.
     A photo is copied from the picker's cache folder to `{document}/outbox-photos/` when its comment is posted (`photo-files.ts`), because the OS may clear the cache during the days it waits for signal;
     the copy goes once it has uploaded, its comment is deleted, or the account is.
+    Writing or deleting a comment emits a `SyncChange` at once, and `use-water-status` also re-reads when the app returns to the foreground, so the list's and map's water status follow an unsent report and their ages keep moving with no signal.
   - `import/` — `poi-search.ts` + `use-poi-search.ts` + `can-search-pois.ts` (the on-phone OSM search, above);
     `import-gpx.ts`: document picker → read file → `@lib/gpx-import` (fast-xml-parser adapter) or `@lib/trail-handoff` for `.tracknotes.json` → persist (a version-2 handoff's `plan` comes back as `ImportedGpx.plan`; `import-plan.ts` `saveImportedPlan` stores it through `plans-store.addPlan` as a new-id copy after the trail, beside any plan the trail has and named apart from them (`incomingPlanName`), and `app/import.tsx` shows it with an "Import this plan" switch);
     `elevation-backfill-flow.ts`;

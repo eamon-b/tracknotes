@@ -210,3 +210,20 @@ describe('deleting a comment the screen still shows as unsent', () => {
     expect(await outboxRepo.count(d)).toBe(0);
   });
 });
+
+describe('a comment written or deleted offline', () => {
+  it('announces itself, so the list’s water status follows at once', async () => {
+    const d = await db();
+    const changes: SyncChange[] = [];
+    const stop = onSyncChange((c) => changes.push(c));
+    const { id } = await submitComment(
+      { ...COMMENT, waterStatus: 'dry' },
+      { db: d, baseUrl: BASE, fetchImpl: offline },
+    );
+    expect(changes).toEqual([{ trailId: 'aawt', waypointIds: ['w_1'] }]);
+    await deleteOwnComment({ id, source: 'local' }, { db: d });
+    stop();
+    expect(changes).toHaveLength(2);
+    expect(changes[1]).toEqual({ trailId: 'aawt', waypointIds: ['w_1'] });
+  });
+});

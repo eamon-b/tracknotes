@@ -6,17 +6,18 @@
  * trail-scoped query plus a pure ranking pass, so a per-pane subscription is
  * cheaper than threading the map through the guide shell.
  *
- * Refresh points: mount (per trail), and any comment-sync change for this trail
- * (an outbox drain or delta pull, via `onSyncChange`). A report filed while
- * offline lands in the cache immediately but only moves these chips once its
- * drain succeeds or the panes remount — the same staleness window the waypoint
- * detail feed accepts.
+ * Refresh points: mount (per trail), any comment change for this trail (a
+ * report filed or deleted here, an outbox drain or a delta pull, via
+ * `onSyncChange`), and the app returning to the foreground. The last is what
+ * keeps the ages true off the grid: nothing syncs there, and a guide left open
+ * for days went on calling an old report "today".
  *
  * A database that is missing or not yet migrated yields an empty map rather than
  * an error: the chip is an enhancement, never a blocker for the datasheet.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { getDatabase } from '../../db/database';
 import { listWaterReportsByTrail } from '../../db/water-status-repo';
 import { onSyncChange } from '../../sync/sync-events';
@@ -74,6 +75,13 @@ export function useWaterStatus(trailId: string): ReadonlyMap<string, WaterAggreg
       }),
     [load, trailId],
   );
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (status) => {
+      if (status === 'active') load();
+    });
+    return () => sub.remove();
+  }, [load]);
 
   return loaded.trailId === trailId ? loaded.byWaypoint : EMPTY;
 }
