@@ -1585,7 +1585,7 @@ function renderDayList(): void {
         return `
       <div class="day-card${selected}${planned ? ' planned-resupply' : ''}" data-day-index="${i}">
         <div class="day-card-header">
-          <span class="day-card-number">Day ${day.dayNumber}</span>
+          <button type="button" class="day-card-number" aria-pressed="${selectedDayIndex === i}">Day ${day.dayNumber}</button>
           ${dateStr}
         </div>
         <div class="day-card-route">${escapeHtml(day.startName)} → ${escapeHtml(day.endName)}</div>
@@ -1727,8 +1727,16 @@ function stopCandidates(): PlanWaypoint[] {
   return uiPrefs.showAllWaypoints ? waypoints.slice() : overnightCandidates(waypoints);
 }
 
-/** The nights / note / booked controls that open under a ticked row. */
-function stopEditorHtml(stop: PlanStop): string {
+/** What a screen reader calls a stop row, whose own text runs into its glyphs and gaps. */
+function stopRowLabel(wp: PlanWaypoint, km: number, planned: boolean): string {
+  const parts = [wp.name ?? 'Stop', waypointTypeLabel(wp.type), `${km.toFixed(1)} km`];
+  if (planned) parts.push('planned resupply');
+  return parts.join(', ');
+}
+
+/** The nights / note / booked controls that open under a ticked row, each named for its stop. */
+function stopEditorHtml(stop: PlanStop, name: string): string {
+  const at = escapeHtml(name);
   const note = stop.note ?? '';
   // `nights` is a number in any document that passed `isPlanDocument`, but
   // this is HTML and the document may have come off the wire: coerce rather
@@ -1748,16 +1756,16 @@ function stopEditorHtml(stop: PlanStop): string {
       <div class="stop-editor-line">
         <span class="stop-editor-label">Nights</span>
         <button type="button" class="nights-btn" data-nights-delta="-1"
-          aria-label="One night fewer"${nights <= 1 ? ' disabled' : ''}>\u2212</button>
+          aria-label="One night fewer at ${at}"${nights <= 1 ? ' disabled' : ''}>\u2212</button>
         <span class="nights-value">${nightsText}</span>
         <button type="button" class="nights-btn" data-nights-delta="1"
-          aria-label="One night more"${nights >= PLAN_LIMITS.nightsMax ? ' disabled' : ''}>+</button>
+          aria-label="One night more at ${at}"${nights >= PLAN_LIMITS.nightsMax ? ' disabled' : ''}>+</button>
         <span class="nights-hint">2 nights = 1 rest day</span>
       </div>
-      <input type="text" class="stop-note" placeholder="Note\u2026"
+      <input type="text" class="stop-note" placeholder="Note\u2026" aria-label="Note for ${at}"
         maxlength="${PLAN_LIMITS.noteMax}" value="${escapeHtml(note)}" />
       <label class="stop-booked">
-        <input type="checkbox" class="stop-booked-check"${stop.booked ? ' checked' : ''} />
+        <input type="checkbox" class="stop-booked-check" aria-label="Booked at ${at}"${stop.booked ? ' checked' : ''} />
         Booked
       </label>
     </div>`;
@@ -1826,7 +1834,8 @@ function renderStopList(): void {
         const idAttr = wp.id ? ` data-id="${escapeHtml(wp.id)}"` : '';
         const rowClass = `stop-row${selected ? ' is-stop' : ''}${planned ? ' planned-resupply' : ''}`;
         return `${cardsAt(i)}${i === hereIndex ? hereDivider : ''}<div class="stop-item${selected ? ' is-stop' : ''}" data-km="${km}"${idAttr}>
-      <div class="${rowClass}" data-km="${km}"${idAttr}>
+      <div class="${rowClass}" data-km="${km}"${idAttr} role="checkbox" tabindex="0" aria-checked="${selected}"
+        aria-label="${escapeHtml(stopRowLabel(wp, km, planned))}">
         <div class="stop-line">
           <span class="stop-check">${checkmark}</span>
           <span class="stop-type-icon" title="${escapeHtml(waypointTypeLabel(wp.type))}">${icon}</span>
@@ -1837,7 +1846,7 @@ function renderStopList(): void {
         </div>
         ${servicesStripHtml(servicesAt(km))}
       </div>
-      ${stop ? stopEditorHtml(stop) : ''}
+      ${stop ? stopEditorHtml(stop, wp.name ?? stop.name) : ''}
     </div>`;
       })
       .join('') +
@@ -2732,6 +2741,7 @@ function initCollapsibles(): void {
       if (!body) return;
       const open = body.classList.toggle('open');
       if (chevron) chevron.classList.toggle('open', open);
+      header.setAttribute('aria-expanded', String(open));
     });
   });
 }
@@ -2750,15 +2760,30 @@ function initCollapsibles(): void {
  */
 function switchTab(tab: PlanTab): void {
   activeTab = tab;
-  document
-    .querySelectorAll('.tab-btn')
-    .forEach(b => b.classList.toggle('active', (b as HTMLElement).dataset.tab === tab));
+  document.querySelectorAll<HTMLElement>('.tab-btn').forEach(b => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', String(on));
+    // One tab stop for the three; the arrow keys move between them (`initTabs`).
+    b.tabIndex = on ? 0 : -1;
+  });
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.getElementById(`tab-${tab}`)?.classList.add('active');
   renderAll();
 }
 
 function initTabs(): void {
+  document.getElementById('left-tabs')?.addEventListener('keydown', event => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (step === 0) return;
+    // A shared plan hides the Stops tab.
+    const tabs = [...document.querySelectorAll<HTMLElement>('.tab-btn')].filter(btn => !btn.hidden);
+    const next = tabs[(tabs.indexOf(event.target as HTMLElement) + step + tabs.length) % tabs.length];
+    if (!next) return;
+    event.preventDefault();
+    switchTab(next.dataset.tab as PlanTab);
+    next.focus();
+  });
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab((btn as HTMLElement).dataset.tab as PlanTab));
   });
@@ -3040,6 +3065,15 @@ function initStopsControls(): void {
     if (!row) return;
     const found = stopKeyFromRow(row);
     if (found) toggleStop(found.km, found.name, row.dataset.id);
+  });
+
+  // A row is a checkbox to a keyboard, so Space (and Enter) ticks it.
+  list.addEventListener('keydown', event => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    const row = event.target as HTMLElement | null;
+    if (!row?.classList.contains('stop-row')) return;
+    event.preventDefault();
+    if (!event.repeat) row.click();
   });
 
   // Typing does not re-render: the list would be rebuilt under the cursor and
