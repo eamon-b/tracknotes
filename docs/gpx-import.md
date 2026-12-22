@@ -28,7 +28,7 @@ calls are elevation backfill and the points-of-interest search (below).
 ### 1. Tracks and waypoints are read
 
 - Every `<trk>` becomes a track; its `<trkseg>`s are joined end to end.
-- If the file has no `<trk>` at all, all `<rte>` points are used as a single
+- If the file has no `<trk>` with points in it, all `<rte>` points are used as a single
   track called "Route".
 - Every `<wpt>` becomes a waypoint. Its `<name>`, `<desc>` and `<type>` are
   kept.
