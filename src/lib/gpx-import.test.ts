@@ -103,6 +103,28 @@ describe('importGpx', () => {
     expect(report.sourcePointCount).toBe(2);
   });
 
+  it('does not place a waypoint on the jump between two segments, and reports the jump', () => {
+    const seg = (from: number) =>
+      `<trkseg><trkpt lat="-37" lon="${from}"/><trkpt lat="-37" lon="${from + 0.01}"/></trkseg>`;
+    const wpt = '<wpt lat="-37" lon="147.25"><name>Far shore</name></wpt>';
+    const { report } = importGpx(`<gpx>${wpt}<trk><name>W</name>${seg(147)}${seg(147.5)}</trk></gpx>`);
+    expect(report.offTrailWaypointCount).toBe(1);
+    expect(
+      report.warnings.some(w => /^"W" stops and starts again somewhere else once \(43\d\d\dm apart\)/.test(w))
+    ).toBe(true);
+    // A recorder pausing is not a gap.
+    const paused = importGpx(`<gpx><trk><name>W</name>${seg(147)}${seg(147.0105)}</trk></gpx>`);
+    expect(paused.report.warnings.some(w => w.includes('stops and starts'))).toBe(false);
+  });
+
+  it('uses the route when the only track is empty', () => {
+    const { trail } = importGpx(
+      '<gpx><trk><name>Empty</name></trk><rte><name>R</name>' +
+        '<rtept lat="-37" lon="147"/><rtept lat="-37" lon="147.1"/></rte></gpx>'
+    );
+    expect(trail.track.totalDistance).toBeGreaterThan(8);
+  });
+
   it('counts an alternate the way it counts the main route', () => {
     // One noisy recording, walked as the main line and again 90 m to the east.
     let seed = 3;
