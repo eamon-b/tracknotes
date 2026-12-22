@@ -3348,10 +3348,15 @@ export async function initPlanViewer(
   bootShell = document.getElementById('plan-shell');
   const data = preloadedTrail ?? (await loadGeneratedTrail<Trail>(trailId));
   if (!data) {
-    document.body.innerHTML = `<div style="padding:2rem;text-align:center">
-      <h2>Trail data not found</h2>
+    // Every bundled plan page has its trail's data, so a miss is nearly always
+    // the connection — and a hiker who sees no plan needs telling it is not lost.
+    document.body.innerHTML = `<div class="plan-load-failed" role="alert">
+      <h2>Could not load this trail</h2>
+      <p>Check your connection and try again. Plans saved in this browser are still here.</p>
+      <p><button type="button" id="plan-retry" class="plan-header-btn is-primary">Try again</button></p>
       <p><a href="index.html">← Back to trail</a></p>
     </div>`;
+    document.getElementById('plan-retry')?.addEventListener('click', () => planPage.reload());
     return;
   }
 

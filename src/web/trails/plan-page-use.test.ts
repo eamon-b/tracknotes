@@ -215,3 +215,23 @@ describe('the printed plan', () => {
     expect($('plan-print').textContent).toContain('Use Fixture · Northbound ·');
   });
 });
+
+describe('a planner whose trail did not load', () => {
+  it('says the plan is safe and offers to try again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    localStorage.setItem(DOC_KEY, '{"kept":true}');
+    mountPage();
+    vi.resetModules();
+    const { planPage } = await import('./plan-reload');
+    const reload = vi.spyOn(planPage, 'reload').mockImplementation(() => {});
+    const { initPlanViewer } = await import('./plan-viewer');
+    await initPlanViewer(TRAIL_ID);
+    vi.unstubAllGlobals();
+
+    expect(document.body.textContent).toContain('Plans saved in this browser are still here');
+    expect(localStorage.getItem(DOC_KEY)).toBe('{"kept":true}');
+    $('plan-retry').click();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+});

@@ -957,6 +957,9 @@ button.day-card-number {
   #small-screen-msg { display: block; }
 }
 
+/* The trail's data would not load (plan-viewer.ts). */
+.plan-load-failed { padding: 2rem; text-align: center; }
+
 /* ---- A shared plan (shared-plan.html) ---- */
 .plan-loading { padding: 2rem; text-align: center; color: var(--text-secondary); }
 .plan-loading:not([hidden]) ~ #plan-shell { display: none; }
