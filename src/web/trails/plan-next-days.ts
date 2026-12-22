@@ -319,12 +319,12 @@ export function initNextDays(container: HTMLElement, host: NextDaysHost): NextDa
       s.kind === 'here' && here && here.offTrailMeters >= 1000
         ? `<p class="nd-hint">${(here.offTrailMeters / 1000).toFixed(1)} km from the trail — planning from its nearest point.</p>`
         : '';
-    // Last stop vs location is only a choice when there is a stop to start from.
-    const hasLastStop = lastStopStart().kind === 'stop';
-    const toggle =
-      here && hasLastStop
-        ? `<button type="button" class="nd-link" data-nd-action="toggle-from">${from === 'last-stop' ? 'From my location' : 'From last stop'}</button>`
-        : '';
+    // The way back from a location, stops or none: planning from home, the
+    // location is the trail's nearest point, which is rarely where the walk starts.
+    const elsewhere = lastStopStart().kind === 'stop' ? 'From last stop' : 'From the trail start';
+    const toggle = here
+      ? `<button type="button" class="nd-link" data-nd-action="toggle-from">${from === 'last-stop' ? 'From my location' : elsewhere}</button>`
+      : '';
     const locateLabel = locating ? 'Locating…' : here ? 'Update location' : 'Use my location';
     const locateBtn = `<button type="button" class="nd-link" data-nd-action="locate"${locating ? ' disabled' : ''}>${locateLabel}</button>`;
     return `

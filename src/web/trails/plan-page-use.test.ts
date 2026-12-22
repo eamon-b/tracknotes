@@ -317,3 +317,26 @@ describe('a save the browser refuses', () => {
     expect(leavingAsks()).toBe(false);
   });
 });
+
+describe('planning from a location', () => {
+  it('can go back to the trail start before there is any stop', async () => {
+    vi.stubGlobal('navigator', {
+      geolocation: {
+        // Level with km 40 of the fixture.
+        getCurrentPosition: (ok: (p: unknown) => void) => ok({ coords: { latitude: -34.04, longitude: 138.04 } }),
+      },
+    });
+    await boot('days');
+    const from = () => document.querySelector('.nd-from-name')!.textContent;
+    const toggle = () => document.querySelector<HTMLElement>('[data-nd-action="toggle-from"]');
+    expect(toggle()).toBeNull();
+    document.querySelector<HTMLElement>('[data-nd-action="locate"]')!.click();
+    expect(from()).toBe('Your location · 40.0 km');
+    expect(toggle()!.textContent).toBe('From the trail start');
+    toggle()!.click();
+    expect(from()).toBe('Trailhead · 0.0 km');
+    toggle()!.click();
+    expect(from()).toBe('Your location · 40.0 km');
+    vi.unstubAllGlobals();
+  });
+});
