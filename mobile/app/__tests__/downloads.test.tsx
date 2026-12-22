@@ -8,8 +8,9 @@
  */
 
 import React from 'react';
-import { Text } from 'react-native';
+import { Alert, Text, type AlertButton } from 'react-native';
 import TestRenderer, { act, type ReactTestRenderer, type TestInstance } from 'react-test-renderer';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import DownloadsScreen from '../guide/[trailId]/downloads';
 import {
   deleteTrackFile,
@@ -23,7 +24,11 @@ import {
 jest.mock('../../src/theme', () => ({
   useTheme: () => ({ colors: new Proxy({}, { get: () => '#123456' }) }),
 }));
-jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ trailId: 'alpha' }) }));
+jest.mock('expo-router', () => {
+  // The screen reads this as it is loaded, which is after its imports are.
+  process.env.EXPO_PUBLIC_TILE_BASE_URL = 'https://tiles.example.com';
+  return { useLocalSearchParams: () => ({ trailId: 'alpha' }) };
+});
 jest.mock('../../src/navigation/ScreenScrollView', () => {
   const { ScrollView } = jest.requireActual('react-native');
   return { ScreenScrollView: ScrollView };
@@ -52,7 +57,11 @@ jest.mock('../../src/services/offline-pack-resolver', () => ({
   }),
 }));
 jest.mock('../../src/services/tile-manager', () => ({
-  tileManager: { getTrailStatus: () => ({ totalSizeBytes: 5 * 1024 * 1024 }) },
+  tileManager: {
+    getTrailStatus: () => ({ totalSizeBytes: 5 * 1024 * 1024 }),
+    getKeptDownloadBytes: () => mockKeptBytes,
+    getFreeSpaceBytes: () => mockFreeBytes,
+  },
 }));
 jest.mock('../../src/services/track-file', () => ({
   deleteTrackFile: jest.fn(),
@@ -64,7 +73,11 @@ jest.mock('../../src/services/track-file', () => ({
 }));
 
 const mockDeleteTiles = jest.fn();
-let mockDownload: { state: string; downloading: boolean; progress: number } | undefined;
+const mockLoadRemoteSizes = jest.fn();
+let mockKeptBytes = 0;
+let mockFreeBytes: number | null = null;
+let mockDownload:
+  { state: string; downloading: boolean; progress: number; remoteSizeBytes?: number } | undefined;
 jest.mock('../../src/state/downloads-store', () => ({
   useDownloadsStore: (selector: (state: unknown) => unknown) =>
     selector({
@@ -75,6 +88,7 @@ jest.mock('../../src/state/downloads-store', () => ({
       deleteTiles: mockDeleteTiles,
       refreshStatus: jest.fn(),
       checkForUpdates: jest.fn(),
+      loadRemoteSizes: mockLoadRemoteSizes,
     }),
 }));
 
@@ -124,6 +138,8 @@ function press(tree: ReactTestRenderer, label: string) {
 
 beforeEach(() => {
   mockDownload = undefined;
+  mockKeptBytes = 0;
+  mockFreeBytes = null;
   mockDeleteTiles.mockReset();
   mockDeleteTrack.mockReset();
   mockStatus.mockReset();
@@ -169,7 +185,15 @@ describe('Offline maps: deleting the full-resolution track', () => {
     const tree = render();
 
     expect(buttonLabels(tree)).toEqual(['Re-download', 'Delete']);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     press(tree, 'Delete');
+
+    // Asked first: with no signal the maps cannot be fetched again.
+    expect(mockDeleteTiles).not.toHaveBeenCalled();
+    expect(mockDeleteTrack).not.toHaveBeenCalled();
+    const buttons = alert.mock.calls[0][2] as AlertButton[];
+    alert.mockRestore();
+    act(() => buttons.find((b) => b.text === 'Delete')!.onPress!());
 
     expect(mockDeleteTiles).toHaveBeenCalledWith('alpha');
     expect(mockDeleteTrack).toHaveBeenCalledWith('alpha');
@@ -179,6 +203,42 @@ describe('Offline maps: deleting the full-resolution track', () => {
     mockDownload = { state: 'absent', downloading: true, progress: 0.4 };
     mockStatus.mockReturnValue({ state: 'cached', bytes: 3 * 1024 * 1024 });
     expect(buttonLabels(render())).toEqual(['Cancel']);
+  });
+});
+
+describe('Offline maps: before and during a download', () => {
+  beforeEach(() => mockStatus.mockReturnValue({ state: 'unavailable', reason: 'no-track' }));
+
+  it('says what the pack weighs, and the room there is', () => {
+    mockDownload = { state: 'absent', downloading: false, progress: 0, remoteSizeBytes: 154 << 20 };
+    mockFreeBytes = 2000 * 1024 * 1024;
+    const tree = render();
+    expect(mockLoadRemoteSizes).toHaveBeenCalledWith(['alpha'], expect.any(String));
+    expect(texts(tree).find((t) => t.startsWith('Download size'))).toMatch(
+      /about 154.* · .* free on this phone/,
+    );
+  });
+
+  it('offers to resume an interrupted download, or delete what is kept', () => {
+    mockKeptBytes = 300 * 1024 * 1024;
+    const tree = render();
+    expect(texts(tree)).toContain('Download interrupted');
+    expect(buttonLabels(tree)).toEqual(['Resume download', 'Delete']);
+  });
+
+  it('keeps the screen awake only while it downloads, and reports progress to a screen reader', () => {
+    (activateKeepAwakeAsync as jest.Mock).mockClear();
+    (deactivateKeepAwake as jest.Mock).mockClear();
+    act(() => render().unmount());
+    expect(activateKeepAwakeAsync).not.toHaveBeenCalled();
+
+    mockDownload = { state: 'absent', downloading: true, progress: 0.4 };
+    const tree = render();
+    expect(activateKeepAwakeAsync).toHaveBeenCalledTimes(1);
+    const bar = tree.root.findAll((n) => n.props.accessibilityRole === 'progressbar')[0];
+    expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 100, now: 40 });
+    act(() => tree.unmount());
+    expect(deactivateKeepAwake).toHaveBeenCalledTimes(1);
   });
 });
 

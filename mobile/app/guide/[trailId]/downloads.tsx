@@ -42,13 +42,21 @@
  * leaves the maps download as it was: the line under the size says whether the
  * track is on the phone.
  *
+ * A pack from the bucket (not a corridor one) says what it weighs before the
+ * hiker spends data on it, and how much room the phone has; one interrupted part
+ * way says how much of it is kept, and "Resume download" carries on from there.
+ * Delete asks first: with no signal the maps cannot be fetched again. While
+ * anything here downloads the screen stays awake, because the download stops
+ * with the app.
+ *
  * A guide with NZ Topo50 section packs (Te Araroa: one per island) lists them
  * below, each optional and with its own actions (`features/guide/Topo50Packs`).
  */
 
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { nzTopo50Packs } from '@lib/nz-topo50';
 import { useTheme } from '../../../src/theme';
 import { radii, spacing, touchTarget, typography } from '../../../src/tokens';
@@ -91,6 +99,8 @@ const CORRIDOR_WIDTH_CHOICES_KM = [2, 5, 10, 20] as const;
 /** The chip selected before the hiker picks one, when no pack is on disk yet. */
 const INITIAL_CORRIDOR_KM = 5;
 
+const KEEP_AWAKE_TAG = 'tracknotes-map-download';
+
 const IDLE: TrailDownload = { state: 'absent', downloading: false, progress: 0 };
 
 export default function DownloadsScreen() {
@@ -118,6 +128,20 @@ export default function DownloadsScreen() {
   const deleteTiles = useDownloadsStore((s) => s.deleteTiles);
   const refreshStatus = useDownloadsStore((s) => s.refreshStatus);
   const checkForUpdates = useDownloadsStore((s) => s.checkForUpdates);
+  const loadRemoteSizes = useDownloadsStore((s) => s.loadRemoteSizes);
+  const anyDownloading = useDownloadsStore(
+    (s) =>
+      download.downloading || topo50Sections.some((pack) => s.byTrail[pack.packId]?.downloading),
+  );
+
+  // Once the phone sleeps the app is suspended and the download with it.
+  useEffect(() => {
+    if (!anyDownloading) return;
+    activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => {});
+    return () => {
+      void deactivateKeepAwake(KEEP_AWAKE_TAG);
+    };
+  }, [anyDownloading]);
 
   // Re-derive the store's on-disk state on open and whenever it moves. This is
   // the only part of the pair that belongs in an effect: it writes to an
@@ -136,6 +160,16 @@ export default function DownloadsScreen() {
         ? tileManager.getTrailStatus(packTrailId).totalSizeBytes
         : 0,
     [packTrailId, download.state],
+  );
+
+  // What an interrupted download left: re-read when one ends or the pack is
+  // deleted (either replaces `download`), not on progress ticks.
+  const keptBytes = useMemo(
+    () =>
+      packTrailId && !plan.corridor && !download.downloading
+        ? tileManager.getKeptDownloadBytes(packTrailId)
+        : 0,
+    [packTrailId, plan.corridor, download],
   );
 
   // --- Corridor packs -------------------------------------------------------
@@ -223,7 +257,7 @@ export default function DownloadsScreen() {
   // without it (fetched by an export), and is then offered for deletion alone.
   const hasPack =
     packTrailId != null &&
-    (download.state === 'complete' || download.state === 'partial' || interrupted);
+    (download.state === 'complete' || download.state === 'partial' || interrupted || keptBytes > 0);
 
   const onDownload = () => {
     if (!packTrailId) return;
@@ -256,8 +290,50 @@ export default function DownloadsScreen() {
     download.downloading,
   ]);
 
+  // The pack's size, to quote before it is downloaded; again when the state
+  // moves, since a delete clears the entry it is kept in.
+  useEffect(() => {
+    if (missingBaseUrl || !packTrailId || plan.corridor) return;
+    void loadRemoteSizes([packTrailId], TILE_BASE_URL);
+  }, [packTrailId, loadRemoteSizes, missingBaseUrl, plan.corridor, download.state]);
+
   const updateAvailable =
     !!download.updateAvailable && download.state === 'complete' && !download.downloading;
+
+  // Read when the pack's state moves, which is when the answer changes.
+  const freeBytes = useMemo(
+    () => (download.downloading ? null : tileManager.getFreeSpaceBytes()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a download or delete moves the disk
+    [download.state, download.downloading],
+  );
+  const toFetch = download.downloading || (download.state === 'complete' && !updateAvailable);
+  const sizeText =
+    !toFetch && !plan.corridor && download.remoteSizeBytes
+      ? `Download size: ${updateAvailable || keptBytes > 0 ? 'up to' : 'about'} ${formatBytes(download.remoteSizeBytes)}` +
+        (freeBytes != null ? ` · ${formatBytes(freeBytes)} free on this phone` : '')
+      : null;
+
+  const deletePack = (id: string) => {
+    const size = sizeBytes > 0 ? ` (${formatBytes(sizeBytes)})` : '';
+    const shared =
+      id === trailId ? '' : ' They belong to another guide, which will lose them as well.';
+    Alert.alert(
+      'Delete offline maps?',
+      `The offline maps${size} will be removed from this phone.${shared} ` +
+        'You need a connection to download them again.',
+      [
+        { text: 'Keep', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            deleteTiles(id);
+            deleteTrackFile(trailId);
+          },
+        },
+      ],
+    );
+  };
 
   const statusText = useMemo(() => {
     if (!plan.packAvailable) return 'Offline maps unavailable';
@@ -268,19 +344,20 @@ export default function DownloadsScreen() {
       }
       return `Downloading… ${pct}%`;
     }
-    if (download.error) return `Error: ${download.error}`;
+    if (download.error) return `Download failed. ${download.error}`;
     switch (download.state) {
       case 'complete':
         return 'Offline maps ready';
       case 'partial':
         return 'Partial download — re-download to finish';
       default:
+        if (keptBytes > 0) return 'Download interrupted';
         if (!interrupted) return 'Not downloaded';
         return progress
           ? `Download at ${progress.bufferKm} km interrupted — resume to finish`
           : 'Download interrupted';
     }
-  }, [download, plan.packAvailable, plan.corridor, interrupted, progress]);
+  }, [download, plan.packAvailable, plan.corridor, interrupted, progress, keptBytes]);
 
   const actionLabel = plan.corridor
     ? resumable
@@ -290,11 +367,13 @@ export default function DownloadsScreen() {
           ? `Rebuild at ${bufferKm} km`
           : 'Rebuild'
         : 'Download'
-    : updateAvailable
-      ? 'Update'
-      : download.state === 'complete'
-        ? 'Re-download'
-        : 'Download';
+    : keptBytes > 0
+      ? 'Resume download'
+      : updateAvailable
+        ? 'Update'
+        : download.state === 'complete'
+          ? 'Re-download'
+          : 'Download';
 
   return (
     <ScreenScrollView
@@ -308,7 +387,13 @@ export default function DownloadsScreen() {
         ]}
       >
         <Text style={[styles.title, { color: colors.textPrimary }]}>{title}</Text>
-        <Text style={[styles.status, { color: colors.textSecondary }]}>{statusText}</Text>
+        {/* Spoken when it changes, but not for every percent of a download. */}
+        <Text
+          style={[styles.status, { color: colors.textSecondary }]}
+          accessibilityLiveRegion={download.downloading ? 'none' : 'polite'}
+        >
+          {statusText}
+        </Text>
         {plan.note && (
           <Text style={[styles.meta, { color: colors.textSecondary }]}>{plan.note}</Text>
         )}
@@ -338,6 +423,13 @@ export default function DownloadsScreen() {
             {record ? ` · ${record.bufferKm} km either side` : ''}
           </Text>
         )}
+        {sizeText && <Text style={[styles.meta, { color: colors.textSecondary }]}>{sizeText}</Text>}
+        {keptBytes > 0 && (
+          <Text style={[styles.meta, { color: colors.textSecondary }]}>
+            {formatBytes(keptBytes)} of an interrupted download is kept. The next one carries on
+            from there.
+          </Text>
+        )}
         {trackText && (
           <Text style={[styles.meta, { color: colors.textSecondary }]}>{trackText}</Text>
         )}
@@ -348,17 +440,28 @@ export default function DownloadsScreen() {
         )}
 
         {download.downloading && (
-          <View style={[styles.progressTrack, { backgroundColor: colors.surface }]}>
+          <>
             <View
-              style={[
-                styles.progressFill,
-                {
-                  backgroundColor: colors.downloadActive,
-                  width: `${Math.round(download.progress * 100)}%`,
-                },
-              ]}
-            />
-          </View>
+              style={[styles.progressTrack, { backgroundColor: colors.surface }]}
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel="Offline maps download"
+              accessibilityValue={{ min: 0, max: 100, now: Math.round(download.progress * 100) }}
+            >
+              <View
+                style={[
+                  styles.progressFill,
+                  {
+                    backgroundColor: colors.downloadActive,
+                    width: `${Math.round(download.progress * 100)}%`,
+                  },
+                ]}
+              />
+            </View>
+            <Text style={[styles.meta, { color: colors.textSecondary }]}>
+              Keep the app open until it finishes. The screen stays on while you are on this page.
+            </Text>
+          </>
         )}
       </View>
 
@@ -424,8 +527,8 @@ export default function DownloadsScreen() {
             label={hasPack ? 'Delete' : 'Delete track'}
             variant="danger"
             onPress={() => {
-              if (hasPack && packTrailId) deleteTiles(packTrailId);
-              deleteTrackFile(trailId);
+              if (hasPack && packTrailId) deletePack(packTrailId);
+              else deleteTrackFile(trailId);
             }}
           />
         )}
