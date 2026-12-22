@@ -156,7 +156,9 @@ part of the way out and back (an access track to the loop, say).
 
 ### 8. Waypoints are placed on the route
 
-Each waypoint is snapped to the nearest point of the main route. Waypoints
+Each waypoint is snapped to the nearest point of the main route. Where a leg
+runs straight for 100 m or more between two points of the file, that includes
+the places along it. Waypoints
 within 500 m of the route get a km position and show in the list and on the
 profile; anything further away is kept as "off-trail" (on the map, not in the
 distance list). The report gives both counts. On a loop, a waypoint at the

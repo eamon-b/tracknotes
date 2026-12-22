@@ -25,10 +25,12 @@ import {
   buildTrail,
   calculateAdaptiveTolerance,
   DEFAULT_TARGET_DISPLAY_POINTS,
+  DEFAULT_WAYPOINT_MAX_DISTANCE_METERS,
   flattenGpx,
   type BuildTrailDiagnostics,
   type ParsedGpxResult,
 } from './trail-ingest';
+import { addWaypointVertices } from './waypoint-vertices';
 import type { SelfRetrace } from './track-spurs';
 import type { CombineTracksWarning, GpxPoint } from './types';
 import type { ProcessedTrail, RouteVariant, TrailConfig, TrailWaypoint } from './trail-types';
@@ -51,8 +53,8 @@ export interface ImportGpxOptions {
   /** Override the trail name (defaults to `<metadata><name>`, then track name). */
   name?: string;
   /**
-   * Simplify the source track to about this many points before building, so
-   * indices, distances and the elevation profile all stay consistent. Pass 0
+   * Thin each source track to about this many points once the trail is built
+   * and measured (see `thinTrail`). Pass 0
    * to keep full resolution. Defaults to {@link IMPORT_TARGET_POINTS}.
    */
   targetPoints?: number;
@@ -147,8 +149,16 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
   // both places would leave `buildTrail` nothing to do and report zero
   // keyword-typed waypoints. `flattenGpx` offers the same flag for callers that
   // stop at flattening.
+  const beside = (points: GpxPoint[]): GpxPoint[] =>
+    addWaypointVertices(points, parsed.waypoints, options.waypointMaxDistance ?? DEFAULT_WAYPOINT_MAX_DISTANCE_METERS);
   const gpx = flattenGpx({
     ...parsed,
+    // Within a segment only: the jump from one to the next is not trail.
+    tracks: parsed.tracks.map(track => ({
+      ...track,
+      segments: track.segments.map(segment => ({ ...segment, points: beside(segment.points) })),
+    })),
+    routes: parsed.routes.map(route => ({ ...route, points: beside(route.points) })),
     waypoints: parsed.waypoints.map(wp => ({ ...wp, type: importedWaypointType(wp.type) })),
   });
   // A symbol settles what no type, prefix or known town did, before the words in the name are tried.
@@ -156,7 +166,8 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
     if (wp.type === 'waypoint') wp.type = waypointTypeFromSymbol(parsed.waypoints[i].sym) ?? wp.type;
   });
 
-  const sourcePointCount = gpx.tracks.reduce((sum, t) => sum + t.points.length, 0);
+  const source = flattenGpx(parsed).tracks.flatMap(track => track.points);
+  const sourcePointCount = source.length;
   if (sourcePointCount === 0) {
     throw new Error('GPX file contains no track or route points');
   }
@@ -244,7 +255,7 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
     if (elevationLooksNoisy) {
       warnings.push('Elevation looks noisy (barometric?); spikes were smoothed before totalling ascent.');
     }
-    const missing = gpx.tracks.reduce((sum, t) => sum + t.points.filter(p => p.eleMissing).length, 0);
+    const missing = source.filter(p => p.eleMissing).length;
     if (missing > 0 && cleanElevation) {
       warnings.push(
         `${missing.toLocaleString('en')} of ${sourcePointCount.toLocaleString('en')} points have no elevation: ` +

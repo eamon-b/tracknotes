@@ -92,6 +92,17 @@ describe('importGpx', () => {
     expect(report.warnings.some(w => /No elevation data/.test(w))).toBe(true);
   });
 
+  it('places a waypoint beside a long straight leg on the route', () => {
+    const wpt = '<wpt lat="-37.0002" lon="147.05"><name>Halfway Campsite</name></wpt>';
+    const line = [147, 147.1].map(lon => `<trkpt lat="-37" lon="${lon}"><ele>100</ele></trkpt>`).join('');
+    const plain = importGpx(`<gpx><trk><trkseg>${line}</trkseg></trk></gpx>`);
+    const { trail, report } = importGpx(`<gpx>${wpt}<trk><trkseg>${line}</trkseg></trk></gpx>`);
+    expect(report.offTrailWaypointCount).toBe(0);
+    expect(trail.waypoints[0].totalDistance).toBeCloseTo(plain.trail.track.totalDistance / 2, 1);
+    expect(trail.track.totalDistance).toBeCloseTo(plain.trail.track.totalDistance, 3);
+    expect(report.sourcePointCount).toBe(2);
+  });
+
   it('counts an alternate the way it counts the main route', () => {
     // One noisy recording, walked as the main line and again 90 m to the east.
     let seed = 3;
