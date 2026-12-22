@@ -29,6 +29,7 @@ import { calculateElevationBetween } from '@lib/track-geometry';
 import type { TrailPOI } from '@lib/trail-types';
 import type { TrailJson, TrailJsonWaypoint } from '../../services/trail-assets';
 import { placeOffTrailMeters } from '../guide/waypoint-detail';
+import { formatPlanDate } from './plan-format';
 import type { PlanGlance } from './plan-glance';
 import { kmRangeFromParams } from './plan-section';
 
@@ -119,7 +120,7 @@ export function emptyMessage(
     return 'Your plan has no stops yet. Add the camps you will stop at in the planner.';
   if (!hasStartDate)
     return 'Your plan has no start date, so no day is dated today. Set one in the planner.';
-  return `No planned day is dated ${date}.`;
+  return `No planned day is dated ${formatPlanDate(date)}.`;
 }
 
 /** One row of today's waypoint list. */

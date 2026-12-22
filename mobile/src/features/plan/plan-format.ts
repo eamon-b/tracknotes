@@ -5,6 +5,7 @@
  */
 
 import { formatDistance } from '@lib/format-distance';
+import { isIsoDate } from '@lib/plan-editor';
 import type { Pace } from '@lib/plan-types';
 import type { Units } from '../../state/settings-store';
 
@@ -20,6 +21,24 @@ const LB_PER_KG = 2.20462;
 
 /** Grams per ounce. */
 export const G_PER_OZ = 28.3495;
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * A plan's calendar date (`YYYY-MM-DD`) with its weekday, as the web planner
+ * shows it: whether a shop or a post office is open is a question about the
+ * day of the week. The date is a calendar day with no time zone, so it is read
+ * and written in UTC and never shifts with the phone's. Anything else comes
+ * back as it is.
+ *
+ * @example formatPlanDate('2026-10-01') // "Thu 1 Oct 2026"
+ */
+export function formatPlanDate(iso: string): string {
+  if (!isIsoDate(iso)) return iso;
+  const date = new Date(`${iso}T12:00:00Z`);
+  return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
 
 /** "8.0 h" — one decimal, always a unit. */
 export function formatHours(hours: number): string {

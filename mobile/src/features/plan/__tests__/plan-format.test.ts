@@ -4,6 +4,7 @@ import {
   formatFoodPerDay,
   formatFoodWeight,
   formatHours,
+  formatPlanDate,
 } from '../plan-format';
 
 describe('plan-format', () => {
@@ -47,5 +48,16 @@ describe('formatFoodPerDay', () => {
   it('shows grams for metric and ounces for imperial', () => {
     expect(formatFoodPerDay(680, 'km')).toBe('680 g');
     expect(formatFoodPerDay(680, 'mi')).toBe('24.0 oz');
+  });
+});
+
+describe('formatPlanDate', () => {
+  it('names the weekday of the calendar day', () => {
+    expect(formatPlanDate('2026-10-01')).toBe('Thu 1 Oct 2026');
+    expect(formatPlanDate('2028-02-29')).toBe('Tue 29 Feb 2028');
+  });
+
+  it('gives back what is not a date', () => {
+    expect(formatPlanDate('2026-02-31')).toBe('2026-02-31');
   });
 });
