@@ -13,6 +13,9 @@
  * dataset each: "LiDAR relief" (the shape of the ground, from LiDAR where it
  * has been flown) and, on an Australian trail, "Vegetation" (how much of the
  * ground stays green, latest year). Each shows a key saying what it draws.
+ * A trail with a LiDAR point cloud processed (`@lib/bush-map`) also offers
+ * "Bush map": vegetation thickness, cliffs and possible boulders in
+ * orienteering colours.
  * The hiker picks one in the layers control; the choice is
  * remembered in this browser.
  */
@@ -21,6 +24,7 @@ import type * as Leaflet from 'leaflet';
 import {
   basemapAttribution,
   buildBasemapStyle,
+  BUSH_CLASSES,
   CANOPY_MIN_ZOOM,
   LIDAR_DEM,
   MAPTERHORN_DEM,
@@ -31,13 +35,16 @@ import {
   type BasemapTheme,
   type BasemapView,
 } from '@lib/basemap-style';
+import { bushAreaFor, bushSource, type BushArea } from '@lib/bush-map';
 import { NZ_TOPO_50_SUBDOMAINS, nzTopo50TileUrl } from '@lib/nz-topo50';
 import { DEA_GREEN_COVER_SOURCE, GREEN_COVER_RAMP } from '@lib/vegetation-cover';
 import { onThemeChange } from '../theme';
+import { SITE_ROOT } from '../web-utils';
 
 export const TRACKNOTES_MAP = 'Tracknotes';
 export const LIDAR_RELIEF = 'LiDAR relief';
 export const VEGETATION = 'Vegetation';
+export const BUSH_MAP = 'Bush map (LiDAR)';
 export const OPEN_TOPO_MAP = 'OpenTopoMap';
 export const NZ_TOPO_50 = 'NZ Topo50 (LINZ)';
 
@@ -95,18 +102,24 @@ export function tracknotesSources(
 }
 
 /**
- * A view's sources: the relief and vegetation views read the terrain at LiDAR
- * detail and draw no canopy.
+ * A view's sources: every view but the topo reads the terrain at LiDAR detail
+ * and draws no canopy. The bush view needs the area it draws.
  */
 export function viewSources(
   view: BasemapView,
   env: { VITE_BASEMAP_TILE_URL?: string; VITE_CONTOUR_TILE_URL?: string } = import.meta.env,
-  opts: { canopy?: boolean } = {}
+  opts: { canopy?: boolean; bushArea?: BushArea } = {}
 ): BasemapSources {
   if (view === 'topo') return tracknotesSources(env, opts);
   const sources: BasemapSources = { ...tracknotesSources(env), dem: LIDAR_DEM };
   if (view === 'vegetation') sources.vegetation = DEA_GREEN_COVER_SOURCE;
+  if (view === 'bush' && opts.bushArea) sources.bush = bushSource(opts.bushArea, bushTilesBase());
   return sources;
+}
+
+/** The website's own `data/bush` directory: the trail and plan pages are two levels below the root. */
+function bushTilesBase(): string {
+  return new URL(`${SITE_ROOT.trailPage}data/bush`, document.baseURI).href;
 }
 
 /** Maps narrower than this open a view's key closed: it would cover the trail. */
@@ -124,6 +137,21 @@ const VIEW_KEYS: Partial<Record<BasemapView, string>> = {
     '<span class="map-view-key-scale"><span>0%</span><span>50%</span><span>100%</span></span>' +
     'Seen from above by satellite at 30 m, latest full year. It cannot see scrub under trees.',
 };
+
+/** The bush map's key: its colours follow the theme, so each swatch carries both. */
+function bushKey(area: BushArea): string {
+  const swatches = BUSH_CLASSES.map(
+    k => `<li><i style="--key-light:${k.light};--key-dark:${k.dark}"></i>${k.label}</li>`
+  ).join('');
+  return (
+    `<summary>Bush in ${area.surveyed}</summary><ul class="map-view-key-list">${swatches}` +
+    '<li><i class="is-unseen"></i>Laser saw too little ground</li>' +
+    '<li><i class="is-cliff"></i>Steep drop, 3 m or more</li>' +
+    '<li><i class="is-boulder"></i>Possible boulder</li></ul>' +
+    'Worked out by computer from LiDAR and not checked on the ground. Cliffs and boulders can be missing. ' +
+    'Vegetation has grown since.'
+  );
+}
 
 /** How long the canopy health check may take before the map goes without it. */
 export const HEALTH_TIMEOUT_MS = 2500;
@@ -288,13 +316,14 @@ function tracknotesLayer(
   view: BasemapView,
   onFail: () => void,
   loadGl: () => Promise<GlModule>,
-  checkCanopy: () => Promise<boolean>
+  checkCanopy: () => Promise<boolean>,
+  bushArea?: BushArea
 ): Leaflet.LayerGroup {
   let sources: BasemapSources | null = null;
   const group = lf.layerGroup();
   const credits = compactAttribution(map);
   group.on('remove', credits.off);
-  const keyHtml = VIEW_KEYS[view];
+  const keyHtml = view === 'bush' && bushArea ? bushKey(bushArea) : VIEW_KEYS[view];
   if (keyHtml) {
     const key = new lf.Control({ position: 'bottomleft' });
     key.onAdd = () => {
@@ -355,7 +384,7 @@ function tracknotesLayer(
     // The health check runs alongside the library load, so it costs no time.
     Promise.all([loadGl(), checkCanopy()])
       .then(([{ maplibreGL }, canopy]) => {
-        const resolved = viewSources(view, import.meta.env, { canopy });
+        const resolved = viewSources(view, import.meta.env, { canopy, bushArea });
         sources = resolved;
         // The layer hands `customAttribution` to Leaflet's attribution
         // control (MapLibre's own control stays off).
@@ -392,7 +421,7 @@ function tracknotesLayer(
 /**
  * Add the background map to `map`: the Tracknotes basemap by default, with a
  * top-right layers control offering its LiDAR relief view, its vegetation view
- * on an Australian trail, OpenTopoMap (and NZ Topo50 on a New Zealand trail),
+ * on an Australian trail, the bush map where there is one, OpenTopoMap (and NZ Topo50 on a New Zealand trail),
  * starting on the one the hiker last picked here. A stored name the control
  * does not offer falls back to the default.
  */
@@ -402,6 +431,8 @@ export function addBaseLayers(
   opts: {
     newZealand: boolean;
     australia?: boolean;
+    /** The bundled trail's id: a trail with a bush map area offers it. */
+    trailId?: string;
     loadGl?: () => Promise<GlModule>;
     checkCanopy?: () => Promise<boolean>;
   }
@@ -418,6 +449,8 @@ export function addBaseLayers(
       [LIDAR_RELIEF, 'relief'],
     ];
     if (opts.australia) views.push([VEGETATION, 'vegetation']);
+    const bushArea = bushAreaFor(opts.trailId);
+    if (bushArea) views.push([BUSH_MAP, 'bush']);
     const loadGl = opts.loadGl ?? (() => import('./tracknotes-gl'));
     const checkCanopy = opts.checkCanopy ?? (() => canopyAvailable());
     // One view failing means MapLibre cannot run here: drop them all and show
@@ -440,7 +473,7 @@ export function addBaseLayers(
     for (const [name, view] of views) {
       // Only the topo draws canopy, so only it asks whether there is any.
       const canopy = view === 'topo' ? checkCanopy : async () => false;
-      bases[name] = tracknotesLayer(lf, map, view, dropViews, loadGl, canopy);
+      bases[name] = tracknotesLayer(lf, map, view, dropViews, loadGl, canopy, bushArea);
     }
   }
   bases[OPEN_TOPO_MAP] = openTopo;

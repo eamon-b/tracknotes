@@ -33,8 +33,9 @@ export type MapStyleSource = 'offline' | 'online';
 export type MapTheme = 'light' | 'dark';
 
 /**
- * The background map the hiker picked. `'relief'` (LiDAR relief) and
- * `'vegetation'` (Australian guides only) are views of the online basemap
+ * The background map the hiker picked. `'relief'` (LiDAR relief),
+ * `'vegetation'` (Australian guides only) and `'bush'` (guides with a LiDAR
+ * bush map area, `@lib/bush-map`) are views of the online basemap
  * (`@lib/basemap-style` `BasemapView`) with nothing in an offline pack behind
  * them. `'default'` is OpenFreeMap online, or
  * the downloaded vector pack; `'nz-topo50'` draws NZ Topo50 over it
@@ -42,17 +43,22 @@ export type MapTheme = 'light' | 'dark';
  * (`@lib/nz-topo50` `isNewZealandTrail`), and kept per device in the settings
  * store's `nzBasemap` (`basemap` on every other guide).
  */
-export type MapBasemap = 'default' | 'nz-topo50' | 'relief' | 'vegetation';
+export type MapBasemap = 'default' | 'nz-topo50' | 'relief' | 'vegetation' | 'bush';
 
 /** A pick that is a view of the online basemap: no pack holds its tiles. */
-export function isOnlineView(basemap: MapBasemap): basemap is 'relief' | 'vegetation' {
-  return basemap === 'relief' || basemap === 'vegetation';
+export function isOnlineView(basemap: MapBasemap): basemap is 'relief' | 'vegetation' | 'bush' {
+  return basemap === 'relief' || basemap === 'vegetation' || basemap === 'bush';
 }
 
 /** The background maps a guide offers, in the order the layers sheet lists them. */
-export function offeredBasemaps(where: { newZealand: boolean; australia: boolean }): MapBasemap[] {
+export function offeredBasemaps(where: {
+  newZealand: boolean;
+  australia: boolean;
+  bush?: boolean;
+}): MapBasemap[] {
   const offered: MapBasemap[] = ['default', 'relief'];
   if (where.australia) offered.push('vegetation');
+  if (where.bush) offered.push('bush');
   if (where.newZealand) offered.push('nz-topo50');
   return offered;
 }
@@ -570,8 +576,8 @@ interface MapLogEvent {
   tag?: string;
 }
 
-/** The basemap's optional sources (`@lib/basemap-style`): contours, tree canopy, relief, vegetation. */
-const OPTIONAL_SOURCES = ['contour', 'canopy', 'dem', 'vegetation'];
+/** The basemap's optional sources (`@lib/basemap-style`): contours, tree canopy, relief, vegetation, bush map. */
+const OPTIONAL_SOURCES = ['contour', 'canopy', 'dem', 'vegetation', 'bush'];
 
 /**
  * A missing tile of an optional overlay must not surface as a red-box error.

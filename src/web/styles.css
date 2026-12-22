@@ -822,6 +822,50 @@ html[data-theme='dark'] .map-view-key-ramp {
   filter: brightness(0.6);
 }
 
+.map-view-key-list {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-view-key-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-view-key-list i {
+  flex: none;
+  width: 16px;
+  height: 10px;
+  border: 1px solid var(--border);
+  background: var(--key-light);
+}
+
+html[data-theme='dark'] .map-view-key-list i {
+  background: var(--key-dark);
+}
+
+.map-view-key-list i.is-unseen,
+html[data-theme='dark'] .map-view-key-list i.is-unseen {
+  background: #a9a5a0;
+}
+
+html .map-view-key-list i.is-cliff {
+  height: 3px;
+  border: 0;
+  background: var(--text);
+}
+
+html .map-view-key-list i.is-boulder {
+  width: 6px;
+  height: 6px;
+  margin: 0 5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+}
+
 .map-view-key-scale {
   display: flex;
   justify-content: space-between;

@@ -380,7 +380,7 @@ describe('GuideMap', () => {
     });
     await flush();
     expect(getOnline).toHaveBeenCalledTimes(1);
-    expect(getOnline).toHaveBeenLastCalledWith('light', 'default');
+    expect(getOnline).toHaveBeenLastCalledWith('light', 'default', 'heysen');
 
     // Control: a prop change on its own must not re-resolve the style.
     // (GuideMap is memo'd, and this suite stubs useTheme as a plain function
@@ -412,7 +412,7 @@ describe('GuideMap', () => {
     // light basemap and init a native map that is torn down a frame later, so
     // nothing may be mounted until the dark style is in.
     expect(getOnline).toHaveBeenCalledTimes(2);
-    expect(getOnline).toHaveBeenLastCalledWith('dark', 'default');
+    expect(getOnline).toHaveBeenLastCalledWith('dark', 'default', 'heysen');
     expect(mapViews(tree)).toHaveLength(0);
     // …and not even transiently: a Map mounted-then-unmounted inside the same
     // batch never shows in the committed tree, but it does render.
@@ -452,7 +452,7 @@ describe('GuideMap', () => {
     });
     await flush();
 
-    expect(getOnline).toHaveBeenLastCalledWith('light', 'nz-topo50');
+    expect(getOnline).toHaveBeenLastCalledWith('light', 'nz-topo50', 'te_araroa');
     const after = mapViews(tree)[0];
     expect(after.props.mapStyle).toBe(TOPO_STYLE);
     // A fresh native map, not a style swapped into the live one.

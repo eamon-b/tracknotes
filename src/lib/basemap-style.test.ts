@@ -53,6 +53,25 @@ describe('buildBasemapStyle views', () => {
     expect(view('relief').sources.canopy).toBeUndefined();
   });
 
+  it('bush: thickness under the shading, cliffs and boulders over it, its own contours only', () => {
+    const bush = { type: 'vector', tiles: ['https://example.test/bush'], attribution: 'Survey' };
+    const style = buildBasemapStyle({
+      theme: 'light',
+      view: 'bush',
+      sources: { ...sources, bush },
+      glyphs: '',
+      fonts: ONLINE_FONTS,
+    });
+    const order = style.layers.map(l => l.id);
+    expect(order.indexOf('bush-vegetation')).toBeLessThan(order.indexOf('hillshade'));
+    expect(order.indexOf('hillshade')).toBeLessThan(order.indexOf('bush-cliff'));
+    expect(order).toEqual(expect.arrayContaining(['bush-contour', 'bush-boulder', 'water', 'road-path']));
+    for (const id of ['canopy', 'forest-fallback', 'contour-20', 'contour-100', 'contour-label', 'vegetation'])
+      expect(order).not.toContain(id);
+    expect(basemapAttribution({ ...sources, bush })).toContain('Survey');
+    expect(view('relief').layers.some(l => l.id.startsWith('bush-'))).toBe(false);
+  });
+
   it('vegetation: the raster is the only land cover, under the shading', () => {
     const veg = ids('vegetation');
     expect(veg.indexOf('vegetation')).toBeGreaterThan(veg.indexOf('background'));
