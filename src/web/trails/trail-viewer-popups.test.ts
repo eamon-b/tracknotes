@@ -244,3 +244,18 @@ describe("the datasheet's Show on map", () => {
     expect(opened[0]).toContain('On Hut Spur');
   });
 });
+
+describe('the map for a keyboard or screen reader', () => {
+  it('names every waypoint marker, on and off the route', async () => {
+    await boot();
+    const named = markers.filter(m => m.popup !== null).map(m => m.title);
+    expect(named.sort()).toEqual(['Creek Crossing', 'Farm Tank', 'Turn-off to Hut']);
+  });
+
+  it('offers a way past the markers, to the elevation profile', async () => {
+    await boot();
+    const link = document.querySelector<HTMLAnchorElement>('.map-skip-link')!;
+    expect(link.nextElementSibling?.id).toBe('trail-map');
+    expect(document.querySelector(link.getAttribute('href')!)?.id).toBe('elevation-canvas');
+  });
+});

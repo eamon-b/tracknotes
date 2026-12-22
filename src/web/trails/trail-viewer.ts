@@ -997,6 +997,7 @@ function initMap(trail: Trail): void {
 
     L.control.scale({ metric: true, imperial: false }).addTo(map);
     addExpandControl(map);
+    addMapSkipLink(map);
 
     maxDistance = trail.track.totalDistance;
 
@@ -1009,6 +1010,7 @@ function initMap(trail: Trail): void {
     drawPoiMarkers();
 
     hoverMarker = L.marker([0, 0], {
+      keyboard: false, // a readout, not something to tab to
       icon: L.divIcon({
         className: 'elevation-hover-marker',
         iconSize: [12, 12],
@@ -1025,6 +1027,18 @@ function initMap(trail: Trail): void {
         '<p style="padding: 2rem; text-align: center; color: var(--text-secondary);">Failed to load map. Please try refreshing the page.</p>';
     }
   }
+}
+
+/**
+ * "Skip the map", shown when a keyboard reaches it: every marker is a tab stop,
+ * and a long trail has hundreds of them between here and the rest of the page.
+ */
+function addMapSkipLink(leafletMap: L.Map): void {
+  const link = document.createElement('a');
+  link.href = '#elevation-canvas';
+  link.className = 'map-skip-link';
+  link.textContent = 'Skip the map';
+  leafletMap.getContainer().insertAdjacentElement('beforebegin', link);
 }
 
 const EXPAND_ICON =
@@ -1304,6 +1318,7 @@ function drawTermini(termini: RouteVariant[]): void {
     const end = terminus.points[terminus.points.length - 1];
     L.marker([end.lat, end.lon], {
       icon: createWaypointIcon(endWaypoint?.type ?? 'endpoint'),
+      title: endName,
     })
       .addTo(map!)
       .bindPopup(
@@ -1384,8 +1399,10 @@ function drawWaypointMarkers(waypoints: Waypoint[]): void {
   if (!waypoints || waypoints.length === 0) return;
 
   waypoints.forEach((wp, index) => {
+    // The title is the marker's hover text and its only name to a screen reader.
     const marker = L.marker([wp.lat, wp.lon], {
       icon: createWaypointIcon(wp.type),
+      title: wp.name || 'Waypoint',
     })
       .addTo(map!)
       .bindPopup(() => waypointPopupHtml(wp, index));
@@ -1412,6 +1429,7 @@ function drawOffTrailWaypointMarkers(waypoints: OffTrailWaypoint[]): void {
     const marker = L.marker([wp.lat, wp.lon], {
       icon: createWaypointIcon(wp.type),
       opacity: 1,
+      title: wp.name || 'Waypoint',
     })
       .addTo(map!)
       .bindPopup(
