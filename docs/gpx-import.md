@@ -173,10 +173,13 @@ buy food. The types the guide understands are `campsite`, `hut`, `water`,
 
 The type is decided by the first of these that produces an answer:
 
-1. **The GPX `<type>` element**, taken as-is and never overridden. If your
-   file says `<type>campsite</type>`, that is the type — including a word of
-   your own the guide has never heard of, which is kept verbatim and shown
-   with a tidied-up label.
+1. **The GPX `<type>` element**, never overridden. If your file says
+   `<type>campsite</type>`, that is the type. Capitals, spaces and underscores
+   do not matter for a word the guide knows (`Water Tank` is `water-tank`,
+   `Drinking Water` is `water`); a word of your own it has never heard of is
+   kept verbatim and shown with a tidied-up label. `user`, `waypoint` and
+   `wpt` say nothing about the place (Garmin BaseCamp writes `user` on every
+   waypoint), so the next steps decide instead.
 2. **A prefix on the name**, which is then *stripped from the name*:
 
    | Prefix | Type | Prefix | Type |
@@ -195,8 +198,13 @@ The type is decided by the first of these that produces an answer:
 3. **A built-in list of Australian trail towns** (Alice Springs, Walhalla,
    Pemberton, Quorn and about two dozen others) → `town`. This outranks
    prefixes, so `Mt Hotham` is a town rather than a mountain.
-4. **Words anywhere in the name** — see below. *Imported files only.*
-5. Otherwise the waypoint is left **not categorised**, rather than guessed at.
+4. **The GPX `<sym>` element**, when it is one of these Garmin symbols:
+   Drinking Water or Water Source (water), Campground (campsite), RV Park
+   (caravan park), Lodging (accommodation), Shopping Center (resupply),
+   Restaurant (food), Trail Head, Summit (mountain), Beach, Scenic Area (point
+   of interest), Mile Marker. Any other symbol is ignored. *Imported files only.*
+5. **Words anywhere in the name** — see below. *Imported files only.*
+6. Otherwise the waypoint is left **not categorised**, rather than guessed at.
 
 #### Types guessed from the name
 

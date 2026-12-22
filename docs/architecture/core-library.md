@@ -59,6 +59,8 @@ Shared processing modules (used by both web and mobile):
   Used for the web plan page's day lines, its next-days preview and its Resupply tab's leg lines, and the phone's resupply legs (`use-resupply-leg-lines.ts`)
 - `waypoint-classifier.ts` - Classify waypoint types (town, hut, water, etc.).
   Five tiers: CalTopo folder → `KNOWN_TOWNS` → name prefix (`C:`/`WT:`…, delimiter required) → `KEYWORD_RULES` word matching → `waypoint`.
+  An import first reads the file's own words through `import-waypoint-types.ts`: `<type>` in our spelling (`Water Tank` → `water-tank`; `user` and `waypoint` count as no type), then, below prefixes and known towns, a Garmin `<sym>` that can only mean one type.
+  A `<type>` ending in `-access` keeps its suffix there, so a turn-off to water stays out of the water family.
   The keyword tier is opt-in (`inferFromKeywords`) and is **on for user imports, off for the curated build** — guessing types for curated trails would churn `public/data/generated/*.json` for no gain
 - `basemap-style.ts` - The Tracknotes basemap, one MapLibre style in two themes: `light` (canopy topo: tree-canopy density in five greens on warm paper, soft relief, brown contours) and `dark` (the same map for night, which both apps use as their dark mode).
   `buildBasemapStyle({ theme, sources, glyphs, fonts })` builds it from one layer list and a palette per theme; each platform passes its own sources (z/x/y URLs online, `mbtiles://` files offline) and glyphs, and an optional source it leaves out (contours, canopy, relief) drops its layers.

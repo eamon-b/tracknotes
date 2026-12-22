@@ -19,6 +19,7 @@
 
 import { parseGpx, type GpxParseLimits } from './gpx-parser';
 import { calculateElevationStats, fillMissingElevation, removeElevationSpikes, smoothElevation } from './gpx-optimizer';
+import { importedWaypointType, waypointTypeFromSymbol } from './import-waypoint-types';
 import { simplifyToTargetIndices, simplifyTrack } from './track-simplify';
 import {
   buildTrail,
@@ -146,7 +147,14 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
   // both places would leave `buildTrail` nothing to do and report zero
   // keyword-typed waypoints. `flattenGpx` offers the same flag for callers that
   // stop at flattening.
-  const gpx = flattenGpx(parsed);
+  const gpx = flattenGpx({
+    ...parsed,
+    waypoints: parsed.waypoints.map(wp => ({ ...wp, type: importedWaypointType(wp.type) })),
+  });
+  // A symbol settles what no type, prefix or known town did, before the words in the name are tried.
+  gpx.waypoints.forEach((wp, i) => {
+    if (wp.type === 'waypoint') wp.type = waypointTypeFromSymbol(parsed.waypoints[i].sym) ?? wp.type;
+  });
 
   const sourcePointCount = gpx.tracks.reduce((sum, t) => sum + t.points.length, 0);
   if (sourcePointCount === 0) {
