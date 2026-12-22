@@ -97,6 +97,7 @@ export function parseGpx(xml: string, adapter?: XmlAdapter, limits?: GpxParseLim
     // `<link>` carries a `<type>` of its own (a MIME type), which a descendant
     // search would find first.
     const explicitType = text(wpt.childElement('type'));
+    const sym = text(wpt.childElement('sym'));
     return {
       lat: parseCoordinate(wpt.getAttribute('lat'), 'lat', 'wpt'),
       lon: parseCoordinate(wpt.getAttribute('lon'), 'lon', 'wpt'),
@@ -104,6 +105,7 @@ export function parseGpx(xml: string, adapter?: XmlAdapter, limits?: GpxParseLim
       name: text(wpt.childElement('name')) ?? '',
       desc: text(wpt.childElement('desc')) ?? '',
       type: explicitType ? explicitType : undefined,
+      ...(sym ? { sym } : {}),
       ...parseWaypointAccess(wpt),
     };
   });

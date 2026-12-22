@@ -96,6 +96,8 @@ export interface GpxWaypoint extends WaypointAccess {
    * classification so an export→import round trip preserves the type.
    */
   type?: string;
+  /** The `<sym>` text when the file gives one. Only an import reads it. */
+  sym?: string;
 }
 
 export interface GpxSegment {
