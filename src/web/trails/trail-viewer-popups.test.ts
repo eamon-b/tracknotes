@@ -16,6 +16,8 @@ interface StubMarker {
 }
 
 let markers: StubMarker[] = [];
+/** The free-standing popups (`L.popup`) and the marker popups opened, as text, in order. */
+let opened: string[] = [];
 
 function installLeafletStub(): void {
   const layer = (): object => {
@@ -27,6 +29,7 @@ function installLeafletStub(): void {
     {
       get: (_target, key) => {
         if (key === 'getContainer') return () => document.getElementById('trail-map');
+        if (key === 'getZoom') return () => 8;
         return () => mapObj;
       },
     }
@@ -47,6 +50,18 @@ function installLeafletStub(): void {
     circleMarker: layer,
     latLngBounds: layer,
     divIcon: (opts: object) => opts,
+    popup: () => {
+      let content = '';
+      const popup = {
+        setLatLng: () => popup,
+        setContent: (html: string) => {
+          content = html;
+          return popup;
+        },
+        openOn: () => opened.push(plainText(content)),
+      };
+      return popup;
+    },
     marker: (_latLng: [number, number], opts: { title?: string }) => {
       const marker: StubMarker = { title: opts?.title ?? '', popup: null };
       markers.push(marker);
@@ -59,6 +74,7 @@ function installLeafletStub(): void {
                 marker.popup = content;
                 return handle;
               };
+            if (key === 'openPopup') return () => opened.push(popupText(marker));
             return () => handle;
           },
         }
@@ -100,13 +116,24 @@ function makeTrail() {
     waypoints: [wp('Creek Crossing', 'water', 5), wp('Turn-off to Hut', 'hut-access', 20)],
     offTrailWaypoints: [{ name: 'Farm Tank', type: 'water-tank', lat: -34.05, lon: 138.05, distanceFromTrail: 1500 }],
     alternates: [],
-    sideTrips: [],
+    sideTrips: [
+      {
+        name: 'Hut Spur',
+        type: 'side-trip',
+        distance: 4,
+        startDistance: 20,
+        waypoints: [{ ...wp('Ridge Hut <old>', 'hut', 24), distance: 4 }],
+      },
+    ],
   };
 }
 
 const popupText = (marker: StubMarker | undefined): string => {
   const content = marker?.popup;
-  const html = typeof content === 'function' ? content() : (content ?? '');
+  return plainText(typeof content === 'function' ? content() : (content ?? ''));
+};
+
+const plainText = (html: string): string => {
   const div = document.createElement('div');
   div.innerHTML = html;
   return (div.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -114,6 +141,7 @@ const popupText = (marker: StubMarker | undefined): string => {
 
 beforeEach(() => {
   markers = [];
+  opened = [];
   installLeafletStub();
   (HTMLCanvasElement.prototype as unknown as { getContext: () => unknown }).getContext = () =>
     new Proxy({}, { get: () => () => ({ addColorStop() {}, width: 0 }) });
@@ -194,5 +222,25 @@ describe("a marker popup's Show in table", () => {
     showInTable('Creek Crossing');
     expect(map.classList.contains('is-expanded')).toBe(false);
     expect(document.body.classList.contains('map-expanded')).toBe(false);
+  });
+});
+
+describe("the datasheet's Show on map", () => {
+  it('names an off-trail place on the map', async () => {
+    await boot();
+    document.getElementById('off-trail-row-0')!.click();
+    document.querySelector<HTMLElement>('.off-trail-show-on-map')!.click();
+    expect(opened).toHaveLength(1);
+    expect(opened[0]).toContain('Farm Tank');
+  });
+
+  it('names a place on a side trip, which has no marker of its own', async () => {
+    await boot();
+    document.querySelector<HTMLElement>('tr.variant-expandable')!.click();
+    document.querySelector<HTMLElement>('tr.variant-waypoint-row')!.click();
+    document.querySelector<HTMLElement>('.variant-wp-show-on-map')!.click();
+    expect(opened).toHaveLength(1);
+    expect(opened[0]).toContain('Ridge Hut <old>');
+    expect(opened[0]).toContain('On Hut Spur');
   });
 });
