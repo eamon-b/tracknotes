@@ -17,6 +17,7 @@ import {
   retryAfterMs,
   TileServerNotReadyError,
   TileSourceMissingError,
+  TILE_TIMEOUT_MS,
 } from '../corridor-pack';
 import * as tileService from '../tile-service';
 import {
@@ -362,6 +363,25 @@ describe('downloadCorridorPack', () => {
     // One try plus one per retry delay.
     expect(healthCalls).toHaveLength(3);
     expect(calls).toHaveLength(0);
+  });
+
+  it('asks again for a tile whose request never answers', async () => {
+    respondWith(() => ({ status: 200, body: PBF }));
+    const answer = fetchMock.getMockImplementation()!;
+    let swallowed = 0;
+    fetchMock.mockImplementation((url: string, init?: { signal?: AbortSignal }) => {
+      if (url.endsWith('.pbf') && swallowed++ === 0) return new Promise(() => {});
+      return answer(url, init);
+    });
+    jest.useFakeTimers();
+    try {
+      const done = downloadCorridorPack(TRAIL_ID, TRAIL, options());
+      await jest.advanceTimersByTimeAsync(TILE_TIMEOUT_MS + 1000);
+      await done;
+    } finally {
+      jest.useRealTimers();
+    }
+    expect(getTrailTileStatus(TRAIL_ID).state).toBe('complete');
   });
 
   it('refuses to start without either worker URL', async () => {

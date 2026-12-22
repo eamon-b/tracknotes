@@ -17,6 +17,8 @@ import {
   getTrailTileStatus,
   deleteTrailTiles,
   downloadTrailTiles,
+  keptDownloadBytes,
+  MANIFEST_TIMEOUT_MS,
   resetDigestWarningForTests,
   packFileNames,
   validateMbtiles,
@@ -37,7 +39,8 @@ import {
   VECTOR_TILE_FILES as TILE_FILE_NAMES,
   type VectorTileFileName as TileFileName,
 } from '../tile-paths';
-import { Directory, File } from 'expo-file-system';
+import { Platform } from 'react-native';
+import { Directory, DownloadTask, File, Paths } from 'expo-file-system';
 import { openDatabaseAsync } from 'expo-sqlite';
 
 const mockFiles: Record<string, { exists: boolean; size: number; md5?: string | null }> = {};
@@ -166,11 +169,13 @@ jest.mock('expo-file-system', () => {
 
   return {
     __esModule: true,
+    DownloadTask: { fromSavable: jest.fn() },
     File: MockFile,
     Directory: MockDirectory,
     Paths: {
       document: '/mock/document',
       cache: '/mock/cache',
+      availableDiskSpace: 1e12,
     },
     readAsStringAsync: jest.fn(),
     writeAsStringAsync: jest.fn(),
@@ -1324,6 +1329,149 @@ describe('downloadTrailTiles integrity verification', () => {
 // ---------------------------------------------------------------------------
 // Pack file generations — the fix for #45 (stale native mbtiles handle)
 // ---------------------------------------------------------------------------
+
+describe('an interrupted download carries on', () => {
+  const TRAIL_ID = 'cdt';
+  const BASE_URL = 'https://tiles.example.com';
+  const SIZES: Record<string, number> = { 'base.mbtiles': 300, 'contours.mbtiles': 1600 };
+  const MD5: Record<string, string> = { 'base.mbtiles': 'aa11', 'contours.mbtiles': 'bb22' };
+  const part = (name: string) => `file:///mock/document/tiles/${TRAIL_ID}/${name}.part`;
+  const download = (File as unknown as { downloadFileAsync: jest.Mock }).downloadFileAsync;
+  const fromSavable = (DownloadTask as unknown as { fromSavable: jest.Mock }).fromSavable;
+  const paths = Paths as unknown as { availableDiskSpace: number };
+  const realOS = Platform.OS;
+  let errors: jest.SpyInstance;
+
+  function serve(md5 = MD5) {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        trailId: TRAIL_ID,
+        version: 'v1',
+        files: Object.keys(SIZES).map((name) => ({ name, size: SIZES[name], md5: md5[name] })),
+        totalSize: 1900,
+        bounds: [0, 0, 0, 0],
+        zoomRange: [8, 14],
+      }),
+    }) as unknown as typeof fetch;
+  }
+
+  const land = async (_url: string, dest: { uri: string }) => {
+    const name = dest.uri.split('/').pop()!.replace('.part', '');
+    mockFiles[dest.uri] = { exists: true, size: SIZES[name], md5: MD5[name] };
+  };
+
+  /** Base arrives; the connection drops 1000 bytes into the contours. */
+  async function interrupt() {
+    download.mockImplementationOnce(land).mockImplementationOnce(async (_u, dest) => {
+      mockFiles[dest.uri] = { exists: true, size: 1000 };
+      throw new Error('Unable to resolve host');
+    });
+    await expect(downloadTrailTiles(TRAIL_ID, BASE_URL)).rejects.toMatchObject({ kind: 'network' });
+  }
+
+  beforeEach(() => {
+    Platform.OS = 'android';
+    paths.availableDiskSpace = 1e12;
+    serve();
+    useDb(fakeDb());
+    download.mockReset().mockImplementation(land);
+    fromSavable.mockReset().mockImplementation(({ fileUri }: { fileUri: string }) => ({
+      resumeAsync: async () => {
+        await land('', { uri: fileUri });
+        return {};
+      },
+    }));
+    errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    Platform.OS = realOS;
+    paths.availableDiskSpace = 1e12;
+    errors.mockRestore();
+  });
+
+  it('keeps what arrived, and fetches only the rest next time', async () => {
+    await interrupt();
+    expect(keptDownloadBytes(TRAIL_ID)).toBe(1300);
+
+    download.mockClear();
+    await downloadTrailTiles(TRAIL_ID, BASE_URL);
+
+    expect(download).not.toHaveBeenCalled();
+    expect(fromSavable).toHaveBeenCalledTimes(1);
+    expect(fromSavable.mock.calls[0][0]).toMatchObject({
+      url: `${BASE_URL}/${TRAIL_ID}/contours.mbtiles`,
+      resumeData: '1000',
+    });
+    expect(getTrailTileStatus(TRAIL_ID).state).toBe('complete');
+    expect(keptDownloadBytes(TRAIL_ID)).toBe(0);
+  });
+
+  it('on iOS keeps the whole files and starts the broken one again', async () => {
+    Platform.OS = 'ios';
+    await interrupt();
+    download.mockClear();
+    await downloadTrailTiles(TRAIL_ID, BASE_URL);
+    expect(fromSavable).not.toHaveBeenCalled();
+    expect(download.mock.calls.map((c) => c[0])).toEqual([
+      `${BASE_URL}/${TRAIL_ID}/contours.mbtiles`,
+    ]);
+  });
+
+  it('throws away what belongs to an older version of the pack', async () => {
+    await interrupt();
+    serve({ ...MD5, 'contours.mbtiles': 'cc33' });
+    download.mockReset().mockImplementation(async (_u, dest) => {
+      mockFiles[dest.uri] = { exists: true, size: 1600, md5: 'cc33' };
+    });
+    await downloadTrailTiles(TRAIL_ID, BASE_URL);
+    expect(fromSavable).not.toHaveBeenCalled();
+    expect(download).toHaveBeenCalledTimes(1);
+  });
+
+  it('discards a resumed file that fails its checksum', async () => {
+    await interrupt();
+    fromSavable.mockImplementation(({ fileUri }: { fileUri: string }) => ({
+      resumeAsync: async () => {
+        mockFiles[fileUri] = { exists: true, size: 1600, md5: 'bad' };
+      },
+    }));
+    await expect(downloadTrailTiles(TRAIL_ID, BASE_URL)).rejects.toMatchObject({ kind: 'damaged' });
+    expect(mockFiles[part('contours.mbtiles')]?.exists).toBe(false);
+    expect(keptDownloadBytes(TRAIL_ID)).toBe(300);
+  });
+
+  it('keeps it all when there is no signal for the manifest', async () => {
+    await interrupt();
+    global.fetch = jest.fn().mockRejectedValue(new Error('offline')) as unknown as typeof fetch;
+    await expect(downloadTrailTiles(TRAIL_ID, BASE_URL)).rejects.toMatchObject({ kind: 'network' });
+    expect(keptDownloadBytes(TRAIL_ID)).toBe(1300);
+  });
+
+  it('refuses a pack the phone has no room for before fetching it', async () => {
+    paths.availableDiskSpace = 1000;
+    await expect(downloadTrailTiles(TRAIL_ID, BASE_URL)).rejects.toMatchObject({
+      kind: 'space',
+      space: { neededBytes: 1900, freeBytes: 1000 },
+    });
+    expect(download).not.toHaveBeenCalled();
+  });
+
+  it('gives up on a manifest request that never answers', async () => {
+    await interrupt();
+    global.fetch = jest.fn(() => new Promise(() => {})) as unknown as typeof fetch;
+    jest.useFakeTimers();
+    try {
+      const outcome = expect(downloadTrailTiles(TRAIL_ID, BASE_URL)).rejects.toMatchObject({
+        kind: 'network',
+      });
+      await jest.advanceTimersByTimeAsync(MANIFEST_TIMEOUT_MS);
+      await outcome;
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
 
 describe('tile file name generations', () => {
   it('appends a generation, then counts up', () => {
