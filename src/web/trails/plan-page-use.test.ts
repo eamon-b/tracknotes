@@ -144,3 +144,61 @@ describe('a redraw under the hiker', () => {
     expect([after.value, after.selectionStart]).toEqual(['ring first', 4]);
   });
 });
+
+describe('the planner from the keyboard', () => {
+  it('ticks and unticks a stop with Space or Enter, and says which it is', async () => {
+    await boot();
+    const row = () => stopItem('High Hut').querySelector<HTMLElement>('.stop-row')!;
+    expect([row().tabIndex, row().getAttribute('role'), row().getAttribute('aria-checked')]).toEqual([
+      0,
+      'checkbox',
+      'false',
+    ]);
+    expect(row().getAttribute('aria-label')).toBe('High Hut, Hut / shelter, 45.0 km');
+    row().focus();
+    // Handled, so Space does not also scroll the list.
+    expect(press(row(), ' ')).toBe(false);
+    expect(row().getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(row());
+    press(row(), 'Enter');
+    expect(row().getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('leaves a space typed into a note alone', async () => {
+    await boot();
+    clickRow('High Hut');
+    const note = stopItem('High Hut').querySelector<HTMLElement>('.stop-note')!;
+    expect(press(note, ' ')).toBe(true);
+    expect(note.getAttribute('aria-label')).toBe('Note for High Hut');
+    expect(stopItem('High Hut').classList.contains('is-stop')).toBe(true);
+  });
+
+  it('selects a day with the button on its card', async () => {
+    await boot();
+    clickRow('Salida');
+    document.querySelector<HTMLElement>('.tab-btn[data-tab="days"]')!.click();
+    const button = () => document.querySelectorAll<HTMLButtonElement>('button.day-card-number')[1];
+    expect(button().getAttribute('aria-pressed')).toBe('false');
+    button().focus();
+    button().click();
+    expect($('datasheet-title').textContent).toBe('Day 2');
+    expect(button().getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement).toBe(button());
+  });
+
+  it('folds a section from its button and moves between the tabs with the arrows', async () => {
+    await boot('days');
+    const header = document.querySelector<HTMLElement>('[data-collapse="next-days"]')!;
+    expect(header.tagName).toBe('BUTTON');
+    header.click();
+    expect(header.getAttribute('aria-expanded')).toBe('false');
+
+    const tab = (name: string) => $(`tab-btn-${name}`);
+    tab('days').focus();
+    press(tab('days'), 'ArrowLeft');
+    expect(document.activeElement).toBe(tab('resupply'));
+    expect(tab('resupply').getAttribute('aria-selected')).toBe('true');
+    expect(tab('days').tabIndex).toBe(-1);
+    expect($('tab-resupply').classList.contains('active')).toBe(true);
+  });
+});

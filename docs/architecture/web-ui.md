@@ -164,6 +164,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
 - `trails/plan-redraw.ts` - What the planner's redraws go through, since each replaces the lists' markup.
   `createRedrawGuard` holds a redraw asked for while the mouse is down or Tab is moving the focus until that is over, so a button pressed straight after editing a field still gets its click;
   `keepFocus` puts the focus (and a note's caret) back on the control that replaced the focused one.
+  Everything the pointer can do on the left panel the keyboard can too: a Stops row is a `role="checkbox"` that Space or Enter ticks, a day card's number is the button that selects it, the section headings are buttons with `aria-expanded`, and Days / Stops / Resupply is an ARIA tab list moved through with the arrow keys.
 - `trails/stop-services.ts` - The six-glyph services strip (`servicesStripHtml` over `servicesAtStop`), shared by the planner and the resupply page
 - `trails/plan-next-days.ts` - The plan page's "Plan the next few days" section, at the top of the Days tab: the web half of the Next days feature (issue 81), over `@lib/plan-suggest` + `@lib/day-suggest`.
   - It starts from the last stop, the trail start, or the browser's location.

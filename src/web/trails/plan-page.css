@@ -231,6 +231,15 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   margin-bottom: 0.2rem;
 }
 .day-card-number { font-weight: 700; font-size: 0.9rem; }
+/* The card's own button: what a keyboard selects the day with. */
+button.day-card-number {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
 .day-card-date { font-size: 0.75rem; color: var(--text-secondary); }
 .day-card-route {
   font-size: 0.8rem;
@@ -301,6 +310,11 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   flex-shrink: 0;
 }
 .collapse-header {
+  width: 100%;
+  border: none;
+  background: none;
+  font-family: inherit;
+  text-align: left;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -388,6 +402,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 }
 .stop-line { display: flex; align-items: center; gap: 0.5rem; }
 .stop-row:hover { background: var(--bg-secondary); }
+/* Inside the row: the list clips what is drawn outside it. */
+.stop-row:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
 .stop-item.is-stop { background: var(--tint-accent); }
 .stop-item.is-stop .stop-row:hover { background: var(--tint-accent-strong); }
 .stop-check { font-size: 1rem; width: 1.1rem; flex-shrink: 0; }
