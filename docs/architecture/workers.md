@@ -91,6 +91,7 @@ Every row change sets `updated_at` strictly later than the value it read (`stamp
 an owner's PATCH, an admin status change, a de-attribution, the AI review and the POI enrichment write only if `status`/`updated_at` still match the row they read — a lost race returns 409 `conflict` (PATCH, admin) or retries (de-attribution) and deletes the objects it wrote, and a stale review writes nothing (its verdict write leaves `updated_at` alone).
 `@lib/community-checks` rebuilds every distance and climb from the coordinates (point km, length, display points, waypoint and variant km, 3 m-hysteresis climb) and drops client route breaks, POIs and `cumAscent`/`cumDescent`, so no client-claimed distance or climb is stored.
 The duplicate hash is sha256 of the trail without its `config`, so a rename does not get past it (the 409 carries `existingId` only for the caller's own route; the near-duplicate warning names the other route by id);
+A submit whose R2 writes or row insert fail purges everything stored under the new id (`purgeAll`: no row names it, so nothing else would) and hands its `communitySubmit` unit back.
 a body whose non-GPX part exceeds 4 MB + 64 KB is refused 413 `trail_too_large` before it is checked;
 the 10-a-day `communitySubmit` limit is spent only after the checks pass and the stored JSON measures ≤ 4 MB, `communitySubmitAttempt` (30 a day) is spent by every submit before its body is parsed, and `communityEdit` (20 a day) by every PATCH that changes something.
 The `claude-sonnet-5-5` review (structured output, `fallbacks: 'default'`, all route text fenced as untrusted) runs from `waitUntil` (SDK client with a 20 s timeout and 1 retry) and **fails open** — `skipped` without the `ANTHROPIC_API_KEY` secret (`wrangler secret put ANTHROPIC_API_KEY`), `failed` on an API error or refusal.
@@ -106,6 +107,7 @@ Deleting an account de-attributes its routes (CC0) rather than removing them;
 A submit also adds the `region` check (`checkCommunityRegion`: a warning when the coordinates are in another country or state, never a change to the hiker's choice), and a PATCH that changes the region re-runs it.
 A PATCH re-runs the `metadata` check.
 Reports spend the `communityReport` bucket (20 a day) through `consumeRateLimit`, and a report that loses its insert race to a parallel repeat hands the unit back (`refundRateLimit`).
+A repeat of a report already filed is answered 200 before the route's status is read, so a resend of the very report that hid the route is not a 404; anyone else still gets the 404.
 A banned account may still report a route (reporting is a safety action, as for comments and shared waypoints).
 The public list and "my routes" are keyset-paged (`?cursor=` / `nextCursor`).
 A route an admin removed (or its owner deleted while an admin had it hidden) sets `blocks_resubmit`, refusing the same track again.
@@ -262,6 +264,8 @@ rows of every subject past the longest window go in the `*/15` cron's `pruneStal
 
 The comment reads are public and unauthenticated: `GET /v1/trails/:trailId/waypoints/:waypointId/comments` (newest first) and `GET /v1/trails/:trailId/comments` (snapshot, or delta with tombstones under `?since=`), both carrying the author's display name because the app shows it.
 They are documented for outside readers in `docs/public-api.md`, deliberately not promoted as a bulk export.
+Every write a delta feed serves (a comment, its photo, a plan, a shared waypoint) takes its `updated_at` from `writeStamp` (`src/cursor.ts`) just before the statement that commits it, never before the rate-limit round trip or a photo's upload to R2: a stamp older than a concurrent reader's `syncedAt` is a change that reader is never sent.
+Every feed reads `since` through `readSince` (`src/cursor.ts`): any ISO 8601 spelling is rewritten to the stored form before the string comparison, and anything else is 400 `invalid_since`.
 `GET /v1/me/comments` (`getMyComments` in `src/comments.ts`) is the hiker's personal export: every comment the caller's account posted, oldest first, keyset-paged by `(created_at, id)` (500 a page, at most 1,000), **deleted and hidden ones included** with `deletedAt`/`deletedBy` (an owner's delete keeps the text in D1, so the export shows what the server holds), `private, no-store`, any token of the account (a linked browser too).
 It carries **no display name**: names are left out of every export.
 After `DELETE /v1/me` the token is gone, so there is nothing to export;
@@ -270,7 +274,7 @@ the tombstones' text is already erased.
 ## Comments API Worker: shared hiker waypoints (`workers/comments-api/`)
 
 `src/shared-waypoints.ts` (migration `0007`): D1 `shared_waypoints` + `shared_waypoint_reports`.
-`PUT /v1/waypoints/:id` creates (the client-minted `hw_` id is the idempotency key) or is the owner's edit — an identical PUT is a replay that leaves `updated_at` alone;
+`PUT /v1/waypoints/:id` creates (the client-minted `hw_` id is the idempotency key) or is the owner's edit — an identical PUT is a replay that leaves `updated_at` alone, and is answered before the trail is checked, so a resend settles even on a route hidden since;
 one its owner deleted (made private) is revived by the owner's next PUT, under the same id;
 one an admin or reports hid answers 410;
 every write stamps `updated_at` just before the statement that commits it, so a concurrent delta read cannot get ahead of it;
@@ -390,6 +394,9 @@ the review tests inject a fake client and a fake `AI`.
 ## Comments API Worker: accounts and linked browsers (`workers/comments-api/`)
 
 `GET /v1/me/devices` (`listDevices` in `src/link.ts`) lists the account's tokens that still sign in: neither revoked nor past `expires_at` (a linked browser's token lapses 180 days after its last use).
+`DELETE /v1/me/devices/:id` revokes a linked token and repeats as the same 204, so a resend after a lost answer clears the browser from the phone's list; the primary token is 400 `primary_token` and an id that is not the account's is 404.
+`PATCH /v1/me` that changes the display name also bumps `updated_at` on the account's live comments, so phones holding them replace the name on their next delta.
+It skips a comment under review (`review_status = 'pending'`), whose hide is conditional on the stamp it read, and shared waypoints, whose `updated_at` the app shows as the date of the report: those keep the old name on a phone until their next edit.
 Activity is tracked per token (`device_tokens.last_seen_at`, rolled by `getUser`);
 `users.last_seen_at` is written once, at registration, and never updated.
 `users.token_hash` is still written, and read only by `healMissingPrimaryToken` (`src/auth.ts`), which adopts an account the `0004` backfill could not have seen.
@@ -432,6 +439,7 @@ PMTiles instances are cached per R2 key, so the two names share one.
 Until #228 `contours` served `contours/australia.pmtiles` (Geoscience Australia DEM-S);
 that archive stays in R2 as a frozen public download (last built 2026-10-23) but is no longer served or rebuilt.
 Repointing a source needs a purge of its edge-cached URLs (`tiles.contour-map-tiles.net/contours/*` after this one).
+A tile carries a weak `ETag` hashed from its bytes (`contours/worker/src/etag.ts`), and `If-None-Match` is answered 304 from the edge cache or the archive, so a client whose copy is past its 24 h `max-age` revalidates it instead of downloading it again.
 Built with `wrangler`;
 details in `contours/worker/README.md`.
 

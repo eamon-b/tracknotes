@@ -7,7 +7,7 @@
 import { HttpError, json, noContent, readJson } from './http';
 import type { Env } from './http';
 import { getUser, requireAdmin, requireUser } from './auth';
-import { appendSinceFilter, decodeCursor, encodeCursor } from './cursor';
+import { appendSinceFilter, decodeCursor, encodeCursor, readSince, writeStamp } from './cursor';
 import { deleteCommentPhotos, parsePhotoUrls } from './photos';
 import { RATE_BUCKETS, consumeRateLimit, refundRateLimit } from './rate-limit';
 import {
@@ -157,7 +157,8 @@ export async function putComment(request: Request, env: Env, ctx: ExecutionConte
     ctx
   );
 
-  const nowIso = new Date(nowMs).toISOString();
+  // Not `nowMs`: another phone may have synced during the round trips since.
+  const nowIso = writeStamp();
   const inserted = await env.DB.prepare(
     `INSERT INTO comments
        (id, trail_id, waypoint_id, user_id, text, water_status, observed_at, created_at, updated_at)
@@ -311,7 +312,7 @@ export async function getBulkSync(
   const viewerId = viewer?.id ?? null;
   const limit = parseLimit(url.searchParams.get('limit'), BULK_DEFAULT_LIMIT, BULK_MAX_LIMIT);
   const cursor = decodeCursor(url.searchParams.get('cursor'));
-  const since = url.searchParams.get('since');
+  const since = readSince(url);
   const syncedAt = new Date().toISOString();
   // A route removed over `REMOVED_ROUTE_FEED_DAYS` ago serves nothing (#386):
   // an empty page, so a phone keeps what it already holds rather than erroring.

@@ -387,7 +387,7 @@ describe('DELETE /v1/me/devices/:id', () => {
     ).json()) as DevicesResponse;
     expect(after.devices.map((d) => d.kind)).toEqual(['primary']);
 
-    // Revoking the same id again is a 404 — the row is gone from the list.
+    // Revoking the same id again (the first answer was lost) is the same 204.
     expect(
       (
         await SELF.fetch(url(`/v1/me/devices/${linked.id}`), {
@@ -395,7 +395,7 @@ describe('DELETE /v1/me/devices/:id', () => {
           headers: authHeaders(phone),
         })
       ).status
-    ).toBe(404);
+    ).toBe(204);
   });
 
   it('refuses to revoke the primary token', async () => {

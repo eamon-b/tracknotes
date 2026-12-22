@@ -262,17 +262,21 @@ export async function revokeDevice(
   }
 
   const row = await env.DB.prepare(
-    `SELECT token_hash, kind FROM device_tokens
-      WHERE user_id = ? AND revoked_at IS NULL AND substr(token_hash, 1, ?) = ?`
+    `SELECT token_hash, kind, revoked_at FROM device_tokens
+      WHERE user_id = ? AND substr(token_hash, 1, ?) = ?
+      ORDER BY revoked_at IS NOT NULL LIMIT 1`
   )
     .bind(user.id, DEVICE_ID_LENGTH, deviceId)
-    .first<{ token_hash: string; kind: TokenKind }>();
+    .first<{ token_hash: string; kind: TokenKind; revoked_at: string | null }>();
   if (!row) {
     throw new HttpError(404, 'not_found', 'No such device');
   }
   if (row.kind === 'primary') {
     throw new HttpError(400, 'primary_token', 'The primary device cannot be revoked here — delete the account instead');
   }
+
+  // Already revoked (a retry after a lost answer): what the caller asked for.
+  if (row.revoked_at !== null) return noContent();
 
   await env.DB.prepare(`UPDATE device_tokens SET revoked_at = ? WHERE token_hash = ?`)
     .bind(new Date().toISOString(), row.token_hash)

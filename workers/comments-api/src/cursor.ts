@@ -30,6 +30,41 @@ export function decodeCursor(raw: string | null): { sortValue: string; id: strin
 }
 
 /**
+ * The `updated_at` for a write a delta feed serves, taken immediately before
+ * the statement that commits it. A stamp taken earlier (before the reads, the
+ * rate-limit round trip or a photo's upload) can predate a concurrent reader's
+ * `syncedAt`, and the feed would then never return the write to that reader.
+ */
+export function writeStamp(): string {
+  return new Date().toISOString();
+}
+
+/** An ISO date, optionally with a time and a zone (none is UTC). */
+const SINCE_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?$/;
+
+/**
+ * A feed's `since` query value as the canonical form `updated_at` is stored in
+ * (`2026-01-02T03:04:05.678Z`), or null when absent or empty (a snapshot).
+ *
+ * The filter compares strings, so another spelling of a time has to be
+ * rewritten first: `…05Z` sorts after `…05.678Z` and an offset sorts by its
+ * local hour, and both would silently leave changes out. Anything that is not a
+ * time is 400 `invalid_since`, not an empty delta carrying a fresh `syncedAt`
+ * the caller would go on from. A `+` left unescaped in the query string arrives
+ * as a space, so that is read as the `+` it was.
+ */
+export function readSince(url: URL): string | null {
+  const raw = url.searchParams.get('since');
+  if (!raw) return null;
+  const value = raw.replace(/ (?=\d{2}:\d{2}$)/, '+');
+  const ms = SINCE_RE.test(value) ? Date.parse(value) : NaN;
+  if (!Number.isFinite(ms)) {
+    throw new HttpError(400, 'invalid_since', 'since must be an ISO 8601 time, such as 2026-01-02T03:04:05.678Z');
+  }
+  return new Date(ms).toISOString();
+}
+
+/**
  * Add a delta feed's `since` filter on `column` (an ISO `updated_at`).
  *
  * `>=`, not `>`. Every feed stamps `syncedAt` *before* its SELECT runs and the

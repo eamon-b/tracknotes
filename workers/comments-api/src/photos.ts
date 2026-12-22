@@ -15,6 +15,7 @@
 import { HttpError, json } from './http';
 import type { Env } from './http';
 import { requireUser, sha256HexBytes } from './auth';
+import { writeStamp } from './cursor';
 import { RATE_BUCKETS, consumeRateLimit, refundRateLimit } from './rate-limit';
 import { resolveTrail } from './trails';
 import type { CommentRow } from './comments';
@@ -211,7 +212,9 @@ export async function uploadCommentPhoto(
       // committed in between changed it, and writing our list over theirs
       // would drop their photo from the comment (and a delete that landed in
       // between must not get a photo re-attached). `IS` so NULL compares equal.
-      const nowIso = new Date(nowMs).toISOString();
+      // Stamped here, not at `nowMs`: the bytes have gone to R2 since, and a
+      // phone that synced meanwhile would never be sent the photo.
+      const nowIso = writeStamp();
       const written = await env.DB.prepare(
         `UPDATE comments
             SET photo_urls_json = ?, photo_hashes_json = ?, updated_at = ?

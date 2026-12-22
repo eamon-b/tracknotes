@@ -48,6 +48,34 @@ function shareWaypoint(device: Device, trailId: string, id = `hw_${crypto.random
   });
 }
 
+describe('a shared waypoint resent after its route was hidden', () => {
+  it('replays the stored share, and still refuses an edit or a new one', async () => {
+    const owner = await registerDevice();
+    const hiker = await registerDevice();
+    const route = await shareRoute(owner);
+    const id = `hw_${crypto.randomUUID()}`;
+    expect((await shareWaypoint(hiker, route.id, id)).status).toBe(201);
+    await setStatus(route.id, 'hidden');
+    clearTrailCache();
+
+    // The phone never saw the 201: its outbox sends the same share again.
+    const replay = await shareWaypoint(hiker, route.id, id);
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toMatchObject({ id, trailId: route.id, name: 'Spring', mine: true });
+
+    const edit = await SELF.fetch(url(`/v1/waypoints/${id}`), {
+      method: 'PUT',
+      headers: authHeaders(hiker),
+      body: JSON.stringify({ trailId: route.id, name: 'Dry spring', type: 'water', lat: -37.5, lon: 145.5 }),
+    });
+    expect(edit.status).toBe(403);
+    expect(errorCode(await edit.json())).toBe('trail_not_live');
+    expect((await shareWaypoint(hiker, route.id)).status).toBe(403);
+    // Someone else's copy of the id is no replay.
+    expect((await shareWaypoint(owner, route.id, id)).status).toBe(403);
+  });
+});
+
 async function bulk(trailId: string): Promise<BulkSyncResponse> {
   const res = await SELF.fetch(url(`/v1/trails/${trailId}/comments`));
   expect(res.status).toBe(200);
