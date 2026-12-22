@@ -4,7 +4,16 @@ import { readdirSync, existsSync, statSync, readFileSync } from 'fs';
 import { Marked, type Tokens } from 'marked';
 import { IMPORTED_PLAN_FILLS, SHARED_PLAN_FILLS, inlinePlanShell } from './scripts/lib/plan-shell';
 import { waypointEditorPlugin } from './scripts/lib/waypoint-editor/vite-plugin';
+import type { CuratedTrailEntry } from './src/web/landing-cards';
+import { inlineLandingStatic } from './src/web/landing-static';
+import { inlinePageMeta, sitemapXml } from './src/web/page-meta';
 import { inlineThemeHead } from './src/web/theme-head';
+
+/** The built trail index, or [] before `npm run build:trails` has run. */
+function readTrailIndex(): CuratedTrailEntry[] {
+  const path = resolve(__dirname, 'public/data/generated/index.json');
+  return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf-8')) as CuratedTrailEntry[]) : [];
+}
 
 // Dynamically find all trail page directories (index.html and climate.html)
 function getTrailInputs(): Record<string, string> {
@@ -122,6 +131,41 @@ function themeHeadPlugin(): Plugin {
   };
 }
 
+// Draws the landing page's filter bar and trail list into index.html, so they
+// are on screen before any script runs. See src/web/landing-static.ts.
+function landingStaticPlugin(): Plugin {
+  const landing = resolve(__dirname, 'src/web/index.html');
+  return {
+    name: 'landing-static',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html, ctx) {
+        return resolve(ctx.filename) === landing ? inlineLandingStatic(html, readTrailIndex()) : html;
+      },
+    },
+  };
+}
+
+// Adds the description, canonical address and link-preview tags to each public
+// page's <head>, and writes sitemap.xml. See src/web/page-meta.ts.
+function pageMetaPlugin(): Plugin {
+  const webRoot = resolve(__dirname, 'src/web');
+  let trails: CuratedTrailEntry[] | null = null;
+  return {
+    name: 'page-meta',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html, ctx) {
+        trails ??= readTrailIndex();
+        return inlinePageMeta(html, relative(webRoot, ctx.filename).split(sep).join('/'), trails);
+      },
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemapXml(readTrailIndex()) });
+    },
+  };
+}
+
 // The trail pages load Leaflet from unpkg as the global `L` (with an SRI hash),
 // but @maplibre/maplibre-gl-leaflet imports the `leaflet` package. Bundling a
 // second Leaflet would register its MapLibre layer on a copy the page never
@@ -163,6 +207,8 @@ export default defineConfig({
     gpxImportDocPlugin(),
     planShellPlugin(),
     themeHeadPlugin(),
+    landingStaticPlugin(),
+    pageMetaPlugin(),
     waypointEditorPlugin(__dirname),
   ],
   build: {

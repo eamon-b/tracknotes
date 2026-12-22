@@ -14,6 +14,33 @@
   margin-bottom: 2rem;
 }
 
+/* Built into the page (landing-static.ts), but its controls need the script. */
+:root:not(.js) .trail-filter {
+  display: none;
+}
+
+.trail-filter:focus {
+  outline: none; /* focused by script only, after "Clear filters" */
+}
+
+/* How many trails the filter keeps, and the way out of it. */
+.filter-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* On the children, so the row takes no room while there is no filter. */
+.filter-status > * {
+  margin: -1rem 0 1.5rem;
+}
+
+.filter-status > :empty {
+  margin: 0;
+}
+
 .filter-search input {
   width: 100%;
   padding: 0.65rem 0.85rem;
@@ -107,6 +134,34 @@
 .list-note {
   color: var(--text-muted);
   font-size: 0.875rem;
+}
+
+/* ---- Jump links ---- */
+.jump-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: -0.75rem 0 2rem;
+  font-size: 0.875rem;
+}
+
+.jump-links[hidden],
+.jump-links:empty {
+  display: none;
+}
+
+.jump-links a {
+  padding: 0.25rem 0;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.jump-links a:hover {
+  text-decoration: underline;
+}
+
+.jump-links .group-count {
+  margin-left: 0;
 }
 
 /* ---- Country → State groups ---- */
@@ -269,6 +324,24 @@
 }
 
 @media (max-width: 480px) {
+  /* Bring the search and the first trails onto the first screen. */
+  .landing .page-bar {
+    margin-bottom: 0;
+  }
+
+  .landing .hero {
+    padding: 0;
+    margin-bottom: 1.25rem;
+  }
+
+  .landing .hero h1 {
+    font-size: 2rem;
+  }
+
+  .landing .tagline {
+    font-size: 1rem;
+  }
+
   .filter-row {
     flex-direction: column;
     align-items: stretch;

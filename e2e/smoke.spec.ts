@@ -61,6 +61,11 @@ test('the landing page lists every curated trail', async ({ page }) => {
   for (const trail of trails) {
     await expect(list.locator(`a[href="./trails/${encodeURIComponent(trail.id)}/"]`)).toContainText(trail.name);
   }
+
+  // The list and the link-preview tags are in the page as served, before any script.
+  const served = await (await page.request.get('./')).text();
+  expect(served).toContain(`href="./trails/${encodeURIComponent(trails[0].id)}/"`);
+  expect(served).toContain('property="og:title"');
 });
 
 test('a trail page draws the route on the map and the elevation profile', async ({ page }) => {

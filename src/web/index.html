@@ -24,7 +24,16 @@
       <p class="tagline">Long-distance trail guides — maps, waypoints and trip planning for Australia, New Zealand, Japan, Nepal and the United States, on the web and in the app</p>
     </header>
 
-    <div id="trail-filter" class="trail-filter" role="search"></div>
+    <main>
+    <div id="trail-filter" class="trail-filter" role="search"><!-- @landing-filter --></div>
+
+    <!-- Filled only while a filter is on. The paragraph is always here so a screen reader hears it change. -->
+    <div class="filter-status">
+      <p id="filter-count" role="status"></p>
+      <button type="button" id="filter-clear" class="link-button" hidden>Clear filters</button>
+    </div>
+
+    <nav id="jump-links" class="jump-links" aria-label="Jump to"><!-- @landing-jump --></nav>
 
     <div id="no-match" class="no-results" hidden>
       <p>No trails match.</p>
@@ -40,13 +49,17 @@
       <h2>Trails</h2>
       <p>Browse trail information including interactive maps, elevation profiles, waypoints, and downloadable datasheets.</p>
 
+      <div id="curated-error" class="no-results" role="alert" hidden>
+        <p id="curated-error-text"></p>
+        <p><button type="button" id="curated-retry" class="link-button">Try again</button></p>
+      </div>
+
       <div id="trail-list" class="trail-groups">
-        <p class="loading">Loading trails...</p>
+        <!-- @landing-trails --><p class="loading">Loading trails...</p><!-- @/landing-trails -->
       </div>
 
       <div id="no-trails" class="no-results" hidden>
-        <p>No trail data available yet.</p>
-        <p>Trail data will appear here once it's been added to the data/trails directory.</p>
+        <p>No trails here yet.</p>
       </div>
     </section>
 
@@ -97,6 +110,8 @@
         <div id="my-community-list" class="trail-grid list-grid"></div>
       </div>
     </section>
+
+    </main>
 
     <footer>
       <p>

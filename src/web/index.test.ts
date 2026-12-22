@@ -4,6 +4,7 @@ import { resolve } from 'path';
 import type { CommunityRouteDetail, CommunityRouteSummary } from '@lib/community-types';
 import { ApiError } from './api/client';
 import type { ImportedTrailSummary } from './imported-trails-db';
+import { inlineLandingStatic } from './landing-static';
 import { UNVERIFIED_EXPLANATION, VERIFIED_EXPLANATION } from './community-labels';
 import {
   FILTER_STORAGE_KEY,
@@ -182,6 +183,14 @@ describe('renderCurated', () => {
     // A country without states gets no sub-heading.
     expect(groups[2].querySelector('.state-heading')).toBeNull();
     expect(groups[0].querySelector('a')!.getAttribute('href')).toBe('./trails/six_foot_track/');
+  });
+
+  it("says a trail's region on its card, or its states when it has none", () => {
+    const { html } = renderCurated(curated, base);
+    document.body.innerHTML = html;
+    const place = (id: string) => document.querySelector(`a[href="./trails/${id}/"] .trail-place`)?.textContent;
+    expect(place('aawt')).toBe('Alps');
+    expect(place('six_foot_track')).toBe('New South Wales');
   });
 
   it('drops groups the filter empties', () => {
@@ -409,6 +418,31 @@ describe('initLandingPage', () => {
     expect(($('trail-search') as HTMLInputElement).value).toBe('');
   });
 
+  it('says how many trails the filter keeps, and clears it from there without losing focus', async () => {
+    await initLandingPage(document, {
+      storage: memoryStorage(),
+      fetchCurated: async () => curated,
+      fetchCommunity: async () => null,
+      fetchImported: async () => imports,
+    });
+    expect($('filter-count').getAttribute('role')).toBe('status');
+    expect($('filter-count').textContent).toBe('');
+    expect($('filter-clear').hidden).toBe(true);
+
+    const search = $('trail-search') as HTMLInputElement;
+    search.value = 'track';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect($('filter-count').textContent).toBe('Showing 3 of 7 trails');
+    expect($('filter-clear').hidden).toBe(false);
+
+    $('filter-clear').focus();
+    $('filter-clear').click();
+    expect($('filter-count').textContent).toBe('');
+    expect($('filter-clear').hidden).toBe(true);
+    expect(document.activeElement).toBe($('trail-filter'));
+    expect($('trail-list').querySelectorAll('.trail-card')).toHaveLength(5);
+  });
+
   it('toggles length chips and restores a saved filter', async () => {
     const storage = memoryStorage({
       [FILTER_STORAGE_KEY]: JSON.stringify({ query: '', bands: ['long'], sort: 'length' }),
@@ -611,18 +645,141 @@ describe('initLandingPage', () => {
     });
   });
 
-  it('shows the empty state when the trail index cannot be read', async () => {
+  it('says when the trail index cannot be read, and reads it on "Try again"', async () => {
+    let calls = 0;
     await initLandingPage(document, {
       storage: memoryStorage(),
       fetchCurated: async () => {
-        throw new Error('404');
+        if (++calls === 1) throw new Error('offline');
+        return curated;
       },
       fetchCommunity: async () => null,
       fetchImported: async () => [],
     });
-    expect($('no-trails').hidden).toBe(false);
-    expect($('trail-list').textContent!.trim()).toBe('');
+    expect($('curated-error').hidden).toBe(false);
+    expect($('curated-error').textContent).toContain('could not be loaded');
+    expect($('no-trails').hidden).toBe(true);
     expect($('no-my-trails').hidden).toBe(false);
+
+    // A search must not claim that nothing matches a list that was never read.
+    const search = $('trail-search') as HTMLInputElement;
+    search.value = 'foot';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect($('no-match').hidden).toBe(true);
+    expect($('curated-error').hidden).toBe(false);
+
+    $('curated-retry').click();
+    expect($('curated-error').hidden).toBe(true);
+    await vi.waitFor(() => expect($('trail-list').querySelectorAll('.trail-card')).toHaveLength(1));
+  });
+
+  it('links to each country and section, reopening a closed country, and only over the whole list', async () => {
+    await initLandingPage(document, {
+      storage: memoryStorage(),
+      fetchCurated: async () => curated,
+      fetchCommunity: async () => [route({})],
+      fetchImported: async () => imports,
+      mountMap: () => ({ update: () => {} }),
+    });
+    const links = [...$('jump-links').querySelectorAll('a')];
+    expect(links.map(a => a.textContent)).toEqual([
+      'Australia 3',
+      'New Zealand 1',
+      'United States 1',
+      'Community routes',
+      'Map',
+      'My trails 2',
+    ]);
+    for (const a of links) expect($(a.getAttribute('href')!.slice(1))).toBeTruthy();
+
+    const australia = $('curated-au') as HTMLDetailsElement;
+    australia.open = false;
+    links[0].click();
+    expect(australia.open).toBe(true);
+
+    const search = $('trail-search') as HTMLInputElement;
+    search.value = 'cdt';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect($('jump-links').hidden).toBe(true);
+  });
+
+  it('gives up on a stalled trail index', async () => {
+    let signal: AbortSignal | undefined;
+    await initLandingPage(document, {
+      storage: memoryStorage(),
+      fetchCurated: s => {
+        signal = s;
+        return new Promise(() => {});
+      },
+      fetchCommunity: async () => null,
+      fetchImported: async () => [],
+      curatedTimeoutMs: 20,
+    });
+    expect(signal?.aborted).toBe(true);
+    expect($('curated-error').hidden).toBe(false);
+  });
+
+  it('shows the empty state for an index with no trails', async () => {
+    await initLandingPage(document, {
+      storage: memoryStorage(),
+      fetchCurated: async () => [],
+      fetchCommunity: async () => null,
+      fetchImported: async () => [],
+    });
+    expect($('no-trails').hidden).toBe(false);
+    expect($('curated-error').hidden).toBe(true);
+  });
+});
+
+describe('initLandingPage over the list built into the page', () => {
+  const $ = (id: string) => document.getElementById(id)!;
+  const cards = () => $('trail-list').querySelectorAll('.trail-card').length;
+  const quiet = { fetchCommunity: async () => null, fetchImported: async () => [] };
+
+  beforeEach(() => {
+    const html = inlineLandingStatic(readFileSync(resolve(__dirname, 'index.html'), 'utf-8'), curated);
+    document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>'));
+  });
+
+  it('has every trail and the filter bar before any script', () => {
+    expect(cards()).toBe(5);
+    expect(document.body.textContent).not.toContain('Loading trails');
+    expect($('trail-search')).toBeTruthy();
+    expect($('jump-links').textContent).toContain('Australia 3');
+  });
+
+  it('leaves the built elements in place when it would draw the same', async () => {
+    const card = $('trail-list').querySelector('.trail-card');
+    const search = $('trail-search');
+    await initLandingPage(document, { storage: memoryStorage(), fetchCurated: async () => curated, ...quiet });
+    expect($('trail-list').querySelector('.trail-card')).toBe(card);
+    expect($('trail-search')).toBe(search);
+  });
+
+  it('keeps the list when the index cannot be read, and gives it back after a search', async () => {
+    const fetchCurated = async () => {
+      throw new Error('offline');
+    };
+    await initLandingPage(document, { storage: memoryStorage(), fetchCurated, ...quiet });
+    expect(cards()).toBe(5);
+    expect($('curated-error-text').textContent).toContain('Search and sorting could not be loaded');
+
+    const search = $('trail-search') as HTMLInputElement;
+    search.value = 'foot';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(cards()).toBe(0);
+    search.value = '';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(cards()).toBe(5);
+  });
+
+  it('applies a remembered filter, but text typed before the script ran wins', async () => {
+    const storage = memoryStorage({ [FILTER_STORAGE_KEY]: JSON.stringify({ query: 'cdt', bands: ['long'] }) });
+    ($('trail-search') as HTMLInputElement).value = 'araroa';
+    await initLandingPage(document, { storage, fetchCurated: async () => curated, ...quiet });
+    expect(($('trail-search') as HTMLInputElement).value).toBe('araroa');
+    expect($('trail-filter').querySelector('[data-band="long"]')!.getAttribute('aria-pressed')).toBe('true');
+    expect(cards()).toBe(1);
   });
 });
 

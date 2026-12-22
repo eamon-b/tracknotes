@@ -36,8 +36,6 @@ import {
   sortTrails,
   type GroupableTrail,
   type LengthBand,
-  type TrailFilter,
-  type TrailGroupCountry,
   type TrailSort,
 } from '@lib/trail-regions';
 import { ApiError, getApiBase } from './api/client';
@@ -51,39 +49,28 @@ import {
   placeLabel,
   statusBadgeHtml,
 } from './community-labels';
+import {
+  DEFAULT_FILTER,
+  MY_TRAILS_LINK,
+  SORTS,
+  jumpLinks,
+  renderJumpLinks,
+  lengthText,
+  placeText,
+  renderCuratedCard,
+  renderFilterBar,
+  renderGroups,
+  type CuratedTrailEntry,
+  type ListFilterState,
+} from './landing-cards';
 import { landingMapPoints, mountLandingMap, type LandingMapHandle } from './landing-map';
 import { isIndexedDbAvailable, listTrailSummaries, type ImportedTrailSummary } from './imported-trails-db';
+import { matchesSearch, placeSearchText } from './trail-search';
 import { escapeHtml, formatKm } from './web-utils';
 
-/** One entry of `data/generated/index.json` (written by scripts/build-trails.ts). */
-export interface CuratedTrailEntry {
-  id: string;
-  name: string;
-  shortName: string;
-  lengthKm: number;
-  region?: string;
-  country?: string | null;
-  states?: string[];
-  featured?: boolean;
-  /** The route's first point; absent in an index built before it was added. */
-  start?: { lat: number; lon: number };
-}
-
-export interface ListFilterState {
-  query: string;
-  bands: LengthBand[];
-  sort: TrailSort;
-}
-
-export const DEFAULT_FILTER: ListFilterState = { query: '', bands: [], sort: 'name' };
+export { lengthText, placeText, type CuratedTrailEntry, type ListFilterState } from './landing-cards';
 
 export const FILTER_STORAGE_KEY = 'tracknotes-list-filter';
-
-const SORTS: { id: TrailSort; label: string }[] = [
-  { id: 'name', label: 'Name' },
-  { id: 'length', label: 'Shortest first' },
-  { id: 'length-desc', label: 'Longest first' },
-];
 
 // ---------------------------------------------------------------------------
 // Filter state
@@ -126,8 +113,9 @@ export function isFilterActive(state: ListFilterState): boolean {
   return state.query.trim() !== '' || state.bands.length > 0;
 }
 
-function toTrailFilter(state: ListFilterState): TrailFilter {
-  return { query: state.query, bands: state.bands };
+/** The search box and the length bands together; `text` is what the search reads. */
+function keeps(trail: GroupableTrail, state: ListFilterState, text: string): boolean {
+  return matchesFilter(trail, { bands: state.bands }) && matchesSearch(state.query, text);
 }
 
 // ---------------------------------------------------------------------------
@@ -143,12 +131,12 @@ interface ImportedItem extends GroupableTrail {
 }
 
 export function filterCurated(trails: readonly CuratedTrailEntry[], state: ListFilterState): CuratedTrailEntry[] {
-  const filter = toTrailFilter(state);
-  return trails.filter(t => matchesFilter(t, filter, `${t.shortName ?? ''} ${t.region ?? ''}`));
+  return trails.filter(t =>
+    keeps(t, state, `${t.name} ${t.shortName ?? ''} ${t.region ?? ''} ${placeSearchText(t.country, t.states)}`)
+  );
 }
 
 export function filterCommunity(routes: readonly CommunityRouteSummary[], state: ListFilterState): CommunityItem[] {
-  const filter = toTrailFilter(state);
   return routes
     .map(route => ({
       name: route.name,
@@ -157,7 +145,9 @@ export function filterCommunity(routes: readonly CommunityRouteSummary[], state:
       states: route.state ? [route.state] : [],
       route,
     }))
-    .filter(item => matchesFilter(item, filter, item.route.submittedBy ?? ''));
+    .filter(item =>
+      keeps(item, state, `${item.name} ${item.route.submittedBy ?? ''} ${placeSearchText(item.country, item.states)}`)
+    );
 }
 
 /** The reader's own routes the filter keeps, in the page's sort order. */
@@ -165,7 +155,6 @@ export function filterMyRoutes(
   routes: readonly CommunityRouteDetail[],
   state: ListFilterState
 ): CommunityRouteDetail[] {
-  const filter = toTrailFilter(state);
   const items = routes
     .map(route => ({
       name: route.name,
@@ -174,57 +163,21 @@ export function filterMyRoutes(
       states: route.state ? [route.state] : [],
       route,
     }))
-    .filter(item => matchesFilter(item, filter));
+    .filter(item => keeps(item, state, `${item.name} ${placeSearchText(item.country, item.states)}`));
   return sortTrails(items, state.sort).map(item => item.route);
 }
 
 export function filterImported(summaries: readonly ImportedTrailSummary[], state: ListFilterState): ImportedItem[] {
-  const filter = toTrailFilter(state);
   const items = summaries
     .map(summary => ({ name: summary.name, lengthKm: summary.lengthKm, summary }))
     // An import has no country: search its name only, not the "Other" label.
-    .filter(item => matchesFilter(item, { bands: filter.bands }) && nameMatches(item.name, filter.query));
+    .filter(item => keeps(item, state, item.name));
   return sortTrails(items, state.sort);
-}
-
-function nameMatches(name: string, query: string | undefined): boolean {
-  const q = query?.trim().toLowerCase();
-  return !q || name.toLowerCase().includes(q);
 }
 
 // ---------------------------------------------------------------------------
 // HTML
 // ---------------------------------------------------------------------------
-
-/** "688.3 km", "426 km". */
-export function lengthText(km: number): string {
-  if (!Number.isFinite(km)) return '— km';
-  return `${Number(km.toFixed(1)).toString()} km`;
-}
-
-/**
- * "Victoria, New South Wales, ACT" for a trail; the country when it has no
- * states. The country is left off inside a country group, whose heading says it.
- */
-export function placeText(
-  country: string | null | undefined,
-  states: readonly string[] | null | undefined,
-  withCountry = false
-): string {
-  return placeLabel(country, states, withCountry);
-}
-
-export function renderCuratedCard(trail: CuratedTrailEntry, withCountry = false): string {
-  const place = placeText(trail.country, trail.states, withCountry);
-  return `
-    <a href="./trails/${encodeURIComponent(trail.id)}/" class="trail-card list-card">
-      <span class="list-card-title">${escapeHtml(trail.name)}</span>
-      <span class="trail-meta">
-        <span class="trail-length">${escapeHtml(lengthText(trail.lengthKm))}</span>
-        ${place ? `<span class="trail-place">${escapeHtml(place)}</span>` : ''}
-      </span>
-    </a>`;
-}
 
 export function renderCommunityCard(route: CommunityRouteSummary): string {
   // The public list holds only live routes; anything else reads as unverified.
@@ -290,45 +243,6 @@ export function renderImportedCard(trail: ImportedTrailSummary): string {
     </a>`;
 }
 
-/** The key a country's `<details>` is remembered by while the page is open. */
-export function groupKey(tier: string, country: string): string {
-  return `${tier}:${country}`;
-}
-
-/**
- * Country → state groups as collapsible sections. `collapsed` holds the keys
- * (`groupKey`) the reader has closed, so a re-render keeps them closed.
- */
-export function renderGroups<T>(
-  groups: readonly TrailGroupCountry<T>[],
-  card: (trail: T) => string,
-  tier: string,
-  collapsed: ReadonlySet<string> = new Set()
-): string {
-  return groups
-    .map(country => {
-      const key = groupKey(tier, country.code);
-      const showStateHeadings = country.states.some(s => s.code !== null);
-      const states = country.states
-        .map(state => {
-          const heading =
-            showStateHeadings && state.name
-              ? `<h4 class="state-heading">${escapeHtml(state.name)}</h4>`
-              : showStateHeadings
-                ? `<h4 class="state-heading">Elsewhere in ${escapeHtml(country.name)}</h4>`
-                : '';
-          return `${heading}<div class="trail-grid list-grid">${state.trails.map(card).join('')}</div>`;
-        })
-        .join('');
-      return `
-      <details class="country-group" data-group="${escapeHtml(key)}"${collapsed.has(key) ? '' : ' open'}>
-        <summary><span class="country-heading">${escapeHtml(country.name)}</span> <span class="group-count">${country.count}</span></summary>
-        <div class="country-body">${states}</div>
-      </details>`;
-    })
-    .join('');
-}
-
 export function renderFeatured(trails: readonly CuratedTrailEntry[], state: ListFilterState): string {
   const featured = sortTrails(
     filterCurated(
@@ -377,27 +291,6 @@ export function renderImported(
   return { html: matched.map(item => renderImportedCard(item.summary)).join(''), count: matched.length };
 }
 
-export function renderFilterBar(state: ListFilterState): string {
-  const chips = LENGTH_BANDS.map(band => {
-    const on = state.bands.includes(band.id);
-    return `<button type="button" class="filter-chip" data-band="${escapeHtml(band.id)}" aria-pressed="${on}">${escapeHtml(band.label)}</button>`;
-  }).join('');
-  const options = SORTS.map(
-    s => `<option value="${escapeHtml(s.id)}"${s.id === state.sort ? ' selected' : ''}>${escapeHtml(s.label)}</option>`
-  ).join('');
-  return `
-    <div class="filter-search">
-      <label class="visually-hidden" for="trail-search">Search trails</label>
-      <input type="search" id="trail-search" placeholder="Search by name, country or state" autocomplete="off" value="${escapeHtml(state.query)}">
-    </div>
-    <div class="filter-row">
-      <div class="filter-chips" role="group" aria-label="Length">${chips}</div>
-      <label class="filter-sort">Sort
-        <select id="trail-sort">${options}</select>
-      </label>
-    </div>`;
-}
-
 // ---------------------------------------------------------------------------
 // DOM wiring
 // ---------------------------------------------------------------------------
@@ -405,7 +298,8 @@ export function renderFilterBar(state: ListFilterState): string {
 type Load<T> = { status: 'loading' } | { status: 'ready'; data: T } | { status: 'error' };
 
 export interface LandingDeps {
-  fetchCurated?: () => Promise<CuratedTrailEntry[]>;
+  /** Given a signal that aborts at `curatedTimeoutMs`. */
+  fetchCurated?: (signal: AbortSignal) => Promise<CuratedTrailEntry[]>;
   /** Given a signal that aborts at `communityTimeoutMs`. */
   fetchCommunity?: (signal: AbortSignal) => Promise<CommunityRouteSummary[] | null>;
   fetchImported?: () => Promise<ImportedTrailSummary[]>;
@@ -428,7 +322,15 @@ export interface LandingDeps {
   storage?: Storage | null;
   /** How long the community list may take before the tier gives up. */
   communityTimeoutMs?: number;
+  /** How long the trail index may take before the page says so and offers a retry. */
+  curatedTimeoutMs?: number;
 }
+
+/**
+ * The trail index's deadline. Longer than the community list's: it is the
+ * page's main content, so a slow connection gets time to finish.
+ */
+export const CURATED_TIMEOUT_MS = 20_000;
 
 /** The community list's deadline: past it the tier shows its error note. */
 export const COMMUNITY_TIMEOUT_MS = 10_000;
@@ -451,8 +353,8 @@ export function withDeadline<T>(load: (signal: AbortSignal) => Promise<T>, ms: n
   return Promise.race([load(controller.signal), deadline]).finally(() => clearTimeout(timer));
 }
 
-async function fetchCuratedDefault(): Promise<CuratedTrailEntry[]> {
-  const response = await fetch('./data/generated/index.json');
+async function fetchCuratedDefault(signal: AbortSignal): Promise<CuratedTrailEntry[]> {
+  const response = await fetch('./data/generated/index.json', { signal });
   if (!response.ok) throw new Error('Trail index not found');
   const data: unknown = await response.json();
   return Array.isArray(data) ? (data as CuratedTrailEntry[]) : [];
@@ -504,6 +406,8 @@ function localStorageOrNull(): Storage | null {
   }
 }
 
+const LOADING_HTML = '<p class="loading">Loading trails...</p>';
+
 function byId<T extends HTMLElement>(doc: Document, id: string): T | null {
   return doc.getElementById(id) as T | null;
 }
@@ -528,7 +432,30 @@ export async function initLandingPage(doc: Document = document, deps: LandingDep
   let myRoutes: Load<CommunityRouteDetail[] | null> | { status: 'unlinked' } = { status: 'loading' };
 
   const filterBar = byId(doc, 'trail-filter');
-  if (filterBar) filterBar.innerHTML = renderFilterBar(state);
+  // The built page already has the bar with nothing set (landing-static.ts).
+  // Text typed into it before this script ran wins over the remembered filter.
+  const typed = byId<HTMLInputElement>(doc, 'trail-search')?.value ?? '';
+  if (typed !== '') state = { ...state, query: typed };
+  const barIsCurrent = !!byId(doc, 'trail-search') && state.bands.length === 0 && state.sort === DEFAULT_FILTER.sort;
+  if (filterBar && !(barIsCurrent && state.query === typed)) filterBar.innerHTML = renderFilterBar(state);
+
+  // The curated list as built into the page, or null in a page without one.
+  const builtList = byId(doc, 'trail-list');
+  const builtHtml = builtList?.querySelector('.trail-card') ? builtList.innerHTML.trim() : null;
+  let shownCurated = builtHtml;
+  /** Draw the curated list, unless it is what is already on screen. */
+  const showCurated = (html: string) => {
+    const list = byId(doc, 'trail-list');
+    if (!list) return;
+    const template = doc.createElement('template');
+    template.innerHTML = html;
+    const next = template.innerHTML.trim();
+    if (next === shownCurated) return;
+    shownCurated = next;
+    list.innerHTML = next;
+  };
+
+  let shownJump = byId(doc, 'jump-links')?.innerHTML ?? '';
 
   const mountMap = deps.mountMap ?? ((container: HTMLElement) => mountLandingMap(container));
   let mapHandle: LandingMapHandle | null = null;
@@ -547,18 +474,35 @@ export async function initLandingPage(doc: Document = document, deps: LandingDep
 
     // Curated
     const curatedSection = byId(doc, 'curated-section');
-    const curatedList = byId(doc, 'trail-list');
     const noTrails = byId(doc, 'no-trails');
+    const curatedError = byId(doc, 'curated-error');
+    setHidden(curatedError, curated.status !== 'error');
     if (curated.status === 'loading') {
       settled = false;
-    } else if (curated.status === 'error' || curated.data.length === 0) {
-      if (curatedList) curatedList.innerHTML = '';
+      showCurated(active || builtHtml === null ? LOADING_HTML : builtHtml);
+      setHidden(noTrails, true);
+      setHidden(curatedSection, false);
+    } else if (curated.status === 'error') {
+      // Not settled: "No trails match" would be untrue of a list never read.
+      settled = false;
+      const listed = !active && builtHtml !== null;
+      showCurated(listed ? builtHtml : '');
+      const text = byId(doc, 'curated-error-text');
+      if (text) {
+        text.textContent = listed
+          ? 'Search and sorting could not be loaded. Check your connection.'
+          : 'The trail list could not be loaded. Check your connection.';
+      }
+      setHidden(noTrails, true);
+      setHidden(curatedSection, false);
+    } else if (curated.data.length === 0) {
+      showCurated('');
       setHidden(noTrails, false);
       setHidden(curatedSection, active);
     } else {
       const { html, count } = renderCurated(curated.data, state, collapsed);
       total += count;
-      if (curatedList) curatedList.innerHTML = html;
+      showCurated(html);
       setHidden(noTrails, true);
       setHidden(curatedSection, count === 0);
     }
@@ -659,8 +603,37 @@ export async function initLandingPage(doc: Document = document, deps: LandingDep
       setHidden(mapSection, true);
     }
 
+    // Jump links: only over the whole list (a filtered one is short). Until the
+    // index is read, the ones built into the page stand.
+    const jump = byId(doc, 'jump-links');
+    setHidden(jump, active);
+    if (jump && !active && curated.status === 'ready') {
+      const shown = (id: string) => byId(doc, id)?.hidden === false;
+      const importedCount = imported.status === 'ready' ? imported.data.length : 0;
+      const html = renderJumpLinks(
+        jumpLinks(groupTrails(curated.data), [
+          ...(shown('community-section') ? [{ target: 'community-section', label: 'Community routes' }] : []),
+          ...(shown('map-section') ? [{ target: 'map-section', label: 'Map' }] : []),
+          { ...MY_TRAILS_LINK, count: importedCount },
+        ])
+      );
+      if (html !== shownJump) jump.innerHTML = shownJump = html;
+    }
+
     const noMatch = byId(doc, 'no-match');
     setHidden(noMatch, !(settled && active && total === 0));
+
+    // "Showing 3 of 59 trails". The reader's own shared routes are left out:
+    // the public ones among them are already counted in the community list.
+    const known =
+      (curated.status === 'ready' ? curated.data.length : 0) +
+      (community.status === 'ready' ? (community.data?.length ?? 0) : 0) +
+      (imported.status === 'ready' ? imported.data.length : 0);
+    const countText = active && known > 0 ? `Showing ${total - sharedCount} of ${known} trails` : '';
+    const countEl = byId(doc, 'filter-count');
+    // Rewritten only when it changes, or a screen reader repeats it.
+    if (countEl && countEl.textContent !== countText) countEl.textContent = countText;
+    setHidden(byId(doc, 'filter-clear'), !active);
   };
 
   const update = (next: ListFilterState) => {
@@ -686,10 +659,26 @@ export async function initLandingPage(doc: Document = document, deps: LandingDep
     update({ ...state, bands: LENGTH_BANDS.map(b => b.id).filter(id => bands.includes(id)) });
   });
 
-  byId(doc, 'clear-filter')?.addEventListener('click', () => {
+  const clearFilter = () => {
     const next = { ...DEFAULT_FILTER, bands: [], sort: state.sort };
     if (filterBar) filterBar.innerHTML = renderFilterBar(next);
     update(next);
+    // The button just pressed is now hidden: hand focus to the filter bar
+    // rather than lose it (not to the search box, which would open a phone's
+    // keyboard).
+    if (filterBar) {
+      filterBar.tabIndex = -1;
+      filterBar.focus({ preventScroll: true });
+    }
+  };
+  byId(doc, 'clear-filter')?.addEventListener('click', clearFilter);
+  byId(doc, 'filter-clear')?.addEventListener('click', clearFilter);
+
+  // A country the reader closed opens again when they jump to it.
+  byId(doc, 'jump-links')?.addEventListener('click', event => {
+    const link = (event.target as HTMLElement).closest('a');
+    const target = link && byId(doc, link.hash.slice(1));
+    if (target instanceof HTMLDetailsElement) target.open = true;
   });
 
   // `toggle` does not bubble: listen in the capture phase to remember which
@@ -746,13 +735,22 @@ export async function initLandingPage(doc: Document = document, deps: LandingDep
     );
   });
 
-  await Promise.all([
-    fetchCurated()
+  const loadCurated = (): Promise<void> =>
+    withDeadline(fetchCurated, deps.curatedTimeoutMs ?? CURATED_TIMEOUT_MS)
       .then(
         data => (curated = { status: 'ready', data }),
         () => (curated = { status: 'error' })
       )
-      .then(render),
+      .then(render);
+
+  byId(doc, 'curated-retry')?.addEventListener('click', () => {
+    curated = { status: 'loading' };
+    render();
+    void loadCurated();
+  });
+
+  await Promise.all([
+    loadCurated(),
     withDeadline(fetchCommunity, communityTimeoutMs)
       .then(
         data => (community = { status: 'ready', data }),
