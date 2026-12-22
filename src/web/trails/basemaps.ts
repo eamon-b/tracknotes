@@ -25,6 +25,7 @@ import {
   basemapAttribution,
   buildBasemapStyle,
   BUSH_CLASSES,
+  BUSH_INK,
   CANOPY_MIN_ZOOM,
   LIDAR_DEM,
   MAPTERHORN_DEM,
@@ -140,14 +141,17 @@ const VIEW_KEYS: Partial<Record<BasemapView, string>> = {
 
 /** The bush map's key: its colours follow the theme, so each swatch carries both. */
 function bushKey(area: BushArea): string {
-  const swatches = BUSH_CLASSES.map(
-    k => `<li><i style="--key-light:${k.light};--key-dark:${k.dark}"></i>${k.label}</li>`
-  ).join('');
+  const swatch = (light: string, dark: string, label: string, mark = ''): string =>
+    `<li><i class="${mark}" style="--key-light:${light};--key-dark:${dark}"></i>${label}</li>`;
+  const clear = BUSH_CLASSES[1];
+  const swatches = [
+    ...BUSH_CLASSES.map(k => swatch(k.light, k.dark, k.label)),
+    swatch(BUSH_INK.light.ground, BUSH_INK.dark.ground, 'Laser saw too little ground'),
+    swatch(clear.light, clear.dark, 'Steep drop, 3 m or more', 'is-cliff'),
+    swatch(clear.light, clear.dark, 'Possible boulder', 'is-boulder'),
+  ].join('');
   return (
-    `<summary>Bush in ${area.surveyed}</summary><ul class="map-view-key-list">${swatches}` +
-    '<li><i class="is-unseen"></i>Laser saw too little ground</li>' +
-    '<li><i class="is-cliff"></i>Steep drop, 3 m or more</li>' +
-    '<li><i class="is-boulder"></i>Possible boulder</li></ul>' +
+    `<summary>Bush in ${area.surveyed}</summary><ul class="map-view-key-list">${swatches}</ul>` +
     'Worked out by computer from LiDAR and not checked on the ground. Cliffs and boulders can be missing. ' +
     'Vegetation has grown since.'
   );

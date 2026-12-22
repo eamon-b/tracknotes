@@ -846,24 +846,21 @@ html[data-theme='dark'] .map-view-key-list i {
   background: var(--key-dark);
 }
 
-.map-view-key-list i.is-unseen,
-html[data-theme='dark'] .map-view-key-list i.is-unseen {
-  background: #a9a5a0;
+/* Drawn on clear forest, as on the map: black rock would vanish into a dark key. */
+.map-view-key-list i.is-cliff {
+  background: linear-gradient(#000, #000) center / 100% 3px no-repeat var(--key-light);
 }
 
-html .map-view-key-list i.is-cliff {
-  height: 3px;
-  border: 0;
-  background: var(--text);
+html[data-theme='dark'] .map-view-key-list i.is-cliff {
+  background: linear-gradient(#000, #000) center / 100% 3px no-repeat var(--key-dark);
 }
 
-html .map-view-key-list i.is-boulder {
-  width: 6px;
-  height: 6px;
-  margin: 0 5px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--text);
+.map-view-key-list i.is-boulder {
+  background: radial-gradient(circle, #000 2.5px, transparent 3px) var(--key-light);
+}
+
+html[data-theme='dark'] .map-view-key-list i.is-boulder {
+  background: radial-gradient(circle, #000 2.5px, transparent 3px) var(--key-dark);
 }
 
 .map-view-key-scale {
