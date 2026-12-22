@@ -5,11 +5,12 @@
  *
  * A module of its own, with nothing heavier than `@lib/trail-regions` behind
  * it, so the landing page does not pull in `community-ui`'s dependencies
- * (`@lib/gpx-import` and the ingest pipeline, for `localCopyId`).
+ * (`@lib/gpx-import` and the ingest pipeline, for `localCopyId`). Its imports
+ * are relative because the Vite config loads it too (through `landing-cards`).
  */
 
 import type { CommunityRouteDetail, CommunityRouteStatus } from '@lib/community-types';
-import { countryName, stateName } from '@lib/trail-regions';
+import { countryName, stateName } from '../lib/trail-regions';
 import { escapeHtml } from './web-utils';
 
 export const UNVERIFIED_EXPLANATION =
