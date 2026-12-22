@@ -39,14 +39,17 @@ import type { PlanTrail } from '@lib/day-calculator';
 import type { PlanDocument } from '@lib/plan-types';
 import { useTheme } from '../../src/theme';
 import { radii, spacing, touchTarget, typography } from '../../src/tokens';
-import { getBaseUrl } from '../../src/api/client';
+import { ApiError, getBaseUrl } from '../../src/api/client';
 import { apiErrorMessage } from '../../src/api/error-message';
 import { fetchSharedPlan } from '../../src/api/plans';
 import { uuidv4 } from '../../src/api/uuid';
 import { getTrailIndexEntry, loadTrail, type TrailJson } from '../../src/services/trail-loader';
 import { ensureTrailDownloaded, trailDataUpdatedAt } from '../../src/services/trail-data-updates';
 import { isCatalogTrailId } from '../../src/services/trail-catalog';
-import { ensureCommunityRouteDownloaded } from '../../src/services/community-routes';
+import {
+  CommunityRouteTakenDownError,
+  ensureCommunityRouteDownloaded,
+} from '../../src/services/community-routes';
 import { isCommunityRouteId } from '@lib/community-types';
 import { ScreenScrollView } from '../../src/navigation/ScreenScrollView';
 import { resolveGuideTrail } from '../../src/features/guide/guide-trail';
@@ -72,8 +75,16 @@ export const LOAD_FAILED_MESSAGE =
   "Couldn't open that shared plan. The link may have been revoked.";
 export const SAVE_FAILED_MESSAGE = "Couldn't save the plan. Please try again.";
 export const UNKNOWN_TRAIL_MESSAGE = 'This plan is for a trail this app does not have.';
+/** The trail exists as far as the phone knows; fetching it failed (usually: offline). */
+export const TRAIL_DOWNLOAD_FAILED_MESSAGE =
+  "Couldn't download the trail this plan is for — check your connection and try again.";
 export const UNCONFIGURED_MESSAGE =
   'This build has no server configured, so shared plans cannot be opened.';
+
+/** Offline or a server fault: asking again can work. A refusal (a revoked link) stands. */
+function isWorthRetrying(err: unknown): boolean {
+  return err instanceof ApiError ? err.status >= 500 || err.status === 429 : true;
+}
 
 interface Shared {
   document: PlanDocument;
@@ -90,7 +101,10 @@ export default function SharedPlanScreen() {
   const hydratePlan = usePlansStore((s) => s.hydrate);
 
   const [shared, setShared] = useState<Shared | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; retry: boolean } | null>(null);
+  // Bumped by "Try again", for whichever of the two loads failed.
+  const [planAttempt, setPlanAttempt] = useState(0);
+  const [trailAttempt, setTrailAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   // Apart from `error` (a load failure, which replaces the whole body): a failed
   // save keeps the plan and the button on screen so the hiker can try again.
@@ -109,12 +123,16 @@ export default function SharedPlanScreen() {
         if (!cancelled) setShared(res);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(apiErrorMessage(err, LOAD_FAILED_MESSAGE));
+        if (cancelled) return;
+        setError({
+          message: apiErrorMessage(err, LOAD_FAILED_MESSAGE),
+          retry: isWorthRetrying(err),
+        });
       });
     return () => {
       cancelled = true;
     };
-  }, [shareId, baseUrl]);
+  }, [shareId, baseUrl, planAttempt]);
 
   // Nothing has opened this trail's guide on a cold start from a deep link, so
   // the plan cache is empty — and an empty cache is indistinguishable from
@@ -135,6 +153,8 @@ export default function SharedPlanScreen() {
     id: string;
     trail: TrailJson | null;
     dataUpdatedAt: string | null;
+    /** The download failed, which is not the same as there being no such trail. */
+    failed: boolean;
   } | null>(null);
   useEffect(() => {
     if (!sharedTrailId) return;
@@ -150,20 +170,34 @@ export default function SharedPlanScreen() {
         if (await ensureTrailDownloaded(sharedTrailId)) found = await read();
       }
       // A plan on a community route: fetched as opening its guide would. A
-      // route no longer shared throws, and reads as "not on this phone".
+      // route no longer shared throws too, and reads as "not on this phone".
       if (!found && isCommunityRouteId(sharedTrailId)) {
         if (await ensureCommunityRouteDownloaded(sharedTrailId)) found = await read();
       }
       return found;
     })()
-      .catch(() => null)
-      .then((found) => {
-        if (!cancelled) setRawTrail({ id: sharedTrailId, trail: found, dataUpdatedAt });
+      .then((found) => ({ trail: found, failed: false }))
+      .catch((err: unknown) => ({
+        trail: null,
+        failed: !(err instanceof CommunityRouteTakenDownError),
+      }))
+      .then((result) => {
+        if (!cancelled) setRawTrail({ id: sharedTrailId, dataUpdatedAt, ...result });
       });
     return () => {
       cancelled = true;
     };
-  }, [sharedTrailId]);
+  }, [sharedTrailId, trailAttempt]);
+
+  const retry = () => {
+    if (shared) {
+      setRawTrail(null);
+      setTrailAttempt((n) => n + 1);
+    } else {
+      setError(null);
+      setPlanAttempt((n) => n + 1);
+    }
+  };
 
   // Oriented the way the plan was made: `computePlanDays` converts the stops
   // out of their NOBO-absolute storage, but it cannot reverse a track, so a
@@ -284,6 +318,17 @@ export default function SharedPlanScreen() {
     void save(document, shared.trailId);
   }, [shared, trail, shownDocument, rawTrail, saving, save]);
 
+  const retryButton = (
+    <Pressable
+      onPress={retry}
+      accessibilityRole="button"
+      accessibilityLabel="Try again"
+      style={[styles.action, { backgroundColor: colors.accent }]}
+    >
+      <Text style={[styles.actionLabel, { color: colors.accentText }]}>Try again</Text>
+    </Pressable>
+  );
+
   const body = () => {
     if (!baseUrl) {
       return (
@@ -294,13 +339,26 @@ export default function SharedPlanScreen() {
     }
     if (error) {
       return (
-        <Text style={[styles.message, { color: colors.danger }]} accessibilityRole="alert">
-          {error}
-        </Text>
+        <>
+          <Text style={[styles.message, { color: colors.danger }]} accessibilityRole="alert">
+            {error.message}
+          </Text>
+          {error.retry && retryButton}
+        </>
       );
     }
     if (!shared || !trailResolved) {
       return <ActivityIndicator color={colors.accent} />;
+    }
+    if (!trail && rawTrail?.failed) {
+      return (
+        <>
+          <Text style={[styles.message, { color: colors.danger }]} accessibilityRole="alert">
+            {TRAIL_DOWNLOAD_FAILED_MESSAGE}
+          </Text>
+          {retryButton}
+        </>
+      );
     }
     if (!trail) {
       return (
