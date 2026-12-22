@@ -160,6 +160,25 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 }
 .tab-panel.active { display: flex; flex-direction: column; }
 
+/* What the last edit took out, with Undo. */
+#undo-bar { flex-shrink: 0; display: flex; align-items: baseline; gap: 0.5rem; font-size: 0.8rem; }
+#undo-bar:not(:empty) {
+  padding: 0.4rem 0.75rem;
+  background: var(--tint-accent);
+  border-top: 1px solid var(--border-color);
+}
+#undo-bar span { flex: 1; min-width: 0; }
+#undo-bar button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-color);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+#undo-bar button:hover { text-decoration: underline; }
+
 /* ---- Planned resupply ----
  * One marking, on every surface that lists or draws a waypoint: the stops the
  * hiker ticked in the Resupply tab. It sits *outside* the selection emphasis

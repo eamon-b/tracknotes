@@ -235,3 +235,58 @@ describe('a planner whose trail did not load', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('undoing a removed stop', () => {
+  const undoButton = () => $('undo-bar').querySelector('button');
+
+  it('puts the stop back with its nights, note and booked tick', async () => {
+    await boot();
+    clickRow('High Hut');
+    expect(undoButton()).toBeNull();
+    stopItem('High Hut').querySelector<HTMLElement>('.nights-btn[data-nights-delta="1"]')!.click();
+    stopItem('High Hut').querySelector<HTMLElement>('.stop-booked-check')!.click();
+    const note = stopItem('High Hut').querySelector<HTMLInputElement>('.stop-note')!;
+    note.value = 'ref ABC123';
+    note.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSave();
+    const before = saved().stops;
+
+    clickRow('High Hut');
+    flushSave();
+    expect(saved().stops).toEqual([]);
+    expect($('undo-bar').textContent).toContain('Removed High Hut');
+    undoButton()!.click();
+    flushSave();
+    expect(saved().stops).toEqual(before);
+    expect($('undo-bar').textContent).toBe('');
+  });
+
+  it('keeps what another tab changed in between, and goes with the next edit', async () => {
+    await boot();
+    clickRow('High Hut');
+    clickRow('High Hut');
+    flushSave();
+    const other = { waypointId: 'w_camp1', km: 10, name: 'Camp One', nights: 3 };
+    localStorage.setItem(DOC_KEY, JSON.stringify({ ...saved(), stops: [other] }));
+    undoButton()!.click();
+    flushSave();
+    expect(saved().stops.map((stop: { name: string }) => stop.name)).toEqual(['Camp One', 'High Hut']);
+
+    clickRow('High Hut');
+    expect(undoButton()).not.toBeNull();
+    clickRow('Salida');
+    expect(undoButton()).toBeNull();
+  });
+
+  it('covers using a suggested plan', async () => {
+    await boot('days');
+    document.querySelector<HTMLElement>('[data-nd-action="suggest"]')!.click();
+    document.querySelector<HTMLElement>('[data-nd-action="apply"]')!.click();
+    flushSave();
+    expect(saved().stops.length).toBeGreaterThan(0);
+    expect($('undo-bar').textContent).toMatch(/^Added \d stops?Undo$/);
+    undoButton()!.click();
+    flushSave();
+    expect(saved().stops).toEqual([]);
+  });
+});
