@@ -7,6 +7,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { hashString, importGpx, mintImportedWaypointIds } from './gpx-import';
+import { fillMissingElevation } from './gpx-optimizer';
+import { parseGpx } from './gpx-parser';
 import { fxpXmlAdapter } from './xml-adapter-fxp';
 import { calculateElevationBetween } from './track-geometry';
 import { isResupplyWaypoint, isWaterWaypoint } from './waypoint-taxonomy';
@@ -88,6 +90,33 @@ describe('importGpx', () => {
     expect(report.elevationLooksNoisy).toBe(false);
     expect(trail.track.totalAscent).toBe(0);
     expect(report.warnings.some(w => /No elevation data/.test(w))).toBe(true);
+  });
+
+  it('fills the height of points that have none, instead of dropping them to sea level', () => {
+    // A level walk at 1,000 m with a hand-drawn stretch, a void and an open end.
+    const heights = Array.from({ length: 200 }, (_, i) => {
+      if (i >= 60 && i < 90) return '';
+      if (i >= 120 && i < 125) return '<ele>-32768</ele>';
+      return i >= 195 ? '' : '<ele>1000</ele>';
+    });
+    const points = heights.map((ele, i) => `<trkpt lat="${-37 + i * 0.0005}" lon="147">${ele}</trkpt>`).join('');
+    const { trail, report } = importGpx(`<gpx><trk><name>W</name><trkseg>${points}</trkseg></trk></gpx>`);
+    expect(trail.track.totalAscent).toBe(0);
+    expect(trail.track.points.every(p => p.ele === 1000)).toBe(true);
+    expect(report.elevationLooksNoisy).toBe(false);
+    expect(report.warnings).toEqual([
+      '40 of 200 points have no elevation: their height was filled in from the points either side.',
+    ]);
+  });
+
+  it('keeps a real 0 m, and climbs evenly across a stretch with no heights', () => {
+    const heights = [0, 0, 0, null, null, null, 40, 40];
+    const points = heights
+      .map((e, i) => `<trkpt lat="${-37 + i * 0.001}" lon="147">${e === null ? '' : `<ele>${e}</ele>`}</trkpt>`)
+      .join('');
+    const xml = `<gpx><trk><name>W</name><trkseg>${points}</trkseg></trk></gpx>`;
+    const filled = fillMissingElevation(parseGpx(xml).tracks[0].segments[0].points).map(p => Math.round(p.ele));
+    expect(filled).toEqual([0, 0, 0, 10, 20, 30, 40, 40]);
   });
 
   it('does not flag clean elevation as noisy', () => {

@@ -117,6 +117,9 @@ happened.
   (up to 2,000 samples, interpolated between) are sent. A sample the service
   has no ground for — a hole in its terrain data, which comes back as
   −32,768 m — is skipped and interpolated over from the samples either side.
+- If only some points have a usable `<ele>` (a stretch drawn by hand in a
+  recorded track, or a hole marked −9999 or −32768), the others are given a
+  height between the known points either side, and the report says how many.
 - If elevation is present, single-point spikes of more than 50 m are removed,
   a 7-point moving average is applied, and ascent and descent ignore any rise
   or fall of less than 3 m: a change only counts once the track has gone
@@ -520,6 +523,7 @@ Anyone can open a community route's page, see it on the map and profile, and
 | --- | --- | --- |
 | *…m gap between "A" and "B"* | Two main-route legs don't meet | Fine if the gap is a ferry/road transfer; otherwise fix the recording or add the missing leg |
 | *No elevation data in this file* | No `<ele>` values | Use **Fetch elevation**, or export the file with elevation |
+| *N of M points have no elevation* | Part of the file has no heights | Fine for a short stretch; for a long one, export the file with elevation |
 | *Elevation looks noisy* | Ascent was cleaned (see step 6) | Nothing needed; the cleaned figure is the one shown |
 | *The route doubles back on itself* | An out-and-back inside the main route | Leave it if it's the walk; otherwise make it a `Side trip:` track |
 | *N waypoints off trail* | Further than 500 m from the route | Move them closer, or accept they're map-only |

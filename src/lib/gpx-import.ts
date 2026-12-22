@@ -18,7 +18,7 @@
  */
 
 import { parseGpx, type GpxParseLimits } from './gpx-parser';
-import { calculateElevationStats, removeElevationSpikes, smoothElevation } from './gpx-optimizer';
+import { calculateElevationStats, fillMissingElevation, removeElevationSpikes, smoothElevation } from './gpx-optimizer';
 import { simplifyToTargetIndices, simplifyTrack } from './track-simplify';
 import {
   buildTrail,
@@ -232,8 +232,17 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
   }
   if (!hasElevation) {
     warnings.push('No elevation data in this file: the profile is flat and day estimates are distance-only.');
-  } else if (elevationLooksNoisy) {
-    warnings.push('Elevation looks noisy (barometric?); spikes were smoothed before totalling ascent.');
+  } else {
+    if (elevationLooksNoisy) {
+      warnings.push('Elevation looks noisy (barometric?); spikes were smoothed before totalling ascent.');
+    }
+    const missing = gpx.tracks.reduce((sum, t) => sum + t.points.filter(p => p.eleMissing).length, 0);
+    if (missing > 0 && cleanElevation) {
+      warnings.push(
+        `${missing.toLocaleString('en')} of ${sourcePointCount.toLocaleString('en')} points have no elevation: ` +
+          'their height was filled in from the points either side.'
+      );
+    }
   }
 
   const report: ImportReport = {
@@ -393,7 +402,8 @@ function longestTrackPoints(gpx: ParsedGpxResult): GpxPoint[] {
  * per-step filter it threw away most of a dense, clean track's climb, so a
  * smooth DEM export was called noisy for agreeing with itself.
  */
-function looksNoisy(points: GpxPoint[]): boolean {
+function looksNoisy(source: GpxPoint[]): boolean {
+  const points = fillMissingElevation(source);
   if (points.length < 3) return false;
   const raw = calculateElevationStats(points, 0).gain;
   const cleaned = calculateElevationStats(

@@ -17,6 +17,7 @@ import { NO_BREAK_STARTS } from './track-geometry';
 import { resolveOffTrackSections, type OffTrackSectionSpec } from './off-track';
 import {
   douglasPeuckerIndices,
+  fillMissingElevation,
   removeElevationSpikes,
   smoothElevation,
   cumulativeElevationChange,
@@ -2461,7 +2462,7 @@ function placeKey(p: { lat: number; lon: number; dist: number }): string {
 /** Apply the opt-in elevation cleaning passes, in order. */
 function cleanElevation(points: GpxPoint[], options?: ElevationCleaningOptions): GpxPoint[] {
   if (!options) return points;
-  let cleaned = points;
+  let cleaned = fillMissingElevation(points);
   if (options.removeSpikes) {
     cleaned = removeElevationSpikes(cleaned, options.spikeThreshold ?? GPX_OPTIMIZER_DEFAULTS.spikeThreshold);
   }

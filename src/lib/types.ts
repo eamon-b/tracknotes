@@ -4,6 +4,8 @@ export interface GpxPoint {
   lon: number;
   ele: number;
   time: string | null;
+  /** The file gave this point no usable `<ele>`: its `ele` of 0 is a placeholder, not sea level. */
+  eleMissing?: true;
 }
 
 /**
