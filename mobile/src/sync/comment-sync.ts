@@ -1274,6 +1274,7 @@ export interface SubmitCommentInput {
   waypointId: string;
   text?: string | null;
   waterStatus?: WaterStatus | null;
+  /** When the hiker saw the water; a water report without one takes the posting time. */
   observedAt?: string | null;
   session: Session;
   /** Optional photo to attach; uploaded after the comment itself confirms. */
@@ -1304,7 +1305,11 @@ export async function submitComment(
   const trimmed = input.text?.trim() ?? '';
   const text = trimmed.length > 0 ? trimmed : null;
   const waterStatus = input.waterStatus ?? null;
-  const observedAt = input.observedAt ?? null;
+  // A water report is worth its age, and the server stamps `createdAt` when it
+  // receives the comment: one written at a tank and synced in town five days
+  // later read as today's. So it carries the time it was made (the server keeps
+  // only the day, issue #248).
+  const observedAt = input.observedAt ?? (waterStatus ? createdAt : null);
 
   const photo = input.photo ?? null;
 
