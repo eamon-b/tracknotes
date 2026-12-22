@@ -7,7 +7,7 @@
 import { HttpError, json, noContent, readJson } from './http';
 import type { Env } from './http';
 import { getUser, requireAdmin, requireUser } from './auth';
-import { appendSinceFilter, decodeCursor, encodeCursor } from './cursor';
+import { appendSinceFilter, decodeCursor, encodeCursor, writeStamp } from './cursor';
 import { deleteCommentPhotos, parsePhotoUrls } from './photos';
 import { RATE_BUCKETS, consumeRateLimit, refundRateLimit } from './rate-limit';
 import {
@@ -157,7 +157,8 @@ export async function putComment(request: Request, env: Env, ctx: ExecutionConte
     ctx
   );
 
-  const nowIso = new Date(nowMs).toISOString();
+  // Not `nowMs`: another phone may have synced during the round trips since.
+  const nowIso = writeStamp();
   const inserted = await env.DB.prepare(
     `INSERT INTO comments
        (id, trail_id, waypoint_id, user_id, text, water_status, observed_at, created_at, updated_at)

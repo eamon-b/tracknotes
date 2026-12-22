@@ -13,7 +13,7 @@ import { HttpError, json, noContent, readJson } from './http';
 import type { Env } from './http';
 import { requireUser } from './auth';
 import type { AuthUser } from './auth';
-import { appendSinceFilter, decodeCursor, encodeCursor } from './cursor';
+import { appendSinceFilter, decodeCursor, encodeCursor, writeStamp } from './cursor';
 import { RATE_BUCKETS, consumeRateLimit } from './rate-limit';
 import {
   PLAN_TRAIL_REFUSAL,
@@ -219,7 +219,8 @@ export async function putPlan(request: Request, env: Env, ctx: ExecutionContext,
       ? parseDocument(existing)
       : undefined;
   const document = keepFieldsNewerThanClient(sent, stored, planSchema);
-  const documentJson = serialisePlanDocument(document);
+  // Refuses an oversized plan before the write budget is spent on it.
+  serialisePlanDocument(document);
 
   // Several named plans per trail (#400), but not without end. A write that
   // keeps a plan live on its trail never counts against it — only one that
@@ -274,6 +275,12 @@ export async function putPlan(request: Request, env: Env, ctx: ExecutionContext,
     return planExistsResponse(winner.id);
   };
 
+  // Stamped again now, not at `now`: a device that synced during the round
+  // trips since would never be sent this version. The row and the document
+  // carry the same stamp, as clients compare the one with the other.
+  const stamp = writeStamp();
+  const documentJson = serialisePlanDocument({ ...document, updatedAt: stamp });
+
   let row: PlanRow | null;
   if (existing) {
     // Full replace — including an undelete, so a plan the user removed on one
@@ -287,7 +294,7 @@ export async function putPlan(request: Request, env: Env, ctx: ExecutionContext,
           WHERE id = ?
         RETURNING *`
       )
-        .bind(document.trailId, documentJson, now, id)
+        .bind(document.trailId, documentJson, stamp, id)
         .first<PlanRow>();
     } catch (err) {
       return await planExistsOrRethrow(err);
@@ -301,7 +308,7 @@ export async function putPlan(request: Request, env: Env, ctx: ExecutionContext,
          VALUES (?, ?, ?, ?, NULL, ?, ?, NULL)
          RETURNING *`
       )
-        .bind(id, user.id, document.trailId, documentJson, now, now)
+        .bind(id, user.id, document.trailId, documentJson, stamp, stamp)
         .first<PlanRow>();
     } catch (err) {
       return await planExistsOrRethrow(err);

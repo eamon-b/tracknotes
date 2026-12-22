@@ -26,7 +26,7 @@
 import { HttpError, json, noContent, readJson } from './http';
 import type { Env } from './http';
 import { getUser, requireAdmin, requireUser } from './auth';
-import { appendSinceFilter, decodeCursor, encodeCursor } from './cursor';
+import { appendSinceFilter, decodeCursor, encodeCursor, writeStamp } from './cursor';
 import { RATE_BUCKETS, consumeRateLimit, refundRateLimit } from './rate-limit';
 import { REPORTER_MIN_ACCOUNT_AGE_MS } from './community';
 import { parseLimit, validateReportDetail, validateReportReason } from './validation';
@@ -91,16 +91,6 @@ function assertWaypointId(id: string): void {
   if (!isUserWaypointId(id)) {
     throw new HttpError(400, 'invalid_id', 'Waypoint id must be hw_ followed by a uuid v4');
   }
-}
-
-/**
- * The `updated_at` for a write, taken immediately before the statement that
- * commits it. A stamp taken earlier (before the reads and rate-limit round
- * trips) can predate a concurrent reader's `syncedAt`, and the delta feed would
- * then never return the write.
- */
-function writeStamp(): string {
-  return new Date().toISOString();
 }
 
 function assertMayShare(user: { is_banned: number }): void {
