@@ -86,6 +86,20 @@ export function douglasPeuckerIndices(points: { lat: number; lon: number }[], to
   }
 
   // Track which points to keep
+  // Every point in radians, once. Below is {@link perpendicularDistance} with
+  // what does not change along a span taken out of the loop: the same operations
+  // in the same order, so the distances (and the points kept) are bit for bit
+  // the ones it gives. Calling it per point cost three cosines a point.
+  const n = points.length;
+  const latRad = new Float64Array(n);
+  const lonRad = new Float64Array(n);
+  const y = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    latRad[i] = (points[i].lat * Math.PI) / 180;
+    lonRad[i] = (points[i].lon * Math.PI) / 180;
+    y[i] = latRad[i] * EARTH_RADIUS_METERS;
+  }
+
   const keep: boolean[] = new Array(points.length).fill(false);
   keep[0] = true;
   keep[points.length - 1] = true;
@@ -99,8 +113,26 @@ export function douglasPeuckerIndices(points: { lat: number; lon: number }[], to
     let maxDist = 0;
     let maxIndex = start;
 
+    const cosLat = Math.cos((latRad[start] + latRad[end]) / 2);
+    const x1 = lonRad[start] * cosLat * EARTH_RADIUS_METERS;
+    const y1 = y[start];
+    const x2 = lonRad[end] * cosLat * EARTH_RADIUS_METERS;
+    const y2 = y[end];
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lengthSquared = dx ** 2 + dy ** 2;
+
     for (let i = start + 1; i < end; i++) {
-      const dist = perpendicularDistance(points[i], points[start], points[end]);
+      const xP = lonRad[i] * cosLat * EARTH_RADIUS_METERS;
+      const yP = y[i];
+      let projX = x1;
+      let projY = y1;
+      if (lengthSquared !== 0) {
+        const t = Math.max(0, Math.min(1, ((xP - x1) * dx + (yP - y1) * dy) / lengthSquared));
+        projX = x1 + t * dx;
+        projY = y1 + t * dy;
+      }
+      const dist = Math.sqrt((xP - projX) ** 2 + (yP - projY) ** 2);
       if (dist > maxDist) {
         maxDist = dist;
         maxIndex = i;
