@@ -20,6 +20,8 @@ import {
   buildTopo50PackBase,
   rasterPackUrl,
   fetchRemoteManifest,
+  freeSpaceBytes,
+  keptDownloadBytes,
   type TrailTileStatus,
   type DownloadOptions,
 } from './tile-service';
@@ -93,6 +95,16 @@ export class TileManager {
   /** A pack's served manifest (for its size before a download), or null. */
   async getRemoteManifest(trailId: string, baseUrl: string): Promise<TileManifest | null> {
     return fetchRemoteManifest(trailId, baseUrl);
+  }
+
+  /** Bytes an interrupted download left for the next one to carry on from. */
+  getKeptDownloadBytes(trailId: string): number {
+    return keptDownloadBytes(trailId);
+  }
+
+  /** Free storage on the phone, or null when it cannot be told (iOS). */
+  getFreeSpaceBytes(): number | null {
+    return freeSpaceBytes();
   }
 
   /** Delete downloaded tiles for a trail */

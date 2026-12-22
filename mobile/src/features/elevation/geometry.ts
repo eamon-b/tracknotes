@@ -8,7 +8,6 @@
  */
 
 import { MIN_ELE_SPAN_M, type EleBounds } from '@lib/elevation-axis';
-import { findNearestByDistance } from '@lib/track-geometry';
 
 // The default range itself is shared with the web profile, so the same climb
 // looks the same on both.
@@ -407,12 +406,28 @@ export interface DistEle {
 }
 
 /**
- * Snap a km position to the nearest track point (for the crosshair readout).
- * `points` must be sorted ascending by `dist` (binary search).
+ * The point of the drawn line at `km`: the elevation is interpolated between
+ * the two track points around it, as the trace is drawn between them. The
+ * bundled tracks are thinned (on the CDT, half the points are 0.8 km or more
+ * apart), so close in the nearest point can be off screen and a ridge away.
+ * `points` must be sorted ascending by `dist`; null outside them.
  */
-export function nearestPointByKm<T extends DistEle>(points: T[], km: number): T | null {
-  if (points.length === 0) return null;
-  return points[findNearestByDistance(points, km)] ?? null;
+export function pointAtKm(points: readonly DistEle[], km: number): DistEle | null {
+  const last = points.length - 1;
+  if (last < 0 || km < points[0].dist || km > points[last].dist) return null;
+  let lo = 0;
+  let hi = last;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (points[mid].dist < km) lo = mid + 1;
+    else hi = mid;
+  }
+  const b = points[lo];
+  const a = points[Math.max(0, lo - 1)];
+  // Points at one km (either side of a route break) have no line between them.
+  const span = b.dist - a.dist;
+  if (!(span > 0)) return { dist: km, ele: b.ele };
+  return { dist: km, ele: a.ele + ((b.ele - a.ele) * (km - a.dist)) / span };
 }
 
 /** Convert a screen x (px) to a km position within the given window/layout. */

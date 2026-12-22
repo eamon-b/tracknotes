@@ -8,6 +8,7 @@
  */
 
 import React from 'react';
+import { StyleSheet, Text, type ViewStyle } from 'react-native';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { ElevationPane } from '../ElevationPane';
 import type { ElevationProfileProps } from '../ElevationProfile';
@@ -187,6 +188,78 @@ function hintShown(tree: ReactTestRenderer): boolean {
     ).length > 0
   );
 }
+
+describe('ElevationPane readout from the hiker', () => {
+  // Up 100 m to km 10, a ferry landing 500 m higher at the same km, then down 50 m.
+  const ele = [0, 100, 600, 550];
+  const trail = {
+    track: {
+      totalDistance: 20,
+      points: [0, 10, 10, 20].map((dist, i) => ({ lat: 0, lon: 0, dist, ele: ele[i] })),
+      displayPoints: [0, 10, 10, 20].map((dist, i) => ({ lat: 0, lon: 0, dist, ele: ele[i] })),
+      breaks: [{ index: 2, displayIndex: 2 }],
+    },
+    waypoints: [],
+  } as unknown as TrailJson;
+
+  function chip(tree: ReactTestRenderer): string[] {
+    return tree.root
+      .findAllByType(Text)
+      .map((t) => t.props.children)
+      .flat()
+      .filter((c): c is string => typeof c === 'string');
+  }
+
+  beforeEach(() => {
+    mockProfileProps.length = 0;
+    mockVisiblePois = [];
+    mockGuideTrail = trail;
+    mockBaseTrail = trail;
+  });
+  afterEach(() => {
+    mockGuideTrail = undefined;
+    mockBaseTrail = undefined;
+    mockPosition = { status: 'no-permission', currentKm: null, position: null };
+  });
+
+  it('says how far ahead the spot is and the climb to it, not counting a route break', () => {
+    mockPosition = { status: 'tracking', currentKm: 0, position: null };
+    const tree = render();
+    act(() => lastProps().onScrub?.({ km: 20, ele: 550 }));
+    expect(chip(tree)).toContain('20.0 km ahead · ↑ 100 m ↓ 50 m');
+    act(() => tree.unmount());
+  });
+
+  it('swaps climb and descent for a spot behind', () => {
+    mockPosition = { status: 'tracking', currentKm: 20, position: null };
+    const tree = render();
+    act(() => lastProps().onScrub?.({ km: 0, ele: 0 }));
+    expect(chip(tree)).toContain('20.0 km back · ↑ 50 m ↓ 100 m');
+    act(() => tree.unmount());
+  });
+
+  it('says nothing of it without a position', () => {
+    const tree = render();
+    act(() => lastProps().onScrub?.({ km: 20, ele: 550 }));
+    expect(chip(tree).join(' ')).not.toMatch(/ahead|back/);
+    act(() => tree.unmount());
+  });
+
+  it('gives its buttons a full-size touch target', () => {
+    const tree = render();
+    for (const label of ['Stretch elevation', 'Flatten elevation']) {
+      const button = tree.root.findAll(
+        (n) => n.props.accessibilityLabel === label && typeof n.props.style === 'function',
+      )[0];
+      const style = StyleSheet.flatten(
+        (button.props.style as (s: { pressed: boolean }) => ViewStyle)({ pressed: false }),
+      );
+      expect(style?.width).toBeGreaterThanOrEqual(44);
+      expect(style?.height).toBeGreaterThanOrEqual(44);
+    }
+    act(() => tree.unmount());
+  });
+});
 
 describe('ElevationPane elevation axis', () => {
   beforeEach(() => {

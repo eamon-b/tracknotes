@@ -5,7 +5,8 @@
  * building MapLibre style JSON with correct mbtiles:// source URLs and
  * local glyph paths, and cleaning up downloaded tiles.
  */
-import { File, Directory } from 'expo-file-system';
+import { Platform } from 'react-native';
+import { DownloadTask, File, Directory, Paths } from 'expo-file-system';
 import { Asset } from 'expo-asset';
 import { openDatabaseAsync } from 'expo-sqlite';
 import type { TileManifest } from '@lib/types';
@@ -20,6 +21,7 @@ import {
   CONTOUR_MIN_ZOOM,
   CORRIDOR_MAX_ZOOM,
 } from './corridor-tiles';
+import { startDeadline } from './request-deadline';
 import {
   PACK_KIND_FILES,
   OPTIONAL_TILE_FILES,
@@ -583,6 +585,9 @@ export function manifestUrl(baseUrl: string, trailId: string, now: number = Date
   return `${baseUrl.replace(/\/$/, '')}/${trailId}/manifest.json?m=${Math.floor(now / 60_000)}`;
 }
 
+/** How long a manifest (about 1 KB) may take before the server counts as unreachable. */
+export const MANIFEST_TIMEOUT_MS = 30_000;
+
 /** A served manifest the app cannot use for the pack it was asked for. */
 export class TileManifestError extends Error {
   constructor(message: string) {
@@ -640,14 +645,20 @@ export function parseTileManifest(packId: string, raw: unknown): TileManifest {
  */
 async function fetchManifest(baseUrl: string, trailId: string): Promise<TileManifest | null> {
   let raw: unknown;
+  const deadline = startDeadline(MANIFEST_TIMEOUT_MS);
   try {
-    const response = await fetch(manifestUrl(baseUrl, trailId), {
-      headers: { 'Cache-Control': 'no-cache' },
-    });
+    const response = await deadline.race(
+      fetch(manifestUrl(baseUrl, trailId), {
+        headers: { 'Cache-Control': 'no-cache' },
+        signal: deadline.signal,
+      }),
+    );
     if (!response.ok) return null;
-    raw = await response.json();
+    raw = await deadline.race(response.json());
   } catch {
     return null;
+  } finally {
+    deadline.clear();
   }
   return parseTileManifest(trailId, raw);
 }
@@ -739,6 +750,137 @@ export function resetDigestWarningForTests(): void {
   warnedExistingDigestSkipped = false;
 }
 
+// ---------------------------------------------------------------------------
+// Kept downloads — what an interrupted download leaves for the next one
+// ---------------------------------------------------------------------------
+
+/**
+ * Beside the `.part` files: the MD5 each one is a download of. A pack is up to
+ * 2 GB (the CDT's), most of it one contours file, so a download that lost its
+ * connection keeps what it has. A `.part` is only ever used again when the
+ * manifest still wants the file recorded here, and only after it passes the
+ * same size, MD5 and structure checks as any download.
+ */
+const KEPT_FILE = 'partial-download.json';
+
+type KeptParts = Partial<Record<TileFileName, string>>;
+
+function readKept(dir: Directory): KeptParts {
+  try {
+    const file = new File(dir, KEPT_FILE);
+    const raw: unknown = file.exists ? JSON.parse(file.textSync()) : null;
+    return raw && typeof raw === 'object' ? (raw as KeptParts) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeKept(dir: Directory, kept: KeptParts): void {
+  try {
+    const file = new File(dir, KEPT_FILE);
+    if (Object.keys(kept).length > 0) file.writeSync(JSON.stringify(kept));
+    else if (file.exists) file.delete();
+  } catch {
+    // Without the record the next download starts afresh, as it always did.
+  }
+}
+
+/** Bytes an interrupted download left for the next one to carry on from. */
+export function keptDownloadBytes(trailId: string): number {
+  const dir = trailTilesDir(trailId);
+  let bytes = 0;
+  for (const name of Object.keys(readKept(dir))) {
+    try {
+      const part = new File(dir, `${name}${PART_SUFFIX}`);
+      if (part.exists) bytes += part.size ?? 0;
+    } catch {
+      // Unreadable: nothing to carry on from.
+    }
+  }
+  return bytes;
+}
+
+/**
+ * Fetch `url` into `part`, from byte `from` on. Only Android can carry on from
+ * a file on disk: its resume data is the byte offset, sent as a Range request
+ * (a server that ignores the range sends the whole file, which starts it over).
+ * iOS keeps no partial file, and its resume data exists only for a paused task.
+ */
+async function fetchPart(
+  url: string,
+  part: File,
+  from: number,
+  options: { signal?: AbortSignal; onProgress: (p: { bytesWritten: number }) => void },
+): Promise<void> {
+  if (from <= 0) {
+    await File.downloadFileAsync(url, part, { idempotent: true, ...options });
+    return;
+  }
+  const { signal } = options;
+  const task = DownloadTask.fromSavable(
+    { url, fileUri: part.uri, isDirectory: false, resumeData: String(from) },
+    options,
+  );
+  // Raced against the cancel: the native task can stop on one without settling.
+  await new Promise<void>((resolve, reject) => {
+    const onAbort = () => reject(new Error('Aborted'));
+    if (signal?.aborted) onAbort();
+    signal?.addEventListener('abort', onAbort);
+    task
+      .resumeAsync()
+      .then(() => resolve(), reject)
+      .finally(() => signal?.removeEventListener('abort', onAbort));
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Download failures
+// ---------------------------------------------------------------------------
+
+/** What stopped a download, as far as the hiker can act on it. */
+export type TileDownloadFailure = 'network' | 'server' | 'space' | 'damaged';
+
+/**
+ * A failed download: `message` is the technical detail for the log, `kind`
+ * what the Offline maps screen words (`downloadFailureText`).
+ */
+export class TileDownloadError extends Error {
+  constructor(
+    readonly kind: TileDownloadFailure,
+    message: string,
+    /** For `space`: what the download still needs, and what is free. */
+    readonly space?: { neededBytes: number; freeBytes: number },
+  ) {
+    super(message);
+    this.name = 'TileDownloadError';
+  }
+}
+
+/** The kind of a transport or write failure, from the platform's own message. */
+export function downloadFailureKind(message: string): TileDownloadFailure {
+  if (/ENOSPC|no space left|disk is full|out of space/i.test(message)) return 'space';
+  if (/status: \d{3}|HTTP \d{3}/i.test(message)) return 'server';
+  return 'network';
+}
+
+/** Room left over after a download, so the phone is not filled to the last byte. */
+const FREE_SPACE_MARGIN_BYTES = 50 * 1024 * 1024;
+
+/**
+ * Free storage on the phone, or null when it cannot be told. iOS counts space
+ * it would clear on demand as used, so its figure would refuse a download that
+ * fits: null there.
+ */
+export function freeSpaceBytes(): number | null {
+  if (Platform.OS !== 'android') return null;
+  try {
+    const free = Paths.availableDiskSpace;
+    return Number.isFinite(free) && free > 0 ? free : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Best-effort removal of a staging file; never throws. */
 function deletePart(dir: Directory, name: TileFileName): void {
   try {
@@ -763,6 +905,13 @@ function deletePart(dir: Directory, name: TileFileName): void {
  *    reporting 'complete';
  *  - the window in which the on-disk set mixes old and new files is one
  *    rename per file rather than one download per file.
+ *
+ * A download that fails (or dies with the app) keeps its `.part` files when the
+ * manifest gives an MD5 to check them by, and the next one carries on from them
+ * (see {@link KEPT_FILE}); a cancel, or a file that fails its checks, does not.
+ *
+ * Throws {@link TileDownloadError}, before fetching any file when the phone has
+ * no room for them.
  *
  * The manifest is promoted last for updates. For a *fresh* download (no
  * complete pack on disk yet) it is still written up-front, so that an
@@ -806,8 +955,8 @@ export async function downloadTrailTiles(
   // Only this kind's names: they are what the manifest records as `localNames`.
   const currentNames = resolveFileNames(storedManifest, packFiles);
 
-  // Clear staging files left behind by an earlier interrupted run.
-  for (const name of packFiles) deletePart(dir, name);
+  /** What each `.part` on disk is a download of (see {@link KEPT_FILE}). */
+  const kept = readKept(dir);
 
   // Fetch manifest for size info and post-download validation. One served for
   // another kind of pack throws here, before anything is written.
@@ -815,7 +964,14 @@ export async function downloadTrailTiles(
   if (!manifest && packKindOf(trailId) === 'raster') {
     // A raster pack is only ever published with a manifest; without one there
     // is no size or digest to hold the download to.
-    throw new Error(`No manifest for ${trailId} at ${url}; nothing was downloaded.`);
+    throw new TileDownloadError(
+      'network',
+      `No manifest for ${trailId} at ${url}; nothing was downloaded.`,
+    );
+  }
+  if (!manifest && keptDownloadBytes(trailId) > 0) {
+    // Nothing to check the kept files by; starting over would throw them away.
+    throw new TileDownloadError('network', `No manifest for ${trailId} at ${url}; kept as it was.`);
   }
   const expectedSizes = new Map<string, number>();
   /** Manifest MD5 digests, keyed by logical (on-device) file name. */
@@ -870,8 +1026,45 @@ export async function downloadTrailTiles(
 
   const cleanupStaged = () => {
     for (const name of packFiles) deletePart(dir, name);
+    writeKept(dir, {});
     staged.length = 0;
   };
+
+  /** After a failure: drop the staging files the next download could not use. */
+  const keepUsableParts = () => {
+    for (const name of packFiles) if (!kept[name]) deletePart(dir, name);
+    staged.length = 0;
+  };
+
+  // Refuse what cannot fit before spending the hiker's data on it. An update
+  // needs room for the new files beside the old, which stay until it is done.
+  // Staging files of an older version of the pack go first: they are room too.
+  if (manifest) {
+    for (const name of packFiles) {
+      if (kept[name] && kept[name] === expectedMd5.get(name)) continue;
+      deletePart(dir, name);
+      delete kept[name];
+    }
+    writeKept(dir, kept);
+  }
+  const freeBytes = freeSpaceBytes();
+  if (manifest && freeBytes !== null) {
+    let neededBytes = 0;
+    for (const name of packFiles) {
+      const size = expectedSizes.get(name) ?? 0;
+      if (new File(dir, currentNames[name] ?? name).size === size) continue;
+      const part = new File(dir, `${name}${PART_SUFFIX}`);
+      const have = part.exists ? (part.size ?? 0) : 0;
+      neededBytes += Math.max(0, size - have);
+    }
+    if (neededBytes > 0 && neededBytes + FREE_SPACE_MARGIN_BYTES > freeBytes) {
+      throw new TileDownloadError(
+        'space',
+        `${trailId} needs ${neededBytes} bytes; ${freeBytes} are free`,
+        { neededBytes, freeBytes },
+      );
+    }
+  }
 
   /**
    * Abort cleanly if the hiker cancelled: drop every staged file so the pack on
@@ -940,6 +1133,14 @@ export async function downloadTrailTiles(
     // Content-addressed manifests point at an immutable remote key; the file is
     // always *stored* under its plain logical name.
     const fileUrl = `${url}/${trailId}/${remoteKeys.get(name) ?? name}`;
+    // What an interrupted download of this very file left. A `.part` of
+    // anything else (or longer than the file) is started over.
+    const partSize = part.exists ? (part.size ?? 0) : 0;
+    const usable = md5 != null && kept[name] === md5 && partSize <= (expectedSize ?? 0);
+    const whole = usable && partSize > 0 && partSize === expectedSize;
+    const resumeFrom = usable && !whole && Platform.OS === 'android' ? partSize : 0;
+    /** True once the bytes are all here: a failure after that is the file's. */
+    let arrived = whole;
     try {
       // Download to a temp name in the same directory (same filesystem, so the
       // later promotion is a cheap rename) rather than over the live file,
@@ -950,16 +1151,21 @@ export async function downloadTrailTiles(
       const before = bytesDownloaded;
       const step = bytesTotal > 0 ? bytesTotal / 200 : 1_000_000;
       let reported = before;
-      await File.downloadFileAsync(fileUrl, part, {
-        idempotent: true,
-        signal: abortSignal,
-        onProgress: ({ bytesWritten }) => {
-          const now = before + bytesWritten;
-          if (now - reported < step) return;
-          reported = now;
-          onProgress?.({ fileName: name, done: false, bytesDownloaded: now, bytesTotal });
-        },
-      });
+      if (!whole) {
+        if (md5) kept[name] = md5;
+        else delete kept[name];
+        writeKept(dir, kept);
+        await fetchPart(fileUrl, part, resumeFrom, {
+          signal: abortSignal,
+          onProgress: ({ bytesWritten }) => {
+            const now = before + bytesWritten;
+            if (now - reported < step) return;
+            reported = now;
+            onProgress?.({ fileName: name, done: false, bytesDownloaded: now, bytesTotal });
+          },
+        });
+        arrived = true;
+      }
 
       // Validate downloaded size against manifest
       const downloadedSize = part.size ?? 0;
@@ -1003,15 +1209,23 @@ export async function downloadTrailTiles(
       if (optional) {
         console.warn('[tile-service]', `${detail}; installing the pack without it.`);
         deletePart(dir, name);
+        delete kept[name];
         throwIfCancelled();
         continue;
       }
       console.error('[tile-service]', detail);
-      // Discard every staging file: the old pack (files + manifest) is still
-      // intact on disk and must stay the version the app uses.
-      cleanupStaged();
+      // The old pack (files + manifest) is still intact on disk and stays the
+      // version the app uses. A file that arrived and failed its checks would
+      // fail them again: it goes, and what else has arrived is kept.
+      // So does half a file on a phone that has just filled up.
+      const kind = arrived ? 'damaged' : downloadFailureKind(msg);
+      if (kind === 'damaged' || kind === 'space') {
+        delete kept[name];
+        writeKept(dir, kept);
+      }
+      keepUsableParts();
       onProgress?.({ fileName: name, done: false, error: detail, bytesDownloaded, bytesTotal });
-      throw new Error(detail);
+      throw new TileDownloadError(kind, detail);
     }
     throwIfCancelled();
   }
@@ -1034,6 +1248,8 @@ export async function downloadTrailTiles(
     // fetch can fail while a perfectly good pack sits there).
     record: manifest ?? storedManifest,
   });
+  // Installed: whatever staging files are left are of no more use.
+  cleanupStaged();
 }
 
 /** The later of two generations of one file (`base-3.mbtiles` over `base-2.mbtiles`). */

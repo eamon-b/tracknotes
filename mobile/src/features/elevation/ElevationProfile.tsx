@@ -16,9 +16,12 @@
  *    interest (tap → `onWaypointTap`, which is handed the marker's `kind` so
  *    the parent can route a POI to its own screen),
  *  - day-boundary ticks for the hiker's plan (`stopKms`),
- *  - tap-to-scrub crosshair snapped to the nearest track point,
+ *  - tap-to-scrub crosshair on the trace, read off between track points
+ *    (`pointAtKm`) so it is where the finger was at any zoom,
  *  - a `currentKm` GPS marker: the hiker's position on the trace, when it is in
- *    the visible window.
+ *    the visible window,
+ *  - for a screen reader, one element that says what the chart shows, with
+ *    actions to zoom it and move it along.
  *
  * The component is controlled: the parent owns the visible `window` and
  * `eleWindow`, and the profile reports changes via `onWindowChange` and
@@ -34,7 +37,13 @@
  */
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  View,
+  type AccessibilityActionEvent,
+  type LayoutChangeEvent,
+} from 'react-native';
 import {
   Canvas,
   Circle,
@@ -57,7 +66,7 @@ import {
   type PinchGestureConfig,
   type TapGestureConfig,
 } from 'react-native-gesture-handler';
-import { type DistanceUnit } from '@lib/format-distance';
+import { formatDistance, formatElevation, type DistanceUnit } from '@lib/format-distance';
 import { useReduceMotion, useTheme } from '../../theme';
 import { spacing, typography } from '../../tokens';
 import { distanceAxisTicks, elevationAxis, type AxisTick } from './axis';
@@ -69,10 +78,10 @@ import {
   eleToY,
   hitTestMarkers,
   kmToX,
-  nearestPointByKm,
   panEleWindowByPixels,
   panWindowByPixels,
   pinchAxes,
+  pointAtKm,
   xToKm,
   zoomEleWindowAtFocal,
   zoomWindowAtFocal,
@@ -110,6 +119,13 @@ const WINDOW_THROTTLE_MS = 33;
 const PAN_MIN_DISTANCE = 6;
 /** Box width (px) reserved for a centered x-axis label. */
 const X_LABEL_WIDTH = 52;
+/** What a screen reader offers in place of the pinch and the drag. */
+const ACCESSIBILITY_ACTIONS = [
+  { name: 'zoomIn', label: 'Zoom in' },
+  { name: 'zoomOut', label: 'Zoom out' },
+  { name: 'ahead', label: 'Move further along the trail' },
+  { name: 'back', label: 'Move back along the trail' },
+];
 
 /** A waypoint (or OSM point of interest) the profile can mark on the trace. */
 export interface ProfileWaypoint {
@@ -214,7 +230,7 @@ export function ElevationProfile({
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
   const [size, setSize] = useState({ width: 320, height: 220 });
-  // Held in km (not pixels) so the crosshair stays glued to its track point
+  // Held in km (not pixels) so the crosshair stays glued to its spot on the trail
   // while the window pans/zooms underneath it.
   const [crosshair, setCrosshair] = useState<{ km: number; ele: number } | null>(null);
   // A new track — another trail, or this one flipped, which renumbers every km
@@ -287,7 +303,7 @@ export function ElevationProfile({
     [left, chartWidth],
   );
 
-  /** km → plot x, clamped to the plot edges (off-window neighbours pin there). */
+  /** km → plot x, clamped to the plot edges. */
   const xOf = useCallback(
     (dist: number) =>
       clampX(kmToX(dist, { startKm: window.startKm, endKm: window.endKm }, { left, chartWidth })),
@@ -301,7 +317,13 @@ export function ElevationProfile({
     const builder = Skia.PathBuilder.Make();
     for (let i = 0; i < windowedPoints.length; i++) {
       const p = windowedPoints[i];
-      const x = xOf(p.dist);
+      // Unclamped: the plot is clipped, and pinning the neighbours just outside
+      // the window to its edge would bend the line that crosses it.
+      const x = kmToX(
+        p.dist,
+        { startKm: window.startKm, endKm: window.endKm },
+        { left, chartWidth },
+      );
       const y = yOf(p.ele);
       if (i === 0) builder.moveTo(x, y);
       else builder.lineTo(x, y);
@@ -309,7 +331,7 @@ export function ElevationProfile({
     const path = builder.detach();
     builder.dispose();
     return path;
-  }, [metrics, windowedPoints, xOf, yOf]);
+  }, [metrics, windowedPoints, window.startKm, window.endKm, left, chartWidth, yOf]);
 
   const fillPath = useMemo(() => {
     if (!elevationPath) return null;
@@ -585,11 +607,13 @@ export function ElevationProfile({
     }
     const layout = layoutRef.current;
     const km = xToKm(tapX, windowRef.current, layout);
-    // Snap against the full track so the readout is exact at any zoom level.
-    const nearest = nearestPointByKm(s.points, km);
-    if (!nearest) return;
-    setCrosshair({ km: nearest.dist, ele: nearest.ele });
-    s.onScrub?.({ km: nearest.dist, ele: nearest.ele });
+    // Off the full track, not the drawn LOD, so the readout is exact at any
+    // zoom. A tap on the axis reads the end of the plot nearest to it.
+    const { startKm, endKm } = windowRef.current;
+    const at = pointAtKm(s.points, Math.max(startKm, Math.min(endKm, km)));
+    if (!at) return;
+    setCrosshair({ km: at.dist, ele: at.ele });
+    s.onScrub?.({ km: at.dist, ele: at.ele });
   }, []);
 
   // Gesture Handler 3's hook API (#315; the `Gesture.Pan()` builders are
@@ -669,6 +693,59 @@ export function ElevationProfile({
   // "competing".
   const gesture = useSimultaneousGestures(useCompetingGestures(pinch, pan), tap);
 
+  // --- Screen reader --------------------------------------------------------
+  // The canvas says nothing by itself and the axis labels are bare numbers.
+  const summary = useMemo(() => {
+    const { startKm, endKm } = window;
+    const eles = windowedPoints.filter((p) => p.dist >= startKm && p.dist <= endKm);
+    const heights = [pointAtKm(points, startKm), ...eles, pointAtKm(points, endKm)]
+      .filter((p) => p != null)
+      .map((p) => p.ele);
+    const parts = [
+      `Elevation profile from ${formatDistance(startKm, unit)} to ${formatDistance(endKm, unit)}`,
+    ];
+    if (heights.length > 0) {
+      parts.push(
+        `lowest ${formatElevation(Math.min(...heights), unit)}`,
+        `highest ${formatElevation(Math.max(...heights), unit)}`,
+      );
+    }
+    if (currentKm != null) {
+      const here = pointAtKm(points, currentKm);
+      parts.push(
+        `you are at ${formatDistance(currentKm, unit)}` +
+          (here ? `, ${formatElevation(here.ele, unit)}` : ''),
+      );
+    }
+    return parts.join('; ');
+  }, [points, windowedPoints, window, unit, currentKm]);
+
+  const onAccessibilityAction = useCallback(
+    (e: AccessibilityActionEvent) => {
+      const w = windowRef.current;
+      const { left: x, chartWidth: width } = layoutRef.current;
+      const zoom = (scale: number) =>
+        zoomWindowAtFocal(
+          w,
+          scale,
+          x + width / 2,
+          layoutRef.current,
+          totalKmRef.current,
+          MIN_WINDOW_KM,
+        );
+      const pan = (px: number) => panWindowByPixels(w, px, width, totalKmRef.current);
+      const next = {
+        zoomIn: () => zoom(2),
+        zoomOut: () => zoom(0.5),
+        // A drag to the left brings the trail ahead into view.
+        ahead: () => pan(-width / 2),
+        back: () => pan(width / 2),
+      }[e.nativeEvent.actionName];
+      if (next) pushView({ window: next() }, true);
+    },
+    [pushView],
+  );
+
   if (points.length === 0 || !metrics) {
     return (
       <View style={[styles.empty, { backgroundColor: colors.surface }]} onLayout={onLayout}>
@@ -678,7 +755,15 @@ export function ElevationProfile({
   }
 
   return (
-    <View style={styles.container} onLayout={onLayout}>
+    <View
+      style={styles.container}
+      onLayout={onLayout}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={summary}
+      accessibilityActions={ACCESSIBILITY_ACTIONS}
+      onAccessibilityAction={onAccessibilityAction}
+    >
       <GestureDetector gesture={gesture}>
         <Canvas style={{ width: size.width, height: size.height }}>
           <Group>
