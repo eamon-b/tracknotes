@@ -261,6 +261,8 @@ let accessPathShown: Array<[number, number]> | null = null;
 let expandedWaypointIndex: number | null = null;
 let expandedVariantKey: string | null = null;
 let expandedVariantWaypointIndex: number | null = null;
+/** Where along the trail the elevation profile's keyboard slider stands. */
+let profileKm = 0;
 /** Shrinks the full-window map back into the page; null until the map has its expand button. */
 let collapseExpandedMap: (() => void) | null = null;
 let chartPadding = { top: 20, right: 20, bottom: 30, left: 50 };
@@ -1474,9 +1476,11 @@ function showElevationHover(distance: number, elevation: number): void {
   }
 
   if (tooltip) {
-    tooltip.style.left = `${xPos + 10}px`;
     tooltip.textContent = `${distance.toFixed(1)} km, ${Math.round(elevation)}m`;
     tooltip.style.display = 'block';
+    // To the left of the line where the right-hand side would run off the page.
+    const fitsRight = xPos + 10 + tooltip.offsetWidth <= rect.width;
+    tooltip.style.left = `${fitsRight ? xPos + 10 : xPos - 10 - tooltip.offsetWidth}px`;
   }
 }
 
@@ -1485,6 +1489,28 @@ function hideElevationHover(): void {
   const tooltip = document.querySelector('.elevation-profile .hover-tooltip') as HTMLElement;
   if (hoverLine) hoverLine.style.display = 'none';
   if (tooltip) tooltip.style.display = 'none';
+}
+
+/** Take the reading off the profile, and its marker off the map. */
+function clearProfileReading(): void {
+  if (map && hoverMarker && map.hasLayer(hoverMarker)) map.removeLayer(hoverMarker);
+  hideElevationHover();
+}
+
+/** Keep the profile's slider value on the point being read. */
+function setProfileSlider(point: TrackPoint): void {
+  profileKm = point.dist;
+  const canvas = document.getElementById('elevation-canvas');
+  canvas?.setAttribute('aria-valuenow', point.dist.toFixed(3));
+  canvas?.setAttribute('aria-valuetext', `${point.dist.toFixed(1)} km, ${Math.round(point.ele)} m elevation`);
+}
+
+/** Put the slider back at the start of the trail, in the direction shown. */
+function resetProfileSlider(): void {
+  const canvas = document.getElementById('elevation-canvas');
+  canvas?.setAttribute('aria-valuemin', '0');
+  canvas?.setAttribute('aria-valuemax', maxDistance.toFixed(3));
+  if (trackPoints.length > 0) setProfileSlider(trackPoints[0]);
 }
 
 function handleTableRowClick(waypointIndex: number): void {
@@ -1988,6 +2014,14 @@ function setupElevationHover(): void {
   const canvas = document.getElementById('elevation-canvas') as HTMLCanvasElement;
   const profileDiv = document.querySelector('.elevation-profile') as HTMLElement;
 
+  // The map sets these too, but the profile has to read without one (Leaflet
+  // comes from a CDN, and the page stands without it).
+  const shown = trailState.currentTrail;
+  if (shown) {
+    trackPoints = shown.track.points;
+    maxDistance = shown.track.totalDistance;
+  }
+
   const hoverLine = document.createElement('div');
   hoverLine.className = 'hover-line';
   profileDiv.appendChild(hoverLine);
@@ -1996,66 +2030,95 @@ function setupElevationHover(): void {
   tooltip.className = 'hover-tooltip';
   profileDiv.appendChild(tooltip);
 
-  canvas.addEventListener('mousemove', e => {
-    if (!trackPoints.length || !map) return;
-
+  /** The track point under a pointer, or null in the margins around the plot. */
+  const pointAt = (clientX: number): TrackPoint | null => {
     const rect = canvas.getBoundingClientRect();
-    const padding = chartPadding;
-    const width = rect.width - padding.left - padding.right;
+    const width = rect.width - chartPadding.left - chartPadding.right;
+    const x = clientX - rect.left - chartPadding.left;
+    if (x < 0 || x > width) return null;
+    return pointAtKm((x / width) * maxDistance);
+  };
+  const pointAtKm = (km: number): TrackPoint | null => trackPoints[findNearestByDistance(trackPoints, km)] ?? null;
 
-    const x = e.clientX - rect.left - padding.left;
-    if (x < 0 || x > width) {
-      hideElevationHover();
-      if (map.hasLayer(hoverMarker!)) map.removeLayer(hoverMarker!);
-      return;
+  /** Read one point out on the profile, and mark it on the map when there is one. */
+  const showPoint = (point: TrackPoint): void => {
+    if (map && hoverMarker) {
+      hoverMarker.setLatLng([point.lat, point.lon]);
+      if (!map.hasLayer(hoverMarker)) hoverMarker.addTo(map);
     }
+    showElevationHover(point.dist, point.ele);
+    setProfileSlider(point);
+  };
 
-    const distance = (x / width) * maxDistance;
+  const goToPoint = (point: TrackPoint): void => {
+    if (!map) return;
+    showPoint(point);
+    document.getElementById('trail-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    map.setView([point.lat, point.lon], Math.max(map.getZoom(), 14));
+  };
 
-    const nearestIndex = findNearestByDistance(trackPoints, distance);
-    const nearestPoint = trackPoints[nearestIndex];
-
-    if (nearestPoint) {
-      hoverMarker!.setLatLng([nearestPoint.lat, nearestPoint.lon]);
-      if (!map.hasLayer(hoverMarker!)) {
-        hoverMarker!.addTo(map);
-      }
-      showElevationHover(nearestPoint.dist, nearestPoint.ele);
-    }
+  // Pointer events, so a finger dragged along the profile reads it as a mouse
+  // does (`touch-action: pan-y` leaves only vertical drags to the page). A
+  // finger covers what it points at, so its reading stays after it lifts.
+  const readPointer = (e: PointerEvent): void => {
+    const point = pointAt(e.clientX);
+    if (point) showPoint(point);
+    else clearProfileReading();
+  };
+  canvas.addEventListener('pointerdown', readPointer);
+  canvas.addEventListener('pointermove', readPointer);
+  // The browser took the touch over to scroll the page.
+  canvas.addEventListener('pointercancel', clearProfileReading);
+  canvas.addEventListener('pointerleave', e => {
+    if (e.pointerType !== 'touch') clearProfileReading();
   });
-
-  canvas.addEventListener('mouseleave', () => {
-    if (map && map.hasLayer(hoverMarker!)) {
-      map.removeLayer(hoverMarker!);
-    }
-    hideElevationHover();
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' && e.target !== canvas) clearProfileReading();
   });
 
   canvas.addEventListener('click', e => {
-    if (!trackPoints.length || !map) return;
-
-    const rect = canvas.getBoundingClientRect();
-    const padding = chartPadding;
-    const width = rect.width - padding.left - padding.right;
-
-    const x = e.clientX - rect.left - padding.left;
-    if (x < 0 || x > width) return;
-
-    const distance = (x / width) * maxDistance;
-    const nearestIndex = findNearestByDistance(trackPoints, distance);
-    const nearestPoint = trackPoints[nearestIndex];
-
-    if (nearestPoint) {
-      hoverMarker!.setLatLng([nearestPoint.lat, nearestPoint.lon]);
-      if (!map.hasLayer(hoverMarker!)) {
-        hoverMarker!.addTo(map);
-      }
-
-      document.getElementById('trail-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      const targetZoom = Math.max(map.getZoom(), 14);
-      map.setView([nearestPoint.lat, nearestPoint.lon], targetZoom);
-    }
+    const point = pointAt(e.clientX);
+    if (point) goToPoint(point);
   });
+
+  // The canvas is one picture to a screen reader and a dead spot to a keyboard,
+  // so it is offered as a slider along the trail: each step reads out the km
+  // and the height there.
+  canvas.tabIndex = 0;
+  canvas.setAttribute('role', 'slider');
+  canvas.setAttribute(
+    'aria-label',
+    'Elevation profile. Arrow keys move along the trail, Enter shows the point on the map'
+  );
+  resetProfileSlider();
+  canvas.addEventListener('keydown', e => {
+    // Alt+Left and friends belong to the browser.
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const km = profileKm;
+    const targets: Partial<Record<string, number>> = {
+      ArrowRight: km + maxDistance / 100,
+      ArrowUp: km + maxDistance / 100,
+      ArrowLeft: km - maxDistance / 100,
+      ArrowDown: km - maxDistance / 100,
+      PageUp: km + maxDistance / 10,
+      PageDown: km - maxDistance / 10,
+      Home: 0,
+      End: maxDistance,
+      Enter: km,
+    };
+    const target = targets[e.key];
+    if (target === undefined) return;
+    const nextKm = Math.min(maxDistance, Math.max(0, target));
+    const point = pointAtKm(nextKm);
+    if (!point) return;
+    e.preventDefault();
+    if (e.key === 'Enter') goToPoint(point);
+    else showPoint(point);
+    // Not the point's own km: on a sparse track the nearest point can be the
+    // one just left, and the next key press must still make headway.
+    profileKm = nextKm;
+  });
+  canvas.addEventListener('blur', clearProfileReading);
 
   canvas.style.cursor = 'pointer';
 }
@@ -2661,6 +2724,9 @@ function refreshDisplay(trail: Trail): void {
   maxDistance = trail.track.totalDistance;
 
   updateStats(trail);
+  // A reading left on the profile was measured in the other direction.
+  clearProfileReading();
+  resetProfileSlider();
   drawElevationProfile(trail.track.points, readOffTrackSections(trail.offTrackSections));
   renderOffTrackList(trail);
   renderWaypoints(trail.waypoints, trail.alternates, trail.sideTrips, trail.offTrailWaypoints);

@@ -76,6 +76,15 @@
   width: 100%;
   height: 100%;
 }
+/* A sideways drag reads the profile; an up or down one still scrolls the page. */
+#elevation-canvas {
+  touch-action: pan-y;
+  border-radius: inherit;
+}
+#elevation-canvas:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
 .off-track-sections {
   margin: -1.25rem 0 2rem;
   font-size: 0.875rem;
