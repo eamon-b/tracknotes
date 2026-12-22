@@ -121,7 +121,7 @@ export function renderFilterBar(state: ListFilterState): string {
   return `
     <div class="filter-search">
       <label class="visually-hidden" for="trail-search">Search trails</label>
-      <input type="search" id="trail-search" placeholder="Search by name, country or state" autocomplete="off" value="${escapeHtml(state.query)}">
+      <input type="search" id="trail-search" placeholder="Search by name, region or country" autocomplete="off" value="${escapeHtml(state.query)}">
     </div>
     <div class="filter-row">
       <div class="filter-chips" role="group" aria-label="Length">${chips}</div>
