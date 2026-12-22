@@ -1441,7 +1441,9 @@ export async function submitReport(
  * simply cancelled (its optimistic row + pending outbox item are removed); a
  * server-confirmed comment is optimistically removed locally and a `delete`
  * write is enqueued + drained. So is a local comment whose create is in flight
- * (outbox row `sending`): the PUT may land, so it gets a `delete` too.
+ * (outbox row `sending`): the PUT may land, so it gets a `delete` too. One that
+ * was sent after the screen last read it is server-confirmed, whatever
+ * `source` says.
  *
  * Each branch is one transaction, so a crash cannot leave half of it (a row
  * gone with its delete never queued).
@@ -1459,32 +1461,30 @@ export async function deleteOwnComment(
     // the photo rows are keyed by their own ids, so removing the comment's
     // row alone left them gated forever on a comment that will never confirm.
     await outboxRepo.removePhotosFor(tx, input.id);
+    // What the screen showed when Delete was tapped can be out of date: a drain
+    // may have sent the comment while the hiker was confirming. The stored row
+    // is asked too, or the server copy would stay up with nothing to remove it.
+    const stored = await commentsRepo.getById(tx, input.id);
+    const onServer = input.source === 'server' || stored?.source === 'server';
     await commentsRepo.deleteById(tx, input.id);
 
-    if (input.source === 'local') {
-      const create = await outboxRepo.getById(tx, input.id);
-      // Removing the row is what stops a drain that has not reached it yet
-      // (its `markSending` finds nothing). One already sending cannot be
-      // recalled.
-      await outboxRepo.remove(tx, input.id);
-      if (create?.status !== 'sending') return false;
-      // The create may land, so the comment is deleted after it. Its own id:
-      // the in-flight create still settles under the comment's id, and its
-      // `remove` on success would otherwise take this row with it.
-      await outboxRepo.enqueue(tx, {
-        id: uuidv4(),
-        kind: 'delete',
-        trailId: create.trailId,
-        waypointId: create.waypointId,
-        payload: { id: input.id },
-        createdAt,
-      });
-      return true;
-    }
+    // Removing the create's row is what stops a drain that has not reached it
+    // yet (its `markSending` finds nothing). One already sending cannot be
+    // recalled.
+    const queued = await outboxRepo.getById(tx, input.id);
+    const create = queued?.kind === 'comment' ? queued : null;
+    if (create) await outboxRepo.remove(tx, input.id);
+    const inFlight = create?.status === 'sending';
+    if (!onServer && !inFlight) return false;
 
     await outboxRepo.enqueue(tx, {
-      id: input.id,
+      // The create may land, so the comment is deleted after it, under a row id
+      // of its own: the in-flight create still settles under the comment's id,
+      // and its `remove` on success would otherwise take this row with it.
+      id: inFlight ? uuidv4() : input.id,
       kind: 'delete',
+      trailId: create?.trailId,
+      waypointId: create?.waypointId,
       payload: { id: input.id },
       createdAt,
     });
