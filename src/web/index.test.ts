@@ -417,6 +417,31 @@ describe('initLandingPage', () => {
     expect(($('trail-search') as HTMLInputElement).value).toBe('');
   });
 
+  it('says how many trails the filter keeps, and clears it from there without losing focus', async () => {
+    await initLandingPage(document, {
+      storage: memoryStorage(),
+      fetchCurated: async () => curated,
+      fetchCommunity: async () => null,
+      fetchImported: async () => imports,
+    });
+    expect($('filter-count').getAttribute('role')).toBe('status');
+    expect($('filter-count').textContent).toBe('');
+    expect($('filter-clear').hidden).toBe(true);
+
+    const search = $('trail-search') as HTMLInputElement;
+    search.value = 'track';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect($('filter-count').textContent).toBe('Showing 3 of 7 trails');
+    expect($('filter-clear').hidden).toBe(false);
+
+    $('filter-clear').focus();
+    $('filter-clear').click();
+    expect($('filter-count').textContent).toBe('');
+    expect($('filter-clear').hidden).toBe(true);
+    expect(document.activeElement).toBe($('trail-filter'));
+    expect($('trail-list').querySelectorAll('.trail-card')).toHaveLength(5);
+  });
+
   it('toggles length chips and restores a saved filter', async () => {
     const storage = memoryStorage({
       [FILTER_STORAGE_KEY]: JSON.stringify({ query: '', bands: ['long'], sort: 'length' }),

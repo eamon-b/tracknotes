@@ -14,6 +14,28 @@
   margin-bottom: 2rem;
 }
 
+.trail-filter:focus {
+  outline: none; /* focused by script only, after "Clear filters" */
+}
+
+/* How many trails the filter keeps, and the way out of it. */
+.filter-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* On the children, so the row takes no room while there is no filter. */
+.filter-status > * {
+  margin: -1rem 0 1.5rem;
+}
+
+.filter-status > :empty {
+  margin: 0;
+}
+
 .filter-search input {
   width: 100%;
   padding: 0.65rem 0.85rem;
