@@ -23,13 +23,16 @@ const SERVICE_GLYPHS: ReadonlyArray<{ flag: ServiceFlag; glyph: string; label: s
  * Six glyphs, greyed where the service is absent. Empty when the trail has no
  * POI data at all: a strip of six grey glyphs would read as "nothing here",
  * which is a different and more dangerous claim than "we do not know".
+ *
+ * Each glyph is an image named by its tooltip: read as text, a greyed one is
+ * announced as "shopping cart", the same as one that is there.
  */
 export function servicesStripHtml(services: StopServices | undefined): string {
   if (!services) return '';
   const glyphs = SERVICE_GLYPHS.map(({ flag, glyph, label }) => {
     const present = services[flag];
     const title = present ? label : `No ${label.toLowerCase()} nearby`;
-    return `<span class="stop-svc${present ? '' : ' is-off'}" title="${escapeHtml(title)}">${glyph}</span>`;
+    return `<span class="stop-svc${present ? '' : ' is-off'}" role="img" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}">${glyph}</span>`;
   }).join('');
   return `<div class="stop-services">${glyphs}</div>`;
 }

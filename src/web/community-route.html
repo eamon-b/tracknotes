@@ -36,6 +36,7 @@
           This community route doesn't exist, or it is no longer shared.
         </p>
         <div class="cta-buttons import-cta" style="justify-content:center">
+          <button type="button" id="retry-btn" class="community-btn is-primary" hidden>Try again</button>
           <a class="cta-button primary" href="./">Browse trails</a>
           <a class="cta-button" href="./upload.html">Share a route</a>
         </div>
@@ -149,6 +150,7 @@
       <!-- Shown instead of the map when the track cannot be drawn: a hidden
            route (no public copy while hidden) or a failed download. -->
       <p class="import-note" id="no-track-note" hidden></p>
+      <button type="button" id="track-retry-btn" class="community-btn" hidden>Try again</button>
 
       <div id="trail-body">
       <div class="trail-stats">

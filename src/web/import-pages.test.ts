@@ -23,8 +23,8 @@
 import 'fake-indexeddb/auto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { closeImportedTrailsDb, getTrail, listTrailSummaries } from './imported-trails-db';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { closeImportedTrailsDb, deleteTrail, getTrail, listTrailSummaries, putTrail } from './imported-trails-db';
 import { IMPORTED_PLAN_FILLS, PLAN_SHELL_MARKER, inlinePlanShell } from '../../scripts/lib/plan-shell';
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -48,6 +48,8 @@ const fixture = (rel: string): string => fs.readFileSync(path.join(ROOT, rel), '
 function chooseFile(name: string, text: string): void {
   pickFile(new File([text], name, { type: 'application/gpx+xml' }));
 }
+
+const bytesOf = (text: string): ArrayBuffer => new TextEncoder().encode(text).buffer as ArrayBuffer;
 
 function pickFile(file: File): void {
   const input = document.getElementById('file-input') as HTMLInputElement;
@@ -87,14 +89,14 @@ beforeEach(async () => {
     return 0;
   };
   Element.prototype.scrollIntoView = () => {};
-  // jsdom predates Blob.text(); browsers have had it since 2019.
-  if (typeof Blob.prototype.text !== 'function') {
-    Blob.prototype.text = function (this: Blob) {
-      return new Promise<string>((resolve, reject) => {
+  // jsdom predates Blob.arrayBuffer(); browsers have had it since 2019.
+  if (typeof Blob.prototype.arrayBuffer !== 'function') {
+    Blob.prototype.arrayBuffer = function (this: Blob) {
+      return new Promise<ArrayBuffer>((resolve, reject) => {
         const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
+        reader.onload = () => resolve(reader.result as ArrayBuffer);
         reader.onerror = () => reject(reader.error);
-        reader.readAsText(this);
+        reader.readAsArrayBuffer(this);
       });
     };
   }
@@ -164,11 +166,11 @@ describe('upload.html', () => {
     // one that will fail.
     let finishOld: (text: string) => void = () => {};
     const slow = new File([''], 'slow.gpx');
-    slow.text = () => new Promise<string>(resolve => (finishOld = resolve));
+    slow.arrayBuffer = () => new Promise(resolve => (finishOld = text => resolve(bytesOf(text))));
     pickFile(slow);
     let failOld: (err: Error) => void = () => {};
     const broken = new File([''], 'broken.gpx');
-    broken.text = () => new Promise<string>((_resolve, reject) => (failOld = reject));
+    broken.arrayBuffer = () => new Promise((_resolve, reject) => (failOld = reject));
     pickFile(broken);
 
     chooseFile('Cape_to_Cape_Track.gpx', fixture('data/trails/cape_to_cape/Cape_to_Cape_Track.gpx'));
@@ -195,6 +197,79 @@ describe('upload.html', () => {
     expect($('error').hidden).toBe(false);
     expect($('error-message').textContent).toMatch(/coordinate|lat|lon/i);
     expect($('report').hidden).toBe(true);
+  });
+});
+
+describe('importing a file that is already saved', () => {
+  afterEach(async () => {
+    for (const { id } of await listTrailSummaries()) await deleteTrail(id);
+  });
+
+  const save = async (): Promise<void> => {
+    ($('save-btn') as HTMLButtonElement).click();
+    await flush();
+  };
+
+  it('says so, and keeps the name, categories and points of interest of the saved copy', async () => {
+    loadPage('upload.html');
+    await import('./upload');
+    chooseFile('kw.gpx', fixture('tests/fixtures/gpx/keyword-waypoints.gpx'));
+    await flush();
+    expect($('already-saved').hidden).toBe(true);
+    await save();
+
+    const id = (await listTrailSummaries())[0].id;
+    const record = (await getTrail(id))!;
+    record.name = 'Renamed';
+    record.trail.waypoints[0].type = 'water';
+    record.trail.pois = [{ id: 'osm-1', category: 'water', name: 'Tap', lat: 0, lon: 0 }] as never;
+    await putTrail(record);
+
+    chooseFile('kw.gpx', fixture('tests/fixtures/gpx/keyword-waypoints.gpx'));
+    await flush();
+    expect($('already-saved').hidden).toBe(false);
+    expect($('already-saved-name').textContent).toBe('Renamed');
+    expect(($('trail-name') as HTMLInputElement).value).toBe('Renamed');
+    await save();
+
+    const after = (await getTrail(id))!;
+    expect(after.name).toBe('Renamed');
+    expect(after.trail.waypoints[0].type).toBe('water');
+    expect(after.trail.pois).toHaveLength(1);
+  });
+
+  it('renames a saved trail from its own page', async () => {
+    loadPage('upload.html');
+    await import('./upload');
+    chooseFile('kw.gpx', fixture('tests/fixtures/gpx/keyword-waypoints.gpx'));
+    await flush();
+    await save();
+    const id = (await listTrailSummaries())[0].id;
+
+    vi.resetModules();
+    loadPage('my-trail.html', `?id=${id}`);
+    await import('./my-trail');
+    await flush();
+    window.prompt = () => '  <b>New</b> name ';
+    ($('rename-trail-btn') as HTMLButtonElement).click();
+    await flush();
+
+    expect($('trail-title').textContent).toBe('<b>New</b> name');
+    const stored = (await getTrail(id))!;
+    expect(stored.name).toBe('<b>New</b> name');
+    expect(stored.trail.config.shortName).toBe('<b>New</b> name');
+  });
+});
+
+describe('upload.html without a mouse or a screen', () => {
+  it('keeps the file input focusable and announces the preview', async () => {
+    loadPage('upload.html');
+    await import('./upload');
+    expect($('file-input').hidden).toBe(false);
+    chooseFile('kw.gpx', fixture('tests/fixtures/gpx/keyword-waypoints.gpx'));
+    await flush();
+    expect($('import-announce').getAttribute('role')).toBe('status');
+    expect($('import-announce').textContent).toMatch(/^Import preview ready: .+ km/);
   });
 });
 

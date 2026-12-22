@@ -159,6 +159,7 @@ export async function getCommunityRoute(
   return apiRequest<CommunityRouteDetail>(routePath(id), {
     token: session?.token,
     fetchImpl: deps.fetchImpl,
+    signal: deps.signal,
   });
 }
 
@@ -409,7 +410,7 @@ export async function fetchCommunityTrail(
   const doFetch = deps.fetchImpl ?? fetch;
   let response: Response;
   try {
-    response = await doFetch(url.href, { headers: { Accept: 'application/json' } });
+    response = await doFetch(url.href, { headers: { Accept: 'application/json' }, signal: deps.signal });
   } catch (cause) {
     throw new NetworkError('Could not download the route', cause);
   }

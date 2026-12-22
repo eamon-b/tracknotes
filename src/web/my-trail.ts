@@ -7,13 +7,21 @@
  * handed in, because an imported trail exists nowhere but this browser.
  */
 
-import { clearDirectionPreference, initTrailViewer, setTrailPois } from './trails/trail-viewer';
+import { clearDirectionPreference, initTrailViewer, setTrailName, setTrailPois } from './trails/trail-viewer';
 import { clearPlanStorage } from './trails/plan-state';
 import { dedupCandidates, markDuplicatePois, markSelfDuplicatePois } from '@lib/poi-dedup';
 import { dropNoisePois } from '@lib/poi-noise';
 import { thinUrbanPois } from '@lib/poi-urban';
 import type { ProcessedTrail, TrailPOI } from '@lib/trail-types';
-import { deleteTrail, getTrail, isIndexedDbAvailable, putTrail, updateTrailPois } from './imported-trails-db';
+import {
+  deleteTrail,
+  getTrail,
+  isIndexedDbAvailable,
+  putTrail,
+  renameTrail,
+  storageErrorText,
+  updateTrailPois,
+} from './imported-trails-db';
 import { initTracknotesExport } from './tracknotes-export';
 import { escapeHtml, getQueryParam, overpassEndpointOverride } from './web-utils';
 
@@ -119,7 +127,11 @@ async function saveWaypointType(trailId: string, waypointId: string, nextType: s
     throw new Error('that waypoint is not in the stored copy of this trail');
   }
 
-  await putTrail(record);
+  try {
+    await putTrail(record);
+  } catch (err) {
+    throw new Error(storageErrorText(err), { cause: err });
+  }
 }
 
 /**
@@ -133,13 +145,51 @@ async function saveWaypointType(trailId: string, waypointId: string, nextType: s
  */
 let typeWriteQueue: Promise<void> = Promise.resolve();
 
-function queueWaypointTypeWrite(trailId: string, waypointId: string, nextType: string): Promise<void> {
-  const run = typeWriteQueue.then(() => saveWaypointType(trailId, waypointId, nextType));
+function queueWrite<T>(write: () => Promise<T>): Promise<T> {
+  const run = typeWriteQueue.then(write);
   typeWriteQueue = run.then(
     () => undefined,
     () => undefined
   );
   return run;
+}
+
+function queueWaypointTypeWrite(trailId: string, waypointId: string, nextType: string): Promise<void> {
+  return queueWrite(() => saveWaypointType(trailId, waypointId, nextType));
+}
+
+/** The longest name the box on upload.html takes. */
+const TRAIL_NAME_MAX = 120;
+
+/**
+ * Rename: the name was otherwise fixed at import. In the queue with the
+ * category edits, whose read-modify-write would put the old name back.
+ */
+function initRenameButton(trailId: string, trail: ProcessedTrail): void {
+  const button = document.getElementById('rename-trail-btn') as HTMLButtonElement | null;
+  if (!button) return;
+
+  button.addEventListener('click', () => {
+    const current = trail.config.name;
+    const name = window.prompt('Trail name', current)?.trim().slice(0, TRAIL_NAME_MAX);
+    if (!name || name === current) return;
+    button.disabled = true;
+    void queueWrite(() => renameTrail(trailId, name))
+      .then(found => {
+        if (!found) throw new Error('it is no longer in this browser’s storage');
+        // The exports and the delete prompt read this object, the viewer its own.
+        trail.config.name = name;
+        trail.config.shortName = name;
+        setTrailName(name);
+        applyTrailIdentity(name, trailId);
+      })
+      .catch((err: unknown) => {
+        window.alert(`Could not rename this trail: ${storageErrorText(err)}.`);
+      })
+      .finally(() => {
+        button.disabled = false;
+      });
+  });
 }
 
 // === OpenStreetMap points of interest ===
@@ -332,7 +382,7 @@ function initPoiPanel(trailId: string, trail: ProcessedTrail): void {
         } catch (err: unknown) {
           setWarning(
             `Found ${result.pois.length} points of interest, but they could not be saved: ` +
-              `${err instanceof Error ? err.message : String(err)}`
+              `${storageErrorText(err)}.`
           );
           return;
         }
@@ -380,12 +430,12 @@ function initPoiPanel(trailId: string, trail: ProcessedTrail): void {
   });
 }
 
-function initDeleteButton(trailId: string, name: string): void {
+function initDeleteButton(trailId: string, trail: ProcessedTrail): void {
   const button = document.getElementById('delete-trail-btn') as HTMLButtonElement | null;
   if (!button) return;
 
   button.addEventListener('click', () => {
-    if (!window.confirm(`Delete "${name}"? This removes it from this browser for good.`)) {
+    if (!window.confirm(`Delete "${trail.config.name}"? This removes it from this browser for good.`)) {
       return;
     }
     button.disabled = true;
@@ -440,7 +490,9 @@ async function init(): Promise<void> {
   // it on `my-plan.html` when there is one (see `./tracknotes-export`).
   initTracknotesExport({ trail: () => record.trail, planTrailId: record.trail.config.id });
   initPoiPanel(storedId, record.trail);
-  initDeleteButton(record.id, name);
+  record.trail.config.name = name;
+  initRenameButton(storedId, record.trail);
+  initDeleteButton(record.id, record.trail);
 
   // The panel must be laid out before the viewer runs: Leaflet and the
   // elevation canvas both size themselves from the live bounding box.

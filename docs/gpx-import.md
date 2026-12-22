@@ -16,6 +16,10 @@ so a file imports identically everywhere.
 - `.tracknotes.json` files exported from the web "Export for Tracknotes"
   button are also accepted on mobile; they skip the pipeline below and load
   as already-built trails. See [The web-to-phone file](#the-web-to-phone-file).
+- On the web, a file is read as UTF-8 when it is valid UTF-8, and otherwise in
+  the encoding its first line declares (`encoding="ISO-8859-1"`, say), so
+  accented names survive. Any other kind of file (KML, FIT, a zip, a web page)
+  is refused with a sentence saying what it is.
 
 Nothing is uploaded to a server unless you choose to
 [share the route with the community](#sharing-with-the-community). The file is
@@ -353,6 +357,10 @@ built, so it keeps any line the trail has.
   a duplicate. Changing anything in the file makes a new guide (the plan a
   web export carries does not count: see
   [The web-to-phone file](#the-web-to-phone-file)).
+- On the web, importing a file you have already saved says so, and saving it
+  again keeps the name, the categories you changed, the points of interest,
+  fetched elevation and your plan. **Rename** on the trail's page changes the
+  name without importing again.
 - Waypoint ids are minted locally (`uw_…`) and never sent to the comments
   service; imported trails have no shared comments.
 
