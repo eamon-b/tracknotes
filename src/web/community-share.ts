@@ -54,7 +54,10 @@ export interface CommunityShareSource {
 }
 
 export interface CommunityShareController {
-  /** Show the panel for a freshly saved import. */
+  /**
+   * Show the panel for a freshly saved import. Saving the import already shown
+   * again (to rename it, say) keeps what was typed for it, until it is shared.
+   */
   open(source: CommunityShareSource): void;
   /** Swap in a changed trail (e.g. elevation filled in) and re-run the checks. */
   refresh(trail?: ProcessedTrail): void;
@@ -353,6 +356,16 @@ export function initCommunityShare(): CommunityShareController {
 
   return {
     open(next) {
+      if (source && done.hidden && source.trail.config.id === next.trail.config.id) {
+        // The same import saved again. The route name follows the trail's
+        // unless the hiker gave it one of its own.
+        if (nameInput.value === source.name.slice(0, COMMUNITY_LIMITS.nameMax)) {
+          nameInput.value = next.name.slice(0, COMMUNITY_LIMITS.nameMax);
+        }
+        source = next;
+        runChecks();
+        return;
+      }
       // A fresh form per import: nothing typed for the previous route carries over.
       cancelScheduledChecks();
       source = next;

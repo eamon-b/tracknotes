@@ -341,6 +341,22 @@ describe('initCommunityShare', () => {
     expect($('community-checks').textContent).toMatch(/Fail/);
   });
 
+  it('keeps what was typed when the same import is saved again under another name', async () => {
+    const { share, trail } = await openPanel();
+    fillIn();
+    share.open({ trail, name: 'Route A, renamed', gpxText: GPX });
+    expect($<HTMLInputElement>('community-name').value).toBe('Route A, renamed');
+    expect($<HTMLTextAreaElement>('community-description').value).toMatch(/^Coastal walk/);
+    expect($<HTMLInputElement>('community-credit').value).toBe('Recorded by me');
+    expect($<HTMLInputElement>('community-rights').checked).toBe(true);
+    expect($<HTMLButtonElement>('community-submit').disabled).toBe(false);
+
+    // A route name of the hiker's own is left alone.
+    $<HTMLInputElement>('community-name').value = 'My public name';
+    share.open({ trail, name: 'Third', gpxText: GPX });
+    expect($<HTMLInputElement>('community-name').value).toBe('My public name');
+  });
+
   it('checks and sends the GPX text, and leaves it out when unticked', async () => {
     const calls = stubSubmit(201, { id: 'c_abcdefghijklmnop' });
     const { spy } = await openPanel();
