@@ -34,7 +34,7 @@ import { linkifyText } from '../linkify-text';
 import { addBaseLayers, currentBasemapTheme } from './basemaps';
 import { isNewZealandTrail } from '@lib/nz-topo50';
 import { mainRouteColors } from './route-colors';
-import { buildGpx, csvQuote } from './trail-export';
+import { buildGpx, csvBlob, csvQuote } from './trail-export';
 import { loadWatchPrefs, saveWatchPrefs } from './watch-export-prefs';
 import { bundledTrailLink, initWatchExport } from './watch-export-ui';
 import { waypointFamilyClass, waypointIcon } from './waypoint-icons';
@@ -261,6 +261,10 @@ let accessPathShown: Array<[number, number]> | null = null;
 let expandedWaypointIndex: number | null = null;
 let expandedVariantKey: string | null = null;
 let expandedVariantWaypointIndex: number | null = null;
+/** Where along the trail the elevation profile's keyboard slider stands. */
+let profileKm = 0;
+/** Shrinks the full-window map back into the page; null until the map has its expand button. */
+let collapseExpandedMap: (() => void) | null = null;
 let chartPadding = { top: 20, right: 20, bottom: 30, left: 50 };
 
 // Trail direction state management
@@ -390,6 +394,10 @@ function poiControlHost(): HTMLElement | null {
     }
     savePoiFilterState(poiFilter);
     refreshPois();
+    // The re-render replaced the checkbox just used: hand focus to its
+    // successor, or a keyboard user is thrown back to the top of the page.
+    const selector = category ? `[data-poi-category="${category}"]` : '#poi-enabled';
+    host.querySelector<HTMLInputElement>(selector)?.focus();
   });
 
   poiControl = host;
@@ -989,6 +997,7 @@ function initMap(trail: Trail): void {
 
     L.control.scale({ metric: true, imperial: false }).addTo(map);
     addExpandControl(map);
+    addMapSkipLink(map);
 
     maxDistance = trail.track.totalDistance;
 
@@ -1001,6 +1010,7 @@ function initMap(trail: Trail): void {
     drawPoiMarkers();
 
     hoverMarker = L.marker([0, 0], {
+      keyboard: false, // a readout, not something to tab to
       icon: L.divIcon({
         className: 'elevation-hover-marker',
         iconSize: [12, 12],
@@ -1017,6 +1027,18 @@ function initMap(trail: Trail): void {
         '<p style="padding: 2rem; text-align: center; color: var(--text-secondary);">Failed to load map. Please try refreshing the page.</p>';
     }
   }
+}
+
+/**
+ * "Skip the map", shown when a keyboard reaches it: every marker is a tab stop,
+ * and a long trail has hundreds of them between here and the rest of the page.
+ */
+function addMapSkipLink(leafletMap: L.Map): void {
+  const link = document.createElement('a');
+  link.href = '#elevation-canvas';
+  link.className = 'map-skip-link';
+  link.textContent = 'Skip the map';
+  leafletMap.getContainer().insertAdjacentElement('beforebegin', link);
 }
 
 const EXPAND_ICON =
@@ -1068,8 +1090,12 @@ function addExpandControl(leafletMap: L.Map): void {
   new ExpandControl({ position: 'topleft' }).addTo(leafletMap);
   renderButton(false);
 
+  collapseExpandedMap = () => {
+    if (container.classList.contains('is-expanded')) setExpanded(false);
+  };
+
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && container.classList.contains('is-expanded')) setExpanded(false);
+    if (e.key === 'Escape') collapseExpandedMap?.();
   });
 }
 
@@ -1292,6 +1318,7 @@ function drawTermini(termini: RouteVariant[]): void {
     const end = terminus.points[terminus.points.length - 1];
     L.marker([end.lat, end.lon], {
       icon: createWaypointIcon(endWaypoint?.type ?? 'endpoint'),
+      title: endName,
     })
       .addTo(map!)
       .bindPopup(
@@ -1372,8 +1399,10 @@ function drawWaypointMarkers(waypoints: Waypoint[]): void {
   if (!waypoints || waypoints.length === 0) return;
 
   waypoints.forEach((wp, index) => {
+    // The title is the marker's hover text and its only name to a screen reader.
     const marker = L.marker([wp.lat, wp.lon], {
       icon: createWaypointIcon(wp.type),
+      title: wp.name || 'Waypoint',
     })
       .addTo(map!)
       .bindPopup(() => waypointPopupHtml(wp, index));
@@ -1400,6 +1429,7 @@ function drawOffTrailWaypointMarkers(waypoints: OffTrailWaypoint[]): void {
     const marker = L.marker([wp.lat, wp.lon], {
       icon: createWaypointIcon(wp.type),
       opacity: 1,
+      title: wp.name || 'Waypoint',
     })
       .addTo(map!)
       .bindPopup(
@@ -1464,9 +1494,11 @@ function showElevationHover(distance: number, elevation: number): void {
   }
 
   if (tooltip) {
-    tooltip.style.left = `${xPos + 10}px`;
     tooltip.textContent = `${distance.toFixed(1)} km, ${Math.round(elevation)}m`;
     tooltip.style.display = 'block';
+    // To the left of the line where the right-hand side would run off the page.
+    const fitsRight = xPos + 10 + tooltip.offsetWidth <= rect.width;
+    tooltip.style.left = `${fitsRight ? xPos + 10 : xPos - 10 - tooltip.offsetWidth}px`;
   }
 }
 
@@ -1475,6 +1507,28 @@ function hideElevationHover(): void {
   const tooltip = document.querySelector('.elevation-profile .hover-tooltip') as HTMLElement;
   if (hoverLine) hoverLine.style.display = 'none';
   if (tooltip) tooltip.style.display = 'none';
+}
+
+/** Take the reading off the profile, and its marker off the map. */
+function clearProfileReading(): void {
+  if (map && hoverMarker && map.hasLayer(hoverMarker)) map.removeLayer(hoverMarker);
+  hideElevationHover();
+}
+
+/** Keep the profile's slider value on the point being read. */
+function setProfileSlider(point: TrackPoint): void {
+  profileKm = point.dist;
+  const canvas = document.getElementById('elevation-canvas');
+  canvas?.setAttribute('aria-valuenow', point.dist.toFixed(3));
+  canvas?.setAttribute('aria-valuetext', `${point.dist.toFixed(1)} km, ${Math.round(point.ele)} m elevation`);
+}
+
+/** Put the slider back at the start of the trail, in the direction shown. */
+function resetProfileSlider(): void {
+  const canvas = document.getElementById('elevation-canvas');
+  canvas?.setAttribute('aria-valuemin', '0');
+  canvas?.setAttribute('aria-valuemax', maxDistance.toFixed(3));
+  if (trackPoints.length > 0) setProfileSlider(trackPoints[0]);
 }
 
 function handleTableRowClick(waypointIndex: number): void {
@@ -1495,7 +1549,14 @@ function handleTableRowClick(waypointIndex: number): void {
   }
 }
 
+/** A marker popup's "Show in table": bring the waypoint's row into view and open it. */
 function scrollToTableRow(waypointIndex: number): void {
+  // The full-window map covers the table, so it has to give way first.
+  collapseExpandedMap?.();
+
+  // Every marker stays on the map under a filter, so the row asked for may be
+  // one the filter hides. Asking for it wins over the filter.
+  if (!document.getElementById(`waypoint-row-${waypointIndex}`)) setWaypointFilter('all');
   const row = document.getElementById(`waypoint-row-${waypointIndex}`);
   if (!row) return;
 
@@ -1504,18 +1565,11 @@ function scrollToTableRow(waypointIndex: number): void {
   row.classList.add('highlight-selected');
   setTimeout(() => row.classList.remove('highlight-selected'), 2000);
 
-  // Expand the row (collapse any other expanded row first, per accordion behavior)
-  if (expandedWaypointIndex !== null && expandedWaypointIndex !== waypointIndex) {
-    collapseWaypointDetail(expandedWaypointIndex);
-  }
-  if (expandedWaypointIndex !== waypointIndex) {
-    const trail = trailState.currentTrail;
-    const wp = trail?.waypoints?.[waypointIndex];
-    if (wp) {
-      expandWaypointDetail(waypointIndex, wp);
-      expandedWaypointIndex = waypointIndex;
-    }
-  }
+  // Keyboard focus follows, so the next Tab carries on from the row.
+  row.focus({ preventScroll: true });
+
+  // Opens the row and closes whichever other one was open.
+  if (expandedWaypointIndex !== waypointIndex) toggleWaypointExpansion(waypointIndex);
 }
 
 function toggleWaypointExpansion(waypointIndex: number): void {
@@ -1947,6 +2001,8 @@ function handleOffTrailShowOnMap(index: number): void {
   document.getElementById('trail-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   const targetZoom = Math.max(map.getZoom(), 14);
   map.setView([wp.lat, wp.lon], targetZoom);
+  // Says which of the markers now in view it is, as a main waypoint's does.
+  offTrailMarkers[index]?.openPopup();
 }
 
 function handleVariantShowOnMap(variantKey: string): void {
@@ -1972,11 +2028,29 @@ function handleVariantWaypointShowOnMap(variantKey: string, wpIndex: number): vo
   document.getElementById('trail-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   const targetZoom = Math.max(map.getZoom(), 14);
   map.setView([wp.lat, wp.lon], targetZoom);
+  // Most of these have no marker of their own, so the popup is what shows
+  // where the place is.
+  L.popup()
+    .setLatLng([wp.lat, wp.lon])
+    .setContent(
+      `<strong>${escapeHtml(wp.name || 'Waypoint')}</strong><br>${escapeHtml(waypointTypeLabel(wp.type))}` +
+        `<br>On ${escapeHtml(variant.name || 'an unnamed route')}` +
+        waypointOsmDetailsHtml(trail, wp.id)
+    )
+    .openOn(map);
 }
 
 function setupElevationHover(): void {
   const canvas = document.getElementById('elevation-canvas') as HTMLCanvasElement;
   const profileDiv = document.querySelector('.elevation-profile') as HTMLElement;
+
+  // The map sets these too, but the profile has to read without one (Leaflet
+  // comes from a CDN, and the page stands without it).
+  const shown = trailState.currentTrail;
+  if (shown) {
+    trackPoints = shown.track.points;
+    maxDistance = shown.track.totalDistance;
+  }
 
   const hoverLine = document.createElement('div');
   hoverLine.className = 'hover-line';
@@ -1986,66 +2060,95 @@ function setupElevationHover(): void {
   tooltip.className = 'hover-tooltip';
   profileDiv.appendChild(tooltip);
 
-  canvas.addEventListener('mousemove', e => {
-    if (!trackPoints.length || !map) return;
-
+  /** The track point under a pointer, or null in the margins around the plot. */
+  const pointAt = (clientX: number): TrackPoint | null => {
     const rect = canvas.getBoundingClientRect();
-    const padding = chartPadding;
-    const width = rect.width - padding.left - padding.right;
+    const width = rect.width - chartPadding.left - chartPadding.right;
+    const x = clientX - rect.left - chartPadding.left;
+    if (x < 0 || x > width) return null;
+    return pointAtKm((x / width) * maxDistance);
+  };
+  const pointAtKm = (km: number): TrackPoint | null => trackPoints[findNearestByDistance(trackPoints, km)] ?? null;
 
-    const x = e.clientX - rect.left - padding.left;
-    if (x < 0 || x > width) {
-      hideElevationHover();
-      if (map.hasLayer(hoverMarker!)) map.removeLayer(hoverMarker!);
-      return;
+  /** Read one point out on the profile, and mark it on the map when there is one. */
+  const showPoint = (point: TrackPoint): void => {
+    if (map && hoverMarker) {
+      hoverMarker.setLatLng([point.lat, point.lon]);
+      if (!map.hasLayer(hoverMarker)) hoverMarker.addTo(map);
     }
+    showElevationHover(point.dist, point.ele);
+    setProfileSlider(point);
+  };
 
-    const distance = (x / width) * maxDistance;
+  const goToPoint = (point: TrackPoint): void => {
+    if (!map) return;
+    showPoint(point);
+    document.getElementById('trail-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    map.setView([point.lat, point.lon], Math.max(map.getZoom(), 14));
+  };
 
-    const nearestIndex = findNearestByDistance(trackPoints, distance);
-    const nearestPoint = trackPoints[nearestIndex];
-
-    if (nearestPoint) {
-      hoverMarker!.setLatLng([nearestPoint.lat, nearestPoint.lon]);
-      if (!map.hasLayer(hoverMarker!)) {
-        hoverMarker!.addTo(map);
-      }
-      showElevationHover(nearestPoint.dist, nearestPoint.ele);
-    }
+  // Pointer events, so a finger dragged along the profile reads it as a mouse
+  // does (`touch-action: pan-y` leaves only vertical drags to the page). A
+  // finger covers what it points at, so its reading stays after it lifts.
+  const readPointer = (e: PointerEvent): void => {
+    const point = pointAt(e.clientX);
+    if (point) showPoint(point);
+    else clearProfileReading();
+  };
+  canvas.addEventListener('pointerdown', readPointer);
+  canvas.addEventListener('pointermove', readPointer);
+  // The browser took the touch over to scroll the page.
+  canvas.addEventListener('pointercancel', clearProfileReading);
+  canvas.addEventListener('pointerleave', e => {
+    if (e.pointerType !== 'touch') clearProfileReading();
   });
-
-  canvas.addEventListener('mouseleave', () => {
-    if (map && map.hasLayer(hoverMarker!)) {
-      map.removeLayer(hoverMarker!);
-    }
-    hideElevationHover();
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' && e.target !== canvas) clearProfileReading();
   });
 
   canvas.addEventListener('click', e => {
-    if (!trackPoints.length || !map) return;
-
-    const rect = canvas.getBoundingClientRect();
-    const padding = chartPadding;
-    const width = rect.width - padding.left - padding.right;
-
-    const x = e.clientX - rect.left - padding.left;
-    if (x < 0 || x > width) return;
-
-    const distance = (x / width) * maxDistance;
-    const nearestIndex = findNearestByDistance(trackPoints, distance);
-    const nearestPoint = trackPoints[nearestIndex];
-
-    if (nearestPoint) {
-      hoverMarker!.setLatLng([nearestPoint.lat, nearestPoint.lon]);
-      if (!map.hasLayer(hoverMarker!)) {
-        hoverMarker!.addTo(map);
-      }
-
-      document.getElementById('trail-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      const targetZoom = Math.max(map.getZoom(), 14);
-      map.setView([nearestPoint.lat, nearestPoint.lon], targetZoom);
-    }
+    const point = pointAt(e.clientX);
+    if (point) goToPoint(point);
   });
+
+  // The canvas is one picture to a screen reader and a dead spot to a keyboard,
+  // so it is offered as a slider along the trail: each step reads out the km
+  // and the height there.
+  canvas.tabIndex = 0;
+  canvas.setAttribute('role', 'slider');
+  canvas.setAttribute(
+    'aria-label',
+    'Elevation profile. Arrow keys move along the trail, Enter shows the point on the map'
+  );
+  resetProfileSlider();
+  canvas.addEventListener('keydown', e => {
+    // Alt+Left and friends belong to the browser.
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const km = profileKm;
+    const targets: Partial<Record<string, number>> = {
+      ArrowRight: km + maxDistance / 100,
+      ArrowUp: km + maxDistance / 100,
+      ArrowLeft: km - maxDistance / 100,
+      ArrowDown: km - maxDistance / 100,
+      PageUp: km + maxDistance / 10,
+      PageDown: km - maxDistance / 10,
+      Home: 0,
+      End: maxDistance,
+      Enter: km,
+    };
+    const target = targets[e.key];
+    if (target === undefined) return;
+    const nextKm = Math.min(maxDistance, Math.max(0, target));
+    const point = pointAtKm(nextKm);
+    if (!point) return;
+    e.preventDefault();
+    if (e.key === 'Enter') goToPoint(point);
+    else showPoint(point);
+    // Not the point's own km: on a sparse track the nearest point can be the
+    // one just left, and the next key press must still make headway.
+    profileKm = nextKm;
+  });
+  canvas.addEventListener('blur', clearProfileReading);
 
   canvas.style.cursor = 'pointer';
 }
@@ -2303,13 +2406,13 @@ function renderWaypoints(
             <span class="variant-action">${actionLabel} here</span>
           </span>
         </td>
-        <td colspan="3" class="variant-stats-cell">
+        <td colspan="2" class="variant-stats-cell">
           <span class="variant-inline-stats">
             ${variant.distance} km \u00B7 +${variant.elevation?.ascent || 0}m / -${variant.elevation?.descent || 0}m
           </span>
         </td>
         <td class="numeric">${distance?.toFixed(1) ?? '-'}</td>
-        <td colspan="3">
+        <td colspan="4">
           <span class="variant-type-badge ${typeClass}">${typeLabel}</span>
         </td>
       </tr>
@@ -2486,6 +2589,8 @@ function exportDatasheet(trail: Trail): void {
 
   lines.push(`# ${config.name} - Trail Datasheet`);
   lines.push(`# Region: ${config.region}`);
+  // Every km below is counted this way, so the file has to say which way it is.
+  lines.push(`# Direction: ${getDirectionLabel(trailState.isReversed)}`);
   lines.push(`# Total Distance: ${track.totalDistance.toFixed(1)} km`);
   lines.push(`# Total Ascent: ${Math.round(track.totalAscent)} m`);
   lines.push(`# Total Descent: ${Math.round(track.totalDescent)} m`);
@@ -2559,6 +2664,33 @@ function exportDatasheet(trail: Trail): void {
     }
   }
 
+  // The places on those routes, as each route's own table lists them. Total is
+  // trail km: the junction's, plus the walk along the route.
+  const variantStops = isFiltered
+    ? []
+    : [...(alternates || []), ...(sideTrips || [])].flatMap(route =>
+        (route.waypoints || []).map(wp => ({ route: route.name || 'Unnamed', wp }))
+      );
+  if (variantStops.length > 0) {
+    lines.push('');
+    lines.push('# Waypoints on Alternates and Side Trips');
+    lines.push('Route,Location,Type,Elevation (m),Distance (km),Total (km),Gain (m),Loss (m),Notes');
+    for (const { route, wp } of variantStops) {
+      const row = [
+        csvQuote(route),
+        csvQuote(wp.name || 'Unnamed'),
+        csvQuote(wp.type || 'waypoint'),
+        wp.elevation ?? '',
+        wp.distance?.toFixed(1) ?? '',
+        wp.totalDistance?.toFixed(1) ?? '',
+        wp.ascent ?? '',
+        wp.descent ?? '',
+        csvQuote(wp.description || ''),
+      ];
+      lines.push(row.join(','));
+    }
+  }
+
   // Off-trail waypoints stay visible under a filter (a spring 200 m off-trail is
   // a real water source), so they stay in the export — filtered to the family.
   const offTrail = (trail.offTrailWaypoints || []).filter(wp => !isFiltered || matchesWaypointFamily(wp.type, filter));
@@ -2578,8 +2710,7 @@ function exportDatasheet(trail: Trail): void {
   }
 
   const csvContent = lines.join('\n');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(csvBlob(csvContent));
 
   const link = document.createElement('a');
   link.href = url;
@@ -2651,6 +2782,9 @@ function refreshDisplay(trail: Trail): void {
   maxDistance = trail.track.totalDistance;
 
   updateStats(trail);
+  // A reading left on the profile was measured in the other direction.
+  clearProfileReading();
+  resetProfileSlider();
   drawElevationProfile(trail.track.points, readOffTrackSections(trail.offTrackSections));
   renderOffTrackList(trail);
   renderWaypoints(trail.waypoints, trail.alternates, trail.sideTrips, trail.offTrailWaypoints);

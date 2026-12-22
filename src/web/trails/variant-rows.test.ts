@@ -146,4 +146,17 @@ describe('variant rows', () => {
     // 80 m reads as "here", so the rejoin carries no caveat.
     expect(openDetail()).toContain('Rejoins: 34.0 km Show on map');
   });
+
+  it("puts a junction's km under the Total (km) heading", async () => {
+    await boot(makeTrail([variant({ name: 'Detour', startDistance: 62.9, endDistance: 66 })]));
+
+    const headings = [...document.querySelectorAll('.waypoints-table thead th')].map(th => th.textContent);
+    for (const row of document.querySelectorAll<HTMLTableRowElement>('.waypoints-table tr.variant-row')) {
+      const km = row.querySelector<HTMLTableCellElement>('td.numeric')!;
+      const cells = [...row.cells];
+      const column = cells.slice(0, cells.indexOf(km)).reduce((n, cell) => n + cell.colSpan, 0);
+      expect(headings[column]).toBe('Total (km)');
+      expect(cells.reduce((n, cell) => n + cell.colSpan, 0)).toBe(headings.length);
+    }
+  });
 });

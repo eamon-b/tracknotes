@@ -33,6 +33,15 @@ export function csvQuote(value: unknown): string {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
+/**
+ * The CSV as the file to download. It opens with a byte order mark: without one
+ * Excel reads the file in the PC's own code page, and "Māhia" or "Ōkārito"
+ * arrives as garbage. Everything else skips it.
+ */
+export function csvBlob(csv: string): Blob {
+  return new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8;' });
+}
+
 interface GpxPoint {
   lat: number;
   lon: number;
@@ -40,6 +49,8 @@ interface GpxPoint {
 }
 
 interface GpxWaypoint {
+  /** Stable id; the same place can be on the main route, off it and on an alternate. */
+  id?: string;
   name?: string;
   type?: string;
   lat: number;
@@ -52,6 +63,7 @@ interface GpxVariant {
   name: string;
   type: string;
   points?: GpxPoint[];
+  waypoints?: GpxWaypoint[];
 }
 
 /** What the GPX export reads of a trail — structural, so the viewer's own type fits. */
@@ -72,6 +84,29 @@ function pushTrkpts(lines: string[], points: readonly GpxPoint[]): void {
   }
 }
 
+/** What makes two waypoint records the same place. */
+function placeKey(wp: GpxWaypoint): string {
+  return wp.id || `${wp.lat},${wp.lon},${wp.name ?? ''}`;
+}
+
+/**
+ * The waypoints that only an alternate or side trip has: a hut up a side valley
+ * is on neither the main route's list nor the off-trail one. Each place once,
+ * though several routes may pass it.
+ */
+function variantOnlyWaypoints(trail: GpxExportTrail): GpxWaypoint[] {
+  const written = new Set([...(trail.waypoints || []), ...(trail.offTrailWaypoints || [])].map(placeKey));
+  const only: GpxWaypoint[] = [];
+  for (const variant of [...(trail.alternates || []), ...(trail.sideTrips || [])]) {
+    for (const wp of variant.waypoints || []) {
+      if (written.has(placeKey(wp))) continue;
+      written.add(placeKey(wp));
+      only.push(wp);
+    }
+  }
+  return only;
+}
+
 /**
  * The trail as a GPX 1.1 document.
  *
@@ -79,7 +114,8 @@ function pushTrkpts(lines: string[], points: readonly GpxPoint[]): void {
  * route break (a ferry, an unbridged river) is where the route stops and
  * resumes, and a single segment would have every GPS app draw — and measure —
  * a straight line across it. Alternates and side trips (termini included)
- * follow as `<trk>`s of their own, typed, so they are not lost from the file.
+ * follow as `<trk>`s of their own, typed, so they are not lost from the file,
+ * and the places only they reach are written as waypoints like any other.
  */
 export function buildGpx(trail: GpxExportTrail): string {
   const { config, track, waypoints } = trail;
@@ -92,7 +128,7 @@ export function buildGpx(trail: GpxExportTrail): string {
   lines.push(`    <desc>${escapeXml(config.region)} - ${track.totalDistance.toFixed(1)} km</desc>`);
   lines.push(`  </metadata>`);
 
-  for (const wp of waypoints || []) {
+  for (const wp of [...(waypoints || []), ...variantOnlyWaypoints(trail)]) {
     lines.push(`  <wpt lat="${wp.lat}" lon="${wp.lon}">`);
     if (wp.elevation != null) lines.push(`    <ele>${wp.elevation}</ele>`);
     lines.push(`    <name>${escapeXml(wp.name || 'Waypoint')}</name>`);

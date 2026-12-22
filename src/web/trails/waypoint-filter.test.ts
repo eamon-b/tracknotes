@@ -449,6 +449,57 @@ describe('the CSV export', () => {
     expect(csv).not.toContain('Old Ruin');
   });
 
+  it('lists the places on alternates and side trips, but not in a filtered export', async () => {
+    const trail = makeTrail();
+    (trail as { sideTrips: unknown[] }).sideTrips = [
+      {
+        name: 'Hut Spur',
+        type: 'side-trip',
+        distance: 4,
+        startDistance: 20,
+        waypoints: [
+          {
+            name: 'Ridge Hut',
+            type: 'hut',
+            lat: -34,
+            lon: 138,
+            elevation: 910,
+            distance: 4,
+            totalDistance: 24,
+            ascent: 310,
+            descent: 15,
+          },
+        ],
+      },
+    ];
+    await boot(trail);
+    const downloads = captureDownloads();
+    ($('export-csv-btn') as HTMLButtonElement).click();
+    clickFilter('water');
+    ($('export-csv-btn') as HTMLButtonElement).click();
+    const [all, water] = await Promise.all(downloads.files.map(file => file.blob.text()));
+    downloads.restore();
+
+    expect(all).toContain('"Hut Spur","Ridge Hut","hut",910,4.0,24.0,310,15,""');
+    expect(water).not.toContain('Ridge Hut');
+  });
+
+  it('opens as UTF-8 in Excel, and says which direction its km run', async () => {
+    await boot();
+    const downloads = captureDownloads();
+    ($('export-csv-btn') as HTMLButtonElement).click();
+    $('reverse-direction-btn').click();
+    ($('export-csv-btn') as HTMLButtonElement).click();
+    const [forward, reversed] = downloads.files.map(file => file.blob);
+    downloads.restore();
+
+    expect([...new Uint8Array(await forward.arrayBuffer()).slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const direction = (csv: string) => /^# Direction: (.+)$/m.exec(csv)?.[1];
+    expect(direction(await forward.text())).toBeTruthy();
+    expect(direction(await reversed.text())).toBeTruthy();
+    expect(direction(await reversed.text())).not.toBe(direction(await forward.text()));
+  });
+
   it('neutralises a waypoint name a spreadsheet would run as a formula', async () => {
     const trail = makeTrail();
     trail.waypoints[3] = { ...trail.waypoints[3], name: '=HYPERLINK("http://x.test","y")' };
