@@ -354,6 +354,38 @@ describe('POIs in the viewer', () => {
     expect(document.getElementById('waypoint-detail-1')).not.toBeNull();
   });
 
+  it('puts the category boxes away while the master switch is off', async () => {
+    window.localStorage.clear();
+    await boot(makeTrail(samplePois()));
+    // The page's own sheets: styles.css lays the boxes out as a flex row, which
+    // is what beat the `hidden` attribute.
+    for (const file of ['styles.css', 'trails/trail-page.css']) {
+      const style = document.createElement('style');
+      style.textContent = fs.readFileSync(path.join(ROOT, 'src/web', file), 'utf8').replace(/@import[^;]+;/g, '');
+      document.head.append(style);
+    }
+    const display = () => window.getComputedStyle(document.querySelector('.poi-cat-toggles')!).display;
+    expect(display()).toBe('none');
+
+    document.getElementById('poi-enabled')!.click();
+    expect(display()).toBe('flex');
+  });
+
+  it('keeps keyboard focus on the box that was just switched', async () => {
+    await boot(makeTrail(samplePois()));
+    for (const el of document.querySelectorAll<HTMLElement>('#trail-panel')) el.hidden = false;
+
+    const water = document.querySelector<HTMLInputElement>('[data-poi-category="water"]')!;
+    water.focus();
+    water.click();
+    expect((document.activeElement as HTMLElement).dataset.poiCategory).toBe('water');
+
+    const master = document.getElementById('poi-enabled')!;
+    master.focus();
+    master.click();
+    expect(document.activeElement?.id).toBe('poi-enabled');
+  });
+
   it('hides POIs everywhere from the master switch, and remembers the choice', async () => {
     await boot(makeTrail(samplePois()));
 

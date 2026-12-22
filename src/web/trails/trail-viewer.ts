@@ -392,6 +392,10 @@ function poiControlHost(): HTMLElement | null {
     }
     savePoiFilterState(poiFilter);
     refreshPois();
+    // The re-render replaced the checkbox just used: hand focus to its
+    // successor, or a keyboard user is thrown back to the top of the page.
+    const selector = category ? `[data-poi-category="${category}"]` : '#poi-enabled';
+    host.querySelector<HTMLInputElement>(selector)?.focus();
   });
 
   poiControl = host;
