@@ -972,7 +972,7 @@ export async function submitCommunityRoute(
   // refused without costing the hiker one of their ten.
   const encoded = await encodeTrail(stored);
 
-  await consumeRateLimit(
+  const rateEvent = await consumeRateLimit(
     env,
     RATE_BUCKETS.communitySubmit,
     user.id,
@@ -981,17 +981,16 @@ export async function submitCommunityRoute(
     ctx
   );
 
-  const put = await putTrail(env, id, encoded, true);
-  let gpxKey: string | null = null;
-  if (gpx) {
-    gpxKey = privateKey(id, 'gpx');
-    await env.PHOTOS.put(gpxKey, gpx.bytes, { httpMetadata: { contentType: 'application/gpx+xml' } });
-  }
-
   const stats = result.stats;
-  const now = new Date().toISOString();
   const review = initialReview(env);
   try {
+    const put = await putTrail(env, id, encoded, true);
+    let gpxKey: string | null = null;
+    if (gpx) {
+      gpxKey = privateKey(id, 'gpx');
+      await env.PHOTOS.put(gpxKey, gpx.bytes, { httpMetadata: { contentType: 'application/gpx+xml' } });
+    }
+    const now = new Date().toISOString();
     await env.DB.prepare(
       `INSERT INTO community_routes
          (id, user_id, status, name, description, credit, country, state, length_km, ascent_m,
@@ -1035,7 +1034,13 @@ export async function submitCommunityRoute(
       )
       .run();
   } catch (err) {
-    await deleteObjects(env, [put.publicKey, put.privateKey, gpxKey]);
+    // Nothing was published. No row names this id, so nothing else would ever
+    // purge what did reach R2 (the public copy carries the hiker's name), and
+    // the day's allowance counts published routes only.
+    await purgeAll(env, id);
+    await refundRateLimit(env, rateEvent).catch(() => {
+      /* best effort */
+    });
     if (isUniqueConstraintError(err)) {
       // Lost a race with an identical submission.
       const winner = await env.DB.prepare(
