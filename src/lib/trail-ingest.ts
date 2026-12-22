@@ -203,7 +203,7 @@ function waypointAccess(source: WaypointAccess): WaypointAccess {
  *
  * Semantics match the historical build-script parser:
  * - `<trk>` segments are concatenated into one point list per track.
- * - A file with no `<trk>` falls back to its `<rte>` points as a single track
+ * - A file with no `<trk>`, or only empty ones, falls back to its `<rte>` points as a single track
  *   named "Route".
  * - Track names default to "Unnamed"; waypoint names are classified, and the
  *   *cleaned* name is what downstream code sees.
@@ -219,11 +219,12 @@ export function flattenGpx(data: GpxData, options: FlattenGpxOptions = {}): Pars
     points: track.segments.flatMap(segment => segment.points),
   }));
 
-  // If no tracks found, try route points as a single "track"
-  if (tracks.length === 0) {
+  // If no track has a point (an empty `<trk>` is as good as none), try route
+  // points as a single "track"
+  if (tracks.every(track => track.points.length === 0)) {
     const routePoints = data.routes.flatMap(route => route.points);
     if (routePoints.length > 0) {
-      tracks.push({ name: 'Route', points: routePoints });
+      tracks.splice(0, tracks.length, { name: 'Route', points: routePoints });
     }
   }
 

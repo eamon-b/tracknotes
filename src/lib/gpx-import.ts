@@ -30,9 +30,11 @@ import {
   type BuildTrailDiagnostics,
   type ParsedGpxResult,
 } from './trail-ingest';
+import { GAP_WARNING_THRESHOLD_METERS } from './track-classification';
 import { addWaypointVertices } from './waypoint-vertices';
+import { haversineDistance } from './distance';
 import type { SelfRetrace } from './track-spurs';
-import type { CombineTracksWarning, GpxPoint } from './types';
+import type { CombineTracksWarning, GpxPoint, GpxTrack } from './types';
 import type { ProcessedTrail, RouteVariant, TrailConfig, TrailWaypoint } from './trail-types';
 import type { XmlAdapter } from './xml-adapter';
 
@@ -246,6 +248,16 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
         'the route may be discontinuous here.'
     );
   }
+  for (const track of parsed.tracks) {
+    const gaps = segmentGaps(track);
+    if (gaps.length === 0) continue;
+    warnings.push(
+      `"${track.name || 'Unnamed'}" stops and starts again somewhere else ` +
+        `${gaps.length === 1 ? 'once' : `${gaps.length} times`} ` +
+        `(${gaps.length === 1 ? '' : 'at most '}${Math.max(...gaps).toFixed(0)}m apart) — ` +
+        'the gap is drawn as a straight line and counted in the length.'
+    );
+  }
   for (const retrace of built.selfRetraces) {
     warnings.push(describeSelfRetrace(retrace));
   }
@@ -288,6 +300,23 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
   };
 
   return { trail, report };
+}
+
+/**
+ * The jumps between one `<trkseg>` and the next that are too long to be a
+ * recorder pausing, in metres. The segments are joined into one line, so
+ * nothing downstream can tell a jump from ground that was walked.
+ */
+function segmentGaps(track: GpxTrack): number[] {
+  const segments = track.segments.filter(segment => segment.points.length > 0);
+  const gaps: number[] = [];
+  for (let i = 1; i < segments.length; i++) {
+    const from = segments[i - 1].points[segments[i - 1].points.length - 1];
+    const to = segments[i].points[0];
+    const metres = haversineDistance(from.lat, from.lon, to.lat, to.lon);
+    if (metres > GAP_WARNING_THRESHOLD_METERS) gaps.push(metres);
+  }
+  return gaps;
 }
 
 /**

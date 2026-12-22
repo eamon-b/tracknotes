@@ -91,7 +91,8 @@ has an end closest to either end of the route so far, reversing tracks where
 that closes the gap. A track that fits before the first one is put in front
 of it, so the first track is never turned round. A gap of more than
 100 m between two legs is reported ("…m gap between "Day 2" and "Day 3"") —
-the route is still built, with a straight line across the gap.
+the route is still built, with a straight line across the gap. A jump of more
+than 100 m between two `<trkseg>` pieces of one track is reported the same way.
 
 **Gotcha:** two tracks that overlap or run parallel (say a recorded track
 *and* a planned one) will both be treated as main route and chained into a
@@ -535,6 +536,7 @@ Anyone can open a community route's page, see it on the map and profile, and
 | --- | --- | --- |
 | *…m gap between "A" and "B"* | Two main-route legs don't meet | Fine if the gap is a ferry/road transfer; otherwise fix the recording or add the missing leg |
 | *No elevation data in this file* | No `<ele>` values | Use **Fetch elevation**, or export the file with elevation |
+| *"A" stops and starts again somewhere else* | One track has pieces that don't meet (a drive, a ferry, a lost signal) | The straight line counts in the length; fill in the missing stretch, or put a drive's two sides in files of their own |
 | *N of M points have no elevation* | Part of the file has no heights | Fine for a short stretch; for a long one, export the file with elevation |
 | *Elevation looks noisy* | Ascent was cleaned (see step 6) | Nothing needed; the cleaned figure is the one shown |
 | *The route doubles back on itself* | An out-and-back inside the main route | Leave it if it's the walk; otherwise make it a `Side trip:` track |
