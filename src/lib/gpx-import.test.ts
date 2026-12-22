@@ -92,6 +92,31 @@ describe('importGpx', () => {
     expect(report.warnings.some(w => /No elevation data/.test(w))).toBe(true);
   });
 
+  it('counts an alternate the way it counts the main route', () => {
+    // One noisy recording, walked as the main line and again 90 m to the east.
+    let seed = 3;
+    let main = '';
+    let beside = '';
+    for (let i = 0; i < 600; i++) {
+      seed = (seed * 16807) % 2147483647;
+      const ele = 500 + Math.sin(i / 60) * 40 + (seed / 2147483647 - 0.5) * 6;
+      main += `<trkpt lat="${-37 + i * 0.0001}" lon="147"><ele>${ele}</ele></trkpt>`;
+      beside += `<trkpt lat="${-37 + i * 0.0001}" lon="147.001"><ele>${ele}</ele></trkpt>`;
+    }
+    const wpt = '<wpt lat="-36.97" lon="147.001"><name>Camp</name></wpt>';
+    const { trail } = importGpx(
+      `<gpx>${wpt}<trk><name>Main</name><trkseg>${main}</trkseg></trk>` +
+        `<trk><name>Alt: beside</name><trkseg>${beside}</trkseg></trk></gpx>`
+    );
+    const [alternate] = trail.alternates;
+    expect(trail.track.totalAscent).toBeGreaterThan(50);
+    expect(alternate.elevation).toEqual({
+      ascent: Math.round(trail.track.totalAscent),
+      descent: Math.round(trail.track.totalDescent),
+    });
+    expect(alternate.waypoints![0].totalAscent).toBe(trail.waypoints[0].totalAscent);
+  });
+
   it('fills the height of points that have none, instead of dropping them to sea level', () => {
     // A level walk at 1,000 m with a hand-drawn stretch, a void and an open end.
     const heights = Array.from({ length: 200 }, (_, i) => {

@@ -129,7 +129,9 @@ happened.
   is. The trail's totals and each waypoint's climb from the one before are
   measured the same way, so they add up, and every track point keeps that
   running count, so a planned day (or any stretch) climbs exactly its share of
-  the totals rather than every metre of noise in between. Fetched elevation is
+  the totals rather than every metre of noise in between. Alternates and side
+  trips are cleaned and counted the same way, so an alternate's climb can be
+  set beside the main route's. Fetched elevation is
   counted the same way. Barometric recordings routinely
   inflate ascent 2–3× without this; if the raw total was more than 1.5× the
   cleaned one the report says the elevation "looks noisy".

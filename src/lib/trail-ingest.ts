@@ -397,7 +397,10 @@ export function calculateAdaptiveTolerance(
 /**
  * Calculate distance and elevation for a set of points
  */
-function calculateRouteStats(points: { lat: number; lon: number; ele: number }[]): {
+function calculateRouteStats(
+  points: { lat: number; lon: number; ele: number }[],
+  ascentThreshold?: number
+): {
   distance: number;
   ascent: number;
   descent: number;
@@ -414,6 +417,12 @@ function calculateRouteStats(points: { lat: number; lon: number; ele: number }[]
     const elevDiff = curr.ele - prev.ele;
     if (elevDiff > 0) ascent += elevDiff;
     else descent += Math.abs(elevDiff);
+  }
+
+  if (ascentThreshold !== undefined && points.length > 0) {
+    const climb = cumulativeElevationChange(points, ascentThreshold);
+    ascent = climb.ascent[climb.ascent.length - 1];
+    descent = climb.descent[climb.descent.length - 1];
   }
 
   return { distance, ascent, descent };
@@ -1516,7 +1525,8 @@ export function enrichVariantWaypoints(
   variants: RouteVariant[],
   waypoints: TrailWaypoint[],
   access: ReadonlyMap<string, VariantAccess> = NO_VARIANT_ACCESS,
-  warn: (message: string) => void = () => {}
+  warn: (message: string) => void = () => {},
+  ascentThreshold?: number
 ): RouteVariant[] {
   if (waypoints.length === 0) return variants;
 
@@ -1535,6 +1545,8 @@ export function enrichVariantWaypoints(
     const visits = findWaypointVisits(matched, variant.points, VARIANT_WAYPOINT_MAX_DISTANCE_METERS);
     if (visits.length === 0) return variant;
 
+    const climb =
+      ascentThreshold !== undefined ? cumulativeElevationChange(variant.points, ascentThreshold) : undefined;
     const junctionKm = variant.startDistance ?? 0;
     const variantWaypoints: VariantWaypoint[] = [];
     let prevTrackIndex = 0;
@@ -1543,7 +1555,13 @@ export function enrichVariantWaypoints(
     let runningDescent = 0;
 
     for (const visit of visits) {
-      const segmentStats = calculateSegmentStats(variant.points, prevTrackIndex, visit.trackIndex);
+      const segmentStats = calculateSegmentStats(
+        variant.points,
+        prevTrackIndex,
+        visit.trackIndex,
+        NO_BREAK_STARTS,
+        climb
+      );
 
       runningDistance += segmentStats.distance;
       runningAscent += segmentStats.ascent;
@@ -2003,60 +2021,33 @@ export function buildTrail(gpx: ParsedGpxResult, options: BuildTrailOptions): Pr
   }
   const unclassifiedWaypointCount = waypoints.filter(wp => !wp.type || wp.type === 'waypoint').length;
 
-  const alternates: RouteVariant[] = [];
-  const sideTrips: RouteVariant[] = [];
-
-  // Convert classified GPX alternate tracks to RouteVariant[]
-  for (const track of alternateTracks) {
-    const trackPoints3d = track.points.map(p => ({ lat: p.lat, lon: p.lon, ele: p.ele }));
-    const stats = calculateRouteStats(trackPoints3d);
-    alternates.push({
+  // With elevation cleaning on (imports), a variant's heights are cleaned and its
+  // climb counted as the main route's are, so the two can be compared.
+  const buildVariant = (track: ParsedGpxTrack, type: RouteVariant['type']): RouteVariant => {
+    const trackPoints3d = cleanElevation(track.points, options.elevation).map(p => ({
+      lat: p.lat,
+      lon: p.lon,
+      ele: p.ele,
+    }));
+    const stats = calculateRouteStats(trackPoints3d, options.elevation?.ascentThreshold);
+    return {
       name: track.name,
-      type: 'alternate',
+      type,
       points: trackPoints3d,
       distance: Math.round(stats.distance * 10) / 10,
       elevation: {
         ascent: Math.round(stats.ascent),
         descent: Math.round(stats.descent),
       },
-    });
-  }
+    };
+  };
 
-  // Convert classified GPX side-trip tracks (plus any extracted spurs) to RouteVariant[]
-  for (const track of [...classifiedSideTrips, ...extractedSpurs]) {
-    const trackPoints3d = track.points.map(p => ({ lat: p.lat, lon: p.lon, ele: p.ele }));
-    const stats = calculateRouteStats(trackPoints3d);
-    sideTrips.push({
-      name: track.name,
-      type: 'side-trip',
-      points: trackPoints3d,
-      distance: Math.round(stats.distance * 10) / 10,
-      elevation: {
-        ascent: Math.round(stats.ascent),
-        descent: Math.round(stats.descent),
-      },
-    });
-  }
-
-  // Alternative trail ends ride in the same list as the side trips - they leave
-  // the trail and do not come back, which is what every consumer of that list
-  // already handles - and are told apart by `type`.
-  let terminusCount = 0;
-  for (const track of terminusTracks) {
-    const trackPoints3d = track.points.map(p => ({ lat: p.lat, lon: p.lon, ele: p.ele }));
-    const stats = calculateRouteStats(trackPoints3d);
-    sideTrips.push({
-      name: track.name,
-      type: 'terminus',
-      points: trackPoints3d,
-      distance: Math.round(stats.distance * 10) / 10,
-      elevation: {
-        ascent: Math.round(stats.ascent),
-        descent: Math.round(stats.descent),
-      },
-    });
-    terminusCount++;
-  }
+  const alternates = alternateTracks.map(track => buildVariant(track, 'alternate'));
+  // Side trips, including any spurs extracted from the main track.
+  const sideTrips = [...classifiedSideTrips, ...extractedSpurs].map(track => buildVariant(track, 'side-trip'));
+  // Alternative trail ends travel in `sideTrips` (see `RouteVariant.type`).
+  const terminusCount = terminusTracks.length;
+  sideTrips.push(...terminusTracks.map(track => buildVariant(track, 'terminus')));
 
   if (alternates.length > 0) log(`  ✓ Found ${alternates.length} alternate routes from GPX`);
   if (sideTrips.length - terminusCount > 0) log(`  ✓ Found ${sideTrips.length - terminusCount} side trips`);
@@ -2222,9 +2213,17 @@ export function buildTrail(gpx: ParsedGpxResult, options: BuildTrailOptions): Pr
     }
   }
   const alternatesWithWaypoints = dedupeVariants(
-    enrichVariantWaypoints(enrichedAlternates, waypoints, variantAccess, message => warn(`  Warning: ${message}`))
+    enrichVariantWaypoints(
+      enrichedAlternates,
+      waypoints,
+      variantAccess,
+      message => warn(`  Warning: ${message}`),
+      options.elevation?.ascentThreshold
+    )
   );
-  const sideTripsWithWaypoints = dedupeVariants(enrichVariantWaypoints(enrichedSideTrips, waypoints));
+  const sideTripsWithWaypoints = dedupeVariants(
+    enrichVariantWaypoints(enrichedSideTrips, waypoints, undefined, undefined, options.elevation?.ascentThreshold)
+  );
 
   // Identify off-trail waypoints (not matched even at the increased threshold).
   // `matchedNames` is built from the pre-dedupe enriched list on purpose: a
