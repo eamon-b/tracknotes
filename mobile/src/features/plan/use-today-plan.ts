@@ -14,7 +14,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import { visiblePois } from '@lib/poi-display';
-import type { ComputedDay } from '@lib/plan-types';
+import type { ComputedDay, PlanStop } from '@lib/plan-types';
 import type { TrailPOI } from '@lib/trail-types';
 import type { TrailJson } from '../../services/trail-assets';
 import { usePoiFilter } from '../guide/use-visible-pois';
@@ -29,6 +29,7 @@ import {
   type TodayPlan,
   type TodayRow,
 } from './today-plan';
+import { stopAtActiveKm } from './plan-stops';
 import { planGlance } from './plan-glance';
 import { usePlanBasis, usePlanGlance } from './use-plan-glance';
 
@@ -41,6 +42,8 @@ export interface TodayPlanState {
   entries: TodayEntry[];
   /** Every POI along the walking day, unfiltered — what the filter chips count. */
   pois: TrailPOI[];
+  /** The stop tonight is at (or a rest day is spent at), with its note and booking. */
+  stop: PlanStop | undefined;
   /** Today's date, `YYYY-MM-DD`. */
   date: string;
   /** The route the rows are measured on. */
@@ -108,6 +111,15 @@ export function useTodayPlan(): TodayPlanState {
   return useMemo(() => {
     return {
       today,
+      stop:
+        today && today.kind !== 'start-rest'
+          ? stopAtActiveKm(
+              glance.plan,
+              today.day.endKm,
+              glance.options.direction,
+              glance.trail.track.totalDistance,
+            )
+          : undefined,
       rows,
       entries,
       pois,

@@ -13,6 +13,7 @@ import {
   dayFromRouteParams,
   dayRouteParams,
   emptyMessage,
+  hereOnDay,
   localIsoDate,
   msUntilLocalMidnight,
   sectionFromRouteParams,
@@ -428,5 +429,51 @@ describe('currentPlanDay', () => {
       [20, 60],
       [60, 80],
     ]);
+  });
+});
+
+describe('hereOnDay', () => {
+  /** 100 km climbing 10 m a km. */
+  const climb = {
+    config: { name: 'Syn' },
+    track: {
+      totalDistance: 100,
+      points: Array.from({ length: 101 }, (_, i) => ({
+        lat: 0,
+        lon: i * 0.009,
+        ele: i * 10,
+        dist: i,
+      })),
+    },
+    waypoints: [],
+  } as unknown as Parameters<typeof hereOnDay>[0];
+  const today = {
+    dayNumber: 1,
+    startName: 'A',
+    endName: 'B',
+    startKm: 20,
+    endKm: 40,
+    distanceKm: 21.5,
+    ascentM: 200,
+    descentM: 50,
+    estimatedHours: 6,
+    waterSources: 0,
+    walkIn: { km: 1.5, ascentM: 0, descentM: 50 },
+  } as Parameters<typeof hereOnDay>[1];
+
+  it('counts what is left, the walk in to an off-route stop included', () => {
+    expect(hereOnDay(climb, today, 30)).toEqual({
+      kind: 'on',
+      km: 30,
+      leftKm: 11.5,
+      leftAscentM: 100,
+      leftDescentM: 50,
+    });
+  });
+
+  it('says how far before the start or past the end, once it would show', () => {
+    expect(hereOnDay(climb, today, 19.97).kind).toBe('on');
+    expect(hereOnDay(climb, today, 15)).toEqual({ kind: 'before', km: 15, byKm: 5 });
+    expect(hereOnDay(climb, today, 43)).toEqual({ kind: 'past', km: 43, byKm: 3 });
   });
 });

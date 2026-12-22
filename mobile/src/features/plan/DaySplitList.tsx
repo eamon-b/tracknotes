@@ -23,7 +23,7 @@ import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { dayDaylight } from '@lib/daylight';
 import { formatDistance, formatElevation } from '@lib/format-distance';
-import type { ComputedDay } from '@lib/plan-types';
+import type { ComputedDay, PlanStop } from '@lib/plan-types';
 import { countPoisByCategory, POI_CATEGORY_LABELS, poisBetween } from '@lib/poi-display';
 import type { TrailPOI, TrailPOICategory } from '@lib/trail-types';
 import { useTheme } from '../../theme';
@@ -33,6 +33,7 @@ import type { Units } from '../../state/settings-store';
 import { type PlanDay } from './plan-adapters';
 import { formatHours, formatPlanDate } from './plan-format';
 import { formatZeroDays } from './resupply-planner';
+import { StopDetails } from './StopDetails';
 
 /** One glyph per POI category, in the order a hiker scans for them. */
 const POI_GLYPHS: { category: TrailPOICategory; glyph: string }[] = [
@@ -103,6 +104,7 @@ export function DaySplitList({
   pois,
   onDayPress,
   endWarning,
+  endStop,
   startZeroDays = 0,
 }: {
   days: PlanDay[];
@@ -117,6 +119,8 @@ export function DaySplitList({
    * (`stop-issues.dayEndWarning`), by the day's end km; null for none.
    */
   endWarning?: (endKm: number) => string | null;
+  /** The plan's stop a day ends at, by its end km: its booking and note go on the card. */
+  endStop?: (endKm: number) => PlanStop | undefined;
   /** Opens a day's waypoints. Absent: the cards are not pressable. */
   onDayPress?: (day: PlanDay) => void;
   /**
@@ -225,6 +229,8 @@ export function DaySplitList({
                 {day.waterSources} water source{day.waterSources === 1 ? '' : 's'}
               </Text>
             </View>
+
+            <StopDetails stop={endStop?.(day.endKm)} numberOfLines={2} />
 
             {poiSummaries?.[i] && <AlongTheWay summary={poiSummaries[i]} />}
 

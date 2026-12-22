@@ -15,7 +15,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { dayDaylight } from '@lib/daylight';
 import { formatDistance, formatElevation } from '@lib/format-distance';
-import type { ComputedDay } from '@lib/plan-types';
+import type { ComputedDay, PlanStop } from '@lib/plan-types';
 import { OSM_ATTRIBUTION, poiCategoryLabel, poiDisplayName, poiRouteKey } from '@lib/poi-display';
 import type { TrailPOI } from '@lib/trail-types';
 import { waypointTypeLabel } from '@lib/waypoint-taxonomy';
@@ -28,7 +28,8 @@ import { mapPointOf } from '../guide/map-target';
 import { ShowOnMapIconButton, useShowOnMap } from '../guide/ShowOnMap';
 import { ScreenFlatList } from '../../navigation/ScreenScrollView';
 import { formatHours } from './plan-format';
-import type { TodayEntry, TodayRow } from './today-plan';
+import { StopDetails } from './StopDetails';
+import type { DayListEntry, TodayEntry, TodayRow } from './today-plan';
 import { PoiFilterChips } from './PoiFilterChips';
 
 export function DayWaypointList({
@@ -38,6 +39,8 @@ export function DayWaypointList({
   endLead,
   entries,
   pois,
+  endStop,
+  here,
   onForWatch,
 }: {
   trailId: string;
@@ -47,9 +50,13 @@ export function DayWaypointList({
   /** The label on the night's stop: "Tonight" on the Today screen. */
   endLead: string;
   /** The rows with the POIs the filter shows among them (`todayEntries`). */
-  entries: TodayEntry[];
+  entries: DayListEntry[];
   /** Every POI along the day, unfiltered — what the filter chips count. */
   pois: TrailPOI[];
+  /** The plan's stop at the day's end: its booking and note go under the summary. */
+  endStop?: PlanStop;
+  /** Where the hiker is against the day (`hereText`); the Today screen's, with location on. */
+  here?: string;
   /** Open "For your watch" on this day; the button is left out when absent. */
   onForWatch?: () => void;
 }) {
@@ -61,7 +68,7 @@ export function DayWaypointList({
   const showOnMap = useShowOnMap(trailId);
   const hasPoiRows = entries.some((entry) => entry.kind === 'poi');
   return (
-    <ScreenFlatList<TodayEntry>
+    <ScreenFlatList<DayListEntry>
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={styles.list}
       data={entries}
@@ -84,6 +91,22 @@ export function DayWaypointList({
               {`${formatDistance(day.distanceKm, units)} · ↑ ${formatElevation(day.ascentM, units)} · ↓ ${formatElevation(day.descentM, units)} · ${formatHours(day.estimatedHours)}${light ? ` · ${formatHours(light.daylightHours)} daylight` : ''}`}
             </Text>
           </View>
+          {here !== undefined && (
+            <Text style={[styles.here, { color: colors.accent }]}>{here}</Text>
+          )}
+          {endStop && (endStop.booked || endStop.note) ? (
+            <View
+              style={[
+                styles.summary,
+                { backgroundColor: colors.surface, borderColor: colors.waypointCamp },
+              ]}
+            >
+              <Text style={[styles.summaryLead, { color: colors.textSecondary }]}>
+                {`${endLead} at ${day.endName}`}
+              </Text>
+              <StopDetails stop={endStop} />
+            </View>
+          ) : null}
           {onForWatch ? (
             <Pressable
               onPress={onForWatch}
@@ -113,7 +136,13 @@ export function DayWaypointList({
         ) : undefined
       }
       renderItem={({ item }) =>
-        item.kind === 'poi' ? (
+        item.kind === 'here' ? (
+          <View style={styles.hereRow} accessible accessibilityLabel="You are here">
+            <View style={[styles.hereRule, { backgroundColor: colors.accent }]} />
+            <Text style={[styles.hereLabel, { color: colors.accent }]}>You are here</Text>
+            <View style={[styles.hereRule, { backgroundColor: colors.accent }]} />
+          </View>
+        ) : item.kind === 'poi' ? (
           <TodayPoiRowView
             entry={item}
             units={units}
@@ -288,6 +317,10 @@ const styles = StyleSheet.create({
   summaryLead: { ...typography.caption, fontVariant: ['tabular-nums'] },
   summaryRoute: { ...typography.titleSmall },
   summaryStats: { ...typography.bodySmall, fontVariant: ['tabular-nums'] },
+  here: { ...typography.bodySmall, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  hereRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  hereRule: { flex: 1, height: 2 },
+  hereLabel: { ...typography.caption, fontWeight: '700' },
   forWatch: {
     alignSelf: 'flex-start',
     minHeight: touchTarget.min,
