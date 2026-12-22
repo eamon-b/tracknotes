@@ -1983,6 +1983,8 @@ function handleOffTrailShowOnMap(index: number): void {
   document.getElementById('trail-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   const targetZoom = Math.max(map.getZoom(), 14);
   map.setView([wp.lat, wp.lon], targetZoom);
+  // Says which of the markers now in view it is, as a main waypoint's does.
+  offTrailMarkers[index]?.openPopup();
 }
 
 function handleVariantShowOnMap(variantKey: string): void {
@@ -2008,6 +2010,16 @@ function handleVariantWaypointShowOnMap(variantKey: string, wpIndex: number): vo
   document.getElementById('trail-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   const targetZoom = Math.max(map.getZoom(), 14);
   map.setView([wp.lat, wp.lon], targetZoom);
+  // Most of these have no marker of their own, so the popup is what shows
+  // where the place is.
+  L.popup()
+    .setLatLng([wp.lat, wp.lon])
+    .setContent(
+      `<strong>${escapeHtml(wp.name || 'Waypoint')}</strong><br>${escapeHtml(waypointTypeLabel(wp.type))}` +
+        `<br>On ${escapeHtml(variant.name || 'an unnamed route')}` +
+        waypointOsmDetailsHtml(trail, wp.id)
+    )
+    .openOn(map);
 }
 
 function setupElevationHover(): void {
