@@ -1,7 +1,8 @@
 /**
  * The trail page's waypoint marker popups, through a Leaflet stub that keeps
  * what each marker binds: they name a waypoint's type in words, as the
- * datasheet and the planner do, not by its slug.
+ * datasheet and the planner do, not by its slug, and their links reach the
+ * datasheet's row whatever the page is showing.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -121,15 +122,31 @@ beforeEach(() => {
     return 0;
   };
   window.localStorage.clear();
+  window.HTMLElement.prototype.scrollIntoView = () => {};
 });
+
+async function boot(): Promise<void> {
+  const html = fs.readFileSync(path.join(ROOT, 'src/web/my-trail.html'), 'utf8');
+  document.documentElement.innerHTML = html.replace(/<!DOCTYPE html>/i, '').replace(/<\/?html[^>]*>/gi, '');
+  // The page's own script unhides these; nothing in a hidden section takes focus.
+  for (const el of document.querySelectorAll<HTMLElement>('[hidden]')) el.hidden = false;
+  vi.resetModules();
+  const mod = await import('./trail-viewer');
+  await mod.initTrailViewer('cape_to_cape', makeTrail() as never);
+}
+
+/** Open a marker's popup into the page and press its "Show in table" link. */
+function showInTable(name: string): void {
+  const marker = markers.find(m => m.popup !== null && popupText(m).startsWith(name))!;
+  const popup = document.createElement('div');
+  popup.innerHTML = (marker.popup as () => string)();
+  document.getElementById('trail-map')!.append(popup);
+  popup.querySelector<HTMLElement>('.popup-show-in-table')!.click();
+}
 
 describe('trail page marker popups', () => {
   it('name the waypoint type in words, on and off the route', async () => {
-    const html = fs.readFileSync(path.join(ROOT, 'src/web/my-trail.html'), 'utf8');
-    document.documentElement.innerHTML = html.replace(/<!DOCTYPE html>/i, '').replace(/<\/?html[^>]*>/gi, '');
-    vi.resetModules();
-    const mod = await import('./trail-viewer');
-    await mod.initTrailViewer('cape_to_cape', makeTrail() as never);
+    await boot();
 
     const withPopup = markers.filter(m => m.popup !== null).map(popupText);
     const creek = withPopup.find(text => text.startsWith('Creek Crossing'));
@@ -140,5 +157,42 @@ describe('trail page marker popups', () => {
     expect(creek).not.toMatch(/Creek Crossing water\b/);
     expect(turnOff).not.toContain('hut-access');
     expect(tank).not.toContain('water-tank');
+  });
+});
+
+describe("a marker popup's Show in table", () => {
+  it('opens the row, and moves the keyboard to it', async () => {
+    await boot();
+    showInTable('Turn-off to Hut');
+    expect(document.getElementById('waypoint-row-1')!.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement?.id).toBe('waypoint-row-1');
+  });
+
+  it('drops a filter that hides the row', async () => {
+    await boot();
+    document.querySelector<HTMLElement>('#waypoint-filter [data-filter="water"]')!.click();
+    expect(document.getElementById('waypoint-row-1')).toBeNull();
+
+    showInTable('Turn-off to Hut');
+    expect(document.getElementById('waypoint-row-1')!.getAttribute('aria-expanded')).toBe('true');
+    expect(document.querySelector('[data-filter="all"]')!.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('keeps a filter that shows the row', async () => {
+    await boot();
+    document.querySelector<HTMLElement>('#waypoint-filter [data-filter="water"]')!.click();
+    showInTable('Creek Crossing');
+    expect(document.getElementById('waypoint-row-0')!.getAttribute('aria-expanded')).toBe('true');
+    expect(document.querySelector('[data-filter="water"]')!.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('shrinks the full-window map, which would cover the row', async () => {
+    await boot();
+    const map = document.getElementById('trail-map')!;
+    map.classList.add('is-expanded');
+    document.body.classList.add('map-expanded');
+    showInTable('Creek Crossing');
+    expect(map.classList.contains('is-expanded')).toBe(false);
+    expect(document.body.classList.contains('map-expanded')).toBe(false);
   });
 });

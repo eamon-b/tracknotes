@@ -261,6 +261,8 @@ let accessPathShown: Array<[number, number]> | null = null;
 let expandedWaypointIndex: number | null = null;
 let expandedVariantKey: string | null = null;
 let expandedVariantWaypointIndex: number | null = null;
+/** Shrinks the full-window map back into the page; null until the map has its expand button. */
+let collapseExpandedMap: (() => void) | null = null;
 let chartPadding = { top: 20, right: 20, bottom: 30, left: 50 };
 
 // Trail direction state management
@@ -1068,8 +1070,12 @@ function addExpandControl(leafletMap: L.Map): void {
   new ExpandControl({ position: 'topleft' }).addTo(leafletMap);
   renderButton(false);
 
+  collapseExpandedMap = () => {
+    if (container.classList.contains('is-expanded')) setExpanded(false);
+  };
+
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && container.classList.contains('is-expanded')) setExpanded(false);
+    if (e.key === 'Escape') collapseExpandedMap?.();
   });
 }
 
@@ -1495,7 +1501,14 @@ function handleTableRowClick(waypointIndex: number): void {
   }
 }
 
+/** A marker popup's "Show in table": bring the waypoint's row into view and open it. */
 function scrollToTableRow(waypointIndex: number): void {
+  // The full-window map covers the table, so it has to give way first.
+  collapseExpandedMap?.();
+
+  // Every marker stays on the map under a filter, so the row asked for may be
+  // one the filter hides. Asking for it wins over the filter.
+  if (!document.getElementById(`waypoint-row-${waypointIndex}`)) setWaypointFilter('all');
   const row = document.getElementById(`waypoint-row-${waypointIndex}`);
   if (!row) return;
 
@@ -1504,18 +1517,11 @@ function scrollToTableRow(waypointIndex: number): void {
   row.classList.add('highlight-selected');
   setTimeout(() => row.classList.remove('highlight-selected'), 2000);
 
-  // Expand the row (collapse any other expanded row first, per accordion behavior)
-  if (expandedWaypointIndex !== null && expandedWaypointIndex !== waypointIndex) {
-    collapseWaypointDetail(expandedWaypointIndex);
-  }
-  if (expandedWaypointIndex !== waypointIndex) {
-    const trail = trailState.currentTrail;
-    const wp = trail?.waypoints?.[waypointIndex];
-    if (wp) {
-      expandWaypointDetail(waypointIndex, wp);
-      expandedWaypointIndex = waypointIndex;
-    }
-  }
+  // Keyboard focus follows, so the next Tab carries on from the row.
+  row.focus({ preventScroll: true });
+
+  // Opens the row and closes whichever other one was open.
+  if (expandedWaypointIndex !== waypointIndex) toggleWaypointExpansion(waypointIndex);
 }
 
 function toggleWaypointExpansion(waypointIndex: number): void {
