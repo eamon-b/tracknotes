@@ -644,18 +644,59 @@ describe('initLandingPage', () => {
     });
   });
 
-  it('shows the empty state when the trail index cannot be read', async () => {
+  it('says when the trail index cannot be read, and reads it on "Try again"', async () => {
+    let calls = 0;
     await initLandingPage(document, {
       storage: memoryStorage(),
       fetchCurated: async () => {
-        throw new Error('404');
+        if (++calls === 1) throw new Error('offline');
+        return curated;
       },
       fetchCommunity: async () => null,
       fetchImported: async () => [],
     });
-    expect($('no-trails').hidden).toBe(false);
-    expect($('trail-list').textContent!.trim()).toBe('');
+    expect($('curated-error').hidden).toBe(false);
+    expect($('curated-error').textContent).toContain('could not be loaded');
+    expect($('no-trails').hidden).toBe(true);
     expect($('no-my-trails').hidden).toBe(false);
+
+    // A search must not claim that nothing matches a list that was never read.
+    const search = $('trail-search') as HTMLInputElement;
+    search.value = 'foot';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect($('no-match').hidden).toBe(true);
+    expect($('curated-error').hidden).toBe(false);
+
+    $('curated-retry').click();
+    expect($('curated-error').hidden).toBe(true);
+    await vi.waitFor(() => expect($('trail-list').querySelectorAll('.trail-card')).toHaveLength(1));
+  });
+
+  it('gives up on a stalled trail index', async () => {
+    let signal: AbortSignal | undefined;
+    await initLandingPage(document, {
+      storage: memoryStorage(),
+      fetchCurated: s => {
+        signal = s;
+        return new Promise(() => {});
+      },
+      fetchCommunity: async () => null,
+      fetchImported: async () => [],
+      curatedTimeoutMs: 20,
+    });
+    expect(signal?.aborted).toBe(true);
+    expect($('curated-error').hidden).toBe(false);
+  });
+
+  it('shows the empty state for an index with no trails', async () => {
+    await initLandingPage(document, {
+      storage: memoryStorage(),
+      fetchCurated: async () => [],
+      fetchCommunity: async () => null,
+      fetchImported: async () => [],
+    });
+    expect($('no-trails').hidden).toBe(false);
+    expect($('curated-error').hidden).toBe(true);
   });
 });
 

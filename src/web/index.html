@@ -46,13 +46,17 @@
       <h2>Trails</h2>
       <p>Browse trail information including interactive maps, elevation profiles, waypoints, and downloadable datasheets.</p>
 
+      <div id="curated-error" class="no-results" role="alert" hidden>
+        <p id="curated-error-text"></p>
+        <p><button type="button" id="curated-retry" class="link-button">Try again</button></p>
+      </div>
+
       <div id="trail-list" class="trail-groups">
         <p class="loading">Loading trails...</p>
       </div>
 
       <div id="no-trails" class="no-results" hidden>
-        <p>No trail data available yet.</p>
-        <p>Trail data will appear here once it's been added to the data/trails directory.</p>
+        <p>No trails here yet.</p>
       </div>
     </section>
 
