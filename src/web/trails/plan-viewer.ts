@@ -136,6 +136,7 @@ import {
 import { initPlanSync, type PlanSyncController, type PlanSyncHost } from './plan-sync';
 import { initPlanSwitcher, removePlanSwitcher, type PlanSwitcherController } from './plan-switcher';
 import { planPage } from './plan-reload';
+import { createRedrawGuard, keepFocus, type RedrawGuard } from './plan-redraw';
 import { finalDayMaxHours } from '@lib/plan-suggest';
 import { filterByName, filterGroupsByName, nameQuery } from '@lib/name-filter';
 import { eleAxis, eleBounds } from '@lib/elevation-axis';
@@ -2768,6 +2769,18 @@ function initTabs(): void {
 // ---------------------------------------------------------------------------
 
 function renderAll(): void {
+  if (redrawGuard) redrawGuard.run(drawAll);
+  else drawAll();
+}
+
+/** Holds a redraw back while a click or a focus move is under way (`plan-redraw.ts`). */
+let redrawGuard: RedrawGuard | null = null;
+
+function drawAll(): void {
+  keepFocus(document.getElementById('left-panel'), drawEverything);
+}
+
+function drawEverything(): void {
   // An open alternate popup shows the plan as it was: whether it takes the
   // alternate, and what its button would do.
   if (alternatePopup) {
@@ -3210,6 +3223,7 @@ function nextDaysHost() {
     savePrefs: (suggest: NonNullable<PlanUiPrefs['suggest']>) => setUiPrefs({ suggest }),
     edit: (edit: (plan: PlanDocument) => PlanDocument) => tryEdit(edit),
     preview: drawSuggestionPreview,
+    redraw: (draw: () => void) => (redrawGuard ? redrawGuard.run(draw) : draw()),
     onHere: (km: number | null) => {
       if (km === null) return;
       // Show where that is among the places to stop, on the Stops tab.
@@ -3346,6 +3360,7 @@ export async function initPlanViewer(
   legPolylines = [];
 
   refreshActiveStops();
+  redrawGuard = createRedrawGuard(document);
   if (readOnly) applyReadOnlyChrome();
   initMap();
   initHeader();

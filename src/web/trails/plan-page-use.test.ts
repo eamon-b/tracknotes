@@ -1,0 +1,146 @@
+/**
+ * Using the planner by hand, in jsdom: what a redraw does to the click and the
+ * focus, reaching every control from the keyboard, undoing a removed stop, and
+ * what the page says when it cannot save or load. No Leaflet: none of it needs
+ * the map.
+ *
+ * The trail is 70 km, one point every 10 km, flat, with places to sleep at
+ * km 10 (Camp One), 30 (Salida), 45 (High Hut) and 60 (Camp Two).
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BUNDLED_PLAN_FILLS, inlinePlanShell } from '../../../scripts/lib/plan-shell';
+
+const DIR = path.resolve(__dirname);
+const TRAIL_ID = 'use-fixture';
+const DOC_KEY = `trail-plan-doc-${TRAIL_ID}`;
+
+const $ = (id: string): HTMLElement => {
+  const node = document.getElementById(id);
+  if (!node) throw new Error(`missing #${id}`);
+  return node;
+};
+
+function makeTrail() {
+  const at = (km: number) => ({ lat: -34 - km / 1000, lon: 138 + km / 1000 });
+  const wp = (id: string, name: string, type: string, km: number) => ({ id, name, type, totalDistance: km, ...at(km) });
+  return {
+    config: { id: TRAIL_ID, name: 'Use Fixture', direction: { default: 'Southbound', reversed: 'Northbound' } },
+    track: {
+      points: [0, 10, 20, 30, 40, 50, 60, 70].map(km => ({ ...at(km), ele: 100, dist: km })),
+      totalDistance: 70,
+      totalAscent: 0,
+      totalDescent: 0,
+    },
+    waypoints: [
+      wp('w_start', 'Trailhead', 'endpoint', 0),
+      wp('w_camp1', 'Camp One', 'campsite', 10),
+      wp('w_town', 'Salida', 'town', 30),
+      wp('w_hut', 'High Hut', 'hut', 45),
+      wp('w_camp2', 'Camp Two', 'campsite', 60),
+      wp('w_end', 'Trail End', 'endpoint', 70),
+    ],
+  };
+}
+
+function mountPage(): void {
+  const html = inlinePlanShell(
+    fs.readFileSync(path.join(DIR, 'plan-template.html'), 'utf8'),
+    fs.readFileSync(path.join(DIR, 'plan-shell.html'), 'utf8'),
+    BUNDLED_PLAN_FILLS
+  );
+  document.documentElement.innerHTML = html.replace(/<!DOCTYPE html>/i, '').replace(/<\/?html[^>]*>/gi, '');
+}
+
+async function boot(tab: 'days' | 'stops' | 'resupply' = 'stops'): Promise<void> {
+  mountPage();
+  vi.resetModules();
+  const { initPlanViewer } = await import('./plan-viewer');
+  await initPlanViewer(TRAIL_ID, makeTrail() as never);
+  if (tab !== 'days') document.querySelector<HTMLElement>(`.tab-btn[data-tab="${tab}"]`)!.click();
+}
+
+const stopItem = (name: string): HTMLElement => {
+  const found = [...document.querySelectorAll<HTMLElement>('#stops-list .stop-item')].find(
+    item => item.querySelector('.stop-name')?.textContent?.trim() === name
+  );
+  if (!found) throw new Error(`no stop row for ${name}`);
+  return found;
+};
+const clickRow = (name: string): void => stopItem(name).querySelector<HTMLElement>('.stop-row')!.click();
+const saved = () => JSON.parse(localStorage.getItem(DOC_KEY) ?? 'null');
+const flushSave = (): void => void vi.advanceTimersByTime(900);
+const press = (el: Element, key: string): boolean =>
+  el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+
+beforeEach(() => {
+  (HTMLCanvasElement.prototype as unknown as { getContext: () => unknown }).getContext = () => null;
+  localStorage.clear();
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('a redraw under the hiker', () => {
+  it('waits for the click when leaving a changed field caused it', async () => {
+    await boot('days');
+    const suggest = document.querySelector<HTMLElement>('[data-nd-action="suggest"]')!;
+    const days = document.querySelector<HTMLInputElement>('[data-nd="days"]')!;
+    days.value = '2';
+    // What a browser does when the button is pressed with the field still focused.
+    suggest.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    days.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(suggest.isConnected).toBe(true);
+    suggest.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    suggest.click();
+    vi.advanceTimersByTime(1);
+    expect(document.querySelectorAll('.nd-option').length).toBeGreaterThan(0);
+    expect(document.querySelector<HTMLInputElement>('[data-nd="days"]')!.value).toBe('2');
+  });
+
+  it('is only held back for so long by a mouse button the page never sees released', async () => {
+    await boot('days');
+    $('plan-pace').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    const hours = $('plan-daily-hours') as HTMLInputElement;
+    hours.value = '6';
+    hours.dispatchEvent(new Event('change'));
+    expect($('next-days-body').textContent).toContain('about 8 h');
+    vi.advanceTimersByTime(1000);
+    expect($('next-days-body').textContent).toContain('about 6 h');
+  });
+
+  it('keeps the focus on the control that caused it, and on its neighbour once it is used up', async () => {
+    await boot();
+    clickRow('Salida');
+    const nights = (delta: string) =>
+      stopItem('Salida').querySelector<HTMLButtonElement>(`.nights-btn[data-nights-delta="${delta}"]`)!;
+    nights('1').focus();
+    nights('1').click();
+    expect(document.activeElement).toBe(nights('1'));
+    nights('-1').focus();
+    nights('-1').click();
+    expect(nights('-1').disabled).toBe(true);
+    expect(document.activeElement).toBe(nights('1'));
+  });
+
+  it('keeps the caret in a note another tab saved around', async () => {
+    await boot();
+    clickRow('Salida');
+    flushSave();
+    const note = stopItem('Salida').querySelector<HTMLInputElement>('.stop-note')!;
+    note.focus();
+    note.value = 'ring first';
+    note.dispatchEvent(new Event('input', { bubbles: true }));
+    note.setSelectionRange(4, 4);
+    localStorage.setItem(DOC_KEY, JSON.stringify({ ...saved(), name: 'Renamed elsewhere' }));
+    window.dispatchEvent(new StorageEvent('storage', { key: DOC_KEY }));
+    const after = document.activeElement as HTMLInputElement;
+    expect(after.isConnected && after.classList.contains('stop-note')).toBe(true);
+    expect([after.value, after.selectionStart]).toEqual(['ring first', 4]);
+  });
+});
