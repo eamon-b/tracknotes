@@ -154,10 +154,14 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
 ## Mobile Route Structure (`mobile/app/`)
 
 - `_layout.tsx` — Root Stack (ThemeProvider, GestureHandlerRootView) with the My Guides header actions (＋ picks a GPX, ⚙ Settings);
-  it also registers plan sync (`registerPlanSync`), runs the over-the-air trail-data check (`useTrailDataUpdates`) and routes incoming files to the import modal (`useIncomingFile`)
+  it also registers plan sync (`registerPlanSync`), runs the over-the-air trail-data check (`useTrailDataUpdates`) and routes incoming files to the import modal (`useIncomingFile`).
+  `unstable_settings.anchor` keeps My Guides under whatever a link opens, so a cold start from a link has a way back.
+  Its exported `ErrorBoundary` replaces the whole app when a screen throws while drawing (`src/navigation/DeadEndScreen.tsx`: the error's message and "Go to My Guides", which leaves the crashed screen before the stack is drawn again), so a guide that crashes does not take the others with it on every launch
 - `index.tsx` — "My Guides" home, a SectionList built by `features/guide/guide-sections.ts` over `@lib/trail-regions` (Hiking now, one section per country, Community, Imported) with a search box: bundled trails (download badges), community routes (Verified/Unverified or "No longer shared" pill; long-press for About & report and Remove from this phone) and imported ones ("Imported" badge, long-press to delete);
   ＋ header action picks a GPX;
-  a pin on each card marks the trail being hiked now (settings store `currentTrailId`, the launch rule in `features/guide/current-hike.ts`, the ordering in `guide-sections.ts` `buildGuideSections`): it leads the list with a "Hiking now" pill, and a fresh launch pushes its guide over the list once (not when the launch was an incoming file)
+  a pin on each card marks the trail being hiked now (settings store `currentTrailId`, the launch rule in `features/guide/current-hike.ts`, the ordering in `guide-sections.ts` `buildGuideSections`): it leads the list with a "Hiking now" pill, and a fresh launch pushes its guide over the list once (not when the launch was an incoming file).
+  The search box folds case, accents and macrons and reads a dash as a space (`guide-sections` `matchesSearch` over `@lib/name-filter`), so "pouakai" finds "Pouākai Circuit"; the website's landing filter does not fold.
+  Deleting an import or removing a community route asks first, naming everything `services/local-trail-data` clears, and says so when it fails
 - `settings.tsx` — App settings (units, Guide updates "Check now", Breadcrumb tracks (a link to `breadcrumbs.tsx`), display name, Linked browsers: mint a link code, list and revoke linked tokens; My shared routes; Your comments: "Export my comments" fetches every page of `GET /v1/me/comments` (`api/my-comments.ts`), writes the JSON to a cache file and hands the OS share sheet that file through `expo-sharing` (`features/settings/comment-export.ts`, `comment-export-file.ts`; a file, not the text, because Android refuses a share intent over about 1 MB; no display name, as in every export); Delete account; About: credits, privacy policy and terms of service)
   The line under the button appears once the sheet has closed and says, in the past tense, how many comments went into the file ("Prepared a file of N comments."), never that they were exported or saved, because expo-sharing does not report whether the sheet was used or dismissed.
   Delete account (`features/settings/account-deletion.ts`) removes the cached comment export, plan export and watch export files along with the rest of the account's local data.
@@ -171,7 +175,9 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
 - `share-route.tsx` — Modal: share an imported trail to the community (runs `@lib/community-checks` once per trail and re-checks only `checkCommunityMetadata` as the hiker types; region may be "Not specified / several"; the server's 409/429 text is shown, and a 409 carrying `existingId` (the hiker's own earlier route) adds "View my shared routes", opening that route on `my-shared-routes`; CC0 confirmation required, with the shared licence and privacy lines, `ContributionLicence`, under it, plus `ESTABLISHED_ROUTE_NOTICE` from `@lib/contribution-licence`).
   Reached from an imported guide's header and its My Guides long-press menu
 - `community-route.tsx` — (root-level, `?id=<c_…>`, so it never waits on the trail download) A community route's status (incl. "No longer shared"), description and credit, Report (non-owners, once the detail has loaded), Delete for the owner, and Remove from this phone
-- `import.tsx` — Modal: review a picked GPX (name, counts, warnings) then save it as a guide
+- `import.tsx` — Modal: review a picked GPX (name, counts, warnings) then save it as a guide.
+  A file whose guide is already on the phone (`ImportedGpx.existing`, same content-hash id) says that Save updates it and opens with the name the hiker gave it.
+  Save waits for a running elevation lookup, which has a Stop button; a save that fails returns to the review with the reason over the button
 - `guide/[trailId]/_layout.tsx` — Per-trail guide stack, wrapped in `GuideProvider` + `GuidePositionProvider`;
   header actions for Routes / Plan / Offline maps / Settings
 - `guide/[trailId]/index.tsx` — Guide home: renders `GuideView` (Map | Elevation | List panes)
@@ -247,7 +253,8 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
   Rows are memoised by value (`sameGroupRow`/`sameLegRow`), since `plannerRows` rebuilds every row object on each edit.
   Groups outside the Plan screen's section (route params `startKm`/`endKm`/`startName`/`endName`) are dimmed and get no leg
 - `plan/[shareId].tsx` — Shared plan opened from `tracknotes://plan/<shareId>` or from the share link itself (`https://tracknotes.info/shared-plan.html?s=<shareId>`, an app link: see `+native-intent.tsx`): read-only days, "Save as my plan", which adds the copy under a new id as another of the hiker's plans for the trail (`plans-store.addPlan`, named apart by `import-plan` `incomingPlanName`), never over one
-- `+native-intent.tsx` — Expo Router's `redirectSystemPath`: rewrites a shared-plan link on tracknotes.info to `/plan/<shareId>` and passes every other URL (deep links, "Open with" files) through unchanged (`src/navigation/app-links.ts`).
+- `+native-intent.tsx` — Expo Router's `redirectSystemPath`: rewrites a shared-plan link on tracknotes.info to `/plan/<shareId>`, keeps "Open with" file URLs from the router (My Guides on a cold start, no navigation when running; `useIncomingFile` handles them) and passes deep links through unchanged (`src/navigation/app-links.ts`).
+- `+not-found.tsx` — A link the app has no screen for: says so, with "Go to My Guides".
 - `guide/[trailId]/routes.tsx` — Saved custom routes (built on the map pane)
 - `guide/[trailId]/waypoint/[waypointId].tsx` — Waypoint detail + offline-first comments,
   a "Show on map" button (leaves the place in `features/guide/map-target.ts` and dismisses to the guide, which takes it on focus and calls `GuideFocusContext`'s `showOnMap`: Map pane, centred on the waypoint's own position at zoom ≥ 14, with its `offTrailPath` dotted in the main track's red until the next tap on the map) (+ a collapsed "From OpenStreetMap" section when a POI duplicates the waypoint),
@@ -373,7 +380,7 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
 - `services/` — trail-loader/assets/bounds (bundled + downloaded + catalog-only + imported: `loadTrail`, `listAllTrails`, `isServerKnown`),
   trail-catalog/trail-data-updates (over-the-air trail data, above),
   track-file (the full-resolution track files, above),
-  imported-trail-store (JSON at `Paths.document/trails/{id}.json` + `imported_trails` registry row),
+  imported-trail-store (JSON at `Paths.document/trails/{id}.json`, written to a temp file and renamed so a failed write leaves the guide already there whole, + `imported_trails` registry row; a re-import without `pois` keeps the ones the on-phone search found),
   local-trail-data (`deleteLocalTrailData`: every piece of local state about a `u_`/`c_` guide that leaves the phone),
   server-trails (`isServerKnown` — bundled, catalog and known community routes; comment sync and the composer are gated off for `u_` ids, so no request ever carries an imported trail id; `isCuratedTrailId` for bundled/catalog only; `isLocalOnlyTrailId` for the `u_`/`c_` guides that live only as data on the phone),
   offline-pack-resolver (an import whose bbox sits inside a bundled trail's coverage borrows that pack, `'bundled'`; any other import or community route with track points gets a corridor pack of its own, `'corridor'`, under its own id; `'none'` only for a route with no points or a build without both `EXPO_PUBLIC_BASEMAP_TILE_URL` and `EXPO_PUBLIC_CONTOUR_TILE_URL` — My Guides shows the pack's `DownloadBadge` on the import's or community route's card, read once per guide — per installed copy's `installedMd5` for a community route — by `features/guide/borrowed-packs.ts`, and hydrates the corridor ones),
