@@ -102,3 +102,26 @@ describe('the day a water report was seen', () => {
     expect(JSON.parse(item!.payloadJson).observedAt).toBeNull();
   });
 });
+
+describe('deleting a comment the screen still shows as unsent', () => {
+  it('deletes the server copy when it was sent while the hiker was confirming', async () => {
+    const d = await db();
+    const { id } = await submitComment(
+      { ...COMMENT, text: 'Oops' },
+      { db: d, baseUrl: BASE, fetchImpl: offline, now: () => SEEN },
+    );
+    const net = server();
+    const deps = {
+      db: d,
+      baseUrl: BASE,
+      fetchImpl: net.fetchImpl,
+      getSessionFn,
+      now: () => SYNCED,
+    };
+    await drainOutbox(deps);
+    // The "Delete?" dialog was opened on the unsent row.
+    await deleteOwnComment({ id, source: 'local' }, deps);
+    expect(net.requests).toEqual([`PUT /v1/comments/${id}`, `DELETE /v1/comments/${id}`]);
+    expect(await outboxRepo.count(d)).toBe(0);
+  });
+});
