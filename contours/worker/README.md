@@ -213,6 +213,14 @@ What is and is not cached:
 | `/health` | no | `Cache-Control: no-store`; it reports current archive state |
 | `404` / `405` / `500` | no | a transient R2 failure must not pin an error to a tile URL for 24h |
 
+A `200` tile carries a weak `ETag`, a hash of its bytes (`src/etag.ts`), and a
+request whose `If-None-Match` names it gets a bodyless `304`, from the edge cache
+or not. HTTP caches (a browser's, MapLibre Native's) send it once a copy is past
+its `max-age`, so panning over yesterday's ground costs headers, not tiles. The hash
+is of the tile rather than the archive, so a re-upload leaves unchanged tiles
+valid. Edge entries stored before the Worker sent `ETag`s have none and are
+served in full until they expire.
+
 ## Staleness after re-uploading the archive
 
 Tiles are immutable for the lifetime of an archive build, but

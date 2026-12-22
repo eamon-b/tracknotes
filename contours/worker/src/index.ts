@@ -10,6 +10,7 @@
 
 import { EtagMismatch, PMTiles, RangeResponse, ResolvedValueCache, Source } from 'pmtiles';
 import { healthSummary, isKnownSource, resolveSourceConfig, type SourceConfig, type SourceVars } from './sources';
+import { matchesEtag, tileEtag } from './etag';
 import { parseTilePath } from './tile-path';
 
 interface Env extends SourceVars {
@@ -57,7 +58,9 @@ function addVary(headers: Headers, field: string): void {
  * mistake.
  *
  * Also strips the body for HEAD, so upstream code can build one full-bodied
- * response and let this decide what actually goes on the wire.
+ * response and let this decide what actually goes on the wire. Likewise a tile
+ * the client already holds (`If-None-Match`) goes out as a bodyless 304, whose
+ * Cache-Control lets the client go on using its copy.
  */
 function finalize(response: Response, env: Env, request: Request, edgeCacheStatus?: 'HIT' | 'MISS'): Response {
   const headers = new Headers(response.headers);
@@ -66,6 +69,10 @@ function finalize(response: Response, env: Env, request: Request, edgeCacheStatu
   }
   if (env.ALLOWED_ORIGIN) addVary(headers, 'Origin');
   if (edgeCacheStatus) headers.set('X-Edge-Cache', edgeCacheStatus);
+
+  if (response.status === 200 && matchesEtag(request.headers.get('If-None-Match'), headers.get('ETag'))) {
+    return new Response(null, { status: 304, headers });
+  }
 
   const bodyless = request.method === 'HEAD' || response.status === 204;
   return new Response(bodyless ? null : response.body, {
@@ -353,6 +360,9 @@ export default {
       const responseHeaders: Record<string, string> = {
         'Content-Type': 'application/x-protobuf',
         'Cache-Control': 'public, max-age=86400',
+        // Lets a client whose copy has aged out revalidate it instead of
+        // downloading the same bytes again.
+        ETag: await tileEtag(tileData.data),
       };
 
       // PMTiles.getZxy() has already decompressed the tile payload, so do not

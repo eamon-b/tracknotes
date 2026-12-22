@@ -432,6 +432,7 @@ PMTiles instances are cached per R2 key, so the two names share one.
 Until #228 `contours` served `contours/australia.pmtiles` (Geoscience Australia DEM-S);
 that archive stays in R2 as a frozen public download (last built 2026-10-23) but is no longer served or rebuilt.
 Repointing a source needs a purge of its edge-cached URLs (`tiles.contour-map-tiles.net/contours/*` after this one).
+A tile carries a weak `ETag` hashed from its bytes (`contours/worker/src/etag.ts`), and `If-None-Match` is answered 304 from the edge cache or the archive, so a client whose copy is past its 24 h `max-age` revalidates it instead of downloading it again.
 Built with `wrangler`;
 details in `contours/worker/README.md`.
 
