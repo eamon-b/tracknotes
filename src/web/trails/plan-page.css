@@ -111,7 +111,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   color: var(--text-secondary);
   white-space: nowrap;
 }
-#save-status.unsaved { color: var(--tint-warn-text); }
+/* Wraps: a refused edit or save says why. */
+#save-status.unsaved { color: var(--tint-warn-text); white-space: normal; }
 
 /* ---- Three-panel area ---- */
 #plan-body {
@@ -159,6 +160,25 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   min-height: 0;
 }
 .tab-panel.active { display: flex; flex-direction: column; }
+
+/* What the last edit took out, with Undo. */
+#undo-bar { flex-shrink: 0; display: flex; align-items: baseline; gap: 0.5rem; font-size: 0.8rem; }
+#undo-bar:not(:empty) {
+  padding: 0.4rem 0.75rem;
+  background: var(--tint-accent);
+  border-top: 1px solid var(--border-color);
+}
+#undo-bar span { flex: 1; min-width: 0; }
+#undo-bar button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-color);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+#undo-bar button:hover { text-decoration: underline; }
 
 /* ---- Planned resupply ----
  * One marking, on every surface that lists or draws a waypoint: the stops the
@@ -224,6 +244,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   border-color: var(--select);
   background: var(--tint-accent);
 }
+.days-summary { padding: 0 0.25rem 0.5rem; font-size: 0.78rem; color: var(--text-secondary); }
+.days-summary strong { color: var(--text); }
 .day-card-header {
   display: flex;
   justify-content: space-between;
@@ -231,6 +253,15 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   margin-bottom: 0.2rem;
 }
 .day-card-number { font-weight: 700; font-size: 0.9rem; }
+/* The card's own button: what a keyboard selects the day with. */
+button.day-card-number {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
 .day-card-date { font-size: 0.75rem; color: var(--text-secondary); }
 .day-card-route {
   font-size: 0.8rem;
@@ -301,6 +332,11 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   flex-shrink: 0;
 }
 .collapse-header {
+  width: 100%;
+  border: none;
+  background: none;
+  font-family: inherit;
+  text-align: left;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -388,6 +424,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 }
 .stop-line { display: flex; align-items: center; gap: 0.5rem; }
 .stop-row:hover { background: var(--bg-secondary); }
+/* Inside the row: the list clips what is drawn outside it. */
+.stop-row:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
 .stop-item.is-stop { background: var(--tint-accent); }
 .stop-item.is-stop .stop-row:hover { background: var(--tint-accent-strong); }
 .stop-check { font-size: 1rem; width: 1.1rem; flex-shrink: 0; }
@@ -939,6 +977,44 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 @media (max-width: 900px) {
   #plan-shell { display: none; }
   #small-screen-msg { display: block; }
+}
+
+/* The trail's data would not load (plan-viewer.ts). */
+.plan-load-failed { padding: 2rem; text-align: center; }
+
+/* ---- A shared plan (shared-plan.html) ---- */
+.plan-loading { padding: 2rem; text-align: center; color: var(--text-secondary); }
+.plan-loading:not([hidden]) ~ #plan-shell { display: none; }
+/*
+ * Read, not edited, and mostly opened from a message on a phone: on a narrow
+ * screen the three panels become one scrolling page, map first, rather than
+ * the notice that the planner needs a wide one.
+ */
+@media (max-width: 900px) {
+  html.shared-plan-page,
+  html.shared-plan-page body { height: auto; overflow: visible; }
+  .shared-plan-page .plan-loading[hidden] ~ #plan-shell:not([hidden]) {
+    display: block;
+    min-width: 0;
+    height: auto;
+  }
+  .shared-plan-page #plan-header { gap: 0.5rem 0.75rem; }
+  .shared-plan-page #plan-header .trail-title,
+  .shared-plan-page #plan-date-group,
+  .shared-plan-page .shared-by { white-space: normal; }
+  .shared-plan-page #plan-body { display: flex; flex-direction: column; overflow: visible; }
+  .shared-plan-page #center-panel { order: -1; }
+  .shared-plan-page #plan-map { flex: none; height: 45vh; }
+  .shared-plan-page #elevation-section { height: 120px; }
+  .shared-plan-page #left-panel,
+  .shared-plan-page #right-panel { border: none; border-top: 1px solid var(--border-color); overflow: visible; }
+  .shared-plan-page .tab-panel,
+  .shared-plan-page #days-list,
+  .shared-plan-page #resupply-list { overflow: visible; }
+  .shared-plan-page .day-card-route { white-space: normal; }
+  /* From the page's edge, not the button's: the menu is wider than what is right of it. */
+  .shared-plan-page .plan-export { position: static; }
+  .shared-plan-page .plan-export-menu { top: auto; left: 1rem; max-width: calc(100vw - 2rem); }
 }
 
 /* ---- Plan the next few days (plan-next-days.ts) ---- */

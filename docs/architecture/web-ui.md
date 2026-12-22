@@ -90,6 +90,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   every day card's date moves on by its whole days (`computePlanDays`), a line above Day 1 says how many, and a shared (read-only) plan shows it in the header text instead of the box.
   A day card whose stretch crosses off-track sections adds a muted line, "3.2 km off-track: glacier, rock-hopping" (`offTrackLine`, `@lib/off-track` `offTrackBetween` over `activeTrail()`'s sections, which the splice and the reversal have already put in route km), and says nothing more.
   A dated day card states its hours of daylight in the stats row, in the estimate's form ("~8.8h", "10.7h daylight"), and adds a muted line when the estimated walking time is longer (`@lib/daylight` `dayDaylight`; nothing is shown without a start date).
+  Above the day cards a summary line (`planSummaryHtml`) gives the walking days, rest days and km, and where and on what date the plan ends: the last stop while there is a "not planned yet" tail.
   The day-detail subtitle carries the same figure; the print table and the "not planned yet" card do not.
   The resupply page counts it in the summary's total days.
   The header's pace preset and hours/day inputs are persisted per browser in `PlanUiPrefs` (`trail-plan-ui-<id>`, see `plan-state.ts` below; never in the plan document) and feed both `computeDays` and the Resupply tab's legs — the page fixes neither figure.
@@ -112,7 +113,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   It follows the resupply page's saves (`storage` event: a document is rebased onto this page's unsaved edits, and changed preferences refill the pace, hours/day and threshold inputs and the Stops tab's "show all" switch, `refreshPrefInputs`) and writes through `plan-edit-queue.ts`
 - `trails/plan-export-ui.ts` - The plan page's Export menu (`#plan-export` in `plan-shell.html`, so the bundled plan pages, `my-plan.html` and `shared-plan.html` all have it): GPX and Calendar (.ics) downloads written by `@lib/plan-export` from `plan-viewer`'s `planExportInput()` (the route-km plan, `activeTrail()`, the day cards and unplanned tail, and only an explicit resupply selection — the every-option default plans nothing — with the plan's `resupplyZeroDays`);
   the calendar button is disabled with a note until the plan has a start date (`refresh` from `renderAll`).
-  "Print / Save as PDF" fills `#plan-print` (`planPrintHtml`: heading with the hiker's pace and hours, days with rest-day rows and stop notes, resupply legs; all escaped) and calls `window.print()`;
+  "Print / Save as PDF" fills `#plan-print` (`planPrintHtml`: heading with the trail's own name for the direction and the hiker's pace and hours, days with rest-day rows and stop notes, resupply legs; all escaped) and calls `window.print()`;
   `beforeprint` fills it for a browser-menu print too.
   The `@media print` block at the end of `plan-page.css` hides everything but `#plan-print`, and overrides the under-900px rule that hides the shell.
   `downloadText` and `downloadBytes` (a FIT file) are the two ways a file leaves the page.
@@ -161,6 +162,13 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   The sync arm's request may not outlive the page, but the local copy is then newer than the server's, so the next boot read pushes it (`reconcile`), and a page back from the back/forward cache still counts it as unsynced.
   Prefs are saved as a patch onto the stored ones (`updatePlanUiPrefs`).
   A page whose markup was replaced stops writing (`pageIsLive`)
+- `trails/plan-redraw.ts` - What the planner's redraws go through, since each replaces the lists' markup.
+  `createRedrawGuard` holds a redraw asked for while the mouse is down or Tab is moving the focus until that is over, so a button pressed straight after editing a field still gets its click;
+  `keepFocus` puts the focus (and a note's caret) back on the control that replaced the focused one.
+  Everything the pointer can do on the left panel the keyboard can too: a Stops row is a `role="checkbox"` that Space or Enter ticks, a day card's number is the button that selects it, the section headings are buttons with `aria-expanded`, and Days / Stops / Resupply is an ARIA tab list moved through with the arrow keys.
+- `trails/plan-undo.ts` - Undo for an edit that takes stops out (a row or popup click, Remove on a stop that needs checking, taking or leaving an alternate, using a suggested plan), which would otherwise lose their nights, notes and booked ticks.
+  `#undo-bar` at the foot of the left panel (so it moves no row) says what went and offers it until the next edit or an adopted server copy; the undo is itself a recorded edit that restores only those stops, so it replays on another tab's copy like any other.
+  A save `localStorage` refused (or a plan over its limits) says so and why in `#save-status`, as an alert, and `beforeunload` asks before the page goes, since the page then holds the only copy.
 - `trails/stop-services.ts` - The six-glyph services strip (`servicesStripHtml` over `servicesAtStop`), shared by the planner and the resupply page
 - `trails/plan-next-days.ts` - The plan page's "Plan the next few days" section, at the top of the Days tab: the web half of the Next days feature (issue 81), over `@lib/plan-suggest` + `@lib/day-suggest`.
   - It starts from the last stop, the trail start, or the browser's location.
@@ -169,6 +177,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
     The best is previewed on the map as dashed day lines with numbered flags, and "Use this plan" applies one.
   - It talks to the viewer through `NextDaysHost`, and is removed on a read-only (shared) page.
   - The page also shows the tail after the last stop as a dashed "Not planned yet" card, not a day, via `splitUnplannedTail`.
+  - Once located, the start can always be switched back: to the last stop, or to the trail start while there is none.
 - `trails/plan-state.ts` - Plan state management: the `PlanDocument` under `trail-plan-doc-<id>`, the one-off migration of the legacy `PlanState` (`trail-plan-<id>`, left in place), and `PlanUiPrefs` under `trail-plan-ui-<id>` — the Stops tab's "show all" switch, the header's pace and hours/day, the planning thresholds (dry stretch beside the water carries, food per day and long carry in the Resupply tab), and the next-days inputs (`suggest`).
   Pace and hours are per browser, not part of the document (the phone keeps its own in `plan-inputs-store`), and the migration carries a legacy save's values into the prefs.
   `loadPlanState` rejects a record whose *shape* is wrong, but drops only an unusable `pace`/`dailyHours`.
@@ -187,9 +196,12 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   A browser links to the phone's identity by entering the code the phone mints (Settings → Linked browsers);
   the linked token lives in `localStorage` `tracknotes.webSession`, only ever rides in the `Authorization` header, and can be unlinked from the page.
   Imported (`u_`) trails never sync.
+  A document on the page that is not the one this page last had confirmed counts as unsynced even when another tab made the edit (the page follows its saves), so an edit from a tab closed before its `PUT` goes up from the one still open instead of reading "Synced" or giving way to an older server copy.
   With several plans per trail (#400) the pull reads the account's whole feed for the trail (`fetchMyPlans`, from the epoch, so tombstones come too): it sends the deletes `plan-state` recorded (`deletePlan`), stores the other plans last-writer-wins beside the active one, drops those the server deleted, and closes the page's plan (opening the next) when another device deleted it with no edit here since;
   a page with nothing saved for the trail opens the account's newest plan, and a 409 `plan_exists` (an API not yet migrated) is adopted only while the browser holds no other plan
 - `shared-plan.html` / `shared-plan.ts` - Read-only view of a shared plan (`?s=<shareId>`, public `GET /v1/shared/plans/:id`), with "Open in Tracknotes" (`tracknotes://plan/<shareId>`) and "Copy to my plans".
+  Under 900px, where the planner shows only a notice, this page stacks its panels into one scrolling page (`.shared-plan-page` in `plan-page.css`), since a shared link is mostly opened on a phone.
+  A trail that failed to download is told apart from one this site does not carry; the planner, whose trail always exists, offers "Try again" and says the saved plans are still in the browser.
   A plan from before the day planner, still only under its legacy key, is migrated first (`loadOrMigratePlan`), so it is listed beside the copy rather than hidden by it.
   The copy is added as another of the hiker's plans for the trail under a new id, named apart from the ones the browser and the account hold (`newPlanName`), so nothing is replaced and nothing is asked;
   at the per-trail cap the API's `plan_limit` says so.

@@ -42,6 +42,7 @@ import type { PlanDocument, PlanWaypoint, SectionConfig } from '@lib/plan-types'
 import { buildPointIndex } from '@lib/point-index';
 import { routeBreakStarts } from '@lib/route-breaks';
 import { escapeHtml } from '../web-utils';
+import { keepFocus } from './plan-redraw';
 
 /** The trail as this section reads it: the direction-applied one the page shows. */
 export type NextDaysTrail = PlanTrail & {
@@ -77,6 +78,8 @@ export interface NextDaysHost {
   preview(plan: NextDaysPlan | null): void;
   /** The hiker's located km changed (null = forgotten). */
   onHere(km: number | null): void;
+  /** Run a redraw when no click or focus move is under way (`plan-redraw.ts`); at once when absent. */
+  redraw?(draw: () => void): void;
 }
 
 export interface NextDaysController {
@@ -250,13 +253,23 @@ export function initNextDays(container: HTMLElement, host: NextDaysHost): NextDa
 
   const setPrefs = (patch: Partial<SuggestPrefs>): void => {
     host.savePrefs({ ...prefs(), ...patch });
-    render();
+    renderSoon();
   };
 
   const currentResult = (): SuggestDaysResult<NextDaysCandidate> | null | undefined =>
     result && result.key === searchKey() ? result.value : undefined;
 
   function render(): void {
+    keepFocus(container, draw);
+  }
+
+  /** Redraw for a changed field: it may have been left by a press on one of the buttons redrawn. */
+  function renderSoon(): void {
+    if (host.redraw) host.redraw(render);
+    else render();
+  }
+
+  function draw(): void {
     const p = prefs();
     const s = start();
     const res = currentResult();
@@ -306,12 +319,12 @@ export function initNextDays(container: HTMLElement, host: NextDaysHost): NextDa
       s.kind === 'here' && here && here.offTrailMeters >= 1000
         ? `<p class="nd-hint">${(here.offTrailMeters / 1000).toFixed(1)} km from the trail — planning from its nearest point.</p>`
         : '';
-    // Last stop vs location is only a choice when there is a stop to start from.
-    const hasLastStop = lastStopStart().kind === 'stop';
-    const toggle =
-      here && hasLastStop
-        ? `<button type="button" class="nd-link" data-nd-action="toggle-from">${from === 'last-stop' ? 'From my location' : 'From last stop'}</button>`
-        : '';
+    // The way back from a location, stops or none: planning from home, the
+    // location is the trail's nearest point, which is rarely where the walk starts.
+    const elsewhere = lastStopStart().kind === 'stop' ? 'From last stop' : 'From the trail start';
+    const toggle = here
+      ? `<button type="button" class="nd-link" data-nd-action="toggle-from">${from === 'last-stop' ? 'From my location' : elsewhere}</button>`
+      : '';
     const locateLabel = locating ? 'Locating…' : here ? 'Update location' : 'Use my location';
     const locateBtn = `<button type="button" class="nd-link" data-nd-action="locate"${locating ? ' disabled' : ''}>${locateLabel}</button>`;
     return `
@@ -449,8 +462,13 @@ export function initNextDays(container: HTMLElement, host: NextDaysHost): NextDa
           const total = host.trail().track.totalDistance;
           result = null;
           clearPreview();
+          const hadFocus = container.contains(document.activeElement);
           host.edit(plan => applyNextDaysPlan(plan, startKm, chosen, total));
           render();
+          // The option just used is gone, so the focus goes to where the next stretch is asked for.
+          if (hadFocus) {
+            container.querySelector<HTMLElement>('[data-nd-action="suggest"]')?.focus({ preventScroll: true });
+          }
         }
         return;
     }
@@ -475,7 +493,7 @@ export function initNextDays(container: HTMLElement, host: NextDaysHost): NextDa
     if (!key) return;
     const range = p[key];
     if (field === 'range-on') return setPrefs({ [key]: { ...range, on: target.checked } });
-    if (!Number.isFinite(value) || value < 0) return render();
+    if (!Number.isFinite(value) || value < 0) return renderSoon();
     // Keep min ≤ max by moving the other end, rather than refusing the edit.
     if (field === 'range-min') return setPrefs({ [key]: { ...range, min: value, max: Math.max(range.max, value) } });
     if (field === 'range-max') return setPrefs({ [key]: { ...range, max: value, min: Math.min(range.min, value) } });

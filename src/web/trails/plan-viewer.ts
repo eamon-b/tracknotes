@@ -19,6 +19,7 @@ import {
   type PlanThresholds,
 } from '@lib/plan-types';
 import {
+  assertPlanDocumentWithinLimits,
   computePlanDays,
   overnightCandidates,
   servicesAtStop,
@@ -136,6 +137,8 @@ import {
 import { initPlanSync, type PlanSyncController, type PlanSyncHost } from './plan-sync';
 import { initPlanSwitcher, removePlanSwitcher, type PlanSwitcherController } from './plan-switcher';
 import { planPage } from './plan-reload';
+import { undoStopEdit, type StopUndo } from './plan-undo';
+import { createRedrawGuard, keepFocus, type RedrawGuard } from './plan-redraw';
 import { finalDayMaxHours } from '@lib/plan-suggest';
 import { filterByName, filterGroupsByName, nameQuery } from '@lib/name-filter';
 import { eleAxis, eleBounds } from '@lib/elevation-axis';
@@ -1499,7 +1502,7 @@ function bindStopIssueButtons(container: HTMLElement): void {
 /** Take a stop that needs checking out of the stored plan (it may not be in the route view). */
 function removeIssueStop(issue: StopIssue): void {
   if (readOnly) return;
-  if (!commitEdit(doc => removeStoredStop(doc, issue.stop), { render: false })) return;
+  if (!commitEdit(doc => removeStoredStop(doc, issue.stop), { render: false, offerUndo: true })) return;
   selectedDayIndex = null;
   renderAll();
 }
@@ -1548,6 +1551,7 @@ function renderDayList(): void {
   container.innerHTML =
     issuesBlock +
     elevationNote +
+    planSummaryHtml(days) +
     startZeroLine +
     days
       .map((day, i) => {
@@ -1584,7 +1588,7 @@ function renderDayList(): void {
         return `
       <div class="day-card${selected}${planned ? ' planned-resupply' : ''}" data-day-index="${i}">
         <div class="day-card-header">
-          <span class="day-card-number">Day ${day.dayNumber}</span>
+          <button type="button" class="day-card-number" aria-pressed="${selectedDayIndex === i}">Day ${day.dayNumber}</button>
           ${dateStr}
         </div>
         <div class="day-card-route">${escapeHtml(day.startName)} → ${escapeHtml(day.endName)}</div>
@@ -1626,6 +1630,25 @@ function renderDayList(): void {
 
   renderResupplySection();
   renderWaterCarrySection();
+}
+
+/**
+ * The plan in one line above its days: how many, how far, the rest days, and
+ * where and when it ends — what leave and a ride home are booked against. Ends
+ * at the last stop while the trail after it is not planned yet.
+ */
+function planSummaryHtml(days: readonly ComputedDay[]): string {
+  const last = days[days.length - 1];
+  if (!last) return '';
+  const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+  const rest = days.reduce((sum, day) => sum + Number(day.restDays ?? 0), 0);
+  const km = days.reduce((sum, day) => sum + day.distanceKm, 0);
+  const figures = [count(days.length, 'walking day'), ...(rest > 0 ? [count(rest, 'rest day')] : []), formatKm(km)];
+  const reaches = `${unplannedDay ? 'Planned as far as' : 'Reaches'} ${last.endName}`;
+  return `<div class="days-summary">
+      <strong>${figures.join(' \u00B7 ')}</strong>
+      <div>${escapeHtml(last.date ? `${reaches} on ${formatDate(last.date)}` : reaches)}</div>
+    </div>`;
 }
 
 /**
@@ -1726,8 +1749,16 @@ function stopCandidates(): PlanWaypoint[] {
   return uiPrefs.showAllWaypoints ? waypoints.slice() : overnightCandidates(waypoints);
 }
 
-/** The nights / note / booked controls that open under a ticked row. */
-function stopEditorHtml(stop: PlanStop): string {
+/** What a screen reader calls a stop row, whose own text runs into its glyphs and gaps. */
+function stopRowLabel(wp: PlanWaypoint, km: number, planned: boolean): string {
+  const parts = [wp.name ?? 'Stop', waypointTypeLabel(wp.type), `${km.toFixed(1)} km`];
+  if (planned) parts.push('planned resupply');
+  return parts.join(', ');
+}
+
+/** The nights / note / booked controls that open under a ticked row, each named for its stop. */
+function stopEditorHtml(stop: PlanStop, name: string): string {
+  const at = escapeHtml(name);
   const note = stop.note ?? '';
   // `nights` is a number in any document that passed `isPlanDocument`, but
   // this is HTML and the document may have come off the wire: coerce rather
@@ -1747,16 +1778,16 @@ function stopEditorHtml(stop: PlanStop): string {
       <div class="stop-editor-line">
         <span class="stop-editor-label">Nights</span>
         <button type="button" class="nights-btn" data-nights-delta="-1"
-          aria-label="One night fewer"${nights <= 1 ? ' disabled' : ''}>\u2212</button>
+          aria-label="One night fewer at ${at}"${nights <= 1 ? ' disabled' : ''}>\u2212</button>
         <span class="nights-value">${nightsText}</span>
         <button type="button" class="nights-btn" data-nights-delta="1"
-          aria-label="One night more"${nights >= PLAN_LIMITS.nightsMax ? ' disabled' : ''}>+</button>
+          aria-label="One night more at ${at}"${nights >= PLAN_LIMITS.nightsMax ? ' disabled' : ''}>+</button>
         <span class="nights-hint">2 nights = 1 rest day</span>
       </div>
-      <input type="text" class="stop-note" placeholder="Note\u2026"
+      <input type="text" class="stop-note" placeholder="Note\u2026" aria-label="Note for ${at}"
         maxlength="${PLAN_LIMITS.noteMax}" value="${escapeHtml(note)}" />
       <label class="stop-booked">
-        <input type="checkbox" class="stop-booked-check"${stop.booked ? ' checked' : ''} />
+        <input type="checkbox" class="stop-booked-check" aria-label="Booked at ${at}"${stop.booked ? ' checked' : ''} />
         Booked
       </label>
     </div>`;
@@ -1825,7 +1856,8 @@ function renderStopList(): void {
         const idAttr = wp.id ? ` data-id="${escapeHtml(wp.id)}"` : '';
         const rowClass = `stop-row${selected ? ' is-stop' : ''}${planned ? ' planned-resupply' : ''}`;
         return `${cardsAt(i)}${i === hereIndex ? hereDivider : ''}<div class="stop-item${selected ? ' is-stop' : ''}" data-km="${km}"${idAttr}>
-      <div class="${rowClass}" data-km="${km}"${idAttr}>
+      <div class="${rowClass}" data-km="${km}"${idAttr} role="checkbox" tabindex="0" aria-checked="${selected}"
+        aria-label="${escapeHtml(stopRowLabel(wp, km, planned))}">
         <div class="stop-line">
           <span class="stop-check">${checkmark}</span>
           <span class="stop-type-icon" title="${escapeHtml(waypointTypeLabel(wp.type))}">${icon}</span>
@@ -1836,7 +1868,7 @@ function renderStopList(): void {
         </div>
         ${servicesStripHtml(servicesAt(km))}
       </div>
-      ${stop ? stopEditorHtml(stop) : ''}
+      ${stop ? stopEditorHtml(stop, wp.name ?? stop.name) : ''}
     </div>`;
       })
       .join('') +
@@ -2250,10 +2282,21 @@ function toggleStop(km: number, name: string, id?: string): void {
   const totalKm = routeTrail.track.totalDistance;
   const key: StopKey = { waypointId: id, km: noboKm };
   const add = !isStopSelected(plan, key);
-  tryEdit(doc => {
-    if (isStopSelected(doc, key) === add) return doc;
-    return editToggleStop(doc, { ...(id ? { id } : {}), km: noboKm, name }, { totalKm });
-  });
+  tryEdit(
+    doc => {
+      if (isStopSelected(doc, key) === add) return doc;
+      return editToggleStop(doc, { ...(id ? { id } : {}), km: noboKm, name }, { totalKm });
+    },
+    // Adding one is undone by the same click; removing one loses its note, nights and tick.
+    { offerUndo: !add }
+  );
+}
+
+interface EditOptions {
+  /** False when the caller redraws, or nothing on the page shows the change. */
+  render?: boolean;
+  /** Offer to put back the stops this edit takes out (`plan-undo.ts`). */
+  offerUndo?: boolean;
 }
 
 /**
@@ -2267,7 +2310,7 @@ function toggleStop(km: number, name: string, id?: string): void {
  * prefix comes off and the rest goes on screen. The document is left exactly
  * as it was, which is the point: the refusal is not a half-applied edit.
  */
-function tryEdit(edit: (plan: PlanDocument) => PlanDocument, options: { render?: boolean } = {}): void {
+function tryEdit(edit: (plan: PlanDocument) => PlanDocument, options: EditOptions = {}): void {
   try {
     commitEdit(routeEdit(edit), options);
   } catch (err) {
@@ -2286,7 +2329,7 @@ function tryEdit(edit: (plan: PlanDocument) => PlanDocument, options: { render?:
  * its result so it can be replayed on a newer copy another tab saved
  * (`plan-edit-queue.ts`).
  */
-function applyEdit(edit: (plan: PlanDocument) => PlanDocument, options: { render?: boolean } = {}): void {
+function applyEdit(edit: (plan: PlanDocument) => PlanDocument, options: EditOptions = {}): void {
   commitEdit(routeEdit(edit), options);
 }
 
@@ -2304,14 +2347,40 @@ function routeEdit(edit: (plan: PlanDocument) => PlanDocument): PlanEdit {
  * Apply an edit of the stored document: show it, remember it for the save,
  * and schedule that. Returns false for a no-op; throws what the editor throws.
  */
-function commitEdit(edit: PlanEdit, options: { render?: boolean } = {}): boolean {
+function commitEdit(edit: PlanEdit, options: EditOptions = {}): boolean {
   const next = edit(storedPlan);
   if (next === storedPlan) return false;
+  setUndo(options.offerUndo ? undoStopEdit(storedPlan, next) : null);
   editQueue.record(edit);
   adoptStoredPlan(next);
   scheduleSave();
   if (options.render !== false) renderAll();
   return true;
+}
+
+/**
+ * The line at the foot of the left panel that offers to undo the last edit, when it
+ * took stops out (null clears it). It stays until the next edit rather than on
+ * a timer: noticing that a booking reference has gone can take a while.
+ */
+function setUndo(offer: StopUndo | null): void {
+  const bar = document.getElementById('undo-bar');
+  if (!bar) return;
+  if (!offer) {
+    bar.replaceChildren();
+    return;
+  }
+  const text = document.createElement('span');
+  text.textContent = offer.text;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = 'Undo';
+  button.addEventListener('click', () => {
+    // Clears the bar, this button with it.
+    if (!commitEdit(offer.undo)) setUndo(null);
+    document.querySelector<HTMLElement>('.tab-btn.active')?.focus();
+  });
+  bar.replaceChildren(text, button);
 }
 
 /**
@@ -2322,7 +2391,7 @@ function setAlternate(name: string, take: boolean): void {
   if (readOnly) return;
   let changed: boolean;
   try {
-    changed = commitEdit(doc => setPlanAlternate(doc, trail, name, take), { render: false });
+    changed = commitEdit(doc => setPlanAlternate(doc, trail, name, take), { render: false, offerUndo: true });
   } catch (err) {
     setEditError(err);
     return;
@@ -2704,15 +2773,40 @@ function setEditError(err: unknown): void {
   // ours rather than the reader's.
   el.textContent = message.replace(/^plan-editor:\s*/, '') || 'That change was refused';
   el.className = 'unsaved';
+  el.setAttribute('role', 'alert');
+}
+
+/** The last save was refused, so the plan on the page is the only copy of its edits. */
+let saveFailed = false;
+
+/** Why `savePlanDocument` refused the plan, and what the hiker can do about it. */
+function saveFailureText(): string {
+  try {
+    assertPlanDocumentWithinLimits(storedPlan);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return `Not saved: ${message.replace(/^plan-editor:\s*/, '')}`;
+  }
+  return 'Not saved: this browser\u2019s storage is full or blocked. Export or print the plan before you leave.';
+}
+
+/** Ask before the page goes with edits storage would not take. */
+function onBeforeUnload(event: BeforeUnloadEvent): void {
+  if (saveFailed && pageIsLive()) event.preventDefault();
 }
 
 function setSaveStatus(status: 'saved' | 'unsaved' | 'error'): void {
+  // An edit waiting on its save leaves the last answer standing: it is still true.
+  if (status !== 'unsaved') saveFailed = status === 'error';
   const el = document.getElementById('save-status');
   if (!el) return;
   if (status === 'error') {
-    el.textContent = 'Save failed';
+    el.textContent = saveFailureText();
     el.className = 'unsaved';
+    el.setAttribute('role', 'alert');
   } else {
+    // Announced only when something went wrong: every edit passes through here.
+    el.removeAttribute('role');
     el.textContent = status === 'saved' ? 'Saved' : 'Unsaved…';
     el.className = status === 'saved' ? '' : 'unsaved';
   }
@@ -2731,6 +2825,7 @@ function initCollapsibles(): void {
       if (!body) return;
       const open = body.classList.toggle('open');
       if (chevron) chevron.classList.toggle('open', open);
+      header.setAttribute('aria-expanded', String(open));
     });
   });
 }
@@ -2749,15 +2844,30 @@ function initCollapsibles(): void {
  */
 function switchTab(tab: PlanTab): void {
   activeTab = tab;
-  document
-    .querySelectorAll('.tab-btn')
-    .forEach(b => b.classList.toggle('active', (b as HTMLElement).dataset.tab === tab));
+  document.querySelectorAll<HTMLElement>('.tab-btn').forEach(b => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', String(on));
+    // One tab stop for the three; the arrow keys move between them (`initTabs`).
+    b.tabIndex = on ? 0 : -1;
+  });
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.getElementById(`tab-${tab}`)?.classList.add('active');
   renderAll();
 }
 
 function initTabs(): void {
+  document.getElementById('left-tabs')?.addEventListener('keydown', event => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (step === 0) return;
+    // A shared plan hides the Stops tab.
+    const tabs = [...document.querySelectorAll<HTMLElement>('.tab-btn')].filter(btn => !btn.hidden);
+    const next = tabs[(tabs.indexOf(event.target as HTMLElement) + step + tabs.length) % tabs.length];
+    if (!next) return;
+    event.preventDefault();
+    switchTab(next.dataset.tab as PlanTab);
+    next.focus();
+  });
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab((btn as HTMLElement).dataset.tab as PlanTab));
   });
@@ -2768,6 +2878,18 @@ function initTabs(): void {
 // ---------------------------------------------------------------------------
 
 function renderAll(): void {
+  if (redrawGuard) redrawGuard.run(drawAll);
+  else drawAll();
+}
+
+/** Holds a redraw back while a click or a focus move is under way (`plan-redraw.ts`). */
+let redrawGuard: RedrawGuard | null = null;
+
+function drawAll(): void {
+  keepFocus(document.getElementById('left-panel'), drawEverything);
+}
+
+function drawEverything(): void {
   // An open alternate popup shows the plan as it was: whether it takes the
   // alternate, and what its button would do.
   if (alternatePopup) {
@@ -3029,6 +3151,15 @@ function initStopsControls(): void {
     if (found) toggleStop(found.km, found.name, row.dataset.id);
   });
 
+  // A row is a checkbox to a keyboard, so Space (and Enter) ticks it.
+  list.addEventListener('keydown', event => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    const row = event.target as HTMLElement | null;
+    if (!row?.classList.contains('stop-row')) return;
+    event.preventDefault();
+    if (!event.repeat) row.click();
+  });
+
   // Typing does not re-render: the list would be rebuilt under the cursor and
   // take the focus with it. The edit is saved on every keystroke (debounced)
   // and the day cards catch up when the field is left.
@@ -3116,6 +3247,7 @@ function planSyncHost(trailId: string): PlanSyncHost {
       // Unless it was saved before a data update moved one of its places: the
       // corrected copy is ours to save and send back — but only when this
       // page's data is at least as new as the data the copy was saved against.
+      setUndo(null);
       const refreshed = refreshStopKms(next, trail, { dataUpdatedAt: trail.dataUpdatedAt ?? null });
       adoptStoredPlan(refreshed);
       if (savePlanDocument(trail.config.id, storedPlan)) editQueue.saved(storedPlan);
@@ -3151,6 +3283,7 @@ function planSyncHost(trailId: string): PlanSyncHost {
       removePlan(trail.config.id, storedPlan.id, false);
       leavePage();
     },
+    isLive: pageIsLive,
     onPlanListChanged(): void {
       if (!pageIsLive()) return;
       planSwitcher?.refresh();
@@ -3208,8 +3341,9 @@ function nextDaysHost() {
     dailyHours,
     prefs: () => uiPrefs.suggest,
     savePrefs: (suggest: NonNullable<PlanUiPrefs['suggest']>) => setUiPrefs({ suggest }),
-    edit: (edit: (plan: PlanDocument) => PlanDocument) => tryEdit(edit),
+    edit: (edit: (plan: PlanDocument) => PlanDocument) => tryEdit(edit, { offerUndo: true }),
     preview: drawSuggestionPreview,
+    redraw: (draw: () => void) => (redrawGuard ? redrawGuard.run(draw) : draw()),
     onHere: (km: number | null) => {
       if (km === null) return;
       // Show where that is among the places to stop, on the Stops tab.
@@ -3300,10 +3434,15 @@ export async function initPlanViewer(
   bootShell = document.getElementById('plan-shell');
   const data = preloadedTrail ?? (await loadGeneratedTrail<Trail>(trailId));
   if (!data) {
-    document.body.innerHTML = `<div style="padding:2rem;text-align:center">
-      <h2>Trail data not found</h2>
+    // Every bundled plan page has its trail's data, so a miss is nearly always
+    // the connection — and a hiker who sees no plan needs telling it is not lost.
+    document.body.innerHTML = `<div class="plan-load-failed" role="alert">
+      <h2>Could not load this trail</h2>
+      <p>Check your connection and try again. Plans saved in this browser are still here.</p>
+      <p><button type="button" id="plan-retry" class="plan-header-btn is-primary">Try again</button></p>
       <p><a href="index.html">← Back to trail</a></p>
     </div>`;
+    document.getElementById('plan-retry')?.addEventListener('click', () => planPage.reload());
     return;
   }
 
@@ -3346,6 +3485,7 @@ export async function initPlanViewer(
   legPolylines = [];
 
   refreshActiveStops();
+  redrawGuard = createRedrawGuard(document);
   if (readOnly) applyReadOnlyChrome();
   initMap();
   initHeader();
@@ -3395,6 +3535,7 @@ export async function initPlanViewer(
     openWatchExport: returnFocus => watchExport?.open({ returnFocus }),
     printContext: () => ({
       trailName: trail.config.name,
+      directionLabel: directionLabel(direction()),
       paceLabel: `${pace()} pace (${baseKmh()} km/h)`,
       dailyHours: dailyHours(),
     }),
@@ -3423,6 +3564,7 @@ export async function initPlanViewer(
   // Another tab — the resupply page, most often — saving this plan.
   if (!readOnly) window.addEventListener('storage', onStorage);
   if (!readOnly) window.addEventListener('pagehide', onPageHide);
+  if (!readOnly) window.addEventListener('beforeunload', onBeforeUnload);
 
   // Redraw elevation on resize
   window.addEventListener(

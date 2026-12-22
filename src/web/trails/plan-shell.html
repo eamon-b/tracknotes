@@ -106,19 +106,19 @@
 
       <!-- Left panel -->
       <div id="left-panel">
-        <div id="left-tabs">
-          <button class="tab-btn active" data-tab="days">Days</button>
-          <button class="tab-btn" data-tab="stops">Stops</button>
-          <button class="tab-btn" data-tab="resupply">Resupply</button>
+        <div id="left-tabs" role="tablist" aria-label="Plan">
+          <button type="button" class="tab-btn active" data-tab="days" id="tab-btn-days" role="tab" aria-selected="true" aria-controls="tab-days">Days</button>
+          <button type="button" class="tab-btn" data-tab="stops" id="tab-btn-stops" role="tab" aria-selected="false" aria-controls="tab-stops" tabindex="-1">Stops</button>
+          <button type="button" class="tab-btn" data-tab="resupply" id="tab-btn-resupply" role="tab" aria-selected="false" aria-controls="tab-resupply" tabindex="-1">Resupply</button>
         </div>
 
         <!-- Days tab -->
-        <div id="tab-days" class="tab-panel active">
+        <div id="tab-days" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-days">
           <!-- Ranked suggestions for the next few nights (plan-next-days.ts). -->
           <div class="collapse-section" id="next-days-section">
-            <div class="collapse-header" data-collapse="next-days">
-              Plan the next few days <span class="collapse-chevron open">▶</span>
-            </div>
+            <button type="button" class="collapse-header" data-collapse="next-days" aria-expanded="true" aria-controls="next-days-body">
+              Plan the next few days <span class="collapse-chevron open" aria-hidden="true">▶</span>
+            </button>
             <div class="collapse-body open" id="next-days-body"></div>
           </div>
 
@@ -128,17 +128,17 @@
 
           <!-- Resupply section -->
           <div class="collapse-section" id="resupply-section" hidden>
-            <div class="collapse-header" data-collapse="resupply">
-              Resupply <span class="collapse-chevron open">▶</span>
-            </div>
+            <button type="button" class="collapse-header" data-collapse="resupply" aria-expanded="true" aria-controls="resupply-body">
+              Resupply <span class="collapse-chevron open" aria-hidden="true">▶</span>
+            </button>
             <div class="collapse-body open" id="resupply-body"></div>
           </div>
 
           <!-- Water carry section -->
           <div class="collapse-section" id="water-section" hidden>
-            <div class="collapse-header" data-collapse="water">
-              Water carry <span class="collapse-chevron open">▶</span>
-            </div>
+            <button type="button" class="collapse-header" data-collapse="water" aria-expanded="true" aria-controls="water-body">
+              Water carry <span class="collapse-chevron open" aria-hidden="true">▶</span>
+            </button>
             <div class="collapse-body open" id="water-body">
               <div class="plan-thresholds">
                 <label for="plan-dry-stretch">Flag a carry as dry from</label>
@@ -151,9 +151,9 @@
         </div>
 
         <!-- Stops tab -->
-        <div id="tab-stops" class="tab-panel">
+        <div id="tab-stops" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-stops">
           <div id="stops-search">
-            <input type="text" id="stops-filter" placeholder="Filter waypoints…" autocomplete="off" />
+            <input type="text" id="stops-filter" placeholder="Filter waypoints…" aria-label="Filter the stops by name" autocomplete="off" />
             <label id="stops-show-all-label">
               <input type="checkbox" id="stops-show-all" />
               Show all waypoints
@@ -165,7 +165,7 @@
         </div>
 
         <!-- Resupply tab -->
-        <div id="tab-resupply" class="tab-panel">
+        <div id="tab-resupply" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-resupply">
           <div id="resupply-controls">
             <div id="resupply-controls-row">
               <span id="resupply-count"></span>
@@ -180,12 +180,18 @@
               <input type="number" id="plan-long-carry" inputmode="numeric" />
               <span>days</span>
             </div>
-            <input type="text" id="resupply-filter" placeholder="Filter resupply…" autocomplete="off" />
+            <input type="text" id="resupply-filter" placeholder="Filter resupply…" aria-label="Filter the resupply points by name" autocomplete="off" />
             <!-- Shown by the viewer when the page has a resupply planner (PlanViewerOptions.resupplyPageHref). -->
             <a id="resupply-page-link" class="resupply-page-link" href="#" hidden>Open the resupply planner →</a>
           </div>
           <div id="resupply-list"></div>
         </div>
+
+        <!--
+          "Removed High Hut · Undo" (plan-viewer.ts setUndo); empty until an edit
+          takes stops out. Last, so it never moves the row under the pointer.
+        -->
+        <div id="undo-bar" role="status"></div>
       </div>
 
       <!-- Center panel -->

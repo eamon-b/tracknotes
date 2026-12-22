@@ -33,7 +33,7 @@ import {
   type PlanTrailSource,
 } from './trails/plan-state';
 import { SITE_ROOT, generatedDataUrl, getQueryParam } from './web-utils';
-import { ApiError, getApiBase } from './api/client';
+import { ApiError, NetworkError, getApiBase } from './api/client';
 import { loadSession } from './api/session';
 import { fetchMyPlans, fetchSharedPlan, putPlan } from './api/plans';
 import { newPlanName } from '@lib/plan-list';
@@ -47,6 +47,11 @@ function byId<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
 }
 
+function hideLoading(): void {
+  const loading = byId('plan-loading');
+  if (loading) loading.hidden = true;
+}
+
 /** Swap the page into the "there is nothing to show" state. */
 function showMissing(title: string, detail: string): void {
   const missing = byId('plan-missing');
@@ -58,22 +63,22 @@ function showMissing(title: string, detail: string): void {
 
   const shell = byId('plan-shell');
   if (shell) shell.hidden = true;
-  const smallScreen = byId('small-screen-msg');
-  if (smallScreen) smallScreen.hidden = true;
+  hideLoading();
 }
 
 /**
- * The header's own fills: the plan's name as the title, and whose plan it is.
+ * The header's own fills: which trail it is (the plan's name is beside it, where
+ * the planner has its name box), and whose plan it is.
  *
  * `textContent` throughout — `ownerDisplayName` and `document.name` are
  * strangers' text, and this page renders it beside a link the reader may act on.
  */
-function applyIdentity(shared: SharedPlanResponse, shareId: string): void {
+function applyIdentity(shared: SharedPlanResponse, shareId: string, trailName: string): void {
   const name = shared.document.name || 'Shared plan';
   document.title = `${name} - Tracknotes`;
 
   const title = byId('trail-title');
-  if (title) title.textContent = name;
+  if (title) title.textContent = trailName;
 
   const sharedBy = byId('shared-by');
   if (sharedBy) sharedBy.textContent = `Shared by ${shared.ownerDisplayName}`;
@@ -87,24 +92,27 @@ function applyIdentity(shared: SharedPlanResponse, shareId: string): void {
   }
 }
 
+/** A trail's JSON; `missing` when there is none to be had, `unreachable` when asking for it failed. */
+type LoadedTrail = Record<string, unknown> | 'missing' | 'unreachable';
+
 /**
  * A community route's trail, from the API's detail and its public `trailUrl`
  * (as `community-route.html` reads it), under the route's own id and current
- * name; null when the route is not shared (any more) or cannot be read.
+ * name; missing when the route is not shared (any more) or cannot be read.
  */
-async function loadCommunityTrail(trailId: string): Promise<Record<string, unknown> | null> {
+async function loadCommunityTrail(trailId: string): Promise<LoadedTrail> {
   try {
     const detail = await getCommunityRoute(trailId);
     const trail = await fetchCommunityTrail(detail);
     trail.config = { ...trail.config, id: trailId, name: detail.name, shortName: detail.name };
     return trail as unknown as Record<string, unknown>;
-  } catch {
-    return null;
+  } catch (err) {
+    return err instanceof NetworkError ? 'unreachable' : 'missing';
   }
 }
 
-/** The trail this site carries under that id, or null when it carries none. */
-async function loadTrail(trailId: string): Promise<Record<string, unknown> | null> {
+/** The trail this site carries under that id. */
+async function loadTrail(trailId: string): Promise<LoadedTrail> {
   if (isCommunityRouteId(trailId)) return loadCommunityTrail(trailId);
   try {
     // Relative to this top-level page, as index.html's fetch is, so a site
@@ -112,10 +120,11 @@ async function loadTrail(trailId: string): Promise<Record<string, unknown> | nul
     const response = await fetch(
       generatedDataUrl(`${encodeURIComponent(trailId)}.json`, SITE_ROOT.topLevel, document.baseURI)
     );
-    if (!response.ok) return null;
+    if (response.status === 404) return 'missing';
+    if (!response.ok) return 'unreachable';
     return (await response.json()) as Record<string, unknown>;
   } catch {
-    return null;
+    return 'unreachable';
   }
 }
 
@@ -217,12 +226,19 @@ async function init(): Promise<void> {
   }
 
   const trail = await loadTrail(shared.trailId);
-  if (!trail) {
+  if (trail === 'unreachable') {
+    showMissing(
+      'Could not load this plan',
+      'The trail it is for did not load. Check your connection and reload the page.'
+    );
+    return;
+  }
+  if (trail === 'missing') {
     showMissing('Trail not on this site', 'This plan is for a trail this site does not have.');
     return;
   }
 
-  applyIdentity(shared, shareId);
+  applyIdentity(shared, shareId, (trail as unknown as PlanTrailSource).config.name);
 
   // Not for a community route: the copy opens the trail's own plan page, and
   // this site has none for a route (the phone's plan sync does).
@@ -232,6 +248,8 @@ async function init(): Promise<void> {
     copyBtn.addEventListener('click', () => void copyToMyPlans(shared, trail as unknown as PlanTrailSource));
   }
 
+  // Before the viewer: its map measures the panel it is put in.
+  hideLoading();
   await initPlanViewer(shared.trailId, trail as never, {
     readOnly: true,
     preloadedPlan: shared.document,

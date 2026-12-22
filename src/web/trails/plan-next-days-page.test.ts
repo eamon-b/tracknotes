@@ -369,9 +369,9 @@ describe('"Use my location"', () => {
     ndAction('locate').click();
     expect(fromLine()).toBe('Your location · 50.0 km');
     // With a fix the button offers a fresh one; with no stop in the plan there
-    // is no "From last stop" to choose.
+    // is no "From last stop" to choose, only the trail's start.
     expect(ndAction('locate').textContent).toBe('Update location');
-    expect(document.querySelector('[data-nd-action="toggle-from"]')).toBeNull();
+    expect(ndAction('toggle-from').textContent).toBe('From the trail start');
 
     tabButton('stops').click();
     const divider = $('stops-here');

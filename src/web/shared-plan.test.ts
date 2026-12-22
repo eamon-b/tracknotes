@@ -228,6 +228,16 @@ describe('the shared plan page', () => {
     expect(document.getElementById('plan-start-date')).toBeNull();
   });
 
+  it('is not turned away on a narrow screen, and names the trail', async () => {
+    // `plan-page.css` stacks the panels under this class; the planner's
+    // "needs 900px" notice is not on the page at all.
+    expect(fs.readFileSync(path.join(ROOT, 'src/web/shared-plan.html'), 'utf8')).toContain('class="shared-plan-page"');
+    await boot();
+    expect(document.getElementById('small-screen-msg')).toBeNull();
+    expect($('plan-loading').hidden).toBe(true);
+    expect($('trail-title').textContent).toBe('Shared Fixture');
+  });
+
   it('shows the zero days before day 1 in the header and above the days', async () => {
     sharedReply = {
       status: 200,
@@ -442,6 +452,19 @@ describe('the shared plan page', () => {
 
     expect($('plan-missing').hidden).toBe(false);
     expect($('plan-missing-detail').textContent).toBe('This plan is for a trail this site does not have.');
+  });
+
+  it('does not blame the plan for a trail that failed to download', async () => {
+    const working = globalThis.fetch;
+    globalThis.fetch = (async (url: string) => {
+      if (String(url).includes('/data/generated/')) throw new TypeError('Failed to fetch');
+      return working(url);
+    }) as unknown as typeof fetch;
+    await boot();
+
+    expect($('plan-missing').hidden).toBe(false);
+    expect($('plan-missing-title').textContent).toBe('Could not load this plan');
+    expect($('plan-missing-detail').textContent).toContain('Check your connection');
   });
 
   it('asks for a link when there is none', async () => {
