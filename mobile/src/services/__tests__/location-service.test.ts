@@ -4,6 +4,7 @@ import {
   getActiveTrackingProfile,
   startLocationTracking,
   stopLocationTracking,
+  WATCH_RETRY_MS,
   type LocationUpdate,
 } from '../location-service';
 
@@ -124,6 +125,62 @@ describe('foreground only', () => {
 
     await stopLocationTracking(a);
     expect(listeners.size).toBe(0);
+  });
+
+  it('keeps trying a watch that will not come back, without the settings dialog', async () => {
+    const { emit } = captureAppState();
+    Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true });
+    const a = jest.fn();
+    await startLocationTracking(a);
+    expect(watch.mock.calls[0][0].mayShowUserSettingsDialog).toBeUndefined();
+
+    jest.useFakeTimers();
+    try {
+      emit('background');
+      watch.mockImplementation(() => Promise.reject(new Error('location is off')));
+      emit('active');
+      await jest.advanceTimersByTimeAsync(0);
+      expect(watch).toHaveBeenCalledTimes(2);
+      expect(watch.mock.calls[1][0].mayShowUserSettingsDialog).toBe(false);
+
+      let report!: WatchCallback;
+      watch.mockImplementation((_options: unknown, cb: WatchCallback) => {
+        report = cb;
+        return Promise.resolve({ remove: jest.fn() });
+      });
+      await jest.advanceTimersByTimeAsync(WATCH_RETRY_MS);
+      expect(watch).toHaveBeenCalledTimes(3);
+      report(fix(-37));
+      expect(a).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(WATCH_RETRY_MS * 3);
+      expect(watch).toHaveBeenCalledTimes(3);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('stops trying in the background and once nobody is subscribed', async () => {
+    const { emit } = captureAppState();
+    Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true });
+    const a = jest.fn();
+    await startLocationTracking(a);
+    jest.useFakeTimers();
+    try {
+      watch.mockImplementation(() => Promise.reject(new Error('location is off')));
+      emit('background');
+      emit('active');
+      await jest.advanceTimersByTimeAsync(0);
+      emit('background');
+      await jest.advanceTimersByTimeAsync(WATCH_RETRY_MS * 3);
+      expect(watch).toHaveBeenCalledTimes(2);
+      emit('active');
+      await jest.advanceTimersByTimeAsync(0);
+      await stopLocationTracking(a);
+      await jest.advanceTimersByTimeAsync(WATCH_RETRY_MS * 3);
+      expect(watch).toHaveBeenCalledTimes(3);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('does not start the OS watch while the app is in the background', async () => {

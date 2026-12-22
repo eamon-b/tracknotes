@@ -10,7 +10,8 @@
  *    session down.
  *
  * This shared watch is foreground only: it pauses while the app is in the
- * background and resumes when it comes back, so even with "Always" / "Allow
+ * background and resumes when it comes back (and keeps trying if the OS will
+ * not start it, see `resumeWatch`), so even with "Always" / "Allow
  * all the time" granted it never receives a fix off screen. Background
  * location exists for one
  * purpose, an armed breadcrumb recording, and lives in its own module
@@ -122,20 +123,44 @@ let subscription: Location.LocationSubscription | null = null;
 let subscriptionStarting: Promise<void> | null = null;
 /** The app is in the background: subscribers stay, the OS watch does not. */
 let paused = false;
+/** How long after a watch failed to come back before it is tried again. */
+export const WATCH_RETRY_MS = 10_000;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let appStateSub: { remove: () => void } | null = null;
 
 function onAppStateChange(state: AppStateStatus): void {
   if (state === 'background') {
     paused = true;
+    clearRetry();
     // An in-flight start is torn down when it lands (`startWatch`).
     subscription?.remove();
     subscription = null;
   } else if (state === 'active' && paused) {
     paused = false;
-    if (foregroundSubscribers.size > 0 && !subscription && !subscriptionStarting) {
-      startWatch().catch(() => undefined);
-    }
+    resumeWatch();
   }
+}
+
+function clearRetry(): void {
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
+}
+
+/**
+ * Bring the shared watch back for the subscribers it already has, trying again
+ * for as long as it fails: they were told tracking started, so a watch that
+ * stayed dead would leave them on the last fix with no sign of it.
+ */
+function resumeWatch(): void {
+  clearRetry();
+  if (foregroundSubscribers.size === 0 || paused || subscription || subscriptionStarting) return;
+  startWatch({ ask: false }).catch(retryWatchLater);
+}
+
+function retryWatchLater(): void {
+  clearRetry();
+  if (foregroundSubscribers.size === 0 || paused) return;
+  retryTimer = setTimeout(resumeWatch, WATCH_RETRY_MS);
 }
 
 /** Follow the app's state exactly while anyone is subscribed. */
@@ -148,6 +173,7 @@ function reconcileAppStateListener(): void {
     appStateSub?.remove();
     appStateSub = null;
     paused = false;
+    clearRetry();
   }
 }
 
@@ -165,10 +191,18 @@ export async function getLocationPermissionStatus(): Promise<PermissionStatus> {
   return toPermissionStatus(status);
 }
 
-/** Create the shared OS watch using the active tracking profile. */
-function startWatch(): Promise<void> {
+/**
+ * Create the shared OS watch using the active tracking profile. `ask: false`
+ * is for a restart the hiker did not ask for: with location switched off,
+ * Android otherwise puts up its "turn on location" dialog and fails the watch
+ * if that is dismissed. Without the dialog the watch is accepted, and reports
+ * once location is back on.
+ */
+function startWatch({ ask = true }: { ask?: boolean } = {}): Promise<void> {
   subscriptionStarting = Location.watchPositionAsync(
-    TRACKING_PROFILES[activeProfile],
+    ask
+      ? TRACKING_PROFILES[activeProfile]
+      : { ...TRACKING_PROFILES[activeProfile], mayShowUserSettingsDialog: false },
     (location) => {
       const update = toLocationUpdate(location);
       for (const cb of foregroundSubscribers) cb(update);
@@ -252,14 +286,15 @@ export async function setTrackingProfile(profile: TrackingProfile): Promise<void
     subscription.remove();
     subscription = null;
     try {
-      await startWatch();
+      await startWatch({ ask: false });
     } catch (err) {
       activeProfile = previous;
       for (const listener of profileListeners) listener(previous);
       try {
-        await startWatch();
+        await startWatch({ ask: false });
       } catch {
-        // Restore failed too — leave state clean for the next start attempt.
+        // Restore failed too: keep trying while anyone is subscribed.
+        retryWatchLater();
       }
       throw err;
     }
