@@ -193,11 +193,11 @@ describe('ImportScreen — a save that fails', () => {
     (saveImport as jest.Mock).mockRejectedValueOnce(new Error('No space left on device'));
     const tree = await render();
     const nameField = () =>
-      tree.root.find(
+      tree.root.findAll(
         (n) =>
           n.props.accessibilityLabel === 'Guide name' && typeof n.props.onChangeText === 'function',
-      );
-    act(() => nameField().props.onChangeText('Easter loop'));
+      )[0];
+    act(() => (nameField().props.onChangeText as (t: string) => void)('Easter loop'));
 
     await act(async () => pressSave(tree));
     expect(allText(tree)).toContain('Couldn’t save this guide: No space left on device');
@@ -224,18 +224,15 @@ describe('ImportScreen — a slow elevation lookup', () => {
         }),
     );
     const tree = await render();
+    const button = (label: string) =>
+      tree.root.findAll(
+        (n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function',
+      )[0];
     const press = (label: string) =>
       act(async () => {
-        tree.root
-          .find(
-            (n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function',
-          )
-          .props.onPress();
+        (button(label).props.onPress as () => void)();
       });
-    const saveDisabled = () =>
-      tree.root.find(
-        (n) => n.props.accessibilityLabel === 'Save guide' && typeof n.props.onPress === 'function',
-      ).props.disabled;
+    const saveDisabled = () => button('Save guide').props.disabled;
 
     await press('Fetch elevation');
     expect(saveDisabled()).toBe(true);

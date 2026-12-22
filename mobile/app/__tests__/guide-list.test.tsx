@@ -79,12 +79,12 @@ afterEach(() => {
 });
 
 function longPress(name: string): void {
-  const card = mounted!.root.find(
+  const [card] = mounted!.root.findAll(
     (n) =>
       String(n.props.accessibilityLabel).startsWith(name) &&
       typeof n.props.onLongPress === 'function',
   );
-  act(() => card.props.onLongPress());
+  act(() => (card.props.onLongPress as () => void)());
 }
 
 /** Press a button of the alert on screen. */

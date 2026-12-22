@@ -5,7 +5,7 @@
  * crashes. The screens themselves are stand-ins.
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Text } from 'react-native';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { ExpoRoot, router } from 'expo-router';
@@ -45,11 +45,19 @@ jest.mock('../../src/features/breadcrumb/breadcrumb-recorder', () => ({
 }));
 
 let guideCrashes = false;
+const importMounted = jest.fn();
 
 function screen(name: string) {
   return function Screen() {
     return <Text>{name}</Text>;
   };
+}
+
+function ImportScreen() {
+  useEffect(() => {
+    importMounted();
+  }, []);
+  return <Text>IMPORT</Text>;
 }
 
 function GuideScreen() {
@@ -63,7 +71,7 @@ const context = () =>
     '+native-intent': NativeIntent,
     '+not-found': NotFound,
     index: screen('HOME'),
-    import: screen('IMPORT'),
+    import: ImportScreen,
     settings: screen('SETTINGS'),
     'my-shared-routes': screen('MY-ROUTES'),
     breadcrumbs: screen('BREADCRUMBS'),
@@ -86,13 +94,13 @@ async function launch(url: string | null): Promise<ReactTestRenderer> {
 const texts = (tree: ReactTestRenderer): string[] =>
   tree.root.findAllByType(Text).map((n) => String(n.props.children));
 
-function press(tree: ReactTestRenderer, label: string): Promise<void> {
+async function press(tree: ReactTestRenderer, label: string): Promise<void> {
   const button = tree.root
     .findAll((n) => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function')
     .find((n) => n.findAllByType(Text).some((t) => t.props.children === label));
   if (!button) throw new Error(`no "${label}" button`);
-  return act(async () => {
-    button.props.onPress();
+  await act(async () => {
+    (button.props.onPress as () => void)();
   });
 }
 
@@ -126,6 +134,16 @@ describe('a file opened from another app', () => {
     expect(texts(tree)).toContain('HOME');
     expect(router.canGoBack()).toBe(false);
   });
+});
+
+it('starts the import review afresh when it is replaced by the same file', async () => {
+  // What `useIncomingFile` does for a file opened again over its own review:
+  // the staged copy has the same path, so the params do not change.
+  const route = { pathname: '/import', params: { uri: 'file:///cache/incoming.gpx' } } as const;
+  await launch(null);
+  await act(async () => router.push(route));
+  await act(async () => router.replace(route));
+  expect(importMounted).toHaveBeenCalledTimes(2);
 });
 
 describe('a link that starts the app', () => {
