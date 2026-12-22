@@ -11,6 +11,7 @@ import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import type { PlanDocument } from '@lib/plan-types';
 import ImportScreen from '../import';
 import { importGpxFromUri, saveImport } from '../../src/features/import/import-gpx';
+import { backfillImportElevation } from '../../src/features/import/elevation-backfill-flow';
 import { saveImportedPlan } from '../../src/features/import/import-plan';
 
 jest.mock('../../src/theme', () => ({
@@ -206,5 +207,45 @@ describe('ImportScreen — a save that fails', () => {
     await act(async () => pressSave(tree));
     expect(saveImport).toHaveBeenLastCalledWith(IMPORTED, 'Easter loop');
     expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ImportScreen — a slow elevation lookup', () => {
+  it('can be stopped, and the guide saved without it', async () => {
+    const noElevation = { ...IMPORTED, report: { ...IMPORTED.report, hasElevation: false } };
+    (importGpxFromUri as jest.Mock).mockResolvedValue(noElevation);
+    let signal!: AbortSignal;
+    // A service that never answers: settles only when aborted, as fetch does.
+    (backfillImportElevation as jest.Mock).mockImplementation(
+      (_imported, options) =>
+        new Promise((_resolve, reject) => {
+          signal = options.signal;
+          signal.addEventListener('abort', () => reject(new Error('aborted')));
+        }),
+    );
+    const tree = await render();
+    const press = (label: string) =>
+      act(async () => {
+        tree.root
+          .find(
+            (n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function',
+          )
+          .props.onPress();
+      });
+    const saveDisabled = () =>
+      tree.root.find(
+        (n) => n.props.accessibilityLabel === 'Save guide' && typeof n.props.onPress === 'function',
+      ).props.disabled;
+
+    await press('Fetch elevation');
+    expect(saveDisabled()).toBe(true);
+
+    await press('Stop fetching elevation');
+    expect(signal.aborted).toBe(true);
+    expect(saveDisabled()).toBe(false);
+    expect(allText(tree)).not.toContain('aborted');
+
+    await press('Save guide');
+    expect(saveImport).toHaveBeenCalledWith(noElevation, 'Weekend Loop');
   });
 });

@@ -32,7 +32,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { formatDistance } from '@lib/format-distance';
 import { useTheme } from '../src/theme';
 import { KeyboardAwareScrollView } from '../src/navigation/KeyboardAwareScrollView';
-import { radii, spacing, typography } from '../src/tokens';
+import { radii, spacing, touchTarget, typography } from '../src/tokens';
 import { useSettingsStore } from '../src/state/settings-store';
 import { usePlansStore } from '../src/state/plans-store';
 import {
@@ -168,6 +168,13 @@ export default function ImportScreen() {
       if (backfillAbort.current === controller) backfillAbort.current = null;
     }
   }, [state]);
+
+  // Save waits for the lookup, so there has to be a way to stop waiting: it is
+  // minutes of requests on a long track, to a service that may be slow.
+  const onStopElevation = useCallback(() => {
+    backfillAbort.current?.abort();
+    setBackfill({ status: 'idle' });
+  }, []);
 
   const save = useCallback(
     async (imported: ImportedGpx, withPlan: boolean) => {
@@ -354,11 +361,19 @@ export default function ImportScreen() {
           {fetching ? (
             <View style={styles.progress}>
               <ActivityIndicator color={colors.accent} />
-              <Text style={[styles.warning, { color: colors.textSecondary }]}>
+              <Text style={[styles.warning, styles.progressText, { color: colors.textSecondary }]}>
                 {backfill.total > 0
                   ? `Fetching elevation… ${formatCount(backfill.done)} / ${formatCount(backfill.total)} points`
                   : 'Fetching elevation…'}
               </Text>
+              <Pressable
+                onPress={onStopElevation}
+                accessibilityRole="button"
+                accessibilityLabel="Stop fetching elevation"
+                style={({ pressed }) => [styles.stop, pressed && styles.pressed]}
+              >
+                <Text style={[styles.secondaryButtonText, { color: colors.accent }]}>Stop</Text>
+              </Pressable>
             </View>
           ) : (
             <Pressable
@@ -524,6 +539,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     paddingVertical: spacing.sm,
+  },
+  progressText: { flex: 1 },
+  stop: {
+    minHeight: touchTarget.min,
+    minWidth: touchTarget.min,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   secondary: { alignItems: 'center', paddingVertical: spacing.sm },
   secondaryText: { ...typography.bodySmall },
