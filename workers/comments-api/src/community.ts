@@ -1497,16 +1497,19 @@ export async function reportCommunityRoute(
     note = cleanText(body.note, 'note', 0, MAX_REPORT_NOTE, true) || null;
   }
 
+  // A repeat of a report already filed is a 200 whatever became of the route:
+  // the report may be the one that hid it, and a phone that lost the first
+  // answer must not be told the route does not exist.
+  const already = await env.DB.prepare(`SELECT id FROM community_route_reports WHERE route_id = ? AND user_id = ?`)
+    .bind(id, user.id)
+    .first<{ id: number }>();
+  if (already) return json({ ok: true }, 200);
+
   const row = await loadRoute(env, id);
   if (!row || (row.status !== 'unverified' && row.status !== 'verified')) throw notFound();
   if (ownsRoute(row, user)) {
     throw new HttpError(400, 'own_route', 'You cannot report your own route');
   }
-
-  const already = await env.DB.prepare(`SELECT id FROM community_route_reports WHERE route_id = ? AND user_id = ?`)
-    .bind(id, user.id)
-    .first<{ id: number }>();
-  if (already) return json({ ok: true }, 200);
 
   const nowMs = Date.now();
   const rateEvent = await consumeRateLimit(

@@ -106,6 +106,7 @@ Deleting an account de-attributes its routes (CC0) rather than removing them;
 A submit also adds the `region` check (`checkCommunityRegion`: a warning when the coordinates are in another country or state, never a change to the hiker's choice), and a PATCH that changes the region re-runs it.
 A PATCH re-runs the `metadata` check.
 Reports spend the `communityReport` bucket (20 a day) through `consumeRateLimit`, and a report that loses its insert race to a parallel repeat hands the unit back (`refundRateLimit`).
+A repeat of a report already filed is answered 200 before the route's status is read, so a resend of the very report that hid the route is not a 404; anyone else still gets the 404.
 A banned account may still report a route (reporting is a safety action, as for comments and shared waypoints).
 The public list and "my routes" are keyset-paged (`?cursor=` / `nextCursor`).
 A route an admin removed (or its owner deleted while an admin had it hidden) sets `blocks_resubmit`, refusing the same track again.

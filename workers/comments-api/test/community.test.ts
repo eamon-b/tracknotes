@@ -1003,6 +1003,20 @@ describe('POST /v1/community/routes/:id/report', () => {
     expect(await publicKeys(route.id)).toEqual([]);
   });
 
+  it('answers a repeat of the report that hid the route as filed, not as a missing route', async () => {
+    const owner = await registerDevice();
+    const route = await submitOk(owner);
+    await report(await registerAgedDevice(), route.id);
+    await report(await registerAgedDevice(), route.id);
+    const last = await registerAgedDevice();
+    expect((await report(last, route.id)).status).toBe(201);
+    expect((await row(route.id)).status).toBe('hidden');
+    // The 201 was lost: the reporter taps Send again.
+    expect((await report(last, route.id)).status).toBe(200);
+    // Anyone else still learns nothing about a hidden route.
+    expect((await report(await registerDevice(), route.id)).status).toBe(404);
+  });
+
   it('counts only reports from accounts that were a day old when they filed', async () => {
     const owner = await registerDevice();
     const admin = await registerDevice();
