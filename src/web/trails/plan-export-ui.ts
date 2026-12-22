@@ -37,6 +37,8 @@ export interface PlanExportHost {
 
 export interface PlanPrintContext {
   trailName: string;
+  /** The way walked, in the trail's own words: "Southbound" (`NOBO`/`SOBO` are only how it is stored). */
+  directionLabel: string;
   /** "Average (4 km/h)". */
   paceLabel: string;
   dailyHours: number;
@@ -99,7 +101,7 @@ export function planPrintHtml(input: PlanExportInput, ctx: PlanPrintContext): st
 
   const meta = [
     ctx.trailName,
-    plan.direction,
+    ctx.directionLabel,
     plan.startDate ? `starting ${formatDate(plan.startDate)}` : 'no start date',
     ...(startZeroDaysText(plan) ? [startZeroDaysText(plan) as string] : []),
     `timed at ${ctx.paceLabel}, ${ctx.dailyHours} h a day`,

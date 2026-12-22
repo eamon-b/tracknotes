@@ -202,3 +202,16 @@ describe('the planner from the keyboard', () => {
     expect($('tab-resupply').classList.contains('active')).toBe(true);
   });
 });
+
+describe('the printed plan', () => {
+  it('names the direction as the trail does, not by how it is stored', async () => {
+    await boot();
+    clickRow('Salida');
+    window.dispatchEvent(new Event('beforeprint'));
+    expect($('plan-print').textContent).toContain('Use Fixture · Southbound ·');
+    expect($('plan-print').textContent).not.toContain('NOBO');
+    $('direction-toggle').click();
+    window.dispatchEvent(new Event('beforeprint'));
+    expect($('plan-print').textContent).toContain('Use Fixture · Northbound ·');
+  });
+});

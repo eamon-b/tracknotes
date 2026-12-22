@@ -3444,6 +3444,7 @@ export async function initPlanViewer(
     openWatchExport: returnFocus => watchExport?.open({ returnFocus }),
     printContext: () => ({
       trailName: trail.config.name,
+      directionLabel: directionLabel(direction()),
       paceLabel: `${pace()} pace (${baseKmh()} km/h)`,
       dailyHours: dailyHours(),
     }),
