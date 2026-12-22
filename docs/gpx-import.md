@@ -100,11 +100,14 @@ alternate.
 
 ### 5. Big tracks are thinned
 
-Tracks over 5,000 points are simplified (Douglas–Peucker, keeping the shape)
-down to about 5,000 before anything else is computed, so distances, the
-profile and waypoint positions all agree. A second, lighter copy of around
-3,000 points is made for drawing the map. The report says "simplified" when
-this happened; distances are unaffected in practice.
+A long recording has more points than a map needs, so a track over 20,000
+points (on the website) or 5,000 (on the phone) is simplified (Douglas–Peucker,
+keeping the shape) down to about that many. This happens last, once steps 6 to
+9 are done: the length, the climb and every waypoint's kilometre are measured
+on all the points in your file, and the points that stay keep those figures. A
+waypoint's own point always stays. A second, lighter copy of around 3,000
+points is made for drawing the map. The report says "simplified" when this
+happened.
 
 ### 6. Elevation is cleaned
 

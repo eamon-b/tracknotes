@@ -98,6 +98,14 @@ export const COMMUNITY_CHECK_THRESHOLDS = {
   distanceTolerance: 0.02,
   /** Below this length a 2 % disagreement is rounding, not a forged distance. */
   distanceToleranceMinKm: 0.05,
+  /**
+   * An import measures a long track on all of its points and then thins it to
+   * about 5,000, so its km may be longer than the points left (the Bibbulmun's
+   * by 2.6 %; a jittery recording's by far more). From this many points a claim
+   * may be this much longer; nothing stored comes from it either way.
+   */
+  thinnedFromPoints: 2500,
+  thinnedDistanceTolerance: 0.5,
   driveSpeedKmh: 15,
   /** Fewer timed GPX points than this and the speed is not judged. */
   minTimedPoints: 10,
@@ -260,7 +268,7 @@ export function runCommunityChecks(trail: unknown, meta: CommunityChecksMeta): C
     check('shape', 'pass', 'The route data is complete and readable.'),
     lengthCheck(lengthKm),
     pointsCheck(points),
-    distanceConsistencyCheck(shaped.claimed, lengthKm),
+    distanceConsistencyCheck(shaped.claimed, lengthKm, points.length),
     speedCheck(meta.gpxText),
     elevationCheck(clean, lengthKm),
     gapsCheck(points),
@@ -335,7 +343,7 @@ function pointsCheck(points: TrackPoint[]): CommunityCheck {
  * rebuilt km whatever this says; a disagreement means the file was edited
  * after it was imported, so it is refused rather than silently corrected.
  */
-function distanceConsistencyCheck(claimed: ClaimedDistances, lengthKm: number): CommunityCheck {
+function distanceConsistencyCheck(claimed: ClaimedDistances, lengthKm: number, pointCount: number): CommunityCheck {
   const t = COMMUNITY_CHECK_THRESHOLDS;
   if (claimed.backwardsAt !== null) {
     return check(
@@ -345,14 +353,17 @@ function distanceConsistencyCheck(claimed: ClaimedDistances, lengthKm: number): 
     );
   }
   const tolerance = Math.max(t.distanceToleranceMinKm, lengthKm * t.distanceTolerance);
-  if (Math.abs(claimed.lastPointDist - lengthKm) > tolerance) {
+  const longer =
+    pointCount >= t.thinnedFromPoints ? Math.max(tolerance, lengthKm * t.thinnedDistanceTolerance) : tolerance;
+  const disagrees = (km: number): boolean => lengthKm - km > tolerance || km - lengthKm > longer;
+  if (disagrees(claimed.lastPointDist)) {
     return check(
       'distance-consistency',
       'fail',
       `The route's distances (${formatKm(claimed.lastPointDist)}) do not match its points (${formatKm(lengthKm)}). Import the GPX file again.`
     );
   }
-  if (Math.abs(claimed.totalDistance - lengthKm) > tolerance) {
+  if (disagrees(claimed.totalDistance)) {
     return check(
       'distance-consistency',
       'fail',

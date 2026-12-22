@@ -63,6 +63,27 @@ export function simplifyToTarget<T extends LatLonPoint>(points: T[], targetCount
 }
 
 /**
+ * {@link simplifyToTarget} as ascending indices into `points`, with `pinned`
+ * indices always kept (a waypoint's or a junction's own point), so whatever is
+ * anchored to a point can be moved to the thinned track exactly. Every index
+ * when the track is already within budget.
+ */
+export function simplifyToTargetIndices(
+  points: readonly LatLonPoint[],
+  targetCount: number,
+  pinned: Iterable<number> = []
+): number[] {
+  if (points.length <= targetCount) return points.map((_, i) => i);
+  const kept = new Set(simplifyToTarget(points as LatLonPoint[], targetCount));
+  const pins = new Set(pinned);
+  const indices: number[] = [];
+  points.forEach((point, i) => {
+    if (kept.has(point) || pins.has(i)) indices.push(i);
+  });
+  return indices;
+}
+
+/**
  * Truncate coordinate precision.
  * lat/lon: 6 decimal places (~0.1m), ele: 1 decimal, dist: 1 decimal.
  *

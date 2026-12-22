@@ -33,9 +33,9 @@ Shared processing modules (used by both web and mobile):
 - `comments-api-types.ts` - Wire types for the comments API, imported by the app and the worker.
   Plain types only: no runtime imports, no DOM or Node globals
 - `moderation-attention.ts` - `needsAttention`: which reported or reviewed comments and shared waypoints still need an admin, shared by the moderation page and the comments API's counts route (`GET /v1/admin/moderation/counts`, which the daily moderation check `scripts/moderation-queue.ts` reads, and whose tests check its SQL agrees)
-- `gpx-optimizer.ts` - `douglasPeuckerIndices` (the one Douglas-Peucker; `community-checks` keeps a budgeted copy of its own) and its `perpendicularDistance` (metres from a point to a segment, exported so `watch-route` measures a simplification's error with the same function that made it), elevation spike removal and smoothing, `calculateElevationStats`/`cumulativeElevationChange` (the hysteresis climb) and `GPX_OPTIMIZER_DEFAULTS` (spike threshold, smoothing window).
+- `gpx-optimizer.ts` - `douglasPeuckerIndices` (the one Douglas-Peucker, its distance inlined for speed and held to `perpendicularDistance` by a test; `community-checks` keeps a budgeted copy of its own) and its `perpendicularDistance` (metres from a point to a segment, exported so `watch-route` measures a simplification's error with the same function that made it), elevation spike removal and smoothing, `calculateElevationStats`/`cumulativeElevationChange` (the hysteresis climb) and `GPX_OPTIMIZER_DEFAULTS` (spike threshold, smoothing window).
   The gpx-tools optimise/batch/serialise pipeline it was ported with is gone: nothing called it
-- `track-simplify.ts` - Target-point-count simplification + coordinate truncation (the mobile point budget); `simplifyTrack` is `douglasPeuckerIndices` mapped back to the points
+- `track-simplify.ts` - Target-point-count simplification + coordinate truncation (the mobile point budget); `simplifyTrack` is `douglasPeuckerIndices` mapped back to the points, and `simplifyToTargetIndices` gives the kept indices with chosen ones pinned
 - `track-file.ts` - The phone's full-resolution track file (`<id>.track.json`; `docs/trail-data-updates.md`): what the mobile point budget drops, as flat number arrays (`lat, lon, ele, dist` per main-route point at 6 decimals, 0.1 m and 0.1 m of km; `lat, lon, ele` per variant point) with the indices into them (`breaks`, `waypointIndices` and the matching `waypointIds`, each variant's junctions and waypoint indices).
   `buildTrackFile(id, trail)` writes it from a built trail and throws on an index that does not point into the trail's own points or a waypoint with no id;
   `parseTrackFile(raw, id)` is the reader's check (format, id, whole finite points, every index in range);
@@ -113,6 +113,9 @@ Shared processing modules (used by both web and mobile):
   an alternate with none is enriched exactly as before, and an entry naming an alternate the trail lacks is warned about and ignored.
   The place's off-trail row (it is still beyond the main route's radius) stays, as every alternate's waypoints always have
 - `gpx-import.ts` - `importGpx(xmlText, options)`: runtime import for user-supplied GPX (elevation cleaning on, `u_`/`uw_` synthetic ids, `ImportReport`).
+  The trail is built from every point in the file and thinned afterwards (`thinTrail`, `targetPoints` per source track): kept points keep the km and `cumAscent`/`cumDescent` measured on all of them, and every waypoint's and junction's own point is pinned (`simplifyToTargetIndices`).
+  Thinning first made an imported Bibbulmun 25 km short with half its climb.
+  `community-checks` rebuilds a shared route from the thinned points, so its km can be shorter than the import's; `distance-consistency` allows for that from 2,500 points up.
   The user-facing spec of the pipeline is `docs/gpx-import.md` — keep it in step with behaviour changes here and in `trail-ingest.ts`.
   It is rendered into the site as `how-import-works.html` at build time (the `gpx-import-doc` plugin in `vite.config.ts`)
 - `elevation-backfill.ts` - Open-Elevation backfill for GPX without `<ele>` (`backfillElevation` batches of 100, ≤2000 samples interpolated by distance; `applyElevation` re-derives ascent/waypoint stats via `recomputeTrailElevation`);
