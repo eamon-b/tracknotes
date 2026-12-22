@@ -136,6 +136,7 @@ import {
 import { initPlanSync, type PlanSyncController, type PlanSyncHost } from './plan-sync';
 import { initPlanSwitcher, removePlanSwitcher, type PlanSwitcherController } from './plan-switcher';
 import { planPage } from './plan-reload';
+import { undoStopEdit, type StopUndo } from './plan-undo';
 import { createRedrawGuard, keepFocus, type RedrawGuard } from './plan-redraw';
 import { finalDayMaxHours } from '@lib/plan-suggest';
 import { filterByName, filterGroupsByName, nameQuery } from '@lib/name-filter';
@@ -1500,7 +1501,7 @@ function bindStopIssueButtons(container: HTMLElement): void {
 /** Take a stop that needs checking out of the stored plan (it may not be in the route view). */
 function removeIssueStop(issue: StopIssue): void {
   if (readOnly) return;
-  if (!commitEdit(doc => removeStoredStop(doc, issue.stop), { render: false })) return;
+  if (!commitEdit(doc => removeStoredStop(doc, issue.stop), { render: false, offerUndo: true })) return;
   selectedDayIndex = null;
   renderAll();
 }
@@ -2260,10 +2261,21 @@ function toggleStop(km: number, name: string, id?: string): void {
   const totalKm = routeTrail.track.totalDistance;
   const key: StopKey = { waypointId: id, km: noboKm };
   const add = !isStopSelected(plan, key);
-  tryEdit(doc => {
-    if (isStopSelected(doc, key) === add) return doc;
-    return editToggleStop(doc, { ...(id ? { id } : {}), km: noboKm, name }, { totalKm });
-  });
+  tryEdit(
+    doc => {
+      if (isStopSelected(doc, key) === add) return doc;
+      return editToggleStop(doc, { ...(id ? { id } : {}), km: noboKm, name }, { totalKm });
+    },
+    // Adding one is undone by the same click; removing one loses its note, nights and tick.
+    { offerUndo: !add }
+  );
+}
+
+interface EditOptions {
+  /** False when the caller redraws, or nothing on the page shows the change. */
+  render?: boolean;
+  /** Offer to put back the stops this edit takes out (`plan-undo.ts`). */
+  offerUndo?: boolean;
 }
 
 /**
@@ -2277,7 +2289,7 @@ function toggleStop(km: number, name: string, id?: string): void {
  * prefix comes off and the rest goes on screen. The document is left exactly
  * as it was, which is the point: the refusal is not a half-applied edit.
  */
-function tryEdit(edit: (plan: PlanDocument) => PlanDocument, options: { render?: boolean } = {}): void {
+function tryEdit(edit: (plan: PlanDocument) => PlanDocument, options: EditOptions = {}): void {
   try {
     commitEdit(routeEdit(edit), options);
   } catch (err) {
@@ -2296,7 +2308,7 @@ function tryEdit(edit: (plan: PlanDocument) => PlanDocument, options: { render?:
  * its result so it can be replayed on a newer copy another tab saved
  * (`plan-edit-queue.ts`).
  */
-function applyEdit(edit: (plan: PlanDocument) => PlanDocument, options: { render?: boolean } = {}): void {
+function applyEdit(edit: (plan: PlanDocument) => PlanDocument, options: EditOptions = {}): void {
   commitEdit(routeEdit(edit), options);
 }
 
@@ -2314,14 +2326,40 @@ function routeEdit(edit: (plan: PlanDocument) => PlanDocument): PlanEdit {
  * Apply an edit of the stored document: show it, remember it for the save,
  * and schedule that. Returns false for a no-op; throws what the editor throws.
  */
-function commitEdit(edit: PlanEdit, options: { render?: boolean } = {}): boolean {
+function commitEdit(edit: PlanEdit, options: EditOptions = {}): boolean {
   const next = edit(storedPlan);
   if (next === storedPlan) return false;
+  setUndo(options.offerUndo ? undoStopEdit(storedPlan, next) : null);
   editQueue.record(edit);
   adoptStoredPlan(next);
   scheduleSave();
   if (options.render !== false) renderAll();
   return true;
+}
+
+/**
+ * The line at the foot of the left panel that offers to undo the last edit, when it
+ * took stops out (null clears it). It stays until the next edit rather than on
+ * a timer: noticing that a booking reference has gone can take a while.
+ */
+function setUndo(offer: StopUndo | null): void {
+  const bar = document.getElementById('undo-bar');
+  if (!bar) return;
+  if (!offer) {
+    bar.replaceChildren();
+    return;
+  }
+  const text = document.createElement('span');
+  text.textContent = offer.text;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = 'Undo';
+  button.addEventListener('click', () => {
+    // Clears the bar, this button with it.
+    if (!commitEdit(offer.undo)) setUndo(null);
+    document.querySelector<HTMLElement>('.tab-btn.active')?.focus();
+  });
+  bar.replaceChildren(text, button);
 }
 
 /**
@@ -2332,7 +2370,7 @@ function setAlternate(name: string, take: boolean): void {
   if (readOnly) return;
   let changed: boolean;
   try {
-    changed = commitEdit(doc => setPlanAlternate(doc, trail, name, take), { render: false });
+    changed = commitEdit(doc => setPlanAlternate(doc, trail, name, take), { render: false, offerUndo: true });
   } catch (err) {
     setEditError(err);
     return;
@@ -3163,6 +3201,7 @@ function planSyncHost(trailId: string): PlanSyncHost {
       // Unless it was saved before a data update moved one of its places: the
       // corrected copy is ours to save and send back — but only when this
       // page's data is at least as new as the data the copy was saved against.
+      setUndo(null);
       const refreshed = refreshStopKms(next, trail, { dataUpdatedAt: trail.dataUpdatedAt ?? null });
       adoptStoredPlan(refreshed);
       if (savePlanDocument(trail.config.id, storedPlan)) editQueue.saved(storedPlan);
@@ -3255,7 +3294,7 @@ function nextDaysHost() {
     dailyHours,
     prefs: () => uiPrefs.suggest,
     savePrefs: (suggest: NonNullable<PlanUiPrefs['suggest']>) => setUiPrefs({ suggest }),
-    edit: (edit: (plan: PlanDocument) => PlanDocument) => tryEdit(edit),
+    edit: (edit: (plan: PlanDocument) => PlanDocument) => tryEdit(edit, { offerUndo: true }),
     preview: drawSuggestionPreview,
     redraw: (draw: () => void) => (redrawGuard ? redrawGuard.run(draw) : draw()),
     onHere: (km: number | null) => {

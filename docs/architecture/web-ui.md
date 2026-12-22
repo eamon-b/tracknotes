@@ -165,6 +165,8 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   `createRedrawGuard` holds a redraw asked for while the mouse is down or Tab is moving the focus until that is over, so a button pressed straight after editing a field still gets its click;
   `keepFocus` puts the focus (and a note's caret) back on the control that replaced the focused one.
   Everything the pointer can do on the left panel the keyboard can too: a Stops row is a `role="checkbox"` that Space or Enter ticks, a day card's number is the button that selects it, the section headings are buttons with `aria-expanded`, and Days / Stops / Resupply is an ARIA tab list moved through with the arrow keys.
+- `trails/plan-undo.ts` - Undo for an edit that takes stops out (a row or popup click, Remove on a stop that needs checking, taking or leaving an alternate, using a suggested plan), which would otherwise lose their nights, notes and booked ticks.
+  `#undo-bar` at the foot of the left panel (so it moves no row) says what went and offers it until the next edit or an adopted server copy; the undo is itself a recorded edit that restores only those stops, so it replays on another tab's copy like any other.
 - `trails/stop-services.ts` - The six-glyph services strip (`servicesStripHtml` over `servicesAtStop`), shared by the planner and the resupply page
 - `trails/plan-next-days.ts` - The plan page's "Plan the next few days" section, at the top of the Days tab: the web half of the Next days feature (issue 81), over `@lib/plan-suggest` + `@lib/day-suggest`.
   - It starts from the last stop, the trail start, or the browser's location.
