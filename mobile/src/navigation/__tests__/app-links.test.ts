@@ -1,10 +1,10 @@
 /**
  * The app-link rule: a shared-plan URL on the site becomes the shared-plan
- * route, and nothing else is touched — in particular not `tracknotes://` deep
- * links or the `content://` URLs "Open with" delivers.
+ * route, a file URL from "Open with" is kept from the router, and nothing else
+ * is touched — in particular not `tracknotes://` deep links.
  */
 
-import { appPathForIncomingUrl, sharedPlanIdFromUrl } from '../app-links';
+import { appPathForIncomingUrl, isFileUrl, sharedPlanIdFromUrl } from '../app-links';
 import { redirectSystemPath } from '../../../app/+native-intent';
 
 const ID = 'AbC-123_xyzAbC-123_xyz';
@@ -50,8 +50,6 @@ describe('appPathForIncomingUrl', () => {
   it.each([
     `tracknotes://plan/${ID}`,
     'tracknotes://guide/aawt/resupply',
-    'content://com.android.externalstorage.documents/document/primary%3Atrail.gpx',
-    'file:///data/user/0/com.tracknotes.app/cache/trail.gpx',
     'https://tracknotes.info/',
   ])('passes %s through unchanged', (url) => {
     expect(appPathForIncomingUrl(url)).toBe(url);
@@ -63,5 +61,16 @@ describe('+native-intent redirectSystemPath', () => {
     const url = `https://tracknotes.info/shared-plan.html?s=${ID}`;
     expect(redirectSystemPath({ path: url, initial: true })).toBe(`/plan/${ID}`);
     expect(redirectSystemPath({ path: url, initial: false })).toBe(`/plan/${ID}`);
+  });
+
+  it.each([
+    'content://com.android.externalstorage.documents/document/primary%3Atrail.gpx',
+    'file:///data/user/0/com.tracknotes.app/cache/trail.gpx',
+    'FILE:///tmp/Trail.GPX',
+  ])('keeps the file URL %s from the router', (url) => {
+    expect(isFileUrl(url)).toBe(true);
+    expect(redirectSystemPath({ path: url, initial: true })).toBe('/');
+    // Null: the running app stays on the screen it is on.
+    expect(redirectSystemPath({ path: url, initial: false })).toBeNull();
   });
 });

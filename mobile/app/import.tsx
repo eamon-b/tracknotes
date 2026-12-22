@@ -32,7 +32,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { formatDistance } from '@lib/format-distance';
 import { useTheme } from '../src/theme';
 import { KeyboardAwareScrollView } from '../src/navigation/KeyboardAwareScrollView';
-import { radii, spacing, typography } from '../src/tokens';
+import { radii, spacing, touchTarget, typography } from '../src/tokens';
 import { useSettingsStore } from '../src/state/settings-store';
 import { usePlansStore } from '../src/state/plans-store';
 import {
@@ -77,6 +77,9 @@ export default function ImportScreen() {
 
   const [state, setState] = useState<ScreenState>({ status: 'working', stage: 'reading' });
   const [name, setName] = useState('');
+  // Why the last Save failed, shown over the button. Not a ScreenState: the
+  // review, with its name and any fetched elevation, stays to save again.
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [backfill, setBackfill] = useState<BackfillState>({ status: 'idle' });
   // Whether to bring the file's plan along; only read when the file has one.
   const [includePlan, setIncludePlan] = useState(true);
@@ -166,9 +169,17 @@ export default function ImportScreen() {
     }
   }, [state]);
 
+  // Save waits for the lookup, so there has to be a way to stop waiting: it is
+  // minutes of requests on a long track, to a service that may be slow.
+  const onStopElevation = useCallback(() => {
+    backfillAbort.current?.abort();
+    setBackfill({ status: 'idle' });
+  }, []);
+
   const save = useCallback(
     async (imported: ImportedGpx, withPlan: boolean) => {
       setState({ status: 'saving' });
+      setSaveError(null);
       try {
         const trailId = await saveImport(imported, name);
         if (withPlan && imported.plan) {
@@ -188,10 +199,10 @@ export default function ImportScreen() {
         // Guides, not on a review screen for a trail that already exists.
         router.replace({ pathname: '/guide/[trailId]', params: { trailId } });
       } catch (err: unknown) {
-        setState({
-          status: 'failed',
-          message: err instanceof Error ? err.message : 'Could not save this trail.',
-        });
+        // Saving again is safe: the id is the file's, so it overwrites.
+        saveStarted.current = false;
+        setSaveError(err instanceof Error && err.message ? err.message : 'Please try again.');
+        setState({ status: 'ready', imported });
       }
     },
     [name, router],
@@ -232,7 +243,7 @@ export default function ImportScreen() {
     );
   }
 
-  const { report, trail, plan } = state.imported;
+  const { report, trail, plan, existing } = state.imported;
   const fetching = backfill.status === 'running';
 
   return (
@@ -252,6 +263,12 @@ export default function ImportScreen() {
           autoCorrect={false}
           returnKeyType="done"
         />
+        {existing && (
+          <Text style={[styles.hint, { color: colors.textSecondary }]}>
+            This guide is already on this phone. Saving updates it, and keeps its plans, notes,
+            favourites and routes.
+          </Text>
+        )}
       </View>
 
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -337,16 +354,26 @@ export default function ImportScreen() {
           <Text style={[styles.warning, { color: colors.textSecondary }]}>
             Without a profile, day estimates are distance-only — climbing time isn&apos;t included.
             Terrain heights can be looked up now instead.
+            {existing?.hasElevation &&
+              ' The guide on this phone has a profile; saving without fetching one removes it.'}
           </Text>
 
           {fetching ? (
             <View style={styles.progress}>
               <ActivityIndicator color={colors.accent} />
-              <Text style={[styles.warning, { color: colors.textSecondary }]}>
+              <Text style={[styles.warning, styles.progressText, { color: colors.textSecondary }]}>
                 {backfill.total > 0
                   ? `Fetching elevation… ${formatCount(backfill.done)} / ${formatCount(backfill.total)} points`
                   : 'Fetching elevation…'}
               </Text>
+              <Pressable
+                onPress={onStopElevation}
+                accessibilityRole="button"
+                accessibilityLabel="Stop fetching elevation"
+                style={({ pressed }) => [styles.stop, pressed && styles.pressed]}
+              >
+                <Text style={[styles.secondaryButtonText, { color: colors.accent }]}>Stop</Text>
+              </Pressable>
             </View>
           ) : (
             <Pressable
@@ -374,6 +401,12 @@ export default function ImportScreen() {
             </Text>
           )}
         </View>
+      )}
+
+      {saveError && (
+        <Text accessibilityRole="alert" style={[styles.warning, { color: colors.danger }]}>
+          Couldn’t save this guide: {saveError}
+        </Text>
       )}
 
       <Pressable
@@ -506,6 +539,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     paddingVertical: spacing.sm,
+  },
+  progressText: { flex: 1 },
+  stop: {
+    minHeight: touchTarget.min,
+    minWidth: touchTarget.min,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   secondary: { alignItems: 'center', paddingVertical: spacing.sm },
   secondaryText: { ...typography.bodySmall },

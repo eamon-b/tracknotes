@@ -350,7 +350,9 @@ built, so it keeps any line the trail has.
 
 - The trail id is `u_` followed by a hash of the file's contents, so
   importing the same file twice updates the existing guide instead of adding
-  a duplicate. Changing anything in the file makes a new guide (the plan a
+  a duplicate. In the app the review screen says so, starts from the name you
+  gave the guide, and keeps the places found with "Find places along this
+  route". Changing anything in the file makes a new guide (the plan a
   web export carries does not count: see
   [The web-to-phone file](#the-web-to-phone-file)).
 - Waypoint ids are minted locally (`uw_…`) and never sent to the comments
@@ -375,9 +377,8 @@ from the import button) and the phone shows the same review screen a GPX gets.
   copy **Save to my trails** keeps.
 - **On the phone**, the review screen shows the plan with an **Import this
   plan** switch (on). Save stores the trail and then the plan. If the phone
-  already has a plan for that trail (you imported it before), Save asks first:
-  **Replace**, **Keep mine** (the trail is saved, its plan is not) or
-  **Cancel**.
+  already has a plan for that trail (you imported it before), the file's plan
+  is added beside it as another named plan.
 - A plan the app cannot read (a hand-edited or damaged file) is left out and
   the review screen says so; the trail still imports.
 - A plan whose stops the trail does not explain — a km past the end of the

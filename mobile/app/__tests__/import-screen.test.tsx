@@ -6,11 +6,12 @@
  */
 
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, Text } from 'react-native';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import type { PlanDocument } from '@lib/plan-types';
 import ImportScreen from '../import';
 import { importGpxFromUri, saveImport } from '../../src/features/import/import-gpx';
+import { backfillImportElevation } from '../../src/features/import/elevation-backfill-flow';
 import { saveImportedPlan } from '../../src/features/import/import-plan';
 
 jest.mock('../../src/theme', () => ({
@@ -43,7 +44,7 @@ jest.mock('../../src/features/import/import-plan', () => ({
 
 jest.mock('../../src/features/import/elevation-backfill-flow', () => ({
   backfillImportElevation: jest.fn(),
-  elevationRequestEstimate: () => ({ requests: 1, seconds: 1 }),
+  elevationRequestEstimate: () => 1,
 }));
 
 const TRAIL_ID = 'u_abc123';
@@ -162,5 +163,86 @@ describe('ImportScreen — Save with a plan', () => {
     expect(alert).toHaveBeenCalledWith('The plan wasn’t imported', expect.any(String));
     expect(mockReplace).toHaveBeenCalledTimes(1);
     alert.mockRestore();
+  });
+});
+
+const allText = (tree: ReactTestRenderer): string =>
+  tree.root
+    .findAllByType(Text)
+    .map((n) => [n.props.children].flat().filter(Boolean).join(''))
+    .join('\n');
+
+describe('ImportScreen — a guide already on the phone', () => {
+  it('says Save updates it', async () => {
+    expect(allText(await render())).not.toContain('already on this phone');
+    act(() => mounted!.unmount());
+
+    (importGpxFromUri as jest.Mock).mockResolvedValue({
+      ...IMPORTED,
+      report: { ...IMPORTED.report, hasElevation: false },
+      existing: { name: 'Weekend Loop', hasElevation: true },
+    });
+    const text = allText(await render());
+    expect(text).toContain('This guide is already on this phone. Saving updates it');
+    expect(text).toContain('saving without fetching one removes it');
+  });
+});
+
+describe('ImportScreen — a save that fails', () => {
+  it('keeps the review and the typed name, and can save again', async () => {
+    (saveImport as jest.Mock).mockRejectedValueOnce(new Error('No space left on device'));
+    const tree = await render();
+    const nameField = () =>
+      tree.root.findAll(
+        (n) =>
+          n.props.accessibilityLabel === 'Guide name' && typeof n.props.onChangeText === 'function',
+      )[0];
+    act(() => (nameField().props.onChangeText as (t: string) => void)('Easter loop'));
+
+    await act(async () => pressSave(tree));
+    expect(allText(tree)).toContain('Couldn’t save this guide: No space left on device');
+    expect(nameField().props.value).toBe('Easter loop');
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    await act(async () => pressSave(tree));
+    expect(saveImport).toHaveBeenLastCalledWith(IMPORTED, 'Easter loop');
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ImportScreen — a slow elevation lookup', () => {
+  it('can be stopped, and the guide saved without it', async () => {
+    const noElevation = { ...IMPORTED, report: { ...IMPORTED.report, hasElevation: false } };
+    (importGpxFromUri as jest.Mock).mockResolvedValue(noElevation);
+    let signal!: AbortSignal;
+    // A service that never answers: settles only when aborted, as fetch does.
+    (backfillImportElevation as jest.Mock).mockImplementation(
+      (_imported, options) =>
+        new Promise((_resolve, reject) => {
+          signal = options.signal;
+          signal.addEventListener('abort', () => reject(new Error('aborted')));
+        }),
+    );
+    const tree = await render();
+    const button = (label: string) =>
+      tree.root.findAll(
+        (n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function',
+      )[0];
+    const press = (label: string) =>
+      act(async () => {
+        (button(label).props.onPress as () => void)();
+      });
+    const saveDisabled = () => button('Save guide').props.disabled;
+
+    await press('Fetch elevation');
+    expect(saveDisabled()).toBe(true);
+
+    await press('Stop fetching elevation');
+    expect(signal.aborted).toBe(true);
+    expect(saveDisabled()).toBe(false);
+    expect(allText(tree)).not.toContain('aborted');
+
+    await press('Save guide');
+    expect(saveImport).toHaveBeenCalledWith(noElevation, 'Weekend Loop');
   });
 });
