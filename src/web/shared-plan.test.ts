@@ -454,6 +454,19 @@ describe('the shared plan page', () => {
     expect($('plan-missing-detail').textContent).toBe('This plan is for a trail this site does not have.');
   });
 
+  it('does not blame the plan for a trail that failed to download', async () => {
+    const working = globalThis.fetch;
+    globalThis.fetch = (async (url: string) => {
+      if (String(url).includes('/data/generated/')) throw new TypeError('Failed to fetch');
+      return working(url);
+    }) as unknown as typeof fetch;
+    await boot();
+
+    expect($('plan-missing').hidden).toBe(false);
+    expect($('plan-missing-title').textContent).toBe('Could not load this plan');
+    expect($('plan-missing-detail').textContent).toContain('Check your connection');
+  });
+
   it('asks for a link when there is none', async () => {
     await boot('');
 
