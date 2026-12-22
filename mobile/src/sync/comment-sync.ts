@@ -818,7 +818,14 @@ async function drainOutboxNow(deps: SyncDeps = {}): Promise<DrainResult> {
   };
   const readBytes = deps.readBytes ?? defaultReadBytes;
 
-  const items = await outboxRepo.listPending(db);
+  // Photos go last. One is megabytes to everything else's hundred bytes, and an
+  // upload that outlasts its timeout stops the drain like any lost connection:
+  // in queue order, a photo too big for the signal held back every comment,
+  // report and plan queued after it, on every drain. (Sort is stable, so each
+  // half keeps its FIFO order; a photo waits for its comment either way.)
+  const items = (await outboxRepo.listPending(db)).sort(
+    (a, b) => Number(a.kind === 'photo') - Number(b.kind === 'photo'),
+  );
   let sent = 0;
   let failed = 0;
   /** Items the server failed (5xx) this drain, left pending for their backoff. */

@@ -372,6 +372,7 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
   if the create is already `sending` it cannot be recalled, so a `delete` is queued under a fresh row id with the comment id in its payload (the drain reads a delete's target from the payload)
   Whether a comment is on the server is read from its stored row as well as from the caller, because a drain can send it while the "Delete comment" dialog is open;
   cancelling it locally then left the server copy up for everyone.
+  A drain sends photos after everything else, in queue order within each half: an upload that outlasts its timeout stops the drain, and must not hold back the comments and plans queued after it.
 - `state/` — Zustand stores: settings, breadcrumb-settings, downloads, favorites, identity, plans, trail-data (revision/checking/downloading for over-the-air trail data), track-file (revision/downloading for the full-resolution track files), user-waypoints
 - `services/` — trail-loader/assets/bounds (bundled + downloaded + catalog-only + imported: `loadTrail`, `listAllTrails`, `isServerKnown`),
   trail-catalog/trail-data-updates (over-the-air trail data, above),

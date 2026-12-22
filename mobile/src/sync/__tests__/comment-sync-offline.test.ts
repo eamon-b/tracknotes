@@ -103,6 +103,51 @@ describe('the day a water report was seen', () => {
   });
 });
 
+describe('a queued photo', () => {
+  it('that cannot get through does not hold back the comments queued after it', async () => {
+    const d = await db();
+    const seenBy = { db: d, baseUrl: BASE, fetchImpl: offline };
+    const readBytes = async () => new Uint8Array([1]);
+    const first = await submitComment(
+      { ...COMMENT, text: 'Big photo', photo: PHOTO },
+      { ...seenBy, now: () => SEEN },
+    );
+    const second = await submitComment(
+      { ...COMMENT, text: 'Tank is dry', waterStatus: 'dry' },
+      { ...seenBy, now: () => SEEN + 60_000 },
+    );
+    // Every upload dies on the connection, as one that outlasts its timeout does.
+    const net = server(() => {
+      throw new Error('timed out');
+    });
+    // A first drain in which the photo's own comment lands.
+    await drainOutbox({
+      db: d,
+      baseUrl: BASE,
+      fetchImpl: net.fetchImpl,
+      getSessionFn,
+      now: () => SYNCED,
+      readBytes,
+    });
+    expect((await commentsRepo.getById(d, first.id))?.source).toBe('server');
+    // From here the oldest row in the queue is a photo that never gets through.
+    const third = await submitComment(
+      { ...COMMENT, text: 'Third' },
+      { ...seenBy, now: () => SYNCED },
+    );
+    await drainOutbox({
+      db: d,
+      baseUrl: BASE,
+      fetchImpl: net.fetchImpl,
+      getSessionFn,
+      now: () => SYNCED + 60_000,
+      readBytes,
+    });
+    expect((await commentsRepo.getById(d, second.id))?.source).toBe('server');
+    expect((await commentsRepo.getById(d, third.id))?.source).toBe('server');
+  });
+});
+
 describe('deleting a comment the screen still shows as unsent', () => {
   it('deletes the server copy when it was sent while the hiker was confirming', async () => {
     const d = await db();
