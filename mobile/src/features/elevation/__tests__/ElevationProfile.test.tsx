@@ -13,6 +13,9 @@ import { Circle, Line } from '@shopify/react-native-skia';
 import { ElevationProfile } from '../ElevationProfile';
 import type { ProfilePoint } from '../lod';
 
+/** Every vertex handed to a path builder, in order. */
+const mockPathPoints: { x: number; y: number }[] = [];
+
 // --- Local Skia mock (no native canvas in Jest) ---------------------------
 // Container elements pass their children through; leaf primitives render null.
 // Plain function components avoid importing React/View inside the factory.
@@ -31,8 +34,14 @@ jest.mock('@shopify/react-native-skia', () => {
   };
   const makeBuilder = () => {
     const builder: MockBuilder = {
-      moveTo: jest.fn(() => builder),
-      lineTo: jest.fn(() => builder),
+      moveTo: jest.fn((x: number, y: number) => {
+        mockPathPoints.push({ x, y });
+        return builder;
+      }),
+      lineTo: jest.fn((x: number, y: number) => {
+        mockPathPoints.push({ x, y });
+        return builder;
+      }),
       close: jest.fn(() => builder),
       detach: () => makePath(),
       dispose: jest.fn(),
@@ -311,6 +320,82 @@ describe('ElevationProfile', () => {
     layoutAll(root);
     expect(root.toJSON()).toBeTruthy();
     act(() => root.unmount());
+  });
+
+  describe('zoomed in between two track points', () => {
+    // 100 m at km 0, 300 m at km 2: the window sits on the slope between them.
+    const props = {
+      ...baseProps,
+      points: [0, 2, 4, 100].map((dist) => ({ lat: 0, lon: 0, dist, ele: 100 + dist * 100 })),
+      eleWindow: { minM: 0, maxM: 400 },
+      eleBounds: { floorM: 0, ceilingM: 11000 },
+      waypoints: [],
+      window: { startKm: 0.5, endKm: 1.5 },
+      onWindowChange: jest.fn(),
+    };
+
+    it('draws the line at its true slope, not from the edge of the plot', () => {
+      let root!: ReactTestRenderer;
+      act(() => {
+        root = TestRenderer.create(<ElevationProfile {...props} />);
+      });
+      mockPathPoints.length = 0;
+      layoutAll(root);
+      const [a, b] = mockPathPoints;
+      // Plot: x 32..344 at width 360. Half a window lies either side of it.
+      const plot = 360 - 32 - 16;
+      expect(b.x - a.x).toBeGreaterThan(plot * 1.9);
+      act(() => root.unmount());
+    });
+
+    it('reads off where the finger was', () => {
+      const onScrub = jest.fn();
+      let root!: ReactTestRenderer;
+      act(() => {
+        root = TestRenderer.create(<ElevationProfile {...props} onScrub={onScrub} />);
+      });
+      layoutAll(root);
+      act(() => tapHandler()({ x: 180, y: 100 }));
+      const { km, ele } = onScrub.mock.calls[0][0];
+      expect(km).toBeGreaterThan(0.5);
+      expect(km).toBeLessThan(1.5);
+      expect(ele).toBeCloseTo(100 + km * 100, 5);
+      act(() => root.unmount());
+    });
+  });
+
+  describe('for a screen reader', () => {
+    it('says what the chart shows, and can zoom and move it', () => {
+      const onWindowChange = jest.fn();
+      let root!: ReactTestRenderer;
+      act(() => {
+        root = TestRenderer.create(
+          <ElevationProfile
+            {...baseProps}
+            points={[0, 50, 100].map((dist) => ({ lat: 0, lon: 0, dist, ele: 100 + dist }))}
+            window={{ startKm: 20, endKm: 60 }}
+            currentKm={30}
+            onWindowChange={onWindowChange}
+          />,
+        );
+      });
+      layoutAll(root);
+      const chart = root.root.findAll((n) => n.props.accessibilityActions != null)[0];
+      expect(chart.props.accessibilityLabel).toBe(
+        'Elevation profile from 20.0 km to 60.0 km; lowest 120 m; highest 160 m; you are at 30.0 km, 130 m',
+      );
+      const run = (actionName: string) => {
+        onWindowChange.mockClear();
+        const onAction = chart.props.onAccessibilityAction as (e: unknown) => void;
+        act(() => onAction({ nativeEvent: { actionName } }));
+        return onWindowChange.mock.calls[0][0];
+      };
+      expect(run('zoomIn')).toEqual({ startKm: 30, endKm: 50 });
+      expect(run('zoomOut')).toEqual({ startKm: 0, endKm: 80 });
+      expect(run('ahead')).toEqual({ startKm: 40, endKm: 80 });
+      expect(run('back')).toEqual({ startKm: 0, endKm: 40 });
+      act(() => root.unmount());
+    });
   });
 
   describe('elevation axis', () => {

@@ -14,7 +14,7 @@ import {
   mirrorWindow,
   hitTestMarkers,
   kmToX,
-  nearestPointByKm,
+  pointAtKm,
   panWindowByPixels,
   xToKm,
   zoomWindowAtFocal,
@@ -85,20 +85,31 @@ describe('hitTestMarkers', () => {
   });
 });
 
-describe('nearestPointByKm', () => {
+describe('pointAtKm', () => {
   const pts = [
     { dist: 0, ele: 0 },
     { dist: 5, ele: 10 },
     { dist: 10, ele: 20 },
+    // A route break: the far bank is at the same km, 300 m higher.
+    { dist: 10, ele: 320 },
+    { dist: 12, ele: 300 },
   ];
 
-  it('returns null for empty input', () => {
-    expect(nearestPointByKm([], 3)).toBeNull();
+  it('returns null for empty input and outside the track', () => {
+    expect(pointAtKm([], 3)).toBeNull();
+    expect(pointAtKm(pts, -1)).toBeNull();
+    expect(pointAtKm(pts, 13)).toBeNull();
   });
 
-  it('snaps to the nearest point', () => {
-    expect(nearestPointByKm(pts, 4)).toEqual({ dist: 5, ele: 10 });
-    expect(nearestPointByKm(pts, 1)).toEqual({ dist: 0, ele: 0 });
+  it('reads the line between track points', () => {
+    expect(pointAtKm(pts, 0)).toEqual({ dist: 0, ele: 0 });
+    expect(pointAtKm(pts, 4)).toEqual({ dist: 4, ele: 8 });
+    expect(pointAtKm(pts, 12)).toEqual({ dist: 12, ele: 300 });
+  });
+
+  it('does not slope across a route break', () => {
+    expect(pointAtKm(pts, 9)?.ele).toBe(18);
+    expect(pointAtKm(pts, 11)?.ele).toBe(310);
   });
 });
 
