@@ -7,7 +7,8 @@ keep this file in step with the code it describes.
 Shared processing modules (used by both web and mobile):
 - `distance.ts` - `haversineDistance` and `EARTH_RADIUS_METERS`, the one copy of each
 - `gpx-parser.ts` - Parse GPX XML into structured data;
-  `parseGpx(xml, adapter?, limits?)` is platform-neutral (see XML adapters below) and parses coordinates strictly (throws instead of plotting 0,0)
+  `parseGpx(xml, adapter?, limits?)` is platform-neutral (see XML adapters below) and parses coordinates strictly (throws instead of plotting 0,0);
+  a track point with no usable `<ele>` reads as 0 and is marked `eleMissing`
 - `xml-adapter.ts` - Minimal XML node interface (`querySelectorAll`/`querySelector`/`childElement`/`getAttribute`/`textContent`, tag selectors only) + the DOMParser adapter.
   `querySelector` searches every descendant, so a field that must be the element's *own* (`<wpt>`'s `<name>`/`<type>`, not its `<link>`'s) goes through `childElement`
 - `xml-adapter-fxp.ts` - fast-xml-parser adapter (the React Native path — Hermes has no DOMParser)
@@ -33,7 +34,7 @@ Shared processing modules (used by both web and mobile):
 - `comments-api-types.ts` - Wire types for the comments API, imported by the app and the worker.
   Plain types only: no runtime imports, no DOM or Node globals
 - `moderation-attention.ts` - `needsAttention`: which reported or reviewed comments and shared waypoints still need an admin, shared by the moderation page and the comments API's counts route (`GET /v1/admin/moderation/counts`, which the daily moderation check `scripts/moderation-queue.ts` reads, and whose tests check its SQL agrees)
-- `gpx-optimizer.ts` - `douglasPeuckerIndices` (the one Douglas-Peucker, its distance inlined for speed and held to `perpendicularDistance` by a test; `community-checks` keeps a budgeted copy of its own) and its `perpendicularDistance` (metres from a point to a segment, exported so `watch-route` measures a simplification's error with the same function that made it), elevation spike removal and smoothing, `calculateElevationStats`/`cumulativeElevationChange` (the hysteresis climb) and `GPX_OPTIMIZER_DEFAULTS` (spike threshold, smoothing window).
+- `gpx-optimizer.ts` - `douglasPeuckerIndices` (the one Douglas-Peucker, its distance inlined for speed and held to `perpendicularDistance` by a test; `community-checks` keeps a budgeted copy of its own) and its `perpendicularDistance` (metres from a point to a segment, exported so `watch-route` measures a simplification's error with the same function that made it), `fillMissingElevation` (a height for the points the parser marked `eleMissing`, between the known ones either side; imports only), elevation spike removal and smoothing, `calculateElevationStats`/`cumulativeElevationChange` (the hysteresis climb) and `GPX_OPTIMIZER_DEFAULTS` (spike threshold, smoothing window).
   The gpx-tools optimise/batch/serialise pipeline it was ported with is gone: nothing called it
 - `track-simplify.ts` - Target-point-count simplification + coordinate truncation (the mobile point budget); `simplifyTrack` is `douglasPeuckerIndices` mapped back to the points, and `simplifyToTargetIndices` gives the kept indices with chosen ones pinned
 - `track-file.ts` - The phone's full-resolution track file (`<id>.track.json`; `docs/trail-data-updates.md`): what the mobile point budget drops, as flat number arrays (`lat, lon, ele, dist` per main-route point at 6 decimals, 0.1 m and 0.1 m of km; `lat, lon, ele` per variant point) with the indices into them (`breaks`, `waypointIndices` and the matching `waypointIds`, each variant's junctions and waypoint indices).

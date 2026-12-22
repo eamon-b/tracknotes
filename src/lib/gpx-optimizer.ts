@@ -4,7 +4,7 @@
  * climb count every trail's ascent/descent comes from.
  */
 import type { GpxPoint } from './types';
-import { EARTH_RADIUS_METERS } from './distance';
+import { EARTH_RADIUS_METERS, haversineDistance } from './distance';
 
 /** The elevation-cleaning defaults `buildTrail` applies when a caller names none. */
 export const GPX_OPTIMIZER_DEFAULTS: { readonly spikeThreshold: number; readonly elevationSmoothingWindow: number } = {
@@ -151,6 +151,44 @@ export function douglasPeuckerIndices(points: { lat: number; lon: number }[], to
     if (keep[i]) kept.push(i);
   }
   return kept;
+}
+
+/**
+ * Give points the file had no `<ele>` for (`eleMissing`) a height: between the
+ * known points either side by distance along the line, or the nearest known one
+ * past either end. Left at their placeholder 0, a stretch drawn by hand in a
+ * recorded track is a plunge to sea level and back. The points come back as
+ * they are when none is missing, or none is known.
+ */
+export function fillMissingElevation(points: GpxPoint[]): GpxPoint[] {
+  if (!points.some(p => p.eleMissing) || points.every(p => p.eleMissing)) return points;
+  const metres = [0];
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    metres.push(metres[i - 1] + haversineDistance(a.lat, a.lon, b.lat, b.lon));
+  }
+  // The next known point at or after each index, or -1.
+  const nextKnown = new Int32Array(points.length);
+  let next = -1;
+  for (let i = points.length - 1; i >= 0; i--) {
+    if (!points[i].eleMissing) next = i;
+    nextKnown[i] = next;
+  }
+  let before = -1;
+  return points.map((point, i) => {
+    if (!point.eleMissing) {
+      before = i;
+      return point;
+    }
+    const { eleMissing: _missing, ...rest } = point;
+    const after = nextKnown[i];
+    if (before === -1) return { ...rest, ele: points[after].ele };
+    if (after === -1) return { ...rest, ele: points[before].ele };
+    const span = metres[after] - metres[before];
+    const t = span > 0 ? (metres[i] - metres[before]) / span : 0;
+    return { ...rest, ele: points[before].ele + (points[after].ele - points[before].ele) * t };
+  });
 }
 
 /**

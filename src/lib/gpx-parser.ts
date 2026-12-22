@@ -44,7 +44,8 @@ export interface GpxParseLimits {
  * Coordinates are parsed strictly — a missing or unparseable `lat`/`lon`
  * throws rather than silently plotting the point at 0°N 0°E. Elevations keep
  * the historical lenient behaviour (`<ele>` absent ⇒ 0) because a missing
- * elevation is normal, not corrupt.
+ * elevation is normal, not corrupt; such a track or route point is marked
+ * `eleMissing`, so an import can tell it from sea level.
  */
 export function parseGpx(xml: string, adapter?: XmlAdapter, limits?: GpxParseLimits): GpxData {
   const maxFileSize = limits?.maxFileSize ?? GPX_MAX_FILE_SIZE;
@@ -99,7 +100,7 @@ export function parseGpx(xml: string, adapter?: XmlAdapter, limits?: GpxParseLim
     return {
       lat: parseCoordinate(wpt.getAttribute('lat'), 'lat', 'wpt'),
       lon: parseCoordinate(wpt.getAttribute('lon'), 'lon', 'wpt'),
-      ele: parseElevation(wpt),
+      ele: readElevation(wpt) ?? 0,
       name: text(wpt.childElement('name')) ?? '',
       desc: text(wpt.childElement('desc')) ?? '',
       type: explicitType ? explicitType : undefined,
@@ -142,7 +143,7 @@ function parseWaypointAccess(wpt: XmlNode): WaypointAccess {
 
   const offTrailKm = read('offTrailKm');
   if (offTrailKm !== null) {
-    // Guarded like parseElevation: a non-numeric value would otherwise reach
+    // Guarded like readElevation: a non-numeric value would otherwise reach
     // the resupply arithmetic as NaN.
     const km = parseFloat(offTrailKm);
     if (Number.isFinite(km)) access.offTrailKm = km;
@@ -169,20 +170,28 @@ function parseWaypointAccess(wpt: XmlNode): WaypointAccess {
   return access;
 }
 
-function parseElevation(node: XmlNode): number {
-  // A non-numeric <ele> (e.g. "N/A", "unknown") parses to NaN, which would then
-  // poison ascent totals and Naismith time estimates while hasElevation's
-  // Number.isFinite check silently suppresses any warning. Treat it as 0.
-  const value = parseFloat(text(node.childElement('ele')) || '0');
-  return Number.isFinite(value) ? value : 0;
+/** Below any ground on Earth: the "no data" markers of terrain models (-9999, -32768) are. */
+const NO_GROUND_BELOW_M = -1000;
+
+/**
+ * The element's own `<ele>` in metres, or null when it has none that reads as a
+ * number, or a terrain model's "no data" marker. A non-numeric one (e.g. "N/A", "unknown") must not get through as
+ * NaN, which would poison ascent totals and Naismith time estimates while
+ * hasElevation's Number.isFinite check silently suppresses any warning.
+ */
+function readElevation(node: XmlNode): number | null {
+  const value = parseFloat(text(node.childElement('ele')) ?? '');
+  return Number.isFinite(value) && value > NO_GROUND_BELOW_M ? value : null;
 }
 
 function parsePoint(pt: XmlNode, context: string): GpxPoint {
+  const ele = readElevation(pt);
   return {
     lat: parseCoordinate(pt.getAttribute('lat'), 'lat', context),
     lon: parseCoordinate(pt.getAttribute('lon'), 'lon', context),
-    ele: parseElevation(pt),
+    ele: ele ?? 0,
     time: text(pt.childElement('time')) || null,
+    ...(ele === null ? { eleMissing: true as const } : {}),
   };
 }
 
