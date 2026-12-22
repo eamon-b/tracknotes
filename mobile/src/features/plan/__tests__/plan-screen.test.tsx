@@ -188,6 +188,19 @@ describe('the day cards', () => {
   });
 });
 
+describe('for a screen reader', () => {
+  it('a place says its walk, and the settings row what is set', async () => {
+    await store().apply('syn', (p) => toggleStop(p, CAMP_A));
+    await render();
+    expect(find('Camp B')[0].props.accessibilityHint).toBe('Leg of 20.0 km, 0 m up, 0 m down');
+    expect(
+      find(
+        'Plan settings: Syn, No start date, Average pace, 8 hours a day, Whole trail, Start → End',
+      ),
+    ).not.toHaveLength(0);
+  });
+});
+
 describe('suggested days', () => {
   it('stay on screen as GPS fixes arrive, and say where they start', async () => {
     mockKm = 1;

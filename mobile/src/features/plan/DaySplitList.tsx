@@ -258,7 +258,8 @@ export function DaySplitList({
       {unplanned !== null && (
         <View
           style={[styles.card, styles.unplanned, { borderColor: colors.border }]}
-          accessibilityLabel="Not planned yet"
+          accessible
+          accessibilityLabel={`Not planned yet: ${unplanned.startName} to ${unplanned.endName}, ${formatDistance(unplanned.distanceKm, units)}, ${formatElevation(unplanned.ascentM, units)} up, ${formatHours(unplanned.estimatedHours)} of walking`}
         >
           <Text style={[styles.route, { color: colors.textSecondary }]} numberOfLines={1}>
             {`Not planned yet: ${unplanned.startName} → ${unplanned.endName}`}

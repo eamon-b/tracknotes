@@ -48,7 +48,7 @@ export function PlanSettingsSummary(props: PlanSettingsSummaryProps) {
     <Pressable
       onPress={props.onPress}
       accessibilityRole="button"
-      accessibilityLabel="Plan settings"
+      accessibilityLabel={`Plan settings: ${props.name}, ${when}, ${PACE_LABELS[props.pace]} pace, ${props.dailyHours} hours a day, ${props.sectionLabel}, ${props.directionLabel}`}
       accessibilityHint="Name, start date, section, daily hours, pace and carry thresholds"
       style={({ pressed }) => [
         styles.summary,

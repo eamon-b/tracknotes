@@ -43,6 +43,7 @@ import type { TrailPOI } from '@lib/trail-types';
 import { useTheme } from '../../theme';
 import { radii, spacing, typography } from '../../tokens';
 import type { Units } from '../../state/settings-store';
+import { spokenClimb } from './plan-format';
 import { StopEditor } from './StopEditor';
 import { OffTrailBadge, offTrailA11y } from '../guide/OffTrailBadge';
 import type { MapPoint } from '../guide/GuideFocusContext';
@@ -395,6 +396,7 @@ const StopRow = React.memo(function StopRow({
           accessibilityRole="checkbox"
           accessibilityState={{ checked }}
           accessibilityLabel={`${candidate.name}${offTrailA11y(offTrailM, units)}`}
+          accessibilityHint={rowFacts(leg, services, units, showClimb)}
           style={({ pressed }) => [styles.rowPress, pressed && styles.pressed]}
         >
           <View
@@ -449,6 +451,29 @@ function legText(leg: StopLeg, units: Units, showClimb: boolean): string {
   const distance = `${formatDistance(leg.distanceKm, units)}${offRoute}`;
   if (!showClimb) return distance;
   return `${distance} · ↑ ${formatElevation(leg.ascentM, units)} · ↓ ${formatElevation(leg.descentM, units)}`;
+}
+
+/**
+ * The row's figures and services as its hint: the row is one accessible element
+ * whose label replaces its children's, so it must say them (as the resupply
+ * screen's radios do). Undefined for a row with neither.
+ */
+function rowFacts(
+  leg: StopLeg | undefined,
+  services: StopServices | undefined,
+  units: Units,
+  showClimb: boolean,
+): string | undefined {
+  const walk = leg
+    ? `Leg of ${formatDistance(leg.distanceKm, units)}${showClimb ? `, ${spokenClimb(leg.ascentM, leg.descentM, units)}` : ''}`
+    : '';
+  const known = services
+    ? SERVICE_GLYPHS.filter(({ key }) => services[key] === true)
+        .map(({ label }) => label)
+        .join(', ')
+    : '';
+  const nearby = known === '' ? '' : `Nearby: ${known}`;
+  return [walk, nearby].filter((part) => part !== '').join('. ') || undefined;
 }
 
 /** ⛺ 🛏 🛒 🍽 💧 🚌 — lit for what OSM knows is here, greyed for what it does not. */

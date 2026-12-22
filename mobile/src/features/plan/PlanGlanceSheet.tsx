@@ -19,7 +19,7 @@ import type { ComputedDay } from '@lib/plan-types';
 import { useTheme } from '../../theme';
 import { radii, spacing, touchTarget, typography } from '../../tokens';
 import type { Units } from '../../state/settings-store';
-import { formatHours, formatPlanDate } from './plan-format';
+import { formatHours, formatPlanDate, spokenClimb } from './plan-format';
 import { plannedWalkedKm, type PlanGlance } from './plan-glance';
 
 export interface PlanGlanceSheetProps {
@@ -139,7 +139,7 @@ export function PlanDayLine({
     <View
       style={[styles.day, { borderColor: colors.border }, unplanned && styles.dayUnplanned]}
       accessible
-      accessibilityLabel={`${lead}: ${day.startName} to ${day.endName}, ${formatDistance(day.distanceKm, units)}`}
+      accessibilityLabel={`${lead}: ${day.startName} to ${day.endName}, ${formatDistance(day.distanceKm, units)}, ${spokenClimb(day.ascentM, day.descentM, units)}, ${formatHours(day.estimatedHours)}${date.replace(' · ', ', ')}${rest.replace(' · +', ', then ')}`}
     >
       <Text
         style={[styles.dayRoute, { color: unplanned ? colors.textSecondary : colors.textPrimary }]}

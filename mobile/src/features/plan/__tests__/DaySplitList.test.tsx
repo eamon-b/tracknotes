@@ -147,7 +147,8 @@ describe('DaySplitList', () => {
       return tree.root.findAll(
         (n) =>
           typeof (n as unknown as { type?: unknown }).type === 'string' &&
-          n.props.accessibilityLabel === 'Not planned yet',
+          typeof n.props.accessibilityLabel === 'string' &&
+          n.props.accessibilityLabel.startsWith('Not planned yet: Serpentine Chalet to'),
       );
     }
 
