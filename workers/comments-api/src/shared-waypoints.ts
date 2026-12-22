@@ -26,7 +26,7 @@
 import { HttpError, json, noContent, readJson } from './http';
 import type { Env } from './http';
 import { getUser, requireAdmin, requireUser } from './auth';
-import { appendSinceFilter, decodeCursor, encodeCursor, writeStamp } from './cursor';
+import { appendSinceFilter, decodeCursor, encodeCursor, readSince, writeStamp } from './cursor';
 import { RATE_BUCKETS, consumeRateLimit, refundRateLimit } from './rate-limit';
 import { REPORTER_MIN_ACCOUNT_AGE_MS } from './community';
 import { parseLimit, validateReportDetail, validateReportReason } from './validation';
@@ -385,7 +385,7 @@ export async function getTrailSharedWaypoints(
   // reinstall, say). Never required — the read is public.
   const viewer = await getUser(request, env, ctx);
   const url = new URL(request.url);
-  const since = url.searchParams.get('since');
+  const since = readSince(url);
   const cursor = decodeCursor(url.searchParams.get('cursor'));
   const syncedAt = new Date().toISOString();
   // A route removed over `REMOVED_ROUTE_FEED_DAYS` ago serves nothing (#386).
