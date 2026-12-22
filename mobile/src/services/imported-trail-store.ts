@@ -17,6 +17,8 @@
  *             same content (the id is a content hash).
  *   - delete: ROW first, FILE second — a torn delete leaves an orphan file, not
  *             a listed guide whose data is gone.
+ * The file itself is replaced, never written over ({@link writeTrailFile}):
+ * re-importing a guide, or adding places to it, touches the only copy there is.
  * The reverse orderings would produce a registry row pointing at nothing, i.e.
  * a guide that lists fine and then fails to open.
  */
@@ -59,6 +61,38 @@ export function importedTrailFile(id: string): File {
   return new File(importedTrailsRoot(), `${id}.json`);
 }
 
+/** Where a trail's JSON is written before it takes the live file's place. */
+function trailTempFile(id: string): File {
+  return new File(importedTrailsRoot(), `${id}.json.tmp`);
+}
+
+/**
+ * Write a trail's JSON beside the live file, then put it in its place.
+ * `writeSync` truncates before it writes, so on a full phone (or an app killed
+ * part-way) writing over the live file would leave a guide that lists and does
+ * not open. Until the new copy is complete the old one is untouched, and a stop
+ * between the delete and the rename leaves a complete temp file, which
+ * {@link readImportedTrail} falls back to.
+ */
+function writeTrailFile(id: string, trail: TrailJson): void {
+  const live = importedTrailFile(id);
+  const temp = trailTempFile(id);
+  try {
+    if (temp.exists) temp.delete();
+    temp.writeSync(JSON.stringify(trail));
+  } catch (err) {
+    // A torn copy is only wasted space, on a phone that has just run out of it.
+    try {
+      if (temp.exists) temp.delete();
+    } catch {
+      // The write's own error is the one worth reporting.
+    }
+    throw err;
+  }
+  if (live.exists) live.delete();
+  temp.rename(`${id}.json`);
+}
+
 /** Data-quality facts recorded on the registry row at import time. */
 export interface ImportedTrailMeta {
   /** False when the source GPX carried no usable `<ele>` data. */
@@ -92,8 +126,8 @@ export async function saveImportedTrail(
   // an empty array would read as "searched and found nothing".
   const payload = trail.pois ? { ...trail, pois: trail.pois.map(slimPoi) } : trail;
 
-  // `writeSync` truncates, so re-importing the same file is idempotent.
-  importedTrailFile(trail.config.id).writeSync(JSON.stringify(payload));
+  // Replaces the file of an earlier import of the same content.
+  writeTrailFile(trail.config.id, payload);
 
   await upsertImportedTrail(db, {
     id: trail.config.id,
@@ -132,7 +166,7 @@ export async function saveImportedTrailPois(
   } else {
     next.pois = pois.map(slimPoi);
   }
-  importedTrailFile(id).writeSync(JSON.stringify(next));
+  writeTrailFile(id, next);
   return next;
 }
 
@@ -146,12 +180,15 @@ export async function saveImportedTrailPois(
  * — `loadTrail` is reached with a raw route param, which nothing has vetted.
  */
 export async function readImportedTrail(id: string): Promise<TrailJson | null> {
-  let file: File;
+  let live: File;
   try {
-    file = importedTrailFile(id);
+    live = importedTrailFile(id);
   } catch {
     return null;
   }
+  // The temp file is only ever the sole copy, and then a whole one: see
+  // writeTrailFile.
+  const file = live.exists ? live : trailTempFile(id);
   if (!file.exists) return null;
   try {
     return JSON.parse(await file.text()) as TrailJson;
@@ -179,8 +216,9 @@ export async function readImportedTrail(id: string): Promise<TrailJson | null> {
 export async function deleteImportedTrailEverywhere(db: SqlDatabase, id: string): Promise<void> {
   await deleteImportedTrail(db, id);
 
-  const file = importedTrailFile(id);
-  if (file.exists) file.delete();
+  for (const file of [importedTrailFile(id), trailTempFile(id)]) {
+    if (file.exists) file.delete();
+  }
 
   await deleteLocalTrailData(db, id);
 }
