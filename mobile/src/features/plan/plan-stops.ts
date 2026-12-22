@@ -18,7 +18,7 @@ import {
   type ToggleTarget,
   type StopKey,
 } from '@lib/plan-editor';
-import type { PlanDocument } from '@lib/plan-types';
+import type { PlanDocument, PlanStop } from '@lib/plan-types';
 import { KM_EPSILON, toActiveKm, toNoboKm, type PlanDirection } from '@lib/plan-direction';
 import { calculateElevationBetween, type ElevationPoint } from '@lib/track-geometry';
 import { addPlaceWalks, placeWalk, stopWalk, type PlaceWalk } from '@lib/day-calculator';
@@ -157,6 +157,21 @@ export function withStopRows(
   const listed = new Set(overnight.map((c) => c.key));
   const missing = [...stopKeys].some((key) => !listed.has(key));
   return missing ? all.filter((c) => listed.has(c.key) || stopKeys.has(c.key)) : overnight;
+}
+
+/**
+ * The stop a day ends at, by the day's end (active route km); undefined for the
+ * finish. `plan` is in route km, `direction` the one the days were worked out in.
+ */
+export function stopAtActiveKm(
+  plan: PlanDocument,
+  activeKm: number,
+  direction: PlanDirection,
+  totalDistance: number,
+): PlanStop | undefined {
+  return plan.stops.find(
+    (stop) => Math.abs(toActiveKm(stop.km, direction, totalDistance) - activeKm) < KM_EPSILON,
+  );
 }
 
 /** The walk to a place from the stop before it — the day so far, were you to stop there. */

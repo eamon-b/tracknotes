@@ -6,7 +6,7 @@
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
-import { newPlan, setStartDate, toggleStop } from '@lib/plan-editor';
+import { newPlan, setStartDate, setStopNote, toggleStop } from '@lib/plan-editor';
 import type { ComputedDay, PlanDocument } from '@lib/plan-types';
 import { defaultPoiFilterState, type PoiFilterState } from '@lib/poi-display';
 import type { TrailJson } from '../../../services/trail-assets';
@@ -245,4 +245,17 @@ it('drops a section that no longer fits the route', () => {
   const shown = texts(render());
   expect(shown).toContain('Camp C → Syn End');
   expect(shown).toContain('Finish');
+});
+
+it('shows what was entered for the night: the booking and the note', () => {
+  mockPlan = setStopNote(
+    planWith(['c1', 'c2'], '2020-01-01'),
+    { waypointId: 'c2', km: 60 },
+    'Rang ahead, 2 beds',
+  );
+  mockParams = { trailId: 'syn', ...dayRouteParams(day) };
+  const shown = render()
+    .root.findAllByType(Text)
+    .map((t) => [t.props.children].flat().join(''));
+  expect(shown).toContain('Rang ahead, 2 beds');
 });

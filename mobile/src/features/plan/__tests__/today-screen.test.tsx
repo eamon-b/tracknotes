@@ -10,7 +10,7 @@ import { Text } from 'react-native';
 import type { ComputedDay } from '@lib/plan-types';
 import { defaultPoiFilterState, type PoiFilterState } from '@lib/poi-display';
 import type { TrailPOI } from '@lib/trail-types';
-import { todayEntries, type TodayRow } from '../today-plan';
+import { todayEntries, type HereOnDay, type TodayRow } from '../today-plan';
 import type { TodayPlanState } from '../use-today-plan';
 import TodayScreen from '../../../../app/guide/[trailId]/today';
 
@@ -40,6 +40,8 @@ jest.mock('../../../state/settings-store', () => ({
 
 let mockState: TodayPlanState;
 jest.mock('../use-today-plan', () => ({ useTodayPlan: () => mockState }));
+let mockHere: HereOnDay | null = null;
+jest.mock('../use-here-today', () => ({ useHereToday: () => mockHere }));
 
 const day: ComputedDay = {
   dayNumber: 2,
@@ -63,6 +65,7 @@ const base = {
   hasStops: true,
   entries: [],
   pois: [],
+  stop: undefined,
 };
 
 const ROWS: TodayRow[] = [
@@ -135,6 +138,7 @@ const texts = (tree: ReactTestRenderer) =>
   tree.root.findAllByType(Text).map((t) => [t.props.children].flat().join(''));
 
 beforeEach(() => {
+  mockHere = null;
   jest.useFakeTimers();
   mockPush.mockClear();
   mockSetPoiEnabled.mockClear();
@@ -241,4 +245,55 @@ it('shows no filter or credit on a day OSM has nothing for', () => {
   };
   const shown = texts(render());
   expect(shown.some((s) => s.includes('OpenStreetMap'))).toBe(false);
+});
+
+it('says what is left to tonight’s stop, with the hiker among the rows', () => {
+  mockState = {
+    ...base,
+    today: { kind: 'walk', day },
+    rows: ROWS,
+    entries: todayEntries(ROWS, [], day),
+  };
+  mockHere = { kind: 'on', km: 32, leftKm: 28, leftAscentM: 190, leftDescentM: 100 };
+  const shown = texts(render());
+  expect(shown).toContain('From here to Camp B: 28.0 km · ↑ 190 m · ↓ 100 m');
+  expect(shown.indexOf('You are here')).toBeGreaterThan(shown.indexOf('Creek'));
+  expect(shown.indexOf('You are here')).toBeLessThan(shown.indexOf('Tonight'));
+});
+
+it('says how far past today’s end the hiker is, and draws no divider', () => {
+  mockState = {
+    ...base,
+    today: { kind: 'walk', day },
+    rows: ROWS,
+    entries: todayEntries(ROWS, [], day),
+  };
+  mockHere = { kind: 'past', km: 64.2, byKm: 4.2 };
+  const shown = texts(render());
+  expect(shown).toContain("You are 4.2 km past today's end, Camp B.");
+  expect(shown).not.toContain('You are here');
+});
+
+it('shows tonight’s booking and note, and a rest day’s', () => {
+  const stop = { km: 60, name: 'Camp B', nights: 2, booked: true, note: 'Key code 4412' };
+  mockState = {
+    ...base,
+    today: { kind: 'walk', day },
+    rows: ROWS,
+    entries: todayEntries(ROWS, [], day),
+    stop,
+  };
+  let shown = texts(render());
+  expect(shown).toContain('Tonight at Camp B');
+  expect(shown).toContain('✓ Booked');
+  expect(shown).toContain('Key code 4412');
+
+  mockState = {
+    ...base,
+    today: { kind: 'rest', day, restDay: 1, restDays: 1 },
+    rows: [],
+    stop,
+  };
+  shown = texts(render());
+  expect(shown).toContain('Key code 4412');
 });
