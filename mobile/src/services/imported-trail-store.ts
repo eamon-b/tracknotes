@@ -123,8 +123,11 @@ export async function saveImportedTrail(
   // reads before they take up permanent residence on the device. Bundled trails
   // are slimmed by `build-mobile-trails.ts`; this is the same pass for the
   // import path. An absent `pois` stays absent: it means "never fetched", and
-  // an empty array would read as "searched and found nothing".
-  const payload = trail.pois ? { ...trail, pois: trail.pois.map(slimPoi) } : trail;
+  // an empty array would read as "searched and found nothing". Except over a
+  // guide already here: the same file has the same id and so the same track, and
+  // the places its on-phone search found are still beside it.
+  const pois = trail.pois?.map(slimPoi) ?? (await readImportedTrail(trail.config.id))?.pois;
+  const payload = pois ? { ...trail, pois } : trail;
 
   // Replaces the file of an earlier import of the same content.
   writeTrailFile(trail.config.id, payload);

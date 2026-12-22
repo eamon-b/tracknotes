@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, Text } from 'react-native';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import type { PlanDocument } from '@lib/plan-types';
 import ImportScreen from '../import';
@@ -43,7 +43,7 @@ jest.mock('../../src/features/import/import-plan', () => ({
 
 jest.mock('../../src/features/import/elevation-backfill-flow', () => ({
   backfillImportElevation: jest.fn(),
-  elevationRequestEstimate: () => ({ requests: 1, seconds: 1 }),
+  elevationRequestEstimate: () => 1,
 }));
 
 const TRAIL_ID = 'u_abc123';
@@ -162,5 +162,27 @@ describe('ImportScreen — Save with a plan', () => {
     expect(alert).toHaveBeenCalledWith('The plan wasn’t imported', expect.any(String));
     expect(mockReplace).toHaveBeenCalledTimes(1);
     alert.mockRestore();
+  });
+});
+
+const allText = (tree: ReactTestRenderer): string =>
+  tree.root
+    .findAllByType(Text)
+    .map((n) => [n.props.children].flat().filter(Boolean).join(''))
+    .join('\n');
+
+describe('ImportScreen — a guide already on the phone', () => {
+  it('says Save updates it', async () => {
+    expect(allText(await render())).not.toContain('already on this phone');
+    act(() => mounted!.unmount());
+
+    (importGpxFromUri as jest.Mock).mockResolvedValue({
+      ...IMPORTED,
+      report: { ...IMPORTED.report, hasElevation: false },
+      existing: { name: 'Weekend Loop', hasElevation: true },
+    });
+    const text = allText(await render());
+    expect(text).toContain('This guide is already on this phone. Saving updates it');
+    expect(text).toContain('saving without fetching one removes it');
   });
 });

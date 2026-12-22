@@ -232,7 +232,7 @@ export default function ImportScreen() {
     );
   }
 
-  const { report, trail, plan } = state.imported;
+  const { report, trail, plan, existing } = state.imported;
   const fetching = backfill.status === 'running';
 
   return (
@@ -252,6 +252,12 @@ export default function ImportScreen() {
           autoCorrect={false}
           returnKeyType="done"
         />
+        {existing && (
+          <Text style={[styles.hint, { color: colors.textSecondary }]}>
+            This guide is already on this phone. Saving updates it, and keeps its plans, notes,
+            favourites and routes.
+          </Text>
+        )}
       </View>
 
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -337,6 +343,8 @@ export default function ImportScreen() {
           <Text style={[styles.warning, { color: colors.textSecondary }]}>
             Without a profile, day estimates are distance-only — climbing time isn&apos;t included.
             Terrain heights can be looked up now instead.
+            {existing?.hasElevation &&
+              ' The guide on this phone has a profile; saving without fetching one removes it.'}
           </Text>
 
           {fetching ? (

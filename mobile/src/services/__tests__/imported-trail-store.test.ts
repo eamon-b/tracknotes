@@ -19,6 +19,7 @@ import {
 import { getImportedTrail, listImportedTrails } from '../../db/imported-trails-repo';
 import { usePlanInputsStore } from '../../features/plan/plan-inputs-store';
 import { createMigratedTestDb } from '../../db/__tests__/test-helpers';
+import type { TrailPOI } from '@lib/trail-types';
 import type { TrailJson } from '../trail-assets';
 
 // ---------------------------------------------------------------------------
@@ -276,6 +277,30 @@ describe('saveImportedTrail', () => {
 
     const written = JSON.parse(mockFiles['file:///mock/document/trails/u_abc123.json']);
     expect('pois' in written).toBe(false);
+  });
+
+  it('keeps the places found on the phone when the same file is imported again', async () => {
+    const db = await createMigratedTestDb();
+    await saveImportedTrail(db as never, makeTrail(), META);
+    const tap: TrailPOI = {
+      id: 7,
+      type: 'node',
+      category: 'water',
+      lat: -23.7,
+      lon: 133.8,
+      name: 'Tap',
+      tags: { amenity: 'drinking_water' },
+      distanceAlongTrail: 1,
+      distanceFromTrail: 0.1,
+    };
+    await saveImportedTrailPois('u_abc123', [tap]);
+
+    await saveImportedTrail(db as never, makeTrail(), META);
+    expect((await readImportedTrail('u_abc123'))?.pois).toEqual([tap]);
+
+    // A file that brings its own replaces them.
+    await saveImportedTrail(db as never, { ...makeTrail(), pois: [{ ...tap, id: 8 }] }, META);
+    expect((await readImportedTrail('u_abc123'))?.pois?.map((p) => p.id)).toEqual([8]);
   });
 
   it('does not register a row when the file write fails', async () => {

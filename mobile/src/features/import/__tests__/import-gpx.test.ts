@@ -67,6 +67,11 @@ jest.mock('../../../services/imported-trail-store', () => ({
   saveImportedTrail: jest.fn(async () => undefined),
 }));
 
+const mockGetImported = jest.fn(async (..._args: unknown[]): Promise<unknown> => null);
+jest.mock('../../../db/imported-trails-repo', () => ({
+  getImportedTrail: (...args: unknown[]) => mockGetImported(...args),
+}));
+
 const mockPicker = getDocumentAsync as jest.Mock;
 const mockSave = saveImportedTrail as jest.Mock;
 
@@ -407,6 +412,29 @@ describe('applyTrailName', () => {
 
   it('falls back to the generic name for an all-whitespace name', () => {
     expect(applyTrailName(trail, '   ').config.name).toBe('Imported trail');
+  });
+});
+
+describe('a file whose guide is already on the phone', () => {
+  const URI = 'file:///cache/again.gpx';
+  beforeEach(() => {
+    mockFiles[URI] = SAMPLE_GPX;
+  });
+  afterEach(() => mockGetImported.mockImplementation(async () => null));
+
+  it('suggests the name the hiker gave it, and says it is there', async () => {
+    mockGetImported.mockResolvedValue({ name: 'Mum’s walk', hasElevation: true });
+    const imported = await importGpxFromUri(URI);
+    expect(mockGetImported).toHaveBeenCalledWith(expect.anything(), imported.trail.config.id);
+    expect(imported.suggestedName).toBe('Mum’s walk');
+    expect(imported.existing).toEqual({ name: 'Mum’s walk', hasElevation: true });
+  });
+
+  it('imports as new when the registry cannot be read', async () => {
+    mockGetImported.mockRejectedValue(new Error('database is locked'));
+    const imported = await importGpxFromUri(URI);
+    expect(imported.suggestedName).toBe('Phone Import');
+    expect(imported.existing).toBeUndefined();
   });
 });
 
