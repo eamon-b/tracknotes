@@ -120,6 +120,7 @@ Shared processing modules (used by both web and mobile):
   The trail is built from every point in the file and thinned afterwards (`thinTrail`, `targetPoints` per source track): kept points keep the km and `cumAscent`/`cumDescent` measured on all of them, and every waypoint's and junction's own point is pinned (`simplifyToTargetIndices`).
   Thinning first made an imported Bibbulmun 25 km short with half its climb.
   `community-checks` rebuilds a shared route from the thinned points, so its km can be shorter than the import's; `distance-consistency` allows for that from 2,500 points up.
+  `buildTrail` matches a waypoint to the nearest track *point*, so an import first adds one beside each waypoint on a long straight step (`waypoint-vertices.ts`), within a segment only.
   The user-facing spec of the pipeline is `docs/gpx-import.md` — keep it in step with behaviour changes here and in `trail-ingest.ts`.
   It is rendered into the site as `how-import-works.html` at build time (the `gpx-import-doc` plugin in `vite.config.ts`)
 - `elevation-backfill.ts` - Open-Elevation backfill for GPX without `<ele>` (`backfillElevation` batches of 100, ≤2000 samples interpolated by distance; `applyElevation` re-derives ascent/waypoint stats via `recomputeTrailElevation`);
