@@ -5,6 +5,7 @@ import {
   calculateElevationStats,
   cumulativeElevationChange,
   douglasPeuckerIndices,
+  perpendicularDistance,
   GPX_OPTIMIZER_DEFAULTS,
 } from './gpx-optimizer';
 import type { GpxPoint } from './types';
@@ -380,6 +381,55 @@ describe('calculateElevationStats', () => {
 });
 
 describe('douglasPeuckerIndices', () => {
+  it('keeps exactly the points a scan with perpendicularDistance keeps', () => {
+    // The loop is inlined for speed; a build whose kept points move is a changed trail.
+    const reference = (points: { lat: number; lon: number }[], tolerance: number): number[] => {
+      const keep = new Set([0, points.length - 1]);
+      const stack: [number, number][] = [[0, points.length - 1]];
+      while (stack.length > 0) {
+        const [start, end] = stack.pop()!;
+        let maxDist = 0;
+        let maxIndex = start;
+        for (let i = start + 1; i < end; i++) {
+          const dist = perpendicularDistance(points[i], points[start], points[end]);
+          if (dist > maxDist) {
+            maxDist = dist;
+            maxIndex = i;
+          }
+        }
+        if (maxDist > tolerance) {
+          keep.add(maxIndex);
+          stack.push([start, maxIndex], [maxIndex, end]);
+        }
+      }
+      return [...keep].sort((a, b) => a - b);
+    };
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const [lat, lon] of [
+      [-37, 147],
+      [48.9, -113.9],
+      [0, 0],
+      [-77, 166],
+    ]) {
+      const points = [{ lat, lon }];
+      for (let i = 1; i < 800; i++) {
+        const last = points[i - 1];
+        // Every tenth point repeats the one before it.
+        points.push(
+          i % 10 === 0
+            ? { ...last }
+            : { lat: last.lat + (random() - 0.4) * 2e-4, lon: last.lon + (random() - 0.5) * 2e-4 }
+        );
+      }
+      const loop = [...points, ...points.slice(0, -1).reverse()];
+      for (const tolerance of [0, 1, 7.5, 60]) {
+        expect(douglasPeuckerIndices(points, tolerance)).toEqual(reference(points, tolerance));
+        expect(douglasPeuckerIndices(loop, tolerance)).toEqual(reference(loop, tolerance));
+      }
+    }
+  });
+
   it('names the kept points by index, so a retraced coordinate keeps its own pass', () => {
     // Out and back: the outward and return passes share every coordinate.
     const out = Array.from({ length: 50 }, (_, i) => ({ lat: -34 + i * 0.001, lon: 138 + (i % 7) * 0.0003 }));
