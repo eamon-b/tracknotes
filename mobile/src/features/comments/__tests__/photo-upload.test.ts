@@ -1,6 +1,6 @@
 import {
   assetToSelectedPhoto,
-  hasComposerContent,
+  canPostComment,
   pickPhotoContentType,
   selectedPhotoFromResult,
 } from '../photo-upload';
@@ -70,21 +70,14 @@ describe('selectedPhotoFromResult', () => {
   });
 });
 
-describe('hasComposerContent (chip state)', () => {
-  it('is false when everything is empty', () => {
-    expect(hasComposerContent({ text: '', waterStatus: null, photo: null })).toBe(false);
-    expect(hasComposerContent({ text: '   ', waterStatus: null, photo: null })).toBe(false);
+describe('canPostComment', () => {
+  it('is false without words or a water report', () => {
+    expect(canPostComment({ text: '', waterStatus: null })).toBe(false);
+    expect(canPostComment({ text: '   ', waterStatus: null })).toBe(false);
   });
 
-  it('is true when any of text, water, or a photo is present', () => {
-    expect(hasComposerContent({ text: 'hi', waterStatus: null, photo: null })).toBe(true);
-    expect(hasComposerContent({ text: '', waterStatus: 'flowing', photo: null })).toBe(true);
-    expect(
-      hasComposerContent({
-        text: '',
-        waterStatus: null,
-        photo: { uri: 'file:///a.jpg', contentType: 'image/jpeg' },
-      }),
-    ).toBe(true);
+  it('is true with either', () => {
+    expect(canPostComment({ text: 'hi', waterStatus: null })).toBe(true);
+    expect(canPostComment({ text: '', waterStatus: 'flowing' })).toBe(true);
   });
 });

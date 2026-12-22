@@ -65,11 +65,14 @@ export function selectedPhotoFromResult(
   return assetToSelectedPhoto(result.assets?.[0]);
 }
 
-/** Whether the composer has anything worth posting: text, a water report, or a photo. */
-export function hasComposerContent(input: {
-  text: string;
-  waterStatus: WaterStatus | null;
-  photo: SelectedPhoto | null;
-}): boolean {
-  return input.text.trim().length > 0 || input.waterStatus !== null || input.photo !== null;
+/** Server-side cap on a comment's text (`MAX_TEXT_LEN`, comments API validation). */
+export const MAX_COMMENT_LENGTH = 2000;
+
+/**
+ * Whether the composer has something the server takes: text or a water report.
+ * A photo alone is not enough (`empty_comment`): it was queued, refused for
+ * good, and its photo then waited forever on a comment that never landed.
+ */
+export function canPostComment(input: { text: string; waterStatus: WaterStatus | null }): boolean {
+  return input.text.trim().length > 0 || input.waterStatus !== null;
 }

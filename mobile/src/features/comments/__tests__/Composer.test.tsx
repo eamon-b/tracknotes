@@ -230,6 +230,48 @@ describe('Composer', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  describe('what the server would refuse', () => {
+    beforeEach(() => {
+      (ImagePicker.launchImageLibraryAsync as jest.Mock).mockResolvedValue({
+        canceled: false,
+        assets: [{ uri: 'file:///pic.jpg', mimeType: 'image/jpeg' }],
+      });
+    });
+
+    it('asks for words with a photo, and posts once there are some', async () => {
+      const onSubmit = jest.fn().mockResolvedValue(undefined);
+      const r = mount({ registered: true, onSubmit });
+      await pressAsync(r, 'Add photo from library');
+      expect(renderedText(r)).toContain('Add a few words to post this photo.');
+      press(r, 'Post comment');
+      expect(onSubmit).not.toHaveBeenCalled();
+
+      setInput(r, 0, 'Bridge out');
+      expect(renderedText(r)).not.toContain('Add a few words');
+      await pressAsync(r, 'Post comment');
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+
+    it('takes a photo with only a water report', async () => {
+      const onSubmit = jest.fn().mockResolvedValue(undefined);
+      const r = mount({ registered: true, onSubmit, waypointType: 'creek' });
+      await pressAsync(r, 'Add photo from library');
+      expect(renderedText(r)).toContain('Add a few words or a water report to post this photo.');
+      press(r, 'Water report: Dry');
+      await pressAsync(r, 'Post comment');
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ waterStatus: 'dry' }));
+    });
+
+    it('holds a comment to the server’s length, counting down near the end', () => {
+      const r = mount({ registered: true, onSubmit: jest.fn() });
+      expect(r.root.findAllByType(TextInput)[0].props.maxLength).toBe(2000);
+      setInput(r, 0, 'x'.repeat(1000));
+      expect(renderedText(r)).not.toContain('left');
+      setInput(r, 0, 'x'.repeat(1950));
+      expect(renderedText(r)).toContain('50 characters left');
+    });
+  });
+
   describe('first post (unregistered)', () => {
     it('prompts for a name, then reports registration failure without losing it', async () => {
       const onSubmit = jest

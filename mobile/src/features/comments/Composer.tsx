@@ -28,7 +28,12 @@ import { KeyboardAvoidingModalContent } from '../../navigation/KeyboardAwareScro
 import { glyphSizes, radii, spacing, touchTarget, typography } from '../../tokens';
 import { apiErrorMessage } from '../../api/error-message';
 import { WATER_STATUS_OPTIONS, isWaterFamily, waterStatusMeta } from '../guide/waypoint-detail';
-import { hasComposerContent, selectedPhotoFromResult, type SelectedPhoto } from './photo-upload';
+import {
+  MAX_COMMENT_LENGTH,
+  canPostComment,
+  selectedPhotoFromResult,
+  type SelectedPhoto,
+} from './photo-upload';
 import { MAX_DISPLAY_NAME_LENGTH, validateDisplayName } from './display-name';
 import { ContributionLicence } from './ContributionLicence';
 
@@ -37,6 +42,9 @@ export const POST_FAILED_MESSAGE = "Couldn't post your comment. Please try again
 
 /** Shown when the OS picker / camera throws (denied, cancelled mid-flight, …). */
 export const PHOTO_FAILED_MESSAGE = "Couldn't attach that photo. Please try again.";
+
+/** Characters remaining at which the composer starts counting down. */
+const COUNTDOWN_FROM = 200;
 
 export interface ComposerSubmitArgs {
   text: string | null;
@@ -64,7 +72,8 @@ export function Composer({
   const [nameDraft, setNameDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const hasContent = hasComposerContent({ text, waterStatus, photo });
+  const hasContent = canPostComment({ text, waterStatus });
+  const charactersLeft = MAX_COMMENT_LENGTH - text.length;
 
   // Both picker flows are fire-and-forget from an onPress, so they own their
   // failures rather than leaving a rejected promise behind.
@@ -168,6 +177,7 @@ export function Composer({
                 key={status}
                 onPress={() => setWaterStatus(active ? null : status)}
                 accessibilityRole="button"
+                accessibilityLabel={`Water report: ${meta.label}`}
                 accessibilityState={{ selected: active }}
                 style={[
                   styles.waterChip,
@@ -196,8 +206,16 @@ export function Composer({
           setError(null);
         }}
         multiline
+        // The server refuses a longer one for good, and by then the hiker may be
+        // days past where it was written.
+        maxLength={MAX_COMMENT_LENGTH}
         editable={!busy}
       />
+      {charactersLeft <= COUNTDOWN_FROM && (
+        <Text style={[styles.hint, { color: colors.textSecondary }]}>
+          {`${charactersLeft} characters left`}
+        </Text>
+      )}
 
       {photo ? (
         <View style={styles.photoChip}>
@@ -244,6 +262,14 @@ export function Composer({
             <Text style={[styles.photoButtonText, { color: colors.textSecondary }]}>Camera</Text>
           </Pressable>
         </View>
+      )}
+
+      {photo && !hasContent && (
+        <Text style={[styles.hint, { color: colors.textSecondary }]}>
+          {showWater
+            ? 'Add a few words or a water report to post this photo.'
+            : 'Add a few words to post this photo.'}
+        </Text>
       )}
 
       {/* Inline failure surface. While the name prompt is open the same message
@@ -366,6 +392,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   error: { ...typography.bodySmall },
+  hint: { ...typography.bodySmall },
 
   photoActions: { flexDirection: 'row', gap: spacing.sm },
   photoButton: {

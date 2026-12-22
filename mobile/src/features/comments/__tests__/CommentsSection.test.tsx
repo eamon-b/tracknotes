@@ -261,7 +261,7 @@ describe('CommentsSection', () => {
         n.props.accessibilityLabel === 'Retry sending the photo' &&
         typeof n.props.onPress === 'function',
     );
-    await act(async () => retry.props.onPress());
+    await act(async () => (retry.props.onPress as () => void)());
     expect(mockRetry).toHaveBeenCalledTimes(1);
   });
 
