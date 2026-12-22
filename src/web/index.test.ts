@@ -184,6 +184,14 @@ describe('renderCurated', () => {
     expect(groups[0].querySelector('a')!.getAttribute('href')).toBe('./trails/six_foot_track/');
   });
 
+  it("says a trail's region on its card, or its states when it has none", () => {
+    const { html } = renderCurated(curated, base);
+    document.body.innerHTML = html;
+    const place = (id: string) => document.querySelector(`a[href="./trails/${id}/"] .trail-place`)?.textContent;
+    expect(place('aawt')).toBe('Alps');
+    expect(place('six_foot_track')).toBe('New South Wales');
+  });
+
   it('drops groups the filter empties', () => {
     const { html, count } = renderCurated(curated, { ...base, query: 'south island' });
     expect(count).toBe(1);
