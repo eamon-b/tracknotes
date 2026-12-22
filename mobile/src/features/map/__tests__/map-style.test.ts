@@ -363,6 +363,12 @@ describe('the online views (LiDAR relief, vegetation)', () => {
   it('are offered by country', () => {
     expect(offeredBasemaps({ newZealand: false, australia: false })).toEqual(['default', 'relief']);
     expect(offeredBasemaps({ newZealand: false, australia: true })).toContain('vegetation');
+    expect(offeredBasemaps({ newZealand: true, australia: false, bush: true })).toEqual([
+      'default',
+      'relief',
+      'bush',
+      'nz-topo50',
+    ]);
     expect(offeredBasemaps({ newZealand: true, australia: false })).toEqual([
       'default',
       'relief',
@@ -371,7 +377,7 @@ describe('the online views (LiDAR relief, vegetation)', () => {
   });
 
   it('mount online even with a pack on the phone, and give way to the default without a signal', () => {
-    for (const view of ['relief', 'vegetation'] as const) {
+    for (const view of ['relief', 'vegetation', 'bush'] as const) {
       expect(planBaseMap({ state: 'complete' }, view, [])).toEqual({
         source: 'online',
         vectorPack: false,

@@ -4,6 +4,7 @@ import * as RealLeaflet from 'leaflet';
 import { CANOPY_MIN_ZOOM } from '@lib/basemap-style';
 import {
   canopyAvailable,
+  BUSH_MAP,
   LIDAR_RELIEF,
   addBaseLayers,
   BASE_LAYER_KEY,
@@ -249,6 +250,24 @@ describe('addBaseLayers', () => {
     expect((gl.made[0].options.style as { name: string }).name).toBe('Tracknotes vegetation day');
     expect(JSON.stringify(gl.made[0].options.attributionControl)).toContain('Digital Earth Australia');
     expect(checkCanopy).not.toHaveBeenCalled();
+  });
+
+  it('offers the bush map only on a trail with an area, reading the site’s own tiles', async () => {
+    localStorage.setItem(NZ_BASE_LAYER_KEY, BUSH_MAP);
+    const other = fakeLeaflet();
+    addBaseLayers(other.lf, other.map, { newZealand: true, trailId: 'nowhere', loadGl: fakeGlModule().load as never });
+    expect(Object.keys(other.controls[0])).not.toContain(BUSH_MAP);
+
+    const f = fakeLeaflet();
+    const gl = fakeGlModule();
+    addBaseLayers(f.lf, f.map, { newZealand: true, trailId: 'abel_tasman', loadGl: gl.load as never });
+    await vi.waitFor(() => expect(gl.made).toHaveLength(1));
+    const style = gl.made[0].options.style as { name: string; sources: { bush: { tiles: string[] } } };
+    expect(style.name).toBe('Tracknotes bush day');
+    expect(style.sources.bush.tiles[0]).toMatch(
+      /^http.*\/data\/bush\/abel-tasman-torrent-bay\/\{z\}\/\{x\}\/\{y\}\.pbf$/
+    );
+    expect(JSON.stringify(gl.made[0].options.attributionControl)).toContain('Tasman District Council');
   });
 
   it('remembers the hiker’s pick, per kind of trail', () => {

@@ -1,3 +1,4 @@
+import { bushAreaFor } from '@lib/bush-map';
 import { appCredits, mapCreditLabel, mapCredits, trailDataCredit } from '../credits';
 import { bundledTrailIds, getBundledTrail } from '../../services/trail-assets';
 
@@ -74,6 +75,16 @@ describe('mapCredits', () => {
 describe('mapCredits with NZ Topo50', () => {
   const labels = (basemap: 'online' | 'offline' | null) =>
     mapCredits(basemap, { text: 'x' }, 'online').map((l) => l.label);
+
+  it('credits the point cloud behind the bush map, and no canopy', () => {
+    const area = bushAreaFor('abel_tasman');
+    const labels = mapCredits('online', null, null, 'bush', area).map((l) => l.label);
+    expect(labels).toContain('Bush map');
+    expect(labels).not.toContain('Tree canopy');
+    expect(mapCredits('online', null, null, 'default', area).map((l) => l.label)).not.toContain(
+      'Bush map',
+    );
+  });
 
   it('online, credits LINZ in place of the basemap, contours, canopy and relief it hides', () => {
     expect(labels('online')).toEqual(['NZ Topo50', 'Map data', 'Trail data']);
