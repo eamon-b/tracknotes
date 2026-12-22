@@ -54,7 +54,7 @@ import { onSyncChange } from '../../sync/sync-events';
 import { Composer } from './Composer';
 import { ReportDialog } from './ReportDialog';
 import { keptPhotoUri } from './photo-files';
-import { confirmDeleteComment, retryComment } from './comment-actions';
+import { confirmDeleteComment, failureReason, retryComment } from './comment-actions';
 
 /** Comments revealed per "show earlier" tap (and in the initial window). */
 const COMMENT_PAGE_SIZE = 20;
@@ -451,11 +451,31 @@ function CommentItem({
       )}
 
       {(photoPending || photoFailed) && (
-        <Text
-          style={[styles.statusText, { color: photoFailed ? colors.danger : colors.textSecondary }]}
-        >
-          {photoFailed ? 'Photo failed to upload' : 'Uploading photo…'}
-        </Text>
+        <View style={styles.statusRow}>
+          <Text
+            style={[
+              styles.statusText,
+              { color: photoFailed ? colors.danger : colors.textSecondary },
+            ]}
+          >
+            {photoFailed
+              ? `Photo failed to upload${failureReason(comment.photoLastError, 'it can’t be read on this phone')}`
+              : comment.photoUploadStatus === 'sending'
+                ? 'Uploading photo…'
+                : 'Photo waiting to send…'}
+          </Text>
+          {/* A failed comment's own Retry sends its photo too. */}
+          {photoFailed && !failed && (
+            <Pressable
+              onPress={onRetry}
+              accessibilityRole="button"
+              accessibilityLabel="Retry sending the photo"
+              hitSlop={spacing.md}
+            >
+              <Text style={[styles.actionLink, { color: colors.accent }]}>Retry</Text>
+            </Pressable>
+          )}
+        </View>
       )}
 
       {(pending || failed) && (
@@ -463,7 +483,9 @@ function CommentItem({
           <Text
             style={[styles.statusText, { color: failed ? colors.danger : colors.textSecondary }]}
           >
-            {failed ? 'Failed to send' : 'Waiting to send…'}
+            {failed
+              ? `Failed to send${failureReason(comment.outboxLastError)}`
+              : 'Waiting to send…'}
           </Text>
           {failed && (
             <Pressable onPress={onRetry} accessibilityRole="button" hitSlop={spacing.xs}>
@@ -530,7 +552,7 @@ const styles = StyleSheet.create({
   },
   waterBadgeText: { ...typography.caption, fontWeight: '600' },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  statusText: { ...typography.caption },
+  statusText: { ...typography.caption, flexShrink: 1 },
   actionLink: { ...typography.titleSmall },
   rowActions: {
     flexDirection: 'row',
