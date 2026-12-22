@@ -19,11 +19,18 @@
 
 import { parseGpx, type GpxParseLimits } from './gpx-parser';
 import { calculateElevationStats, removeElevationSpikes, smoothElevation } from './gpx-optimizer';
-import { simplifyToTarget } from './track-simplify';
-import { buildTrail, flattenGpx, type BuildTrailDiagnostics, type ParsedGpxResult } from './trail-ingest';
+import { simplifyToTargetIndices, simplifyTrack } from './track-simplify';
+import {
+  buildTrail,
+  calculateAdaptiveTolerance,
+  DEFAULT_TARGET_DISPLAY_POINTS,
+  flattenGpx,
+  type BuildTrailDiagnostics,
+  type ParsedGpxResult,
+} from './trail-ingest';
 import type { SelfRetrace } from './track-spurs';
 import type { CombineTracksWarning, GpxPoint } from './types';
-import type { ProcessedTrail, TrailConfig, TrailWaypoint } from './trail-types';
+import type { ProcessedTrail, RouteVariant, TrailConfig, TrailWaypoint } from './trail-types';
 import type { XmlAdapter } from './xml-adapter';
 
 /** Point budget for the full-resolution track of an imported trail. */
@@ -154,15 +161,7 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
   const elevationLooksNoisy = hasElevation && cleanElevation && looksNoisy(longestTrackPoints(gpx));
 
   const targetPoints = options.targetPoints ?? IMPORT_TARGET_POINTS;
-  let simplified = false;
-  if (targetPoints > 0) {
-    for (const track of gpx.tracks) {
-      if (track.points.length > targetPoints) {
-        track.points = simplifyToTarget(track.points, targetPoints);
-        simplified = true;
-      }
-    }
-  }
+  const simplified = targetPoints > 0 && gpx.tracks.some(track => track.points.length > targetPoints);
 
   const config: TrailConfig = {
     id: trailId,
@@ -183,9 +182,15 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
   const collected: BuildTrailDiagnostics[] = [];
   const warnings: string[] = [];
 
-  const trail = buildTrail(gpx, {
+  const targetDisplayPoints = options.targetDisplayPoints ?? DEFAULT_TARGET_DISPLAY_POINTS;
+
+  // Built from every point in the file, then thinned: distance, climb and
+  // waypoint positions measured along an already thinned line come out short
+  // (25 km of the Bibbulmun's 980, and half its climb).
+  const fullTrail = buildTrail(gpx, {
     config,
-    targetDisplayPoints: options.targetDisplayPoints,
+    // The display copy of a track about to be thinned is made from the thinned one.
+    targetDisplayPoints: simplified ? Infinity : targetDisplayPoints,
     combineUnclassifiedTracks: true,
     // A user's file has no CalTopo folders and no `C:`/`WT:` prefixes, so
     // without keyword inference every waypoint lands on 'waypoint' and the plan
@@ -212,6 +217,10 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
   const built = collected[0];
   if (!built) throw new Error('buildTrail reported no diagnostics');
 
+  const trail = simplified
+    ? thinTrail(fullTrail, built.mainTrackPointCounts, targetPoints, targetDisplayPoints)
+    : fullTrail;
+
   for (const gap of built.gapWarnings) {
     warnings.push(
       `${gap.gapMeters.toFixed(0)}m gap between "${gap.fromTrack}" and "${gap.toTrack}" — ` +
@@ -233,7 +242,7 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
     hasElevation,
     elevationLooksNoisy,
     sourcePointCount,
-    pointCount: built.pointCount,
+    pointCount: trail.track.points.length,
     waypointCount: built.waypointCount,
     offTrailWaypointCount: built.offTrailWaypointCount,
     keywordTypedWaypointCount: built.keywordTypedWaypointCount,
@@ -251,6 +260,61 @@ export function importGpx(xmlText: string, options: ImportGpxOptions = {}): Impo
   };
 
   return { trail, report };
+}
+
+/**
+ * Bring a built trail down to the point budget, `targetPoints` per source
+ * track. Every figure stays the one measured on all the points: a kept point
+ * keeps its km and running climb, as in the bundled trails' phone copies. A
+ * waypoint's and a junction's own point is always kept, so indices move exactly.
+ * An imported trail has no route breaks, so there are none to carry.
+ */
+function thinTrail(
+  trail: ProcessedTrail,
+  mainTrackPointCounts: readonly number[],
+  targetPoints: number,
+  targetDisplayPoints: number
+): ProcessedTrail {
+  const budget = mainTrackPointCounts.reduce((sum, count) => sum + Math.min(count, targetPoints), 0);
+  const variants = [...trail.alternates, ...trail.sideTrips];
+  const pinned = [
+    ...trail.waypoints.map(wp => wp.trackIndex),
+    ...variants.flatMap(v => [v.startTrackIndex, v.endTrackIndex].filter(i => i !== undefined)),
+  ];
+  const kept = simplifyToTargetIndices(trail.track.points, budget, pinned);
+  const moved = new Map(kept.map((from, to) => [from, to]));
+  const points = kept.map(i => trail.track.points[i]);
+  const displayPoints =
+    points.length > targetDisplayPoints
+      ? simplifyTrack(points, calculateAdaptiveTolerance(points, targetDisplayPoints, trail.track.totalDistance))
+      : points;
+
+  const thinVariant = (variant: RouteVariant): RouteVariant => {
+    const own = simplifyToTargetIndices(
+      variant.points,
+      targetPoints,
+      (variant.waypoints ?? []).map(wp => wp.variantTrackIndex)
+    );
+    const ownMoved = new Map(own.map((from, to) => [from, to]));
+    const thinned: RouteVariant = { ...variant, points: own.map(i => variant.points[i]) };
+    if (variant.startTrackIndex !== undefined) thinned.startTrackIndex = moved.get(variant.startTrackIndex);
+    if (variant.endTrackIndex !== undefined) thinned.endTrackIndex = moved.get(variant.endTrackIndex);
+    if (variant.waypoints) {
+      thinned.waypoints = variant.waypoints.map(wp => ({
+        ...wp,
+        variantTrackIndex: ownMoved.get(wp.variantTrackIndex) as number,
+      }));
+    }
+    return thinned;
+  };
+
+  return {
+    ...trail,
+    track: { ...trail.track, points, displayPoints },
+    waypoints: trail.waypoints.map(wp => ({ ...wp, trackIndex: moved.get(wp.trackIndex) as number })),
+    alternates: trail.alternates.map(thinVariant),
+    sideTrips: trail.sideTrips.map(thinVariant),
+  };
 }
 
 /**

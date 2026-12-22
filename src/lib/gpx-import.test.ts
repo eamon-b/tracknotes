@@ -266,6 +266,59 @@ describe('importGpx', () => {
     for (const wp of trail.waypoints) expect(trail.track.points[wp.trackIndex]).toBeDefined();
   });
 
+  it('measures a thinned track on every point of the file', () => {
+    // 6,000 points of a weaving, rolling line, with a camp every 500 points.
+    let points = '';
+    let alternate = '';
+    let camps = '';
+    for (let i = 0; i < 6000; i++) {
+      const lat = -37 + i * 0.0001;
+      const lon = 147 + Math.sin(i / 4) * 0.0002;
+      points += `<trkpt lat="${lat}" lon="${lon}"><ele>${500 + Math.sin(i / 40) * 60}</ele></trkpt>`;
+      alternate += `<trkpt lat="${lat}" lon="${lon + 0.002}"><ele>${500 + Math.sin(i / 40) * 60}</ele></trkpt>`;
+      if (i % 500 === 250) camps += `<wpt lat="${lat}" lon="${lon}"><name>Camp ${i}</name></wpt>`;
+    }
+    const xml =
+      `<gpx version="1.1">${camps}<trk><name>Walk</name><trkseg>${points}</trkseg></trk>` +
+      `<trk><name>Alt: beside it</name><trkseg>${alternate}</trkseg></trk></gpx>`;
+    const full = importGpx(xml, { targetPoints: 0 }).trail;
+    const { trail, report } = importGpx(xml, { targetPoints: 1000 });
+
+    expect(report.simplified).toBe(true);
+    expect(report.pointCount).toBe(trail.track.points.length);
+    expect(trail.track.points.length).toBeLessThan(1200);
+    expect(trail.track.totalDistance).toBe(full.track.totalDistance);
+    expect(trail.track.totalAscent).toBe(full.track.totalAscent);
+    const last = trail.track.points[trail.track.points.length - 1];
+    expect(last.dist).toBe(full.track.totalDistance);
+    expect(last.cumAscent).toBe(Math.round(full.track.totalAscent));
+
+    // Every waypoint keeps its km and its own point.
+    expect(trail.waypoints).toHaveLength(12);
+    expect(trail.waypoints.map(w => ({ ...w, trackIndex: 0 }))).toEqual(
+      full.waypoints.map(w => ({ ...w, trackIndex: 0 }))
+    );
+    trail.waypoints.forEach((w, i) => {
+      expect(trail.track.points[w.trackIndex]).toEqual(full.track.points[full.waypoints[i].trackIndex]);
+    });
+
+    const [alt] = trail.alternates;
+    const [fullAlt] = full.alternates;
+    expect(alt.points.length).toBeLessThan(1200);
+    expect([alt.distance, alt.startDistance, alt.endDistance]).toEqual([
+      fullAlt.distance,
+      fullAlt.startDistance,
+      fullAlt.endDistance,
+    ]);
+    expect(trail.track.points[alt.startTrackIndex!]).toEqual(full.track.points[fullAlt.startTrackIndex!]);
+    alt.waypoints!.forEach((w, i) => {
+      expect(alt.points[w.variantTrackIndex]).toEqual(fullAlt.points[fullAlt.waypoints![i].variantTrackIndex]);
+    });
+    // The drawn line is still a subset of the track's own points.
+    const own = new Set(trail.track.points);
+    expect(trail.track.displayPoints.every(p => own.has(p))).toBe(true);
+  });
+
   it('keeps full resolution when targetPoints is 0', () => {
     const eles = Array.from({ length: 300 }, () => 100);
     const { trail, report } = importGpx(syntheticGpx(eles), { targetPoints: 0 });

@@ -255,6 +255,7 @@ interface MainRouteSelection {
   /** Alternative trail ends (`Terminus: <name>`). */
   terminusTracks: ParsedGpxTrack[];
   mainTrackCount: number;
+  mainTrackPointCounts: number[];
   gapWarnings: CombineTracksWarning[];
   combinedNames: string[];
   /** Joins between main tracks the route does not cross. Empty unless the
@@ -327,6 +328,7 @@ function selectMainRoute(
     sideTripTracks,
     terminusTracks,
     mainTrackCount: classification.mainTracks.length,
+    mainTrackPointCounts: classification.mainTracks.map(t => t.points.length),
   };
 
   // No main tracks found
@@ -1736,6 +1738,8 @@ export interface BuildTrailDiagnostics {
   tracksFound: number;
   /** How many tracks were classified as main route and chained together. */
   mainTracksCombined: number;
+  /** Source points of each of those tracks. */
+  mainTrackPointCounts: number[];
   /** Gaps found while chaining multiple main tracks. */
   gapWarnings: CombineTracksWarning[];
   /** Human-readable self-retrace advisories (worded for trail.json authors). */
@@ -2284,6 +2288,7 @@ export function buildTrail(gpx: ParsedGpxResult, options: BuildTrailOptions): Pr
     classificationSummary: selection.classificationSummary,
     tracksFound: gpx.tracks.length,
     mainTracksCombined: selection.mainTrackCount,
+    mainTrackPointCounts: selection.mainTrackPointCounts,
     gapWarnings: selection.gapWarnings,
     selfRetraceWarnings,
     selfRetraces,
