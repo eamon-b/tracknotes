@@ -178,6 +178,9 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
 - `guide/[trailId]/index.tsx` — Guide home: renders `GuideView` (Map | Elevation | List panes)
 - `guide/[trailId]/downloads.tsx` — Offline maps: download/delete tile packs;
   on a guide with NZ Topo50 section packs, an "NZ Topo50 (optional)" panel under the vector pack (`features/guide/Topo50Packs`) with a short note and a card per section ("NZ Topo50 — North Island (~430 MB)", the size from the served manifest, `downloads-store` `loadRemoteSizes`, else the estimate), each with its own Download / Cancel / Delete / Update (`topo50-pack-card` `topo50CardModel`).
+  Before a bundled pack is downloaded the screen gives its size (`loadRemoteSizes`) and, on Android, the free space; an interrupted one says how much is kept and offers "Resume download".
+  Deleting the maps asks first, since they cannot be fetched again without a signal.
+  The screen stays awake (`expo-keep-awake`) while it is open and something on it is downloading, because the download stops when the app is suspended.
   Download also fetches the guide's full-resolution track file when one is published and not on the phone, Delete removes it, and a line under the size says which of the two it is (`services/track-file`).
   A track on the phone with no pack (an export fetched it, or it is kept from an earlier copy of the trail) is offered for deletion on its own, as "Delete track".
   Download records that the hiker wants the track even when none is published for this copy yet, and the line then says it downloads when it is.
