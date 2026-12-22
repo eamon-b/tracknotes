@@ -102,6 +102,11 @@ export interface PlanSyncHost {
    * list of them on screen (the planner's Plans menu) is drawn again.
    */
   onPlanListChanged?(): void;
+  /**
+   * False once the page has given its plan up (it is reloading onto another
+   * one): it then stores nothing it is handed, so there is nothing to read for.
+   */
+  isLive?(): boolean;
 }
 
 export interface PlanSyncController {
@@ -282,6 +287,7 @@ export function initPlanSync(host: PlanSyncHost): PlanSyncController {
    */
   async function pull(): Promise<void> {
     if (!session) return;
+    if (host.isLive?.() === false) return;
     // A `PUT` in the air is about to report the server's stamp anyway, and a
     // second read alongside it would reconcile against a copy that is already
     // out of date by the time it lands.
@@ -493,6 +499,10 @@ export function initPlanSync(host: PlanSyncHost): PlanSyncController {
       setSynced();
       return;
     }
+    // The page follows what the trail's other tabs save (`plan-edit-queue.ts`),
+    // and a tab closed on its edit, or offline, never sent it. A document that
+    // is not the one this page last had confirmed is unsynced whoever made it.
+    if (syncedUpdatedAt !== null && local.updatedAt !== syncedUpdatedAt) localEdits = true;
     // The feed's cursor is inclusive, so a pull can hand back the very row we
     // last stored. An equal stamp is therefore not news, it is the same copy:
     // nothing is adopted and nothing is sent. Nor is any other stamp our own
