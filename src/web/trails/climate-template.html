@@ -122,11 +122,24 @@
     .climate-table tr:hover {
       background: var(--bg-secondary);
     }
-    .climate-table .highlight-best {
-      background: var(--row-good);
+    /* Dry and wet, not good and bad: the driest months of a southern trail are
+       its hottest, and can be when it is closed for fire season. */
+    .climate-table .month-driest {
+      background: var(--row-town);
     }
-    .climate-table .highlight-worst {
-      background: var(--row-bad);
+    .climate-table .month-wettest {
+      background: var(--row-selected);
+    }
+    .month-tag {
+      margin-left: 0.4rem;
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--text-secondary);
+    }
+    .climate-table-note {
+      margin: -0.75rem 0 1.5rem;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
     }
     .temp-cell {
       font-variant-numeric: tabular-nums;
@@ -265,6 +278,7 @@
         <div class="location-tabs">
           ${locations.map((loc, i) => `
             <button class="location-tab ${i === currentLocationIndex ? 'active' : ''}"
+                    aria-pressed="${i === currentLocationIndex}"
                     data-index="${i}">
               ${escapeHtml(loc.name)}
             </button>
@@ -301,10 +315,11 @@
     }
 
     function renderClimateTable(monthly) {
-      // Find best/worst months for hiking (low precipitation, moderate temps)
+      // The three driest and two wettest months. A ranking by rain and nothing
+      // else, so it is labelled as that and never as when to go.
       const sortedByPrecip = [...monthly].sort((a, b) => a.avgPrecipitation - b.avgPrecipitation);
-      const bestMonths = sortedByPrecip.slice(0, 3).map(m => m.month);
-      const worstMonths = sortedByPrecip.slice(-2).map(m => m.month);
+      const driestMonths = sortedByPrecip.slice(0, 3).map(m => m.month);
+      const wettestMonths = sortedByPrecip.slice(-2).map(m => m.month);
 
       return `
         <div class="climate-table-wrapper">
@@ -320,11 +335,11 @@
             </thead>
             <tbody>
               ${monthly.map(m => {
-                const rowClass = bestMonths.includes(m.month) ? 'highlight-best' :
-                                 worstMonths.includes(m.month) ? 'highlight-worst' : '';
+                const rank = driestMonths.includes(m.month) ? 'driest' :
+                             wettestMonths.includes(m.month) ? 'wettest' : '';
                 return `
-                  <tr class="${rowClass}">
-                    <td class="month-name">${MONTH_NAMES[m.month - 1]}</td>
+                  <tr class="${rank && `month-${rank}`}">
+                    <td class="month-name">${MONTH_NAMES[m.month - 1]}${rank && ` <span class="month-tag">${rank}</span>`}</td>
                     <td class="temp-cell temp-min">${m.avgTempMin.toFixed(1)}</td>
                     <td class="temp-cell temp-max">${m.avgTempMax.toFixed(1)}</td>
                     <td class="precip-cell">${m.avgPrecipitation.toFixed(0)}</td>
@@ -335,6 +350,10 @@
             </tbody>
           </table>
         </div>
+        <p class="climate-table-note">
+          Shaded: the three driest and the two wettest months, by average precipitation only.
+          It says nothing about heat, snow or fire-season closures.
+        </p>
       `;
     }
 
@@ -503,6 +522,8 @@
         tab.addEventListener('click', () => {
           currentLocationIndex = parseInt(tab.dataset.index);
           renderClimateContent(climate);
+          // The tabs were just redrawn: keep the keyboard on the one pressed.
+          document.querySelector('.location-tab.active')?.focus();
         });
       });
 
