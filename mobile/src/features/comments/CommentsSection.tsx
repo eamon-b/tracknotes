@@ -53,6 +53,7 @@ import {
 import { onSyncChange } from '../../sync/sync-events';
 import { Composer } from './Composer';
 import { ReportDialog } from './ReportDialog';
+import { keptPhotoUri } from './photo-files';
 import { confirmDeleteComment, retryComment } from './comment-actions';
 
 /** Comments revealed per "show earlier" tap (and in the initial window). */
@@ -370,7 +371,7 @@ function PhotoThumbnails({ urls, onOpen }: { urls: string[]; onOpen: (uri: strin
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.thumbRow}
     >
-      {urls.map((uri, i) => (
+      {urls.map(keptPhotoUri).map((uri, i) => (
         <Pressable
           key={`${uri}-${i}`}
           onPress={() => onOpen(uri)}
