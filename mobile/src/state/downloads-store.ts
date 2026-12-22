@@ -28,8 +28,14 @@
 import { create } from 'zustand';
 import { downloadCorridorPack, readCorridorRecord } from '../services/corridor-pack';
 import type { CorridorTrailInput } from '../services/corridor-tiles';
+import { formatBytes } from '../features/guide/topo50-pack-card';
 import { tileManager } from '../services/tile-manager';
-import type { TileStatusState } from '../services/tile-service';
+import {
+  downloadFailureKind,
+  TileDownloadError,
+  TileManifestError,
+  type TileStatusState,
+} from '../services/tile-service';
 
 export interface TrailDownload {
   /** On-disk readiness, mirrored from the tile manager. */
@@ -45,7 +51,7 @@ export interface TrailDownload {
   downloading: boolean;
   /** 0..1 byte-level progress of the active download (0 when idle). */
   progress: number;
-  /** Last error message, if the most recent attempt failed. */
+  /** What to tell the hiker about the last attempt, if it failed (`downloadFailureText`). */
   error?: string;
   /**
    * True when the server advertises a newer tile pack than the complete one on
@@ -76,6 +82,36 @@ export interface CorridorDownloadRequest {
   contourTileUrl: string;
   /** Display name for the mbtiles metadata. */
   name?: string;
+}
+
+/**
+ * A failed download in the hiker's terms: what happened and what to do. The
+ * technical detail (file names, URLs) is in the log. An error that is not a
+ * transport or file failure (a corridor over the cap, a server not ready)
+ * already says it plainly and is passed on.
+ */
+export function downloadFailureText(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err);
+  let kind = err instanceof TileDownloadError ? err.kind : null;
+  if (err instanceof TileManifestError) kind = 'server';
+  // SQLite's own "disk is full", from a corridor pack being written.
+  if (!kind && downloadFailureKind(message) === 'space') kind = 'space';
+  switch (kind) {
+    case 'network':
+      return "Couldn't reach the map server, or the connection dropped. Try again when you have a signal.";
+    case 'server':
+      return "The map server couldn't provide this map. Try again later.";
+    case 'damaged':
+      return 'What arrived was damaged, so it was not installed. Try again.';
+    case 'space': {
+      const space = err instanceof TileDownloadError ? err.space : undefined;
+      return space
+        ? `Not enough space: this needs ${formatBytes(space.neededBytes)} and the phone has ${formatBytes(space.freeBytes)} free. Nothing was downloaded.`
+        : 'The phone ran out of space. Free some up and try again.';
+    }
+    default:
+      return message;
+  }
 }
 
 const IDLE: TrailDownload = { state: 'absent', downloading: false, progress: 0 };
@@ -266,7 +302,6 @@ export const useDownloadsStore = create<DownloadsState>((set, get) => {
           remoteVersion: undefined,
         });
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
         const cancelled = signal.cancelled;
         const status = tileManager.getTrailStatus(trailId);
         tileManager.clearValidationCache(trailId);
@@ -274,7 +309,7 @@ export const useDownloadsStore = create<DownloadsState>((set, get) => {
           downloading: false,
           progress: 0,
           state: status.state,
-          error: cancelled ? undefined : message,
+          error: cancelled ? undefined : downloadFailureText(err),
         });
       } finally {
         signals.delete(trailId);
@@ -321,7 +356,6 @@ export const useDownloadsStore = create<DownloadsState>((set, get) => {
           remoteVersion: undefined,
         });
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
         const cancelled = signal.cancelled;
         const status = tileManager.getTrailStatus(trailId);
         tileManager.clearValidationCache(trailId);
@@ -329,7 +363,7 @@ export const useDownloadsStore = create<DownloadsState>((set, get) => {
           downloading: false,
           progress: 0,
           state: status.state,
-          error: cancelled ? undefined : message,
+          error: cancelled ? undefined : downloadFailureText(err),
         });
       } finally {
         signals.delete(trailId);

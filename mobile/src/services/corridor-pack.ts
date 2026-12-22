@@ -94,9 +94,11 @@ import {
   type MbtilesWriter,
   type TileRow,
 } from './mbtiles-writer';
+import { startDeadline } from './request-deadline';
 import { tilesRoot, trailTilesDir, uriToPath, type TileFileName } from './tile-paths';
 import {
   PART_SUFFIX,
+  TileDownloadError,
   packFileNames,
   promoteStagedTiles,
   readStoredManifest,
@@ -133,6 +135,15 @@ const DEFAULT_CONCURRENCY = 12;
 const WRITE_BATCH = 64;
 /** Waits before each retry of a tile; one more attempt than entries. */
 const DEFAULT_RETRY_DELAYS_MS = [1_000, 3_000, 8_000];
+
+/**
+ * How long one tile may take before it is asked for again. Long, because a
+ * dozen share a thin connection: it is there for a request that will never be
+ * answered, not to hurry a slow one.
+ */
+export const TILE_TIMEOUT_MS = 120_000;
+/** How long a worker's `/health` may take. */
+export const HEALTH_TIMEOUT_MS = 30_000;
 
 /** Worker source names (`contours/worker`: its app and dataset deployments). */
 export type CorridorSource = 'base' | 'world' | 'canopy';
@@ -415,14 +426,21 @@ async function fetchTile(
     await awaitRequestSlot(policy.requestsPerSecond, signal);
     if (signal.aborted) throw new CorridorCancelledError();
     let response: Response;
+    let data: Uint8Array | null = null;
+    const deadline = startDeadline(TILE_TIMEOUT_MS, signal);
     try {
-      response = await fetch(url, { signal });
+      response = await deadline.race(fetch(url, { signal: deadline.signal }));
+      if (response.ok && response.status !== 204) {
+        data = new Uint8Array(await deadline.race(response.arrayBuffer()));
+      }
     } catch (err) {
       if (signal.aborted) throw new CorridorCancelledError();
       lastError = err instanceof Error ? err.message : String(err);
       await sleep(policy.retryDelaysMs[attempt] ?? 0, signal);
       attempt++;
       continue;
+    } finally {
+      deadline.clear();
     }
     // 204 is the worker's empty tile (nothing there, or outside the archive's
     // zooms). A 404 is never that: the worker does not serve this source.
@@ -432,7 +450,10 @@ async function fetchTile(
       // The IP is blocked for a while: pause every request, not just this one,
       // and do not spend this tile's ordinary retries on it.
       if (++rateLimited > MAX_RATE_LIMIT_WAITS) {
-        throw new Error(`Couldn't fetch ${url} (rate limited ${rateLimited - 1} times)`);
+        throw new TileDownloadError(
+          'server',
+          `Couldn't fetch ${url} (rate limited ${rateLimited - 1} times)`,
+        );
       }
       const wait = retryAfterMs(response.headers?.get?.('Retry-After'), policy.rateLimitWaitMs);
       pauseRequestsUntil(Date.now() + wait);
@@ -445,21 +466,16 @@ async function fetchTile(
       attempt++;
       continue;
     }
-    if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
-    let data: Uint8Array;
-    try {
-      data = new Uint8Array(await response.arrayBuffer());
-    } catch (err) {
-      if (signal.aborted) throw new CorridorCancelledError();
-      lastError = err instanceof Error ? err.message : String(err);
-      await sleep(policy.retryDelaysMs[attempt] ?? 0, signal);
-      attempt++;
-      continue;
+    if (!response.ok) {
+      throw new TileDownloadError('server', `HTTP ${response.status} for ${url}`);
     }
-    if (data.length === 0) return null;
+    if (!data || data.length === 0) return null;
     return isGzipped(data) ? data : gzipSync(data);
   }
-  throw new Error(`Couldn't fetch ${url} (${lastError})`);
+  throw new TileDownloadError(
+    lastError.startsWith('HTTP') ? 'server' : 'network',
+    `Couldn't fetch ${url} (${lastError})`,
+  );
 }
 
 /**
@@ -483,17 +499,20 @@ async function checkTileServer(
   for (let attempt = 0; attempt <= retryDelaysMs.length; attempt++) {
     if (attempt > 0) await sleep(retryDelaysMs[attempt - 1] ?? 0, signal);
     let body: { sources?: Record<string, { ok?: boolean; error?: string }> };
+    const deadline = startDeadline(HEALTH_TIMEOUT_MS, signal);
     try {
-      const response = await fetch(`${tileUrl}/health`, { signal });
+      const response = await deadline.race(fetch(`${tileUrl}/health`, { signal: deadline.signal }));
       if (response.status === 404) {
         throw new TileServerNotReadyError(`HTTP 404 for ${tileUrl}/health`);
       }
-      body = JSON.parse(await response.text());
+      body = JSON.parse(await deadline.race(response.text()));
     } catch (err) {
       if (signal.aborted) throw new CorridorCancelledError();
       if (err instanceof TileServerNotReadyError) throw err;
       lastError = err instanceof Error ? err.message : String(err);
       continue;
+    } finally {
+      deadline.clear();
     }
     const health = body.sources?.[source];
     if (health?.ok !== true) {
@@ -503,7 +522,8 @@ async function checkTileServer(
     }
     return body.sources ?? {};
   }
-  throw new Error(
+  throw new TileDownloadError(
+    'network',
     `Couldn't reach the map server. Check the connection and try again. (${lastError})`,
   );
 }

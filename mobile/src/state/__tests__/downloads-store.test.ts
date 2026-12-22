@@ -1,7 +1,7 @@
-import { useDownloadsStore } from '../downloads-store';
+import { downloadFailureText, useDownloadsStore } from '../downloads-store';
 import { tileManager } from '../../services/tile-manager';
 import { resolveStyleSource } from '../../features/map/map-style';
-import type { DownloadOptions } from '../../services/tile-service';
+import { TileDownloadError, type DownloadOptions } from '../../services/tile-service';
 import {
   CorridorCancelledError,
   downloadCorridorPack,
@@ -454,5 +454,29 @@ describe('downloads-store', () => {
       expect(mockDelete).toHaveBeenCalledWith(PACK);
       expect(useDownloadsStore.getState().get(PACK).state).toBe('absent');
     });
+  });
+});
+
+describe('downloadFailureText', () => {
+  it('says what happened and what to do, never a URL', () => {
+    const detail = 'Failed to download base.mbtiles from https://tiles.example.com/x: reset';
+    for (const kind of ['network', 'server', 'damaged', 'space'] as const) {
+      const text = downloadFailureText(new TileDownloadError(kind, detail));
+      expect(text).not.toMatch(/https?:|mbtiles/);
+      expect(text).toMatch(/[Tt]ry again/);
+    }
+  });
+
+  it('says how much room is missing', () => {
+    const MB = 1024 * 1024;
+    const err = new TileDownloadError('space', '', { neededBytes: 900 * MB, freeBytes: 200 * MB });
+    expect(downloadFailureText(err)).toMatch(/needs 900.* has 200.* free/);
+  });
+
+  it('knows a full phone from what SQLite says of it, and passes on other messages', () => {
+    expect(downloadFailureText(new Error('database or disk is full'))).toMatch(/ran out of space/);
+    expect(downloadFailureText(new Error('This route is too long.'))).toBe(
+      'This route is too long.',
+    );
   });
 });
