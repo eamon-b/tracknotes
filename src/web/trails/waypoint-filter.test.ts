@@ -484,6 +484,22 @@ describe('the CSV export', () => {
     expect(water).not.toContain('Ridge Hut');
   });
 
+  it('opens as UTF-8 in Excel, and says which direction its km run', async () => {
+    await boot();
+    const downloads = captureDownloads();
+    ($('export-csv-btn') as HTMLButtonElement).click();
+    $('reverse-direction-btn').click();
+    ($('export-csv-btn') as HTMLButtonElement).click();
+    const [forward, reversed] = downloads.files.map(file => file.blob);
+    downloads.restore();
+
+    expect([...new Uint8Array(await forward.arrayBuffer()).slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const direction = (csv: string) => /^# Direction: (.+)$/m.exec(csv)?.[1];
+    expect(direction(await forward.text())).toBeTruthy();
+    expect(direction(await reversed.text())).toBeTruthy();
+    expect(direction(await reversed.text())).not.toBe(direction(await forward.text()));
+  });
+
   it('neutralises a waypoint name a spreadsheet would run as a formula', async () => {
     const trail = makeTrail();
     trail.waypoints[3] = { ...trail.waypoints[3], name: '=HYPERLINK("http://x.test","y")' };

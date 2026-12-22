@@ -33,6 +33,15 @@ export function csvQuote(value: unknown): string {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
+/**
+ * The CSV as the file to download. It opens with a byte order mark: without one
+ * Excel reads the file in the PC's own code page, and "Māhia" or "Ōkārito"
+ * arrives as garbage. Everything else skips it.
+ */
+export function csvBlob(csv: string): Blob {
+  return new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8;' });
+}
+
 interface GpxPoint {
   lat: number;
   lon: number;

@@ -34,7 +34,7 @@ import { linkifyText } from '../linkify-text';
 import { addBaseLayers, currentBasemapTheme } from './basemaps';
 import { isNewZealandTrail } from '@lib/nz-topo50';
 import { mainRouteColors } from './route-colors';
-import { buildGpx, csvQuote } from './trail-export';
+import { buildGpx, csvBlob, csvQuote } from './trail-export';
 import { loadWatchPrefs, saveWatchPrefs } from './watch-export-prefs';
 import { bundledTrailLink, initWatchExport } from './watch-export-ui';
 import { waypointFamilyClass, waypointIcon } from './waypoint-icons';
@@ -2559,6 +2559,8 @@ function exportDatasheet(trail: Trail): void {
 
   lines.push(`# ${config.name} - Trail Datasheet`);
   lines.push(`# Region: ${config.region}`);
+  // Every km below is counted this way, so the file has to say which way it is.
+  lines.push(`# Direction: ${getDirectionLabel(trailState.isReversed)}`);
   lines.push(`# Total Distance: ${track.totalDistance.toFixed(1)} km`);
   lines.push(`# Total Ascent: ${Math.round(track.totalAscent)} m`);
   lines.push(`# Total Descent: ${Math.round(track.totalDescent)} m`);
@@ -2678,8 +2680,7 @@ function exportDatasheet(trail: Trail): void {
   }
 
   const csvContent = lines.join('\n');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(csvBlob(csvContent));
 
   const link = document.createElement('a');
   link.href = url;
