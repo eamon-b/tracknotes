@@ -42,7 +42,7 @@ import {
   reviewHtml,
   statusBadgeHtml,
 } from './community-ui';
-import { getTrail, isIndexedDbAvailable, putTrail } from './imported-trails-db';
+import { getTrail, isIndexedDbAvailable, putTrailKeepingEdits, storageErrorText } from './imported-trails-db';
 import { renderLinkForm } from './link-browser';
 import { initTracknotesExport } from './tracknotes-export';
 import { initTrailViewer, setTrailName } from './trails/trail-viewer';
@@ -56,6 +56,14 @@ const REPORT_LABELS: Record<CommunityReportReason, string> = {
   copyright: 'Copied without permission',
   other: 'Something else',
 };
+
+/**
+ * How long the page waits before it says so and offers Try again. The detail
+ * is a few kB (the landing page's list has 10 s); the track can be megabytes,
+ * so its limit only has to end a connection that has died.
+ */
+const DETAIL_DEADLINE_MS = 15_000;
+const TRACK_DEADLINE_MS = 90_000;
 
 type PanelId = 'loading-panel' | 'missing-panel' | 'trail-panel';
 
@@ -85,7 +93,9 @@ function showPanel(id: PanelId): void {
   }
 }
 
-function showMissing(title?: string, detail?: string): void {
+/** `retry`: the route may be there, so Try again leads. */
+function showMissing(title?: string, detail?: string, retry = false): void {
+  $('retry-btn')!.hidden = !retry;
   if (title) $('missing-title')!.textContent = title;
   if (detail) $('missing-detail')!.textContent = detail;
   showPanel('missing-panel');
@@ -178,12 +188,13 @@ function initSave(page: RoutePage, pristine: ProcessedTrail): void {
     const lengthKm = Math.round(pristine.track.totalDistance * 10) / 10;
     const copy = namedCopy(pristine, name);
     copy.config = { ...copy.config, id: localId, lengthKm, source: 'community' };
-    void putTrail({ id: localId, name, lengthKm, createdAt: Date.now(), trail: copy })
+    // Saved before: the categories and POIs the hiker added to that copy stay.
+    void putTrailKeepingEdits({ id: localId, name, lengthKm, createdAt: Date.now(), trail: copy })
       .then(() => {
         note.innerHTML = savedHtml('Saved in My trails on this browser.');
       })
       .catch((err: unknown) => {
-        note.textContent = `Could not save: ${messageOf(err)}`;
+        note.textContent = `Could not save: ${storageErrorText(err)}.`;
       })
       .finally(() => {
         note.hidden = false;
@@ -409,12 +420,13 @@ function initOwnerTools(page: RoutePage): void {
 
 /** The detail, retried without the token when a stale one is refused. */
 async function loadDetail(id: string, session: WebSession | null): Promise<RoutePage> {
+  const deps = { signal: AbortSignal.timeout(DETAIL_DEADLINE_MS) };
   try {
-    return { detail: await getCommunityRoute(id, session), session };
+    return { detail: await getCommunityRoute(id, session, deps), session };
   } catch (err) {
     if (session && err instanceof ApiError && err.status === 401) {
       clearSession();
-      return { detail: await getCommunityRoute(id, null), session: null };
+      return { detail: await getCommunityRoute(id, null, deps), session: null };
     }
     throw err;
   }
@@ -427,7 +439,7 @@ async function loadDetail(id: string, session: WebSession | null): Promise<Route
  * they go. Report does not: it stays for a live route whose download failed,
  * and goes for a hidden one (only its owner and admins can see it).
  */
-function showWithoutTrack(page: RoutePage, note: string): void {
+function showWithoutTrack(page: RoutePage, note: string, retry: boolean): void {
   renderHeader(page.detail);
   initOwnerTools(page);
   $('save-btn')!.hidden = true;
@@ -438,10 +450,14 @@ function showWithoutTrack(page: RoutePage, note: string): void {
   const noteEl = $('no-track-note')!;
   noteEl.textContent = note;
   noteEl.hidden = false;
+  $('track-retry-btn')!.hidden = !retry;
   showPanel('trail-panel');
 }
 
 async function init(): Promise<void> {
+  for (const buttonId of ['retry-btn', 'track-retry-btn']) {
+    $(buttonId)!.addEventListener('click', () => window.location.reload());
+  }
   const id = getQueryParam(window.location.search, 'id');
   if (!id || !isCommunityRouteId(id) || !getApiBase()) {
     showMissing();
@@ -452,12 +468,13 @@ async function init(): Promise<void> {
   try {
     page = await loadDetail(id, loadSession());
   } catch (err) {
-    if (err instanceof NetworkError) {
-      showMissing('Could not load this route', 'The server could not be reached. Check your connection and reload.');
-    } else if (err instanceof ApiError && err.status !== 404 && err.status !== 403) {
-      showMissing('Could not load this route', `The server answered: ${err.message}`);
-    } else {
+    if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
       showMissing();
+    } else if (err instanceof ApiError) {
+      showMissing('Could not load this route', `The server answered: ${err.message}`, true);
+    } else {
+      // No answer, or one cut off part-way: the route may well exist.
+      showMissing('Could not load this route', 'The server could not be reached. Check your connection.', true);
     }
     return;
   }
@@ -469,14 +486,15 @@ async function init(): Promise<void> {
 
   let trail: ProcessedTrail;
   try {
-    trail = await fetchCommunityTrail(detail);
+    trail = await fetchCommunityTrail(detail, { signal: AbortSignal.timeout(TRACK_DEADLINE_MS) });
   } catch (err) {
     if (detail.trailUrl) console.error('Could not download the community route', err);
     showWithoutTrack(
       page,
       detail.trailUrl
-        ? 'The route’s track could not be downloaded. Try reloading the page later.'
-        : 'This route is hidden, so its track is not published. Its details are shown here; the map returns if it is restored.'
+        ? 'The route’s track could not be downloaded. Check your connection.'
+        : 'This route is hidden, so its track is not published. Its details are shown here; the map returns if it is restored.',
+      !!detail.trailUrl
     );
     return;
   }

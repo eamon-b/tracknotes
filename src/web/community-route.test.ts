@@ -153,6 +153,23 @@ describe('community-route.html', () => {
     expect($('missing-panel').hidden).toBe(false);
   });
 
+  it('offers Try again, not "not found", when the server does not answer in time', async () => {
+    const signals: Array<AbortSignal | null | undefined> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        signals.push(init?.signal);
+        throw new DOMException('signal timed out', 'TimeoutError');
+      })
+    );
+    loadPage(`?id=${ID}`);
+    await import('./community-route');
+    await waitFor(() => !$('missing-panel').hidden);
+    expect(signals[0]).toBeInstanceOf(AbortSignal);
+    expect($('missing-title').textContent).toBe('Could not load this route');
+    expect($('retry-btn').hidden).toBe(false);
+  });
+
   it('shows not found for a malformed id without fetching', async () => {
     stubFetch();
     loadPage('?id=heysen');
