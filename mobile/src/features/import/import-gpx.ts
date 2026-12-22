@@ -46,6 +46,7 @@ import type { PlanDocument } from '@lib/plan-types';
 import type { ProcessedTrail } from '@lib/trail-types';
 
 import { getDatabase } from '../../db/database';
+import { getImportedTrail } from '../../db/imported-trails-repo';
 import { saveImportedTrail } from '../../services/imported-trail-store';
 import type { TrailJson } from '../../services/trail-assets';
 
@@ -107,6 +108,11 @@ export interface IngestedFile extends ImportGpxResult {
 export interface ImportedGpx extends IngestedFile {
   /** Pre-filled name for the editable field: file name when the GPX names nothing. */
   suggestedName: string;
+  /**
+   * The guide this file was imported as before, when the phone still has it:
+   * the id is a hash of the content, so Save updates that guide.
+   */
+  existing?: { name: string; hasElevation: boolean };
 }
 
 /**
@@ -195,7 +201,23 @@ export async function importGpxFromUri(
   await yieldToUi();
   const result = ingestText(text, detectImportFormat(options.fileName, text));
 
-  return { ...result, suggestedName: suggestName(result.report, options.fileName) };
+  const existing = await existingGuide(result.trail.config.id);
+  return {
+    ...result,
+    // The hiker's own name for the guide, not the file's again.
+    suggestedName: existing?.name ?? suggestName(result.report, options.fileName),
+    ...(existing ? { existing } : {}),
+  };
+}
+
+/** The registry's word on an id, or null; a failed read is no reason to refuse the file. */
+async function existingGuide(id: string): Promise<ImportedGpx['existing'] | null> {
+  try {
+    const row = await getImportedTrail(await getDatabase(), id);
+    return row && { name: row.name, hasElevation: row.hasElevation };
+  } catch {
+    return null;
+  }
 }
 
 /** Format dispatch, split out so both branches are visible side by side. */
