@@ -58,7 +58,7 @@ export function explainImportError(text: string, err: unknown): string {
   if (start.startsWith('PK')) {
     return 'This is a zipped file (a .zip or .kmz), not a GPX. If there is a .gpx inside, unzip it and choose that; otherwise export the route as GPX.';
   }
-  if (text.slice(8, 12) === '.FIT')
+  if (text.slice(0, 16).includes('.FIT'))
     return `This is a FIT file from a watch or bike computer, not a GPX. ${EXPORT_AS_GPX}`;
   if (/<kml[\s>]/i.test(start)) return `This is a KML file, not a GPX. ${EXPORT_AS_GPX}`;
   if (/<TrainingCenterDatabase[\s>]/i.test(start)) return `This is a TCX file, not a GPX. ${EXPORT_AS_GPX}`;
