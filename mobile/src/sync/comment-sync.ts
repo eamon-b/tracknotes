@@ -1395,6 +1395,10 @@ export async function submitComment(
     }
   });
 
+  // The new row counts already: without this the list's water status kept the
+  // old verdict until the report was sent, days later on a trail with no signal.
+  emitSyncChange({ trailId: input.trailId, waypointIds: [input.waypointId] });
+
   const drain = await drainOutbox({
     ...deps,
     db,
@@ -1482,6 +1486,7 @@ export async function deleteOwnComment(
   const createdAt = new Date((deps.now ?? Date.now)()).toISOString();
 
   let droppedPhotos: string[] = [];
+  let deleted: commentsRepo.CommentRecord | null = null;
   const queuedDelete = await withTransaction(db, async (tx) => {
     // A photo still queued (or failed) for a comment being deleted can only
     // fail against a comment the server no longer has; for a cancelled one,
@@ -1493,6 +1498,7 @@ export async function deleteOwnComment(
     // may have sent the comment while the hiker was confirming. The stored row
     // is asked too, or the server copy would stay up with nothing to remove it.
     const stored = await commentsRepo.getById(tx, input.id);
+    deleted = stored;
     const onServer = input.source === 'server' || stored?.source === 'server';
     await commentsRepo.deleteById(tx, input.id);
 
@@ -1520,6 +1526,8 @@ export async function deleteOwnComment(
   });
 
   droppedPhotos.forEach((uri) => (deps.discardPhoto ?? discardKeptPhoto)(uri));
+  const gone = deleted as commentsRepo.CommentRecord | null;
+  if (gone) emitSyncChange({ trailId: gone.trailId, waypointIds: [gone.waypointId] });
   return queuedDelete ? drainOutbox({ ...deps, db }) : undefined;
 }
 
