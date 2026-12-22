@@ -19,6 +19,7 @@ import {
   type PlanThresholds,
 } from '@lib/plan-types';
 import {
+  assertPlanDocumentWithinLimits,
   computePlanDays,
   overnightCandidates,
   servicesAtStop,
@@ -2752,15 +2753,40 @@ function setEditError(err: unknown): void {
   // ours rather than the reader's.
   el.textContent = message.replace(/^plan-editor:\s*/, '') || 'That change was refused';
   el.className = 'unsaved';
+  el.setAttribute('role', 'alert');
+}
+
+/** The last save was refused, so the plan on the page is the only copy of its edits. */
+let saveFailed = false;
+
+/** Why `savePlanDocument` refused the plan, and what the hiker can do about it. */
+function saveFailureText(): string {
+  try {
+    assertPlanDocumentWithinLimits(storedPlan);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return `Not saved: ${message.replace(/^plan-editor:\s*/, '')}`;
+  }
+  return 'Not saved: this browser\u2019s storage is full or blocked. Export or print the plan before you leave.';
+}
+
+/** Ask before the page goes with edits storage would not take. */
+function onBeforeUnload(event: BeforeUnloadEvent): void {
+  if (saveFailed && pageIsLive()) event.preventDefault();
 }
 
 function setSaveStatus(status: 'saved' | 'unsaved' | 'error'): void {
+  // An edit waiting on its save leaves the last answer standing: it is still true.
+  if (status !== 'unsaved') saveFailed = status === 'error';
   const el = document.getElementById('save-status');
   if (!el) return;
   if (status === 'error') {
-    el.textContent = 'Save failed';
+    el.textContent = saveFailureText();
     el.className = 'unsaved';
+    el.setAttribute('role', 'alert');
   } else {
+    // Announced only when something went wrong: every edit passes through here.
+    el.removeAttribute('role');
     el.textContent = status === 'saved' ? 'Saved' : 'Unsaved…';
     el.className = status === 'saved' ? '' : 'unsaved';
   }
@@ -3517,6 +3543,7 @@ export async function initPlanViewer(
   // Another tab — the resupply page, most often — saving this plan.
   if (!readOnly) window.addEventListener('storage', onStorage);
   if (!readOnly) window.addEventListener('pagehide', onPageHide);
+  if (!readOnly) window.addEventListener('beforeunload', onBeforeUnload);
 
   // Redraw elevation on resize
   window.addEventListener(
