@@ -2,7 +2,9 @@
  * Full-height elevation pane for the guide shell.
  *
  * Owns the visible km window and elevation window (the profile is
- * controlled), surfaces the scrub readout in a fixed chip, offers buttons to
+ * controlled), surfaces the scrub readout in a fixed chip (with how far, and how
+ * much climb and descent, it is from the hiker when their position is on the
+ * route), offers buttons to
  * stretch or flatten the elevation axis, and shows a reset-zoom affordance
  * whenever the user has zoomed either axis. Fed from `useGuide()` and the plan.
  *
@@ -43,7 +45,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRouter } from 'expo-router';
 import { formatDistance, formatElevation } from '@lib/format-distance';
 import { useTheme } from '../../theme';
-import { glyphSizes, radii, spacing, typography } from '../../tokens';
+import { glyphSizes, radii, spacing, touchTarget, typography } from '../../tokens';
 import { useSettingsStore } from '../../state/settings-store';
 import { useFavoritesStore } from '../../state/favorites-store';
 import { usePlannedResupplyIds } from '../plan/use-planned-resupply';
@@ -63,6 +65,8 @@ import {
 } from '../plan/plan-overlay';
 import { guideKmOnRoute, usePlanRoute } from '../plan/use-plan-route';
 import { toActiveKm } from '@lib/plan-direction';
+import { routeBreakStarts } from '@lib/route-breaks';
+import { calculateElevationBetween } from '@lib/track-geometry';
 import { readOffTrackSections } from '@lib/off-track';
 import { useRoutesStore } from '../routes/routes-store';
 import { routeHighlightRanges, type RouteTrackPoint } from '../routes/route-geometry';
@@ -162,6 +166,25 @@ export function ElevationPane() {
 
   const [window, setWindow] = useState<KmWindow>({ startKm: 0, endKm: totalKm });
   const [readout, setReadout] = useState<ProfileReadout | null>(null);
+
+  // From the hiker to the spot they tapped, in the direction they would walk it.
+  // Moves with the fix, so the chip counts down as they climb.
+  const fromHere = useMemo(() => {
+    if (!readout || currentKm == null) return null;
+    const { gain, loss } = calculateElevationBetween(
+      currentKm,
+      readout.km,
+      trail.track.points,
+      routeBreakStarts(trail.track.breaks, 'points'),
+    );
+    const ahead = readout.km >= currentKm;
+    return {
+      km: Math.abs(readout.km - currentKm),
+      ahead,
+      ascentM: ahead ? gain : loss,
+      descentM: ahead ? loss : gain,
+    };
+  }, [readout, currentKm, trail]);
 
   // Elevation axis: bounds come from the whole track, so they — and the
   // default window — move only when the track does.
@@ -280,9 +303,25 @@ export function ElevationPane() {
           ]}
         >
           {readout ? (
-            <Text style={[styles.chipText, { color: colors.textPrimary }]}>
-              {formatDistance(readout.km, units)} · {formatElevation(readout.ele, units)}
-            </Text>
+            <>
+              <Text style={[styles.chipText, { color: colors.textPrimary }]}>
+                {formatDistance(readout.km, units)} · {formatElevation(readout.ele, units)}
+              </Text>
+              {fromHere && (
+                <Text
+                  style={[styles.chipHint, { color: colors.textSecondary }]}
+                  accessibilityLabel={
+                    `${formatDistance(fromHere.km, units)} ${fromHere.ahead ? 'ahead of' : 'behind'} you, ` +
+                    `${formatElevation(fromHere.ascentM, units)} up, ` +
+                    `${formatElevation(fromHere.descentM, units)} down`
+                  }
+                >
+                  {`${formatDistance(fromHere.km, units)} ${fromHere.ahead ? 'ahead' : 'back'} · ` +
+                    `↑ ${formatElevation(fromHere.ascentM, units)} ` +
+                    `↓ ${formatElevation(fromHere.descentM, units)}`}
+                </Text>
+              )}
+            </>
           ) : (
             <Text style={[styles.chipHint, { color: colors.textSecondary }]}>
               Tap to read off · pinch to zoom (up/down for height) · drag to pan
@@ -295,7 +334,6 @@ export function ElevationPane() {
             onPress={stretchElevation}
             accessibilityRole="button"
             accessibilityLabel="Stretch elevation"
-            hitSlop={4}
             style={({ pressed }) => [
               styles.iconButton,
               { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
@@ -312,7 +350,6 @@ export function ElevationPane() {
             onPress={flattenElevation}
             accessibilityRole="button"
             accessibilityLabel="Flatten elevation"
-            hitSlop={4}
             style={({ pressed }) => [
               styles.iconButton,
               { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
@@ -401,12 +438,16 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
   },
   iconButton: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
+    width: touchTarget.min,
+    height: touchTarget.min,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: radii.sm,
     borderWidth: StyleSheet.hairlineWidth,
   },
   resetButton: {
+    minHeight: touchTarget.min,
+    justifyContent: 'center',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radii.sm,
