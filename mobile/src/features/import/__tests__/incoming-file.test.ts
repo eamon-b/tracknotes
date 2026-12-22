@@ -19,6 +19,7 @@ import TestRenderer, { act } from 'react-test-renderer';
 import {
   INCOMING_DIR,
   MAX_INCOMING_BYTES,
+  REPEAT_DELIVERY_MS,
   classifyIncomingUrl,
   incomingImportRoute,
   stageIncomingFile,
@@ -89,16 +90,27 @@ jest.mock('expo-file-system', () => {
 });
 
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
+let mockPathname = '/';
 let mockNavigationState: { key: string } | undefined = { key: 'root' };
 
+// One object, as expo-router's is: a new one per render would re-run the effect.
+const mockRouter = { push: mockPush, replace: mockReplace };
+
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => mockRouter,
+  usePathname: () => mockPathname,
   useRootNavigationState: () => mockNavigationState,
 }));
 
 let mockUrl: string | null = null;
+let mockUrlListener: ((event: { url: string }) => void) | null = null;
 jest.mock('expo-linking', () => ({
-  useURL: () => mockUrl,
+  getInitialURL: async () => mockUrl,
+  addEventListener: (_type: string, listener: (event: { url: string }) => void) => {
+    mockUrlListener = listener;
+    return { remove: jest.fn() };
+  },
 }));
 
 const mockAlert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
@@ -115,6 +127,7 @@ beforeEach(() => {
   mockDirectoryOps.length = 0;
   mockDirectoryExists = false;
   mockUrl = null;
+  mockPathname = '/';
   mockNavigationState = { key: 'root' };
 });
 
@@ -337,5 +350,56 @@ describe('useIncomingFile', () => {
       'Could not open that file',
       expect.stringMatching(/ENOENT/),
     );
+  });
+
+  describe('a file opened while the app is running', () => {
+    const WALK = 'content://provider/documents/walk.gpx';
+    let now: jest.SpyInstance;
+    let clock = 0;
+
+    beforeEach(() => {
+      clock = 1_000_000;
+      now = jest.spyOn(Date, 'now').mockImplementation(() => clock);
+      mockFiles[WALK] = GPX;
+    });
+    afterEach(() => now.mockRestore());
+
+    const open = (url: string) =>
+      act(async () => {
+        mockUrlListener?.({ url });
+      });
+
+    it('imports the same file again when it is opened again', async () => {
+      await render();
+      await open(WALK);
+      clock += 60_000;
+      await open(WALK);
+
+      expect(mockPush).toHaveBeenCalledTimes(2);
+    });
+
+    it('takes one open reported twice for one', async () => {
+      mockUrl = WALK;
+      await render();
+      clock += REPEAT_DELIVERY_MS - 1;
+      await open(WALK);
+
+      expect(mockPush).toHaveBeenCalledTimes(1);
+    });
+
+    it('re-reads a file opened again over its own review in place', async () => {
+      let renderer!: ReturnType<typeof TestRenderer.create>;
+      await act(async () => {
+        renderer = TestRenderer.create(React.createElement(Probe));
+      });
+      await open(WALK);
+      mockPathname = '/import';
+      await act(async () => renderer.update(React.createElement(Probe)));
+      clock += 60_000;
+      await open(WALK);
+
+      expect(mockPush).toHaveBeenCalledTimes(1);
+      expect(mockReplace).toHaveBeenCalledTimes(1);
+    });
   });
 });

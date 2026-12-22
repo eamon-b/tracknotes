@@ -12,7 +12,8 @@
  * Three things are worth knowing about the shape of this:
  *
  * 1. **Not every incoming URL is a file.** The same `Linking` channel carries
- *    `tracknotes://` deep links, which are expo-router's business. This module
+ *    `tracknotes://` deep links, which are expo-router's business, and
+ *    `app/+native-intent.tsx` keeps the file URLs from the router. This module
  *    claims `content://` and `file://` URLs and returns null for everything
  *    else — {@link classifyIncomingUrl} is the whole of that decision, and it is
  *    pure so the rule is testable without a device.
@@ -61,10 +62,10 @@
  * `.tracknotes.json`, and anything else opens the app without importing.
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
-import { useRouter, useRootNavigationState } from 'expo-router';
-import { useURL } from 'expo-linking';
+import { usePathname, useRouter, useRootNavigationState } from 'expo-router';
+import { addEventListener, getInitialURL } from 'expo-linking';
 import { Directory, File, Paths } from 'expo-file-system';
 import { HANDOFF_EXTENSION } from '@lib/trail-handoff';
 
@@ -177,38 +178,100 @@ export function incomingImportRoute(staged: IncomingFile): {
 }
 
 /**
+ * How long after a delivery the same URL is taken for a repeat of it. A cold
+ * start may report the launch URL both as the initial URL and as an event; a
+ * hiker opening the same file again takes longer than this.
+ */
+export const REPEAT_DELIVERY_MS = 1500;
+
+/** One URL handed to the app. A new object per delivery, the URL aside. */
+interface Delivery {
+  url: string;
+  at: number;
+}
+
+/**
+ * The launch URL, then every URL delivered to the running app, each as its own
+ * {@link Delivery}. Not `expo-linking`'s `useURL`: that is state keyed on the
+ * string, so opening the same file a second time changed nothing, rendered
+ * nothing and was dropped.
+ */
+function useIncomingUrl(): Delivery | null {
+  const [delivery, setDelivery] = useState<Delivery | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    const deliver = (url: string) => {
+      if (!live) return;
+      const at = Date.now();
+      setDelivery((prev) =>
+        prev && prev.url === url && at - prev.at < REPEAT_DELIVERY_MS ? prev : { url, at },
+      );
+    };
+    let sawEvent = false;
+    const subscription = addEventListener('url', ({ url }) => {
+      sawEvent = true;
+      deliver(url);
+    });
+    getInitialURL().then(
+      (url) => {
+        // An event that got here first is the newer of the two.
+        if (url && !sawEvent) deliver(url);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+      subscription.remove();
+    };
+  }, []);
+
+  return delivery;
+}
+
+/**
  * Route files opened from outside the app into the import review screen.
  *
- * Mounted once, in the root layout. `useURL` covers both entry points — the
- * cold-start intent (via `getInitialURL`) and a URL delivered to an already
- * running app — so there is no separate initial-launch path to keep in sync.
+ * Mounted once, in the root layout. {@link useIncomingUrl} covers both entry
+ * points — the cold-start intent and a URL delivered to an already running app
+ * — so there is no separate initial-launch path to keep in sync.
  *
  * Navigation waits for `useRootNavigationState`: on a cold start this hook runs
  * before the navigator exists, and a `push` issued then is dropped.
  */
 export function useIncomingFile(): void {
   const router = useRouter();
-  const url = useURL();
+  const delivery = useIncomingUrl();
   const navigationState = useRootNavigationState();
   const ready = navigationState?.key != null;
 
-  // One import per URL. Without this a re-render (or the alert below closing)
-  // would re-stage and re-push the same file.
-  const handled = useRef<string | null>(null);
+  const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
+  useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
+
+  // One import per delivery. Without this a re-render (or the alert below
+  // closing) would re-stage and re-push the same file.
+  const handled = useRef<Delivery | null>(null);
 
   useEffect(() => {
-    if (!ready || !url || handled.current === url) return;
+    if (!ready || !delivery || handled.current === delivery) return;
 
-    const incoming = classifyIncomingUrl(url);
+    const incoming = classifyIncomingUrl(delivery.url);
     if (!incoming) return;
-    handled.current = url;
+    const again = handled.current?.url === delivery.url;
+    handled.current = delivery;
 
     let cancelled = false;
     stageIncomingFile(incoming)
       .then((staged) => {
         if (cancelled) return;
         const route = incomingImportRoute(staged);
-        router.push(route);
+        // The same file opened again over its own review: read it afresh in
+        // that review's place, not in a second one on top.
+        if (again && pathnameRef.current === route.pathname) router.replace(route);
+        else router.push(route);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -221,7 +284,7 @@ export function useIncomingFile(): void {
     return () => {
       cancelled = true;
     };
-  }, [ready, url, router]);
+  }, [ready, delivery, router]);
 }
 
 /**
