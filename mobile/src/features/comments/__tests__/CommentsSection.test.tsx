@@ -132,7 +132,12 @@ describe('CommentsSection', () => {
     await render();
     expect(mockComposerSubmit).not.toBeNull();
     await act(async () => {
-      await mockComposerSubmit?.({ text: 'Closed', waterStatus: null, photo: null });
+      await mockComposerSubmit?.({
+        text: 'Closed',
+        waterStatus: null,
+        observedAt: null,
+        photo: null,
+      });
     });
     expect(mockSubmit).toHaveBeenCalledWith(
       expect.objectContaining({

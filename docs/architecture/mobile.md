@@ -345,6 +345,7 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
     The feed adds "Seen 2 Oct" to one posted a day or more after it was seen (`waypoint-detail` `seenLine`).
     A comment or photo the outbox gave up on shows the server's reason (`comment-actions` `failureReason`) beside a Retry; one still queued says it is waiting to send, and only a photo on the wire says it is uploading.
     The composer holds a comment to what the server takes (text or a water report, a photo alone is refused; 2,000 characters), because a refusal days later cannot be edited and leaves the photo waiting on a comment that never lands.
+    The composer's draft (text, water status and when it was chosen, photo) is kept per place in `comment-drafts-store` (AsyncStorage, never synced) until it is posted or discarded, so it survives leaving the screen, the app being ended behind the camera, and a first post that cannot register offline; account deletion clears it.
     A photo is copied from the picker's cache folder to `{document}/outbox-photos/` when its comment is posted (`photo-files.ts`), because the OS may clear the cache during the days it waits for signal;
     the copy goes once it has uploaded, its comment is deleted, or the account is.
     Writing or deleting a comment emits a `SyncChange` at once, and `use-water-status` also re-reads when the app returns to the foreground, so the list's and map's water status follow an unsent report and their ages keep moving with no signal.

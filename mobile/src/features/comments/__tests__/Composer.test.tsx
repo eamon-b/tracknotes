@@ -11,6 +11,7 @@
 import React from 'react';
 import { Text, TextInput } from 'react-native';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { openURL } from 'expo-linking';
 import { PRIVACY_POLICY_URL, TERMS_URL } from '@lib/contribution-licence';
@@ -19,6 +20,7 @@ import { PRIVACY_OPEN_FAILED_MESSAGE, TERMS_OPEN_FAILED_MESSAGE } from '../Contr
 
 const mockOpenURL = openURL as jest.Mock;
 import { NETWORK_ERROR_MESSAGE } from '../../../api/error-message';
+import { useCommentDraftsStore } from '../comment-drafts-store';
 import { NetworkError } from '../../../api/client';
 import { KeyboardAvoidingModalContent } from '../../../navigation/KeyboardAwareScrollView';
 
@@ -45,6 +47,7 @@ function mount(props: {
   act(() => {
     tree = TestRenderer.create(
       <Composer
+        draftKey="aawt/w_1"
         waypointType={props.waypointType ?? 'hut'}
         registered={props.registered}
         onSubmit={props.onSubmit as never}
@@ -101,6 +104,8 @@ function setInput(r: ReactTestRenderer, index: number, text: string) {
 function inputValue(r: ReactTestRenderer, index = 0): string {
   return r.root.findAllByType(TextInput)[index].props.value as string;
 }
+
+beforeEach(() => useCommentDraftsStore.setState({ drafts: {} }));
 
 describe('Composer', () => {
   it('says what a post is released under, naming a photo only when one is attached', () => {
@@ -230,6 +235,69 @@ describe('Composer', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  describe('an unposted draft', () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    it('is still there when the hiker comes back to the place, and says it is a draft', () => {
+      const first = mount({ registered: true, onSubmit: jest.fn(), waypointType: 'creek' });
+      setInput(first, 0, 'Pipe drips, 1 L in 4 min');
+      press(first, 'Water report: Low');
+      expect(renderedText(first)).not.toContain('Unsent draft');
+      act(() => first.unmount());
+
+      const second = mount({ registered: true, onSubmit: jest.fn(), waypointType: 'creek' });
+      expect(inputValue(second)).toBe('Pipe drips, 1 L in 4 min');
+      expect(renderedText(second)).toContain('Unsent draft · just now');
+      press(second, 'Discard draft');
+      expect(inputValue(second)).toBe('');
+      expect(renderedText(second)).not.toContain('Unsent draft');
+    });
+
+    it('is written to storage, for an app that is ended in the background', () => {
+      const setItem = AsyncStorage.setItem as jest.Mock;
+      setItem.mockClear();
+      const r = mount({ registered: true, onSubmit: jest.fn() });
+      setInput(r, 0, 'Hut is full');
+      const [name, json] = setItem.mock.calls.at(-1) as [string, string];
+      expect(name).toBe('comment-drafts');
+      expect(JSON.parse(json).state.drafts['aawt/w_1'].text).toBe('Hut is full');
+    });
+
+    it('posts its water report as of when it was chosen, not when it was sent', async () => {
+      jest.useFakeTimers({
+        now: Date.parse('2026-10-01T05:00:00.000Z'),
+        doNotFake: ['setImmediate'],
+      });
+      const onSubmit = jest.fn().mockResolvedValue(undefined);
+      const r = mount({ registered: true, onSubmit, waypointType: 'creek' });
+      press(r, 'Water report: Flowing');
+      jest.setSystemTime(Date.parse('2026-10-05T05:00:00.000Z'));
+      await pressAsync(r, 'Post comment');
+      jest.useRealTimers();
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ observedAt: '2026-10-01T05:00:00.000Z' }),
+      );
+      expect(useCommentDraftsStore.getState().drafts).toEqual({});
+    });
+
+    it('keeps what was typed before storage answered, and other places’ drafts', () => {
+      const { merge } = useCommentDraftsStore.persist.getOptions();
+      const draft = (text: string) => ({
+        text,
+        waterStatus: null,
+        waterStatusAt: null,
+        photo: null,
+        savedAt: '2026-10-01T00:00:00.000Z',
+      });
+      const merged = merge!(
+        { drafts: { a: draft('old'), b: draft('other') } },
+        { ...useCommentDraftsStore.getState(), drafts: { a: draft('typed') } },
+      );
+      expect(merged.drafts.a.text).toBe('typed');
+      expect(merged.drafts.b.text).toBe('other');
+    });
+  });
+
   describe('what the server would refuse', () => {
     beforeEach(() => {
       (ImagePicker.launchImageLibraryAsync as jest.Mock).mockResolvedValue({
@@ -291,6 +359,7 @@ describe('Composer', () => {
       expect(onSubmit).toHaveBeenCalledWith({
         text: 'First note',
         waterStatus: null,
+        observedAt: null,
         photo: null,
         displayName: 'Trail Ghost',
       });

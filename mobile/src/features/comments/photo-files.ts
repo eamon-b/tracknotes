@@ -66,3 +66,12 @@ export function deleteKeptPhotos(): void {
   const dir = photoDir();
   if (dir.exists) dir.delete();
 }
+
+/** Whether a picked photo's file is still there (a draft's may have been cleared from the cache). */
+export function photoExists(uri: string): boolean {
+  try {
+    return new File(uri).exists;
+  } catch {
+    return true;
+  }
+}
