@@ -230,4 +230,54 @@ describe('CommentsSection', () => {
     });
     expect(allText(tree)).not.toContain('Seen');
   });
+
+  it('says why the server refused a comment', async () => {
+    const tree = await show({
+      outboxStatus: 'failed',
+      outboxLastError: 'banned: This account may not post comments',
+    });
+    expect(allText(tree)).toContain('Failed to send: This account may not post comments');
+  });
+
+  it('does not show a raw error page or a local exception as the reason', async () => {
+    const page = await show({
+      outboxStatus: 'failed',
+      outboxLastError: 'http_error: <html><body>Sign in to the network</body></html>',
+    });
+    expect(allText(page)).not.toContain('<html>');
+    const local = await show({ outboxStatus: 'failed', outboxLastError: 'local_error: x is not' });
+    expect(allText(local)).not.toContain('x is not');
+  });
+
+  it('says why a photo failed, and offers to send it again', async () => {
+    const tree = await show({
+      source: 'server',
+      photoUploadStatus: 'failed',
+      photoLastError: 'photo_too_large: Photo must be at most 5 MB',
+    });
+    expect(allText(tree)).toContain('Photo failed to upload: Photo must be at most 5 MB');
+    const [retry] = tree.root.findAll(
+      (n) =>
+        n.props.accessibilityLabel === 'Retry sending the photo' &&
+        typeof n.props.onPress === 'function',
+    );
+    await act(async () => retry.props.onPress());
+    expect(mockRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when the photo can no longer be read, rather than only that it failed', async () => {
+    const tree = await show({
+      source: 'server',
+      photoUploadStatus: 'failed',
+      photoLastError: 'local_error: ENOENT /data/user/0/…',
+    });
+    expect(allText(tree)).toContain('Photo failed to upload: it can’t be read on this phone');
+    expect(allText(tree)).not.toContain('ENOENT');
+  });
+
+  it('does not claim to be uploading a photo that is waiting for signal', async () => {
+    const tree = await show({ outboxStatus: 'pending', photoUploadStatus: 'pending' });
+    expect(allText(tree)).toContain('Photo waiting to send…');
+    expect(allText(tree)).not.toContain('Uploading photo…');
+  });
 });

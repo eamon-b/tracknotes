@@ -50,6 +50,8 @@ export interface CommentWithSyncState extends CommentRecord {
   outboxLastError: string | null;
   /** Worst status of any pending/failed photo upload for this comment, else null. */
   photoUploadStatus: PhotoUploadStatus | null;
+  /** The error on a failed photo upload of this comment, else null. */
+  photoLastError: string | null;
 }
 
 /** Normalized server comment (from the feed or the bulk/delta sync). */
@@ -107,6 +109,7 @@ interface CommentJoinRow extends CommentRow {
   outbox_attempts: number | null;
   outbox_last_error: string | null;
   photo_upload_status: PhotoUploadStatus | null;
+  photo_last_error: string | null;
 }
 
 /** Parse the stored photo_urls_json blob into a string array (never throws). */
@@ -304,7 +307,13 @@ export async function listByWaypoint(
                          WHEN 'sending' THEN 1
                          ELSE 2
                        END
-              LIMIT 1) AS photo_upload_status
+              LIMIT 1) AS photo_upload_status,
+            (SELECT p.last_error
+               FROM outbox p
+              WHERE p.kind = 'photo'
+                AND p.status = 'failed'
+                AND json_extract(p.payload_json, '$.commentId') = c.id
+              LIMIT 1) AS photo_last_error
        FROM comments c
        LEFT JOIN outbox o ON o.id = c.id AND o.kind = 'comment'
       WHERE c.trail_id = ? AND c.waypoint_id = ?
@@ -318,6 +327,7 @@ export async function listByWaypoint(
     outboxAttempts: row.outbox_attempts,
     outboxLastError: row.outbox_last_error,
     photoUploadStatus: row.photo_upload_status,
+    photoLastError: row.photo_last_error,
   }));
 }
 

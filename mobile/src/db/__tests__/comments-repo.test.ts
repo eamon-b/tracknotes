@@ -193,6 +193,22 @@ describe('comments-repo', () => {
     expect((await commentsRepo.getById(d, 'p4'))?.photoUrls).toEqual(['https://cdn/one.jpg']);
   });
 
+  it('carries the error of a failed photo upload', async () => {
+    const d = await db();
+    await commentsRepo.upsertServerComment(d, serverInput({ id: 'refused' }));
+    await outboxRepo.enqueue(d, {
+      id: 'photo-r',
+      kind: 'photo',
+      payload: { commentId: 'refused', localUri: 'file:///a.jpg', contentType: 'image/jpeg' },
+      createdAt: '2026-01-04T00:00:00.000Z',
+    });
+    const read = async () =>
+      (await commentsRepo.listByWaypoint(d, TRAIL, WP)).find((c) => c.id === 'refused');
+    expect((await read())?.photoLastError).toBeNull();
+    await outboxRepo.markFailed(d, 'photo-r', 'photo_too_large: Photo must be at most 5 MB');
+    expect((await read())?.photoLastError).toBe('photo_too_large: Photo must be at most 5 MB');
+  });
+
   it('folds a pending photo-upload outbox row onto the comment as photoUploadStatus', async () => {
     const d = await db();
     await commentsRepo.upsertServerComment(d, serverInput({ id: 'withphoto' }));
