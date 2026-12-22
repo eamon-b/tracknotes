@@ -274,7 +274,7 @@ the tombstones' text is already erased.
 ## Comments API Worker: shared hiker waypoints (`workers/comments-api/`)
 
 `src/shared-waypoints.ts` (migration `0007`): D1 `shared_waypoints` + `shared_waypoint_reports`.
-`PUT /v1/waypoints/:id` creates (the client-minted `hw_` id is the idempotency key) or is the owner's edit — an identical PUT is a replay that leaves `updated_at` alone;
+`PUT /v1/waypoints/:id` creates (the client-minted `hw_` id is the idempotency key) or is the owner's edit — an identical PUT is a replay that leaves `updated_at` alone, and is answered before the trail is checked, so a resend settles even on a route hidden since;
 one its owner deleted (made private) is revived by the owner's next PUT, under the same id;
 one an admin or reports hid answers 410;
 every write stamps `updated_at` just before the statement that commits it, so a concurrent delta read cannot get ahead of it;
