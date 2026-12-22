@@ -54,7 +54,8 @@ route's own), `hw_…` (a hiker's shared waypoint) or `osm_<node|way|relation>_<
 A trail's comments, oldest change first (`BulkSyncResponse`).
 
 - `limit`: 1-1000, default 500.
-- `since`: an ISO time. Without it the response is a snapshot of live comments.
+- `since`: an ISO 8601 time (UTC when it names no offset; anything else is 400
+  `invalid_since`). Without it the response is a snapshot of live comments.
   With it, it is every comment changed since then, deletions included as
   tombstones (`{ id, waypointId, deleted: true, updatedAt }`). Store the first
   page's `syncedAt` and pass it as the next `since`.

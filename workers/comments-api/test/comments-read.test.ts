@@ -206,3 +206,54 @@ describe('trail-wide bulk / delta sync', () => {
     expect(body.comments.find((c) => c.id === id)).not.toHaveProperty('mine');
   });
 });
+
+describe('`since` on every delta feed', () => {
+  /** The ids a trail's comment delta returns for a raw `since` query value. */
+  async function deltaIds(raw: string): Promise<string[]> {
+    const res = await SELF.fetch(url(`/v1/trails/heysen/comments?since=${raw}`));
+    expect(res.status).toBe(200);
+    return ((await res.json()) as BulkSyncResponse).comments.map((c) => c.id);
+  }
+
+  it('reads any ISO form of a time as the same moment', async () => {
+    const device = await registerDevice();
+    const { id } = await createComment(device, { waypointId: wpId('since-forms') });
+    await env.DB.prepare(`UPDATE comments SET updated_at = '2020-01-01T12:00:00.500Z' WHERE id = ?`).bind(id).run();
+
+    // Before the change, so it must be returned.
+    for (const since of [
+      '2020-01-01T12:00:00.000Z',
+      '2020-01-01T12:00:00Z',
+      '2020-01-01T12:00Z',
+      '2020-01-01',
+      '2020-01-01T22:30:00%2B10:30',
+      '2020-01-01T22:30:00+10:30', // unescaped: the query string turns the + into a space
+      '2020-01-01T07:00:00-05:00',
+      '2020-01-01T12:00:00.000123Z',
+    ]) {
+      expect(await deltaIds(since), since).toContain(id);
+    }
+    // After it, so it must not.
+    for (const since of ['2020-01-01T12:00:01Z', '2020-01-01T08:00:00-05:00']) {
+      expect(await deltaIds(since), since).not.toContain(id);
+    }
+  });
+
+  it('400s one that is not a time, instead of answering an empty delta with a new mark', async () => {
+    const device = await registerDevice();
+    for (const path of [
+      '/v1/trails/heysen/comments',
+      '/v1/trails/heysen/waypoints',
+      '/v1/trails/heysen/descriptions',
+      '/v1/plans',
+    ]) {
+      for (const since of ['yesterday', '1577880000000', '2020-13-45T00:00:00Z', 'undefined']) {
+        const res = await SELF.fetch(url(`${path}?since=${since}`), { headers: authHeaders(device) });
+        expect(res.status, `${path} ${since}`).toBe(400);
+        expect(((await res.json()) as { error: { code: string } }).error.code).toBe('invalid_since');
+      }
+      // An empty one is a snapshot, as before.
+      expect((await SELF.fetch(url(`${path}?since=`), { headers: authHeaders(device) })).status).toBe(200);
+    }
+  });
+});

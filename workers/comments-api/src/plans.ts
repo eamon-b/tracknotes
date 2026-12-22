@@ -13,7 +13,7 @@ import { HttpError, json, noContent, readJson } from './http';
 import type { Env } from './http';
 import { requireUser } from './auth';
 import type { AuthUser } from './auth';
-import { appendSinceFilter, decodeCursor, encodeCursor, writeStamp } from './cursor';
+import { appendSinceFilter, decodeCursor, encodeCursor, readSince, writeStamp } from './cursor';
 import { RATE_BUCKETS, consumeRateLimit } from './rate-limit';
 import {
   PLAN_TRAIL_REFUSAL,
@@ -140,7 +140,7 @@ export async function listPlans(request: Request, env: Env, ctx: ExecutionContex
   const url = new URL(request.url);
   const limit = parseLimit(url.searchParams.get('limit'), PLANS_DEFAULT_LIMIT, PLANS_MAX_LIMIT);
   const cursor = decodeCursor(url.searchParams.get('cursor'));
-  const since = url.searchParams.get('since');
+  const since = readSince(url);
   const syncedAt = new Date().toISOString();
 
   const conditions = ['user_id = ?'];

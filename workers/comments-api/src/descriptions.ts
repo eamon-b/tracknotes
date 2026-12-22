@@ -10,7 +10,7 @@
 import { json, readJson } from './http';
 import type { Env } from './http';
 import { requireAdmin } from './auth';
-import { appendSinceFilter } from './cursor';
+import { appendSinceFilter, readSince } from './cursor';
 import {
   validateDescription,
   validateDescriptionSource,
@@ -68,7 +68,7 @@ export async function getTrailDescriptions(request: Request, env: Env, trailIdRa
   const trail = await resolveTrail(env, trailIdRaw, 'read');
   const trailId = trail.id;
   const url = new URL(request.url);
-  const since = url.searchParams.get('since');
+  const since = readSince(url);
   const syncedAt = new Date().toISOString();
 
   // A community route's descriptions are its owner's, in the route itself;
