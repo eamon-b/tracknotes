@@ -1551,6 +1551,7 @@ function renderDayList(): void {
   container.innerHTML =
     issuesBlock +
     elevationNote +
+    planSummaryHtml(days) +
     startZeroLine +
     days
       .map((day, i) => {
@@ -1629,6 +1630,25 @@ function renderDayList(): void {
 
   renderResupplySection();
   renderWaterCarrySection();
+}
+
+/**
+ * The plan in one line above its days: how many, how far, the rest days, and
+ * where and when it ends — what leave and a ride home are booked against. Ends
+ * at the last stop while the trail after it is not planned yet.
+ */
+function planSummaryHtml(days: readonly ComputedDay[]): string {
+  const last = days[days.length - 1];
+  if (!last) return '';
+  const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+  const rest = days.reduce((sum, day) => sum + Number(day.restDays ?? 0), 0);
+  const km = days.reduce((sum, day) => sum + day.distanceKm, 0);
+  const figures = [count(days.length, 'walking day'), ...(rest > 0 ? [count(rest, 'rest day')] : []), formatKm(km)];
+  const reaches = `${unplannedDay ? 'Planned as far as' : 'Reaches'} ${last.endName}`;
+  return `<div class="days-summary">
+      <strong>${figures.join(' \u00B7 ')}</strong>
+      <div>${escapeHtml(last.date ? `${reaches} on ${formatDate(last.date)}` : reaches)}</div>
+    </div>`;
 }
 
 /**

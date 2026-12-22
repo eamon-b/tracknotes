@@ -244,6 +244,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   border-color: var(--select);
   background: var(--tint-accent);
 }
+.days-summary { padding: 0 0.25rem 0.5rem; font-size: 0.78rem; color: var(--text-secondary); }
+.days-summary strong { color: var(--text); }
 .day-card-header {
   display: flex;
   justify-content: space-between;
