@@ -14,6 +14,7 @@
  */
 
 import type { ProcessedTrail, TrailPOI } from '@lib/trail-types';
+import { keepStoredEdits } from './imported-trail-edits';
 
 /** The stored trail payload — the shared processed-trail shape from `@lib`. */
 export type ImportedTrailData = ProcessedTrail;
@@ -67,6 +68,22 @@ export function isIndexedDbAvailable(): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * What to tell the hiker when storing something failed. A full disk or a spent
+ * quota arrives as a `QuotaExceededError` whose message is empty in Chromium.
+ */
+export function storageErrorText(err: unknown): string {
+  const { name, message } = (err ?? {}) as { name?: unknown; message?: unknown };
+  if (name === 'QuotaExceededError') {
+    return (
+      'this browser has no storage space left for this site. ' +
+      'Free some disk space, or delete a trail you no longer need from My trails, then try again'
+    );
+  }
+  if (typeof message === 'string' && message !== '') return message;
+  return typeof name === 'string' && name !== '' ? name : String(err);
 }
 
 function errorOf(source: { error?: DOMException | null }, fallback: string): Error {
@@ -215,6 +232,38 @@ export async function putTrail<T = ImportedTrailData>(record: ImportedTrailRecor
   }
   await runTransaction('readwrite', async store => {
     await requestToPromise(store.put(record));
+  });
+}
+
+/**
+ * Store a trail made afresh from its source, keeping what the hiker added to
+ * the copy already here (`keepStoredEdits`), read in the same transaction.
+ * Resolves to the trail as stored.
+ */
+export async function putTrailKeepingEdits(record: ImportedTrailRecord): Promise<ImportedTrailData> {
+  return runTransaction('readwrite', async store => {
+    const stored = await requestToPromise(store.get(record.id) as IDBRequest<ImportedTrailRecord | undefined>);
+    const trail = stored ? keepStoredEdits(record.trail, stored.trail) : record.trail;
+    await requestToPromise(store.put({ ...record, trail }));
+    return trail;
+  });
+}
+
+/**
+ * Rename one stored trail. The name is held on the row (the landing page's
+ * list) and in the trail's config (the viewers, the exports).
+ *
+ * @returns false when no record has that id (deleted in another tab, say).
+ */
+export async function renameTrail(id: string, name: string): Promise<boolean> {
+  return runTransaction('readwrite', async store => {
+    const record = await requestToPromise(store.get(id) as IDBRequest<ImportedTrailRecord | undefined>);
+    if (!record) return false;
+    record.name = name;
+    record.trail.config.name = name;
+    record.trail.config.shortName = name;
+    await requestToPromise(store.put(record));
+    return true;
   });
 }
 
