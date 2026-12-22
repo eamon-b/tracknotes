@@ -148,3 +148,30 @@ describe('a link that starts the app', () => {
     expect(texts(tree)).not.toContain('This link doesn’t open anything');
   });
 });
+
+describe('a screen that crashes', () => {
+  beforeEach(() => {
+    guideCrashes = true;
+    // React logs every error a boundary catches.
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => jest.mocked(console.error).mockRestore());
+
+  it('is replaced by a way back to My Guides', async () => {
+    const tree = await launch(null);
+    await act(async () => router.push('/guide/aawt'));
+    expect(texts(tree)).toContain('Something went wrong');
+    expect(texts(tree)).toContain('Cannot read property "km" of undefined');
+
+    await press(tree, 'Go to My Guides');
+    expect(texts(tree)).toEqual(['HOME']);
+  });
+
+  it('is left behind even when a link started the app on it', async () => {
+    const tree = await launch('tracknotes://guide/aawt');
+    expect(texts(tree)).toContain('Something went wrong');
+
+    await press(tree, 'Go to My Guides');
+    expect(texts(tree)).toEqual(['HOME']);
+  });
+});
