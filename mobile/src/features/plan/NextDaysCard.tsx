@@ -64,6 +64,8 @@ export interface NextDaysCardProps {
   units: Units;
   /** `undefined` before the hiker asks; the result of the last search after. */
   result: SuggestDaysResult<SearchCandidate> | undefined;
+  /** Where the search behind `result` started; named when it was the hiker's position. */
+  resultStart?: SuggestStart;
   /** Why no search can run, e.g. "Switch on at least one range with a maximum". */
   blocked: string | null;
   onSuggest: () => void;
@@ -238,6 +240,11 @@ export function NextDaysCard(props: NextDaysCardProps) {
         <Text style={[styles.hint, { color: colors.textSecondary }]}>{props.blocked}</Text>
       )}
 
+      {result !== undefined && props.resultStart?.kind === 'here' && (
+        <Text style={[styles.hint, { color: colors.textSecondary }]}>
+          {`Worked out from ${formatDistance(props.resultStart.km, units)} along the route.`}
+        </Text>
+      )}
       {result !== undefined && <Results result={result} units={units} onApply={props.onApply} />}
     </View>
   );

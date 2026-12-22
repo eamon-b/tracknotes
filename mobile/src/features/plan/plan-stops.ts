@@ -126,6 +126,39 @@ export function stopCandidates(
   return source.map((wp) => stopCandidateOf(wp, direction, total));
 }
 
+/**
+ * The rows the plan's stops are on, as candidate keys, added to `kept`. The same
+ * set when there is nothing to add, so it can be held in state.
+ *
+ * @param all every waypoint (`stopCandidates` with `all`).
+ * @param plan the plan as displayed, in route km.
+ */
+export function stopRowKeys(
+  all: readonly StopCandidate[],
+  plan: PlanDocument,
+  kept: ReadonlySet<string>,
+): ReadonlySet<string> {
+  if (plan.stops.length === 0) return kept;
+  const added = all.filter((c) => !kept.has(c.key) && isStopSelected(plan, stopKeyOf(c)));
+  return added.length === 0 ? kept : new Set([...kept, ...added.map((c) => c.key)]);
+}
+
+/**
+ * The overnight places with the plan's own stops among them. A stop can be at
+ * any waypoint (ticked with "All waypoints" on, or from the map), and a list
+ * without it has no way to see its nights or take it out; on the CDT, 5 of 500
+ * waypoints are overnight places. `overnight` itself when it has them all.
+ */
+export function withStopRows(
+  overnight: StopCandidate[],
+  all: readonly StopCandidate[],
+  stopKeys: ReadonlySet<string>,
+): StopCandidate[] {
+  const listed = new Set(overnight.map((c) => c.key));
+  const missing = [...stopKeys].some((key) => !listed.has(key));
+  return missing ? all.filter((c) => listed.has(c.key) || stopKeys.has(c.key)) : overnight;
+}
+
 /** The walk to a place from the stop before it — the day so far, were you to stop there. */
 export interface StopLeg {
   /** km from the previous stop (or the section start) to this place. */
