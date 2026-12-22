@@ -14,6 +14,7 @@
  *     w_005  Echo     town          km 40
  */
 
+import { servicesStripHtml } from './stop-services';
 import { describe, it, expect } from 'vitest';
 import {
   computeResupplyLegs,
@@ -373,6 +374,30 @@ describe('Clear choices', () => {
     expect(
       tableDom(renderResupplySummary(summary, 0, { canClear: true, readOnly: true })).querySelector('#rs-clear')
     ).toBeNull();
+  });
+});
+
+describe('servicesStripHtml', () => {
+  it('names each glyph for a screen reader, the absent ones as absent', () => {
+    const el = document.createElement('div');
+    el.innerHTML = servicesStripHtml({
+      camping: true,
+      lodging: false,
+      shop: false,
+      food: false,
+      water: true,
+      transport: false,
+      pois: [],
+    } as never);
+    const names = [...el.querySelectorAll('[role="img"]')].map(node => node.getAttribute('aria-label'));
+    expect(names).toEqual([
+      'Camping',
+      'No lodging nearby',
+      'No shop nearby',
+      'No food nearby',
+      'Water',
+      'No transport nearby',
+    ]);
   });
 });
 
