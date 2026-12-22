@@ -228,6 +228,16 @@ describe('the shared plan page', () => {
     expect(document.getElementById('plan-start-date')).toBeNull();
   });
 
+  it('is not turned away on a narrow screen, and names the trail', async () => {
+    // `plan-page.css` stacks the panels under this class; the planner's
+    // "needs 900px" notice is not on the page at all.
+    expect(fs.readFileSync(path.join(ROOT, 'src/web/shared-plan.html'), 'utf8')).toContain('class="shared-plan-page"');
+    await boot();
+    expect(document.getElementById('small-screen-msg')).toBeNull();
+    expect($('plan-loading').hidden).toBe(true);
+    expect($('trail-title').textContent).toBe('Shared Fixture');
+  });
+
   it('shows the zero days before day 1 in the header and above the days', async () => {
     sharedReply = {
       status: 200,

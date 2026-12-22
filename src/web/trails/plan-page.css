@@ -957,6 +957,41 @@ button.day-card-number {
   #small-screen-msg { display: block; }
 }
 
+/* ---- A shared plan (shared-plan.html) ---- */
+.plan-loading { padding: 2rem; text-align: center; color: var(--text-secondary); }
+.plan-loading:not([hidden]) ~ #plan-shell { display: none; }
+/*
+ * Read, not edited, and mostly opened from a message on a phone: on a narrow
+ * screen the three panels become one scrolling page, map first, rather than
+ * the notice that the planner needs a wide one.
+ */
+@media (max-width: 900px) {
+  html.shared-plan-page,
+  html.shared-plan-page body { height: auto; overflow: visible; }
+  .shared-plan-page .plan-loading[hidden] ~ #plan-shell:not([hidden]) {
+    display: block;
+    min-width: 0;
+    height: auto;
+  }
+  .shared-plan-page #plan-header { gap: 0.5rem 0.75rem; }
+  .shared-plan-page #plan-header .trail-title,
+  .shared-plan-page #plan-date-group,
+  .shared-plan-page .shared-by { white-space: normal; }
+  .shared-plan-page #plan-body { display: flex; flex-direction: column; overflow: visible; }
+  .shared-plan-page #center-panel { order: -1; }
+  .shared-plan-page #plan-map { flex: none; height: 45vh; }
+  .shared-plan-page #elevation-section { height: 120px; }
+  .shared-plan-page #left-panel,
+  .shared-plan-page #right-panel { border: none; border-top: 1px solid var(--border-color); overflow: visible; }
+  .shared-plan-page .tab-panel,
+  .shared-plan-page #days-list,
+  .shared-plan-page #resupply-list { overflow: visible; }
+  .shared-plan-page .day-card-route { white-space: normal; }
+  /* From the page's edge, not the button's: the menu is wider than what is right of it. */
+  .shared-plan-page .plan-export { position: static; }
+  .shared-plan-page .plan-export-menu { top: auto; left: 1rem; max-width: calc(100vw - 2rem); }
+}
+
 /* ---- Plan the next few days (plan-next-days.ts) ---- */
 #next-days-section { border-top: none; border-bottom: 1px solid var(--border-color); }
 /* Its own scroll, so a long list of options never pushes the day cards away. */

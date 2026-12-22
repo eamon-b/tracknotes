@@ -194,6 +194,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   With several plans per trail (#400) the pull reads the account's whole feed for the trail (`fetchMyPlans`, from the epoch, so tombstones come too): it sends the deletes `plan-state` recorded (`deletePlan`), stores the other plans last-writer-wins beside the active one, drops those the server deleted, and closes the page's plan (opening the next) when another device deleted it with no edit here since;
   a page with nothing saved for the trail opens the account's newest plan, and a 409 `plan_exists` (an API not yet migrated) is adopted only while the browser holds no other plan
 - `shared-plan.html` / `shared-plan.ts` - Read-only view of a shared plan (`?s=<shareId>`, public `GET /v1/shared/plans/:id`), with "Open in Tracknotes" (`tracknotes://plan/<shareId>`) and "Copy to my plans".
+  Under 900px, where the planner shows only a notice, this page stacks its panels into one scrolling page (`.shared-plan-page` in `plan-page.css`), since a shared link is mostly opened on a phone.
   A plan from before the day planner, still only under its legacy key, is migrated first (`loadOrMigratePlan`), so it is listed beside the copy rather than hidden by it.
   The copy is added as another of the hiker's plans for the trail under a new id, named apart from the ones the browser and the account hold (`newPlanName`), so nothing is replaced and nothing is asked;
   at the per-trail cap the API's `plan_limit` says so.
