@@ -1,0 +1,192 @@
+/**
+ * The Plan screen over the real plans store and an in-memory database: what it
+ * does with a stop taken out by mistake, a stop at a place that is not
+ * somewhere to sleep, and a suggestion while GPS fixes keep arriving.
+ */
+
+import React from 'react';
+import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
+import { Text } from 'react-native';
+import { setNights, setStopBooked, setStopNote, toggleStop } from '@lib/plan-editor';
+import { createMigratedTestDb } from '../../../db/__tests__/test-helpers';
+import { getDatabase } from '../../../db/database';
+import { usePlansStore } from '../../../state/plans-store';
+import type { TrailJson } from '../../../services/trail-assets';
+import PlanScreen from '../../../../app/guide/[trailId]/plan';
+
+jest.mock('../../../db/database', () => ({ getDatabase: jest.fn() }));
+jest.mock('../../../api/uuid', () => ({ uuidv4: () => 'plan-1' }));
+jest.mock('expo-router', () => ({
+  useLocalSearchParams: () => ({ trailId: 'syn' }),
+  useRouter: () => ({ push: jest.fn() }),
+  Stack: { Screen: () => null },
+}));
+jest.mock('../../../theme', () => ({
+  useTheme: () => ({ colors: new Proxy({}, { get: () => '#123456' }) }),
+}));
+jest.mock('../../guide/ShowOnMap', () => ({
+  useShowOnMap: () => jest.fn(),
+  ShowOnMapIconButton: () => null,
+}));
+
+/** 100 km, flat: camps at 5, 20, 40, 60 and 80, and a road crossing at 30. */
+const mockTrail = {
+  config: { id: 'syn', name: 'Syn' },
+  track: {
+    totalDistance: 100,
+    points: Array.from({ length: 101 }, (_, i) => ({ lat: 0, lon: i * 0.009, ele: 100, dist: i })),
+  },
+  waypoints: [
+    ['w_c0', 'Camp 0', 'campsite', 5],
+    ['w_c1', 'Camp A', 'campsite', 20],
+    ['w_rd', 'Road crossing', 'road-crossing', 30],
+    ['w_c2', 'Camp B', 'campsite', 40],
+    ['w_c3', 'Camp C', 'campsite', 60],
+    ['w_c4', 'Camp D', 'campsite', 80],
+  ].map(([id, name, type, km]) => ({
+    id,
+    name,
+    type,
+    lat: 0,
+    lon: (km as number) * 0.009,
+    totalDistance: km,
+    trackIndex: km,
+  })),
+} as unknown as TrailJson;
+
+jest.mock('../../guide/GuideContext', () => ({
+  useGuide: () => ({
+    trailId: 'syn',
+    direction: 'default',
+    trail: mockTrail,
+    baseTrail: mockTrail,
+    dataUpdatedAt: null,
+    dataVersion: 0,
+  }),
+}));
+
+let mockKm: number | null = null;
+jest.mock('../../guide/GuidePositionContext', () => ({
+  useGuidePositionContext: () => ({
+    status: mockKm === null ? 'no-permission' : 'fix',
+    currentKm: mockKm,
+    position: mockKm === null ? null : { lat: 0, lon: mockKm * 0.009 },
+    isTracking: mockKm !== null,
+    start: jest.fn(),
+  }),
+}));
+
+const store = () => usePlansStore.getState();
+const stops = () => (store().byTrail.syn?.stops ?? []).map((s) => s.name);
+const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+
+let tree: ReactTestRenderer;
+async function render() {
+  act(() => {
+    tree = TestRenderer.create(<PlanScreen />);
+  });
+  await settle();
+}
+const texts = () => tree.root.findAllByType(Text).map((t) => [t.props.children].flat().join(''));
+const find = (label: string) =>
+  tree.root.findAll(
+    (n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function',
+  );
+async function press(label: string) {
+  act(() => (find(label)[0].props.onPress as () => void)());
+  await settle();
+}
+
+const CAMP_A = { id: 'w_c1', km: 20, name: 'Camp A' };
+
+beforeEach(async () => {
+  mockKm = null;
+  (getDatabase as jest.Mock).mockResolvedValue(await createMigratedTestDb());
+  usePlansStore.setState({ byTrail: {}, plansByTrail: {}, lastError: {} });
+});
+afterEach(() => act(() => tree.unmount()));
+
+describe('undo', () => {
+  it('puts back a stop taken out by mistake, with its nights, note and booking', async () => {
+    const key = { waypointId: 'w_c1', km: 20 };
+    await store().apply('syn', (p) =>
+      setStopBooked(
+        setStopNote(setNights(toggleStop(p, CAMP_A), key, 3), key, 'Ask Jo'),
+        key,
+        true,
+      ),
+    );
+    const before = store().byTrail.syn!.stops;
+    await render();
+    await press('Camp A');
+    expect(stops()).toEqual([]);
+
+    expect(texts()).toContain('Took out Camp A: 3 nights, booked, its note');
+    await press('Undo');
+    expect(store().byTrail.syn!.stops).toEqual(before);
+    expect(find('Undo')).toHaveLength(0);
+  });
+
+  it('is not offered for a plain stop, which a second tap puts back as it was', async () => {
+    await store().apply('syn', (p) => toggleStop(p, CAMP_A));
+    await render();
+    await press('Camp A');
+    expect(stops()).toEqual([]);
+    expect(find('Undo')).toHaveLength(0);
+  });
+
+  it('goes once the stops have been edited again', async () => {
+    const key = { waypointId: 'w_c1', km: 20 };
+    await store().apply('syn', (p) => setNights(toggleStop(p, CAMP_A), key, 3));
+    await render();
+    await press('Camp A');
+    expect(find('Undo').length).toBeGreaterThan(0);
+    await press('Camp B');
+    expect(find('Undo')).toHaveLength(0);
+  });
+
+  it('puts back the stops a suggestion replaced', async () => {
+    await store().apply('syn', (p) =>
+      toggleStop(toggleStop(p, { id: 'w_c0', km: 5, name: 'Camp 0' }), {
+        id: 'w_rd',
+        km: 30,
+        name: 'Road crossing',
+      }),
+    );
+    mockKm = 1;
+    await render();
+    await press('Plan the next few days');
+    await press('Suggest plans');
+    await press('Use option 1');
+    expect(stops()).not.toContain('Road crossing');
+    await press('Undo');
+    expect(stops()).toEqual(['Camp 0', 'Road crossing']);
+  });
+});
+
+describe('the Stops list', () => {
+  it('keeps a stop that is not a place to sleep, without “All waypoints”', async () => {
+    await store().apply('syn', (p) => toggleStop(p, { id: 'w_rd', km: 30, name: 'Road crossing' }));
+    await render();
+    expect(find('Road crossing')).not.toHaveLength(0);
+    // Unticked, it stays for this visit, so the tap can be taken back.
+    await press('Road crossing');
+    expect(stops()).toEqual([]);
+    expect(find('Road crossing')).not.toHaveLength(0);
+  });
+});
+
+describe('suggested days', () => {
+  it('stay on screen as GPS fixes arrive, and say where they start', async () => {
+    mockKm = 1;
+    await render();
+    await press('Plan the next few days');
+    await press('Suggest plans');
+    expect(find('Use option 1')).not.toHaveLength(0);
+
+    mockKm = 1.3;
+    act(() => tree.update(<PlanScreen />));
+    expect(find('Use option 1')).not.toHaveLength(0);
+    expect(texts()).toContain('Worked out from 1.0 km along the route.');
+  });
+});
