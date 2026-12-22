@@ -18,6 +18,7 @@ import { deleteHandoffFiles } from '../../watch-export/handoff-file';
 jest.mock('../comment-export-file', () => ({ deleteCommentExportFile: jest.fn() }));
 jest.mock('../../plan/plan-export-file', () => ({ deletePlanExportFile: jest.fn() }));
 jest.mock('../../watch-export/handoff-file', () => ({ deleteHandoffFiles: jest.fn() }));
+jest.mock('../../comments/photo-files', () => ({ deleteKeptPhotos: jest.fn() }));
 
 const mockDeleteCommentExport = deleteCommentExportFile as jest.Mock;
 const mockDeletePlanExport = deletePlanExportFile as jest.Mock;

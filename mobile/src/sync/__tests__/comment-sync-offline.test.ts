@@ -104,6 +104,46 @@ describe('the day a water report was seen', () => {
 });
 
 describe('a queued photo', () => {
+  it('is kept outside the cache until it uploads, then removed', async () => {
+    const d = await db();
+    const kept = 'file:///documents/outbox-photos/1.jpg';
+    const keepPhoto = jest.fn(async () => kept);
+    const discardPhoto = jest.fn();
+    const readBytes = jest.fn(async (_uri: string) => new Uint8Array([1]));
+    const photoFiles = { keepPhoto, discardPhoto };
+    const { id } = await submitComment(
+      { ...COMMENT, text: 'Bridge out', photo: PHOTO },
+      { db: d, baseUrl: BASE, fetchImpl: offline, now: () => SEEN, ...photoFiles },
+    );
+    expect(keepPhoto).toHaveBeenCalledWith(PHOTO.uri);
+    expect((await commentsRepo.getById(d, id))?.photoUrls).toEqual([kept]);
+    expect(discardPhoto).not.toHaveBeenCalled();
+
+    await drainOutbox({
+      db: d,
+      baseUrl: BASE,
+      fetchImpl: server().fetchImpl,
+      getSessionFn,
+      now: () => SYNCED,
+      readBytes,
+      ...photoFiles,
+    });
+    expect(readBytes).toHaveBeenCalledWith(kept);
+    expect(discardPhoto).toHaveBeenCalledWith(kept);
+  });
+
+  it('is removed with the comment it was for', async () => {
+    const d = await db();
+    const kept = 'file:///documents/outbox-photos/2.jpg';
+    const discardPhoto = jest.fn();
+    const { id } = await submitComment(
+      { ...COMMENT, text: 'Bridge out', photo: PHOTO },
+      { db: d, baseUrl: BASE, fetchImpl: offline, keepPhoto: async () => kept, discardPhoto },
+    );
+    await deleteOwnComment({ id, source: 'local' }, { db: d, discardPhoto });
+    expect(discardPhoto).toHaveBeenCalledWith(kept);
+  });
+
   it('that cannot get through does not hold back the comments queued after it', async () => {
     const d = await db();
     const seenBy = { db: d, baseUrl: BASE, fetchImpl: offline };
