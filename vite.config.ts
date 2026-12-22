@@ -6,6 +6,7 @@ import { IMPORTED_PLAN_FILLS, SHARED_PLAN_FILLS, inlinePlanShell } from './scrip
 import { waypointEditorPlugin } from './scripts/lib/waypoint-editor/vite-plugin';
 import type { CuratedTrailEntry } from './src/web/landing-cards';
 import { inlineLandingStatic } from './src/web/landing-static';
+import { inlinePageMeta } from './src/web/page-meta';
 import { inlineThemeHead } from './src/web/theme-head';
 
 /** The built trail index, or [] before `npm run build:trails` has run. */
@@ -145,6 +146,23 @@ function landingStaticPlugin(): Plugin {
   };
 }
 
+// Adds the description, canonical address and link-preview tags to each public
+// page's <head>. See src/web/page-meta.ts.
+function pageMetaPlugin(): Plugin {
+  const webRoot = resolve(__dirname, 'src/web');
+  let trails: CuratedTrailEntry[] | null = null;
+  return {
+    name: 'page-meta',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html, ctx) {
+        trails ??= readTrailIndex();
+        return inlinePageMeta(html, relative(webRoot, ctx.filename).split(sep).join('/'), trails);
+      },
+    },
+  };
+}
+
 // The trail pages load Leaflet from unpkg as the global `L` (with an SRI hash),
 // but @maplibre/maplibre-gl-leaflet imports the `leaflet` package. Bundling a
 // second Leaflet would register its MapLibre layer on a copy the page never
@@ -187,6 +205,7 @@ export default defineConfig({
     planShellPlugin(),
     themeHeadPlugin(),
     landingStaticPlugin(),
+    pageMetaPlugin(),
     waypointEditorPlugin(__dirname),
   ],
   build: {
