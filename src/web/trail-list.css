@@ -136,6 +136,29 @@
   font-size: 0.875rem;
 }
 
+/* ---- Jump links ---- */
+.jump-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: -0.75rem 0 2rem;
+  font-size: 0.875rem;
+}
+
+.jump-links[hidden],
+.jump-links:empty {
+  display: none;
+}
+
+.jump-links a {
+  padding: 0.25rem 0;
+  color: var(--primary);
+}
+
+.jump-links .group-count {
+  margin-left: 0;
+}
+
 /* ---- Country → State groups ---- */
 .country-group {
   margin-bottom: 1.25rem;

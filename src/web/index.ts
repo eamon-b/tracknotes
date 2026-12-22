@@ -51,7 +51,10 @@ import {
 } from './community-labels';
 import {
   DEFAULT_FILTER,
+  MY_TRAILS_LINK,
   SORTS,
+  jumpLinks,
+  renderJumpLinks,
   lengthText,
   placeText,
   renderCuratedCard,
@@ -452,6 +455,8 @@ export async function initLandingPage(doc: Document = document, deps: LandingDep
     list.innerHTML = next;
   };
 
+  let shownJump = byId(doc, 'jump-links')?.innerHTML ?? '';
+
   const mountMap = deps.mountMap ?? ((container: HTMLElement) => mountLandingMap(container));
   let mapHandle: LandingMapHandle | null = null;
 
@@ -598,6 +603,23 @@ export async function initLandingPage(doc: Document = document, deps: LandingDep
       setHidden(mapSection, true);
     }
 
+    // Jump links: only over the whole list (a filtered one is short). Until the
+    // index is read, the ones built into the page stand.
+    const jump = byId(doc, 'jump-links');
+    setHidden(jump, active);
+    if (jump && !active && curated.status === 'ready') {
+      const shown = (id: string) => byId(doc, id)?.hidden === false;
+      const importedCount = imported.status === 'ready' ? imported.data.length : 0;
+      const html = renderJumpLinks(
+        jumpLinks(groupTrails(curated.data), [
+          ...(shown('community-section') ? [{ target: 'community-section', label: 'Community routes' }] : []),
+          ...(shown('map-section') ? [{ target: 'map-section', label: 'Map' }] : []),
+          { ...MY_TRAILS_LINK, count: importedCount },
+        ])
+      );
+      if (html !== shownJump) jump.innerHTML = shownJump = html;
+    }
+
     const noMatch = byId(doc, 'no-match');
     setHidden(noMatch, !(settled && active && total === 0));
 
@@ -651,6 +673,13 @@ export async function initLandingPage(doc: Document = document, deps: LandingDep
   };
   byId(doc, 'clear-filter')?.addEventListener('click', clearFilter);
   byId(doc, 'filter-clear')?.addEventListener('click', clearFilter);
+
+  // A country the reader closed opens again when they jump to it.
+  byId(doc, 'jump-links')?.addEventListener('click', event => {
+    const link = (event.target as HTMLElement).closest('a');
+    const target = link && byId(doc, link.hash.slice(1));
+    if (target instanceof HTMLDetailsElement) target.open = true;
+  });
 
   // `toggle` does not bubble: listen in the capture phase to remember which
   // countries the reader closed, so typing in the search keeps them closed.

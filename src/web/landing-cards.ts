@@ -81,6 +81,38 @@ export function groupKey(tier: string, country: string): string {
   return `${tier}:${country}`;
 }
 
+/** The element id of a country's group, for the jump links. */
+export function groupId(tier: string, country: string): string {
+  return `${tier}-${country.toLowerCase()}`;
+}
+
+export interface JumpLink {
+  /** The id of the element to jump to. */
+  target: string;
+  label: string;
+  count?: number;
+}
+
+/**
+ * Links to each country's trails, then to the sections below them. The list
+ * is long enough on a phone (some ten screens) that My trails, at the end of
+ * it, is otherwise a long scroll on every visit.
+ */
+export function jumpLinks<T>(groups: readonly TrailGroupCountry<T>[], sections: readonly JumpLink[]): JumpLink[] {
+  return [...groups.map(g => ({ target: groupId('curated', g.code), label: g.name, count: g.count })), ...sections];
+}
+
+export const MY_TRAILS_LINK: JumpLink = { target: 'my-trails-section', label: 'My trails' };
+
+export function renderJumpLinks(links: readonly JumpLink[]): string {
+  return links
+    .map(l => {
+      const count = l.count ? ` <span class="group-count">${l.count}</span>` : '';
+      return `<a href="#${escapeHtml(l.target)}">${escapeHtml(l.label)}${count}</a>`;
+    })
+    .join('');
+}
+
 /**
  * Country → state groups as collapsible sections. `collapsed` holds the keys
  * (`groupKey`) the reader has closed, so a re-render keeps them closed.
@@ -99,15 +131,15 @@ export function renderGroups<T>(
         .map(state => {
           const heading =
             showStateHeadings && state.name
-              ? `<h4 class="state-heading">${escapeHtml(state.name)}</h4>`
+              ? `<h3 class="state-heading">${escapeHtml(state.name)}</h3>`
               : showStateHeadings
-                ? `<h4 class="state-heading">Elsewhere in ${escapeHtml(country.name)}</h4>`
+                ? `<h3 class="state-heading">Elsewhere in ${escapeHtml(country.name)}</h3>`
                 : '';
           return `${heading}<div class="trail-grid list-grid">${state.trails.map(card).join('')}</div>`;
         })
         .join('');
       return `
-      <details class="country-group" data-group="${escapeHtml(key)}"${collapsed.has(key) ? '' : ' open'}>
+      <details class="country-group" id="${escapeHtml(groupId(tier, country.code))}" data-group="${escapeHtml(key)}"${collapsed.has(key) ? '' : ' open'}>
         <summary><span class="country-heading">${escapeHtml(country.name)}</span> <span class="group-count">${country.count}</span></summary>
         <div class="country-body">${states}</div>
       </details>`;
