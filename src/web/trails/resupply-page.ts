@@ -295,6 +295,7 @@ function replaceTable(table: HTMLElement, html: string): void {
       el => el.closest<HTMLElement>('tr')?.dataset.optionId
     )
   );
+  const { scrollTop, scrollLeft } = table;
   table.innerHTML = html;
   for (const details of table.querySelectorAll<HTMLDetailsElement>('tr[data-option-id] details')) {
     if (open.has(details.closest<HTMLElement>('tr')?.dataset.optionId)) details.open = true;
@@ -303,6 +304,9 @@ function replaceTable(table: HTMLElement, html: string): void {
     const target = [...table.querySelectorAll<HTMLElement>('input, a, summary')].find(el => focusKey(el) === key);
     target?.focus({ preventScroll: true });
   }
+  // The table is its own scroll box: stay on the row just answered.
+  table.scrollTop = scrollTop;
+  table.scrollLeft = scrollLeft;
 }
 
 function render(): void {
@@ -741,7 +745,7 @@ export async function initResupplyPage(
 
   root.innerHTML = `${controlsHtml()}
     <section id="rs-summary" class="rs-summary" aria-label="Totals"></section>
-    <section id="rs-table" class="rs-table-wrap" aria-label="Resupply stops"></section>
+    <section id="rs-table" class="rs-table-wrap" tabindex="0" aria-label="Resupply stops"></section>
     <p class="rs-footnote">Leg km is walked distance: trail km plus any side trip to the stop and back.
       Hitches, shuttles and boats are listed under the leg and never counted as walking. Days and food
       cover walking days only; zero days are added once, in the total. ${escapeHtml(TOTAL_DAYS_NOTE)}</p>`;

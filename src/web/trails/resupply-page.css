@@ -161,7 +161,14 @@ input.rs-input { width: 5rem; font-variant-numeric: tabular-nums; }
 .rs-empty-note { margin: 0 0 0.75rem; }
 
 /* ---- The table ---- */
-.rs-table-wrap { overflow-x: auto; }
+/* The table scrolls inside its own window-high box, both ways: a box that only
+   scrolled sideways would still be what `position: sticky` sticks to, so the
+   column headings left with the page, and its scrollbar sat under the last row
+   (some 80 rows down on the CDT). A short table is no taller than itself. */
+.rs-table-wrap {
+  overflow: auto;
+  max-height: calc(100vh - 1rem);
+}
 .rs-table {
   width: 100%;
   border-collapse: collapse;
@@ -319,13 +326,17 @@ details.rs-notes p {
 /* The share panel sits under the plan bar rather than a fixed header. */
 .share-panel { top: 7rem; }
 
+@media print {
+  .rs-table-wrap { overflow: visible; max-height: none; }
+}
+
 /* ---- Phone width: every row a card ---- */
 @media (max-width: 760px) {
   .rs-page { padding: 0.75rem; }
   .rs-header { flex-wrap: wrap; gap: 0.5rem; }
   .rs-title { font-size: 0.95rem; }
   .rs-tiles { grid-template-columns: repeat(2, 1fr); }
-  .rs-table-wrap { overflow-x: visible; }
+  .rs-table-wrap { overflow: visible; max-height: none; }
   .rs-table { background: transparent; }
   .rs-table thead { display: none; }
   .rs-table,
