@@ -4,7 +4,7 @@
  * weight) so the calculators' raw outputs render consistently.
  */
 
-import { formatDistance } from '@lib/format-distance';
+import { formatDistance, formatElevation } from '@lib/format-distance';
 import { isIsoDate } from '@lib/plan-editor';
 import type { Pace } from '@lib/plan-types';
 import type { Units } from '../../state/settings-store';
@@ -43,6 +43,16 @@ export function formatPlanDate(iso: string): string {
 /** "8.0 h" — one decimal, always a unit. */
 export function formatHours(hours: number): string {
   return `${hours.toFixed(1)} h`;
+}
+
+/**
+ * Climb and descent for a screen reader, which reads "↑" as "upwards arrow" or
+ * not at all.
+ *
+ * @example spokenClimb(540, 320, 'km') // "540 m up, 320 m down"
+ */
+export function spokenClimb(ascentM: number, descentM: number, units: Units): string {
+  return `${formatElevation(ascentM, units)} up, ${formatElevation(descentM, units)} down`;
 }
 
 /** "≈ 3 days" / "≈ 1 day". */

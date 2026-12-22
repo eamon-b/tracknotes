@@ -74,6 +74,25 @@ export function undoFor(
   return { before, after, text: `Took out ${lost[0].name}${held ? `: ${held}` : ''}` };
 }
 
+/**
+ * Apply an edit and work out its undo: null when it took nothing out (see
+ * `undoFor`), undefined when it changed nothing at all, so a refused tick
+ * leaves the last undo standing.
+ */
+export async function applyUndoable(
+  apply: (edit: (plan: PlanDocument) => PlanDocument) => Promise<PlanDocument | null>,
+  edit: (plan: PlanDocument) => PlanDocument,
+  opts?: { ifHeld?: boolean },
+): Promise<PlanUndo | null | undefined> {
+  const seen: PlanDocument[] = [];
+  const after = await apply((plan) => {
+    seen.push(plan);
+    return edit(plan);
+  });
+  const before = seen[0];
+  return !before || !after || after === before ? undefined : undoFor(before, after, opts);
+}
+
 /** Whether `undo` still applies: the plan shown is the edited one, its stops untouched since. */
 export function canUndo(plan: PlanDocument | undefined, undo: PlanUndo | null): undo is PlanUndo {
   return !!plan && !!undo && plan.id === undo.after.id && stopsKey(plan) === stopsKey(undo.after);

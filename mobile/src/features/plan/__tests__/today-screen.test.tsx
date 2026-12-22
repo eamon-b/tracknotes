@@ -297,3 +297,23 @@ it('shows tonight’s booking and note, and a rest day’s', () => {
   shown = texts(render());
   expect(shown).toContain('Key code 4412');
 });
+
+it('speaks the figures it shows: a row’s kind and climb, a POI’s hours, the day’s climb and time', () => {
+  mockState = {
+    ...base,
+    today: { kind: 'walk', day },
+    rows: ROWS,
+    entries: todayEntries(ROWS, [KONBINI], day),
+  };
+  const tree = render();
+  const labels = tree.root
+    .findAll((n) => typeof n.props.accessibilityLabel === 'string')
+    .map((n) => n.props.accessibilityLabel as string);
+  const starting = (name: string) => labels.find((l) => l.startsWith(name));
+  expect(starting('Creek')).toBe(
+    'Creek, Water source, 10.0 km from start, leg 10.0 km, 100 m up, 0 m down',
+  );
+  expect(starting('Camp B')).toContain('Camp B, Tonight, 40.0 km from start');
+  expect(starting('Lawson')).toContain('24/7');
+  expect(starting('Day 2')).toContain('40.0 km, 300 m up, 100 m down, 11.0 h');
+});

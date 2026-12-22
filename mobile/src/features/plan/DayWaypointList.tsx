@@ -27,7 +27,7 @@ import { OffTrailBadge, offTrailA11y } from '../guide/OffTrailBadge';
 import { mapPointOf } from '../guide/map-target';
 import { ShowOnMapIconButton, useShowOnMap } from '../guide/ShowOnMap';
 import { ScreenFlatList } from '../../navigation/ScreenScrollView';
-import { formatHours } from './plan-format';
+import { formatHours, spokenClimb } from './plan-format';
 import { StopDetails } from './StopDetails';
 import type { DayListEntry, TodayEntry, TodayRow } from './today-plan';
 import { PoiFilterChips } from './PoiFilterChips';
@@ -81,7 +81,7 @@ export function DayWaypointList({
               { backgroundColor: colors.surface, borderColor: colors.border },
             ]}
             accessible
-            accessibilityLabel={`Day ${day.dayNumber}, ${day.startName} to ${day.endName}, ${formatDistance(day.distanceKm, units)}`}
+            accessibilityLabel={`${lead}, ${day.startName} to ${day.endName}, ${formatDistance(day.distanceKm, units)}, ${spokenClimb(day.ascentM, day.descentM, units)}, ${formatHours(day.estimatedHours)}${light ? `, ${formatHours(light.daylightHours)} daylight` : ''}`}
           >
             <Text style={[styles.summaryLead, { color: colors.textSecondary }]}>{lead}</Text>
             <Text style={[styles.summaryRoute, { color: colors.textPrimary }]}>
@@ -203,7 +203,7 @@ function TodayPoiRowView({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${name}, OpenStreetMap ${poiCategoryLabel(poi.category)}, ${formatDistance(entry.fromStartKm, units)} from start${offTrailA11y(poi.distanceFromTrail * 1000, units)}`}
+      accessibilityLabel={`${name}, OpenStreetMap ${poiCategoryLabel(poi.category)}, ${formatDistance(entry.fromStartKm, units)} from start${offTrailA11y(poi.distanceFromTrail * 1000, units)}${hours ? `, open ${hours}` : ''}`}
       style={({ pressed }) => [styles.poiRow, pressed && styles.pressed]}
     >
       <View style={styles.rowMain}>
@@ -274,7 +274,7 @@ function TodayRowView({
         onPress={onPress}
         disabled={!onPress}
         accessibilityRole={onPress ? 'button' : undefined}
-        accessibilityLabel={`${row.name}, ${formatDistance(row.fromStartKm, units)} from start${leg ? `, leg ${leg}` : ''}${offTrailA11y(row.offTrailM, units)}`}
+        accessibilityLabel={`${row.name}, ${lead}, ${formatDistance(row.fromStartKm, units)} from start${leg ? `, leg ${formatDistance(row.legKm, units)}, ${spokenClimb(row.legAscentM, row.legDescentM, units)}` : ''}${offTrailA11y(row.offTrailM, units)}`}
         style={({ pressed }) => [styles.rowPress, pressed && styles.pressed]}
       >
         <View style={styles.rowMain}>
