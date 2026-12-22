@@ -12,6 +12,13 @@ import { useTrailDataUpdates } from '../src/hooks/useTrailDataUpdates';
 // Also defines the background-location task, which TaskManager needs at load.
 import { restoreBreadcrumbsOnLaunch } from '../src/features/breadcrumb/breadcrumb-recorder';
 
+/**
+ * My Guides is under whatever a link opens. Without an anchor a cold start from
+ * a shared-plan link has that one screen and nothing beneath it: no back arrow,
+ * and on iOS no way to the rest of the app but closing it.
+ */
+export const unstable_settings = { anchor: 'index' };
+
 function ThemedStack() {
   const { colors } = useTheme();
   const router = useRouter();
@@ -116,6 +123,8 @@ function ThemedStack() {
             share link on tracknotes.info, which `+native-intent.tsx` rewrites
             to this route (`src/navigation/app-links.ts`). */}
         <Stack.Screen name="plan/[shareId]" options={{ title: 'Shared plan' }} />
+        {/* A link the app has no screen for. */}
+        <Stack.Screen name="+not-found" options={{ title: 'Tracknotes' }} />
         {/* Guide group renders its own nested Stack (header + provider). */}
         <Stack.Screen name="guide/[trailId]" options={{ headerShown: false }} />
       </Stack>

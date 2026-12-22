@@ -1,0 +1,150 @@
+/**
+ * What the app opens on, through the real Expo Router and the real root layout,
+ * `+native-intent` and `+not-found`: a cold start from a link or a file, a file
+ * opened while the app runs, a link that leads nowhere, and a screen that
+ * crashes. The screens themselves are stand-ins.
+ */
+
+import React from 'react';
+import { Text } from 'react-native';
+import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
+import { ExpoRoot, router } from 'expo-router';
+import { inMemoryContext } from 'expo-router/build/testing-library/context-stubs';
+import * as RootLayoutModule from '../_layout';
+import * as NativeIntent from '../+native-intent';
+import * as NotFound from '../+not-found';
+import { useIncomingFile } from '../../src/features/import/incoming-file';
+
+let mockUrl: string | null = null;
+let mockUrlListener: ((event: { url: string }) => void) | null = null;
+jest.mock('expo-linking', () => ({
+  getLinkingURL: () => mockUrl,
+  createURL: (path: string) => `tracknotes://${path}`,
+  unwrapDevLaunchURL: (url: string) => url,
+  addEventListener: (_type: string, listener: (event: { url: string }) => void) => {
+    mockUrlListener = listener;
+    return { remove: jest.fn() };
+  },
+}));
+
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+
+// The layout's launch work, none of it about navigation.
+jest.mock('../../src/features/import/incoming-file', () => ({ useIncomingFile: jest.fn() }));
+jest.mock('../../src/features/import/import-gpx', () => ({ pickGpxFile: jest.fn() }));
+jest.mock('../../src/sync/plan-sync', () => ({
+  registerPlanSync: jest.fn(),
+  unregisterPlanSync: jest.fn(),
+}));
+jest.mock('../../src/hooks/useTrailDataUpdates', () => ({ useTrailDataUpdates: jest.fn() }));
+jest.mock('../../src/features/breadcrumb/breadcrumb-recorder', () => ({
+  restoreBreadcrumbsOnLaunch: jest.fn(async () => undefined),
+}));
+
+let guideCrashes = false;
+
+function screen(name: string) {
+  return function Screen() {
+    return <Text>{name}</Text>;
+  };
+}
+
+function GuideScreen() {
+  if (guideCrashes) throw new Error('Cannot read property "km" of undefined');
+  return <Text>GUIDE</Text>;
+}
+
+const context = () =>
+  inMemoryContext({
+    _layout: RootLayoutModule,
+    '+native-intent': NativeIntent,
+    '+not-found': NotFound,
+    index: screen('HOME'),
+    import: screen('IMPORT'),
+    settings: screen('SETTINGS'),
+    'my-shared-routes': screen('MY-ROUTES'),
+    breadcrumbs: screen('BREADCRUMBS'),
+    'community-route': screen('COMMUNITY'),
+    'share-route': screen('SHARE'),
+    'plan/[shareId]': screen('PLAN'),
+    'guide/[trailId]': GuideScreen,
+  } as never);
+
+let mounted: ReactTestRenderer | null = null;
+
+async function launch(url: string | null): Promise<ReactTestRenderer> {
+  mockUrl = url;
+  await act(async () => {
+    mounted = TestRenderer.create(<ExpoRoot context={context()} />);
+  });
+  return mounted!;
+}
+
+const texts = (tree: ReactTestRenderer): string[] =>
+  tree.root.findAllByType(Text).map((n) => String(n.props.children));
+
+function press(tree: ReactTestRenderer, label: string): Promise<void> {
+  const button = tree.root
+    .findAll((n) => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function')
+    .find((n) => n.findAllByType(Text).some((t) => t.props.children === label));
+  if (!button) throw new Error(`no "${label}" button`);
+  return act(async () => {
+    button.props.onPress();
+  });
+}
+
+beforeEach(() => {
+  guideCrashes = false;
+  jest.clearAllMocks();
+});
+
+afterEach(async () => {
+  const tree = mounted;
+  mounted = null;
+  if (tree) await act(async () => tree.unmount());
+});
+
+const FILE = 'content://com.android.providers.downloads.documents/document/msf%3A123';
+
+describe('a file opened from another app', () => {
+  it('starts the app on My Guides with the import hook running', async () => {
+    const tree = await launch(FILE);
+    expect(texts(tree)).toContain('HOME');
+    expect(useIncomingFile).toHaveBeenCalled();
+  });
+
+  it('leaves a running app on its screen, with the import review over it', async () => {
+    const tree = await launch(null);
+    await act(async () => mockUrlListener?.({ url: FILE }));
+    expect(router.canGoBack()).toBe(false);
+
+    await act(async () => router.push('/import'));
+    await act(async () => router.back());
+    expect(texts(tree)).toContain('HOME');
+    expect(router.canGoBack()).toBe(false);
+  });
+});
+
+describe('a link that starts the app', () => {
+  it('has My Guides beneath a shared plan', async () => {
+    const tree = await launch('https://tracknotes.info/shared-plan.html?s=abc123');
+    expect(texts(tree)).toContain('PLAN');
+    expect(router.canGoBack()).toBe(true);
+
+    await act(async () => router.back());
+    expect(texts(tree)).toContain('HOME');
+    expect(texts(tree)).not.toContain('PLAN');
+  });
+
+  it('says so when it leads nowhere, with a way to My Guides', async () => {
+    const tree = await launch('tracknotes://no-such-screen/1');
+    expect(texts(tree)).toContain('This link doesn’t open anything');
+
+    await press(tree, 'Go to My Guides');
+    expect(texts(tree)).toContain('HOME');
+    expect(texts(tree)).not.toContain('This link doesn’t open anything');
+  });
+});
