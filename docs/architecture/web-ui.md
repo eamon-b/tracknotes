@@ -41,6 +41,11 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   The waypoints table ("datasheet") filters to the water or food/resupply family via `@lib/waypoint-taxonomy`;
   when filtered, the leg columns are recomputed between *visible* rows so resupply-leg distances read directly off the table.
   Row interaction is delegated from `#waypoints-container`, not the tbody, because every re-render replaces the tbody.
+  A marker popup's "Show in table" always reaches its row: it shrinks the full-window map (`collapseExpandedMap`) and drops a filter that hides the row, then opens the row and moves focus to it.
+  "Show on map" opens a popup for every kind of row, and a place on an alternate or side trip gets a free-standing one, since it has no marker of its own.
+  The elevation profile is read with pointer events (mouse, or a finger dragged sideways: `touch-action: pan-y`) and is a keyboard `slider` along the trail (arrows 1%, Page Up/Down 10%, Home/End, Enter shows the point on the map); it works without Leaflet.
+  Every waypoint marker's `title` is its hover text and its accessible name, and a "Skip the map" link before the map jumps past them to the profile.
+  Up to 768 px wide the datasheet's name column is sticky and an opened row's panel keeps to the screen width (`trail-page.css`), so the sticky cell needs an opaque row background to inherit.
   The background map comes from `trails/basemaps.ts` (`addBaseLayers`), shared with the planner: a top-right layers control offers the Tracknotes basemap ("Tracknotes", the default), OpenTopoMap, and on a New Zealand trail (`@lib/nz-topo50` `isNewZealandTrail`, shared with the app: `config.country` `NZ`, or for an import any displayed point inside New Zealand) NZ Topo50 from the LINZ Data Service (`@lib/nz-topo50` `nzTopo50TileUrl`, shared with the app: layer 50767 on `tiles-{a-d}.data-cdn.linz.govt.nz`, with the public key the te-araroa-data map uses; LINZ Basemaps rejects that key, which is a Data Service key).
   The hiker's pick is remembered per browser (`tracknotes:nz-base-layer` on a New Zealand trail, `tracknotes:base-layer` elsewhere), and a stored name the control does not offer falls back to the default.
   The Tracknotes basemap is the `@lib/basemap-style` style (canopy topo in the light theme, night in the dark, re-set with `setStyle` on `onThemeChange`, so the Leaflet map is never rebuilt) drawn by MapLibre GL as one `@maplibre/maplibre-gl-leaflet` layer in the tile pane, under every Leaflet overlay.
@@ -70,8 +75,11 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
 - `linkify-text.ts` - Waypoint descriptions as escaped HTML with their URLs, email addresses and phone numbers made links (`@lib/text-links`, hrefs through `safeHttpUrl`/`safeTelUrl`); kept out of `web-utils.ts` so the landing page does not load `@lib/poi-display`
 - `trails/trail-export.ts` - The text of the trail page's two downloads (datasheet CSV and GPX), kept out of the viewer so the formats are testable without a map;
   guards CSV cells against spreadsheet formula injection.
+  The CSV starts with a byte order mark (`csvBlob`) so Excel reads it as UTF-8, and names the direction its km run.
+  Both files carry the waypoints on alternates and side trips: the GPX those not already on the main or off-trail list, each once, the CSV every route's own list (left out under a filter, like the routes).
   The export row (`.export-buttons` in `trail-template.html`, `my-trail.html` and `community-route.html`) also has "For your watch" (`#export-watch-btn`), which opens the watch dialog below on `trailState.currentTrail` (the direction the page shows, with no plan and so no per-day range; the main route only, since this page lists alternates beside the route and does not splice them in), and a line under the row says the GPX download is not sized for a watch
-- `trails/climate-template.html` - Template for climate data pages
+- `trails/climate-template.html` - Template for climate data pages.
+  The three driest and two wettest months are labelled in words and shaded amber and blue, never as good and bad: the driest months of a southern trail can be its fire-season closure.
 - `trails/plan-template.html` - Template for plan visualization pages
 - `trails/plan-shell.html` - The one copy of the plan page's `#plan-shell` markup (header + three panels).
   `build-trails.ts` inlines it into `plan-template.html` and the `plan-shell` Vite plugin inlines it into `my-plan.html` at the `<!-- @plan-shell -->` marker, with per-page header fills from `scripts/lib/plan-shell.ts`
