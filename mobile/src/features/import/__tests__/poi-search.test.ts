@@ -58,6 +58,10 @@ jest.mock('expo-file-system', () => {
       delete: jest.fn(() => {
         delete mockFiles[uri];
       }),
+      rename: jest.fn((name: string) => {
+        mockFiles[`${uri.slice(0, uri.lastIndexOf('/'))}/${name}`] = mockFiles[uri];
+        delete mockFiles[uri];
+      }),
     };
   });
   const MockDirectory = jest.fn().mockImplementation((...args: unknown[]) => {

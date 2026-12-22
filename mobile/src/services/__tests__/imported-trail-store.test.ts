@@ -10,6 +10,7 @@
 
 import {
   saveImportedTrail,
+  saveImportedTrailPois,
   readImportedTrail,
   deleteImportedTrailEverywhere,
   importedTrailFile,
@@ -19,7 +20,6 @@ import { getImportedTrail, listImportedTrails } from '../../db/imported-trails-r
 import { usePlanInputsStore } from '../../features/plan/plan-inputs-store';
 import { createMigratedTestDb } from '../../db/__tests__/test-helpers';
 import type { TrailJson } from '../trail-assets';
-import { File } from 'expo-file-system';
 
 // ---------------------------------------------------------------------------
 // Mock filesystem
@@ -27,6 +27,7 @@ import { File } from 'expo-file-system';
 
 const mockFiles: Record<string, string> = {};
 const mockDirs: Record<string, boolean> = {};
+let mockDiskFull = false;
 
 jest.mock('expo-file-system', () => {
   function join(args: unknown[]): string {
@@ -57,9 +58,18 @@ jest.mock('expo-file-system', () => {
       writeSync: jest.fn((data: string) => {
         const parent = uri.slice(0, uri.lastIndexOf('/'));
         if (!mockDirs[parent]) throw new Error('ENOENT: parent directory missing');
+        // As the real one: truncated first, so a failure leaves a torn file.
+        if (mockDiskFull) {
+          mockFiles[uri] = data.slice(0, 20);
+          throw new Error('ENOSPC');
+        }
         mockFiles[uri] = data;
       }),
       delete: jest.fn(() => {
+        delete mockFiles[uri];
+      }),
+      rename: jest.fn((name: string) => {
+        mockFiles[`${uri.slice(0, uri.lastIndexOf('/'))}/${name}`] = mockFiles[uri];
         delete mockFiles[uri];
       }),
     };
@@ -94,6 +104,7 @@ jest.mock('expo-file-system', () => {
 beforeEach(() => {
   for (const k of Object.keys(mockFiles)) delete mockFiles[k];
   for (const k of Object.keys(mockDirs)) delete mockDirs[k];
+  mockDiskFull = false;
   usePlanInputsStore.setState({ byTrail: {} });
   jest.clearAllMocks();
 });
@@ -271,14 +282,7 @@ describe('saveImportedTrail', () => {
     // File first, row second: a failed write must leave NOTHING listed, rather
     // than a guide that lists fine and then opens onto missing data.
     const db = await createMigratedTestDb();
-    const RealFile = File as unknown as jest.Mock;
-    RealFile.mockImplementationOnce(() => ({
-      uri: 'file:///mock/document/trails/u_abc123.json',
-      exists: false,
-      writeSync: () => {
-        throw new Error('ENOSPC');
-      },
-    }));
+    mockDiskFull = true;
 
     let message = '';
     try {
@@ -288,6 +292,35 @@ describe('saveImportedTrail', () => {
     }
     expect(message).toBe('ENOSPC');
     expect(await listImportedTrails(db as never)).toHaveLength(0);
+    // Nor the torn copy, on a phone that is short of space.
+    expect(mockFiles).toEqual({});
+  });
+
+  it('leaves the guide already on the phone whole when writing over it fails', async () => {
+    const db = await createMigratedTestDb();
+    const trail = makeTrail();
+    await saveImportedTrail(db as never, trail, META);
+
+    mockDiskFull = true;
+    await expect(saveImportedTrail(db as never, trail, META)).rejects.toThrow('ENOSPC');
+    expect(await readImportedTrail('u_abc123')).toEqual(trail);
+
+    await expect(saveImportedTrailPois('u_abc123', [])).rejects.toThrow('ENOSPC');
+    expect(await readImportedTrail('u_abc123')).toEqual(trail);
+  });
+
+  it('still opens a guide whose replacement was stopped before the rename', async () => {
+    const db = await createMigratedTestDb();
+    const trail = makeTrail();
+    await saveImportedTrail(db as never, trail, META);
+    const live = 'file:///mock/document/trails/u_abc123.json';
+    mockFiles[`${live}.tmp`] = mockFiles[live];
+    delete mockFiles[live];
+
+    expect(await readImportedTrail('u_abc123')).toEqual(trail);
+
+    await deleteImportedTrailEverywhere(db as never, 'u_abc123');
+    expect(await readImportedTrail('u_abc123')).toBeNull();
   });
 });
 
