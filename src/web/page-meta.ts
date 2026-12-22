@@ -2,6 +2,7 @@
  * The `<head>` lines search engines and link previews read — description,
  * canonical address, Open Graph and Twitter card. Added at build time by the
  * `page-meta` plugin in `vite.config.ts`, so the page templates carry none of it.
+ * Also the site's `sitemap.xml`, which `public/robots.txt` points to.
  *
  * Trail pages are described from the trail index (name, length, region).
  * A page not listed here (the admin tools, the pages for an import that exists
@@ -95,4 +96,16 @@ export function inlinePageMeta(pageHtml: string, page: string, trails: readonly 
     '<meta name="twitter:card" content="summary">',
   ].filter(line => line !== '');
   return pageHtml.replace(title[0], () => [title[0], ...lines].join('\n  '));
+}
+
+/** `sitemap.xml`: the site's own pages, the policies and every trail page. */
+export function sitemapXml(trails: readonly CuratedTrailEntry[]): string {
+  const paths = [
+    ...Object.values(PAGES).flatMap(p => (p.path === null ? [] : [p.path])),
+    '/terms.html',
+    '/privacy.html',
+    ...trails.map(t => `/trails/${encodeURIComponent(t.id)}/`),
+  ];
+  const urls = paths.map(p => `  <url><loc>${escapeHtml(SITE_ORIGIN + p)}</loc></url>`).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }

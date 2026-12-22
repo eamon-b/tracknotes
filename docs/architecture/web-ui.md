@@ -28,10 +28,16 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   "On the map" (`landing-map.ts`, issue #163) follows the Community section's rule (shown only when the API is set; a failed list still shows the curated markers): one circle marker per curated trail (index `start`) and community route (summary `start`, else its bbox centre) the filter keeps, popups linking to each page;
   no track is downloaded.
   Leaflet (the trail pages' unpkg build and SRI hashes) is injected only when the map nears the viewport (IntersectionObserver), longitudes are unwrapped so the fit is Pacific-centred when that is tighter, and marker colours are theme tokens restyled on `onThemeChange`.
+  The search (`trail-search.ts`) ignores accents, dashes, apostrophes and word order, treats "Mt" and "Mount" alike, knows country and state codes, and needs every word typed; a word of one or two letters matches only the start of a word.
+  While a filter is on, a status line says how many trails it keeps (announced to screen readers) with a Clear button beside it, and the jump links to each country and section are hidden.
+  The filter bar, jump links and curated list are also drawn into `index.html` at build time (`landing-static.ts`, the `landing-static` Vite plugin, from the same functions in `landing-cards.ts`), so the list needs neither the script nor `index.json`; `index.ts` leaves it in place when it would draw the same.
+  Files the Vite config loads this way import `src/lib` by relative path, not `@lib`.
+  A trail index that fails or takes longer than 20 s shows an error with "Try again", over the built-in list when no filter is on.
   Rendering is pure and tested in `index.test.ts` and `landing-map.test.ts`;
   styles in `trail-list.css`
 - `styles.css` - Global styles and the light/dark theme tokens
 - `theme.ts` - Light/dark/system theme: applies `data-theme` to `<html>`, renders the toggle, and exposes `onThemeChange()`/`themeColor()` so canvas and Chart.js code can follow the theme
+- `page-meta.ts` - The description, canonical address and link-preview tags of every public page, trail pages included (described from the trail index), and `sitemap.xml`; the `page-meta` Vite plugin adds them, so a new public page needs an entry there. `public/robots.txt` names the sitemap
 - `theme-head.ts` - The pre-paint theme script and the `@theme-head` marker inliner (see **Name and address** above)
 - `trails/trail-template.html` - Template for individual trail pages
 - `trails/trail-viewer.ts` - Interactive trail viewer (map, elevation profile, waypoints).
