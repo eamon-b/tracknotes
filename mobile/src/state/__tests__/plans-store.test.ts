@@ -434,3 +434,35 @@ describe('plans-store: several named plans per trail (#400)', () => {
     expect(selectPlanError(TRAIL)(store())).toMatch(/at most 20 plans/);
   });
 });
+
+describe('an edit made before the screen has caught up with a sync', () => {
+  // A pull writes SQLite first and refreshes the cache afterwards, one trail at
+  // a time. A tap in that gap used to be built on the cached copy and stored
+  // over the other device's edits, then sent as the newest document.
+  it('builds on the synced copy in SQLite, keeping both devices’ edits', async () => {
+    const created = await store().apply(TRAIL, (p) => toggleStop(p, CAMP), { name: 'Larapinta' });
+    const fromWeb: PlanDocument = {
+      ...toggleStop(created!, HUT),
+      startDate: '2026-10-01',
+      updatedAt: new Date(Date.parse(created!.updatedAt) + 60_000).toISOString(),
+    };
+    expect(await plansRepo.upsertServer(db, fromWeb)).toBe(true);
+
+    const edited = await store().apply(TRAIL, (p) => setPlanName(p, 'Week one'));
+
+    expect(edited?.name).toBe('Week one');
+    expect(edited?.startDate).toBe('2026-10-01');
+    expect(edited?.stops.map((s) => s.name)).toEqual(['Standley Chasm', 'Serpentine Chalet']);
+    expect((await plansRepo.getByTrail(db, TRAIL))?.stops).toHaveLength(2);
+  });
+
+  it('still edits the plan shown when it was deleted on another device', async () => {
+    const created = await store().apply(TRAIL, (p) => toggleStop(p, CAMP), { name: 'Larapinta' });
+    await plansRepo.tombstone(db, created!.id);
+
+    const edited = await store().apply(TRAIL, (p) => setPlanName(p, 'Kept'));
+
+    expect(edited?.id).toBe(created!.id);
+    expect(edited?.stops).toHaveLength(1);
+  });
+});

@@ -31,7 +31,8 @@ function isHost(node: TestInstance): boolean {
 }
 
 function count(tree: ReactTestRenderer, label: string): number {
-  return tree.root.findAll((n) => isHost(n) && n.props.accessibilityLabel === label).length;
+  return tree.root.findAll((n) => isHost(n) && String(n.props.accessibilityLabel).startsWith(label))
+    .length;
 }
 
 function press(tree: ReactTestRenderer, label: string): void {

@@ -98,10 +98,13 @@ import {
 } from '../../../src/features/plan/plan-adapters';
 import {
   planDirectionOf,
+  stopAtActiveKm,
   stopCandidates,
   stopKeyOf,
   stopLegs,
+  stopRowKeys,
   toggleTargetOf,
+  withStopRows,
   type StopCandidate,
 } from '../../../src/features/plan/plan-stops';
 import {
@@ -111,6 +114,7 @@ import {
   suggestionCriteria,
   suggestionStart,
   type SearchCandidate,
+  type SuggestStart,
 } from '../../../src/features/plan/plan-suggest';
 import { NextDaysCard } from '../../../src/features/plan/NextDaysCard';
 import {
@@ -146,10 +150,19 @@ import { WaterCarryCard } from '../../../src/features/plan/WaterCarryCard';
 import { PlanThresholdsCard } from '../../../src/features/plan/PlanThresholdsCard';
 import { StopIssuesCard } from '../../../src/features/plan/StopIssuesCard';
 import { dayEndWarning, stopIssueRows } from '../../../src/features/plan/stop-issues';
+import { PlanUndoBar } from '../../../src/features/plan/PlanUndoBar';
+import {
+  applyUndoable,
+  canUndo,
+  undoEditor,
+  type PlanUndo,
+} from '../../../src/features/plan/plan-undo';
 import { PlanExportCard } from '../../../src/features/plan/PlanExportCard';
 import { sharePlanExport, type PlanExportKind } from '../../../src/features/plan/plan-export-share';
 import { planExportTrail, thinTrackNote } from '../../../src/features/plan/plan-export-trail';
 import { watchExportRouteParams } from '../../../src/features/watch-export/watch-export-model';
+
+const NO_KEYS: ReadonlySet<string> = new Set();
 
 export default function PlanScreen() {
   const { colors } = useTheme();
@@ -495,9 +508,27 @@ export default function PlanScreen() {
   };
 
   const [showAllWaypoints, setShowAllWaypoints] = useState(false);
+  const allCandidates = useMemo(
+    () => stopCandidates(trail, planDirection, { all: true }),
+    [trail, planDirection],
+  );
+  const overnight = useMemo(() => stopCandidates(trail, planDirection), [trail, planDirection]);
+  // The plan's own stops are listed whatever they are, and a place unticked
+  // here stays for the visit, so its row does not go from under the finger.
+  const [listed, setListed] = useState<{ planId: string; keys: ReadonlySet<string> }>({
+    planId: '',
+    keys: new Set(),
+  });
+  const kept = listed.planId === displayPlan.id ? listed.keys : NO_KEYS;
+  const stopKeys = useMemo(
+    () => stopRowKeys(allCandidates, displayPlan, kept),
+    [allCandidates, displayPlan, kept],
+  );
+  // Adjusted during render: an effect would drop the row for one frame.
+  if (stopKeys !== kept) setListed({ planId: displayPlan.id, keys: stopKeys });
   const candidates = useMemo(
-    () => stopCandidates(trail, planDirection, { all: showAllWaypoints }),
-    [trail, planDirection, showAllWaypoints],
+    () => (showAllWaypoints ? allCandidates : withStopRows(overnight, allCandidates, stopKeys)),
+    [showAllWaypoints, allCandidates, overnight, stopKeys],
   );
 
   // Each row's day so far: from the stop before it, resetting at every stop.
@@ -549,20 +580,33 @@ export default function PlanScreen() {
     },
     [applyEdit, trailId, baseTrail, planDefaults],
   );
-  const setAlternate = useCallback(
-    (name: string, take: boolean) => {
-      void applyEdit(
-        trailId,
-        (p) => setPlanAlternate(p, plannableTrail(baseTrail), name, take),
-        planDefaults,
-      );
+  // The edits that can take a stop out, with its nights, note and booking, go
+  // through here so they can be taken back (`plan-undo.ts`).
+  const [lastUndo, setLastUndo] = useState<PlanUndo | null>(null);
+  const undo = canUndo(plan, lastUndo) ? lastUndo : null;
+  const editWithUndo = useCallback(
+    async (fn: (stored: PlanDocument) => PlanDocument, opts?: { ifHeld?: boolean }) => {
+      const next = await applyUndoable((e) => applyEdit(trailId, e, planDefaults), fn, opts);
+      if (next !== undefined) setLastUndo(next);
     },
-    [applyEdit, trailId, baseTrail, planDefaults],
+    [applyEdit, trailId, planDefaults, setLastUndo],
+  );
+  const setAlternate = useCallback(
+    (name: string, take: boolean) =>
+      void editWithUndo((p) => setPlanAlternate(p, plannableTrail(baseTrail), name, take)),
+    [editWithUndo, baseTrail],
   );
   const totalKm = trail.track.totalDistance;
   const onToggleStop = useCallback(
-    (c: StopCandidate) => edit((p) => toggleStop(p, toggleTargetOf(c), { totalKm })),
-    [edit, totalKm],
+    (c: StopCandidate) =>
+      void editWithUndo(
+        (stored) =>
+          editPlanOnRoute(stored, plannableTrail(baseTrail), (p) =>
+            toggleStop(p, toggleTargetOf(c), { totalKm }),
+          ),
+        { ifHeld: true },
+      ),
+    [editWithUndo, baseTrail, totalKm],
   );
   const onStopNights = useCallback(
     (c: StopCandidate, nights: number) => edit((p) => setNights(p, stopKeyOf(c), nights)),
@@ -594,10 +638,14 @@ export default function PlanScreen() {
   const criteria = suggestionCriteria(suggestPrefs, prefs.dailyHours);
   // A result belongs to the inputs it was searched with; any change hides it
   // rather than showing plans that no longer answer the question on screen.
+  // The hiker's own km is not one of them: every GPS fix moves it a little, and
+  // the options would go while they were being read. The card says where the
+  // search started instead.
   const searchKey = JSON.stringify([
     suggestPrefs,
     criteria,
-    start.km,
+    start.kind,
+    start.kind === 'here' ? null : start.km,
     baseKmh,
     sectionConfig.startKm,
     sectionConfig.endKm,
@@ -605,13 +653,15 @@ export default function PlanScreen() {
   ]);
   const [search, setSearch] = useState<{
     key: string;
+    start: SuggestStart;
     result: SuggestDaysResult<SearchCandidate>;
   } | null>(null);
-  const suggestion = search?.key === searchKey ? search.result : undefined;
+  const shownSearch = search?.key === searchKey ? search : undefined;
   const runSuggest = () => {
     if (!criteria || !isSearchable(criteria)) return;
     setSearch({
       key: searchKey,
+      start,
       result: suggestNextDays(trail, {
         start,
         section: sectionConfig,
@@ -623,9 +673,14 @@ export default function PlanScreen() {
     });
   };
   const applyChosen = (chosen: SuggestedPlan<SearchCandidate>) => {
-    const startKm = start.km;
-    const total = trail.track.totalDistance;
-    edit((p) => applySuggestion(p, startKm, chosen, total));
+    if (!search) return;
+    // From where the search ran, which is where the chosen days start.
+    const startKm = search.start.km;
+    void editWithUndo((stored) =>
+      editPlanOnRoute(stored, plannableTrail(baseTrail), (p) =>
+        applySuggestion(p, startKm, chosen, totalKm),
+      ),
+    );
     setSearch(null);
   };
 
@@ -651,253 +706,268 @@ export default function PlanScreen() {
   }, []);
 
   return (
-    <KeyboardAwareScrollView
-      ref={scrollRef}
-      style={[styles.root, { backgroundColor: colors.background }]}
-    >
-      <View ref={contentRef} style={styles.content}>
-        <Stack.Screen
-          options={{
-            headerRight: () => (
-              <HeaderActions>
-                <HeaderIconButton
-                  name="cog"
-                  accessibilityLabel="Plan settings"
-                  onPress={() => setSettingsOpen(true)}
-                />
-              </HeaderActions>
-            ),
-          }}
-        />
-
-        <PlanSettingsSummary
-          name={displayPlan.name || trail.config.name}
-          startDate={displayPlan.startDate}
-          startZeroDays={startZeroDaysOf(displayPlan)}
-          pace={prefs.pace}
-          dailyHours={prefs.dailyHours}
-          sectionLabel={sectionLabel}
-          directionLabel={directionLabel}
-          onPress={() => setSettingsOpen(true)}
-        />
-
-        {/* The way into the resupply planner, with its headline in one line. */}
-        <ResupplyEntryRow
-          summary={resupplyEntryText(resupplyEntrySummary, {
-            hasOptions: extras.resupplyGroups.length > 0,
-            undecided: undecidedCount(
-              extras.resupplyGroups,
-              resupplyStops,
-              validSection ? sectionConfig : null,
-            ),
-            wholeTrail: !validSection,
-          })}
-          onPress={() =>
-            router.push({
-              pathname: '/guide/[trailId]/resupply',
-              params: validSection
-                ? {
-                    trailId,
-                    startKm: String(sectionConfig.startKm),
-                    endKm: String(sectionConfig.endKm),
-                    startName: sectionConfig.startName,
-                    endName: sectionConfig.endName,
-                  }
-                : { trailId },
-            })
-          }
-        />
-
-        {notice !== null && (
-          <Text style={[styles.notice, { color: colors.danger }]} accessibilityRole="alert">
-            {notice}
-          </Text>
-        )}
-
-        <StopIssuesCard
-          notice={stopIssuesNotice(stopIssues)}
-          rows={stopIssueList}
-          onRemove={(row) =>
-            void applyEdit(trailId, (p) => removeStoredStop(p, row.issue.stop), planDefaults)
-          }
-        />
-
-        <PlanSettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)}>
-          <PlanSwitcherCard
-            plans={switcherPlans}
-            activeId={plan?.id ?? null}
-            canAdd={canAddPlan(storedPlans?.length ?? 0)}
-            localOnly={!isServerKnown(trailId)}
-            onSwitch={(id) => void switchPlan(trailId, id)}
-            onNew={() => void createPlan(trailId, planDefaults)}
-            onDuplicate={() => void duplicateStoredPlan(trailId, trailName)}
-            onDelete={() => {
-              if (plan) void deleteStoredPlan(trailId, plan.id);
+    <View style={styles.root}>
+      <KeyboardAwareScrollView
+        ref={scrollRef}
+        style={[styles.root, { backgroundColor: colors.background }]}
+      >
+        <View ref={contentRef} style={styles.content}>
+          <Stack.Screen
+            options={{
+              headerRight: () => (
+                <HeaderActions>
+                  <HeaderIconButton
+                    name="cog"
+                    accessibilityLabel="Plan settings"
+                    onPress={() => setSettingsOpen(true)}
+                  />
+                </HeaderActions>
+              ),
             }}
           />
-          <PlanHeaderCard
-            name={displayPlan.name}
-            namePlaceholder={trail.config.name}
-            startDate={displayPlan.startDate}
-            directionLabel={directionLabel}
-            onName={(name) => edit((p) => setPlanName(p, name))}
-            onStartDate={(iso) => edit((p) => setStartDate(p, iso))}
-            startZeroDays={startZeroDaysOf(displayPlan)}
-            onStartZeroDays={(direction) => edit(startZeroDaysStepEditor(direction))}
-          />
-          <PlanInputsCard
-            options={options}
-            startIdx={startIdx}
-            endIdx={endIdx}
-            dailyHours={prefs.dailyHours}
-            pace={prefs.pace}
-            units={units}
-            onStartIdx={setStartIdx}
-            onEndIdx={setEndIdx}
-            onDailyHours={(h) => setDailyHours(trailId, h)}
-            onPace={(p) => setPace(trailId, p)}
-            onResetSection={resetSection}
-          />
-          <PlanThresholdsCard
-            dryStretchKm={prefs.dryStretchKm}
-            foodGramsPerDay={prefs.foodGramsPerDay}
-            longCarryDays={prefs.longCarryDays}
-            units={units}
-            onChange={(key, value) => setThreshold(trailId, key, value)}
-          />
-        </PlanSettingsSheet>
 
-        {!validSection ? (
-          <View
-            style={[styles.guard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          >
-            <Text style={[styles.guardText, { color: colors.textSecondary }]}>
-              Choose a start before the end to build a plan.
+          <PlanSettingsSummary
+            name={displayPlan.name || trail.config.name}
+            startDate={displayPlan.startDate}
+            startZeroDays={startZeroDaysOf(displayPlan)}
+            pace={prefs.pace}
+            dailyHours={prefs.dailyHours}
+            sectionLabel={sectionLabel}
+            directionLabel={directionLabel}
+            onPress={() => setSettingsOpen(true)}
+          />
+
+          {/* The way into the resupply planner, with its headline in one line. */}
+          <ResupplyEntryRow
+            summary={resupplyEntryText(resupplyEntrySummary, {
+              hasOptions: extras.resupplyGroups.length > 0,
+              undecided: undecidedCount(
+                extras.resupplyGroups,
+                resupplyStops,
+                validSection ? sectionConfig : null,
+              ),
+              wholeTrail: !validSection,
+            })}
+            onPress={() =>
+              router.push({
+                pathname: '/guide/[trailId]/resupply',
+                params: validSection
+                  ? {
+                      trailId,
+                      startKm: String(sectionConfig.startKm),
+                      endKm: String(sectionConfig.endKm),
+                      startName: sectionConfig.startName,
+                      endName: sectionConfig.endName,
+                    }
+                  : { trailId },
+              })
+            }
+          />
+
+          {notice !== null && (
+            <Text style={[styles.notice, { color: colors.danger }]} accessibilityRole="alert">
+              {notice}
             </Text>
-          </View>
-        ) : (
-          <>
+          )}
+
+          <StopIssuesCard
+            notice={stopIssuesNotice(stopIssues)}
+            rows={stopIssueList}
+            onRemove={(row) => void editWithUndo((p) => removeStoredStop(p, row.issue.stop))}
+          />
+
+          <PlanSettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)}>
+            <PlanSwitcherCard
+              plans={switcherPlans}
+              activeId={plan?.id ?? null}
+              canAdd={canAddPlan(storedPlans?.length ?? 0)}
+              localOnly={!isServerKnown(trailId)}
+              onSwitch={(id) => void switchPlan(trailId, id)}
+              onNew={() => void createPlan(trailId, planDefaults)}
+              onDuplicate={() => void duplicateStoredPlan(trailId, trailName)}
+              onDelete={() => {
+                if (plan) void deleteStoredPlan(trailId, plan.id);
+              }}
+            />
+            <PlanHeaderCard
+              name={displayPlan.name}
+              namePlaceholder={trail.config.name}
+              startDate={displayPlan.startDate}
+              directionLabel={directionLabel}
+              onName={(name) => edit((p) => setPlanName(p, name))}
+              onStartDate={(iso) => edit((p) => setStartDate(p, iso))}
+              startZeroDays={startZeroDaysOf(displayPlan)}
+              onStartZeroDays={(direction) => edit(startZeroDaysStepEditor(direction))}
+            />
+            <PlanInputsCard
+              options={options}
+              startIdx={startIdx}
+              endIdx={endIdx}
+              dailyHours={prefs.dailyHours}
+              pace={prefs.pace}
+              units={units}
+              onStartIdx={setStartIdx}
+              onEndIdx={setEndIdx}
+              onDailyHours={(h) => setDailyHours(trailId, h)}
+              onPace={(p) => setPace(trailId, p)}
+              onResetSection={resetSection}
+            />
+            <PlanThresholdsCard
+              dryStretchKm={prefs.dryStretchKm}
+              foodGramsPerDay={prefs.foodGramsPerDay}
+              longCarryDays={prefs.longCarryDays}
+              units={units}
+              onChange={(key, value) => setThreshold(trailId, key, value)}
+            />
+          </PlanSettingsSheet>
+
+          {!validSection ? (
             <View
               style={[
-                styles.summary,
-                { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                styles.guard,
+                { backgroundColor: colors.surface, borderColor: colors.border },
               ]}
             >
-              <SummaryStat label="Days" value={String(plannedDays.length)} />
-              <SummaryStat label="Planned" value={formatDistance(plannedKm, units)} />
-              <SummaryStat label="Avg/day" value={formatDistance(effectiveDailyKm, units)} />
-              <SummaryStat
-                label="Not planned"
-                value={formatDistance(unplanned ? unplanned.distanceKm : 0, units)}
-              />
+              <Text style={[styles.guardText, { color: colors.textSecondary }]}>
+                Choose a start before the end to build a plan.
+              </Text>
             </View>
+          ) : (
+            <>
+              <View
+                style={[
+                  styles.summary,
+                  { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+                ]}
+              >
+                <SummaryStat label="Days" value={String(plannedDays.length)} />
+                <SummaryStat label="Planned" value={formatDistance(plannedKm, units)} />
+                <SummaryStat label="Avg/day" value={formatDistance(effectiveDailyKm, units)} />
+                <SummaryStat
+                  label="Not planned"
+                  value={formatDistance(unplanned ? unplanned.distanceKm : 0, units)}
+                />
+              </View>
 
-            <NextDaysCard
-              prefs={suggestPrefs}
-              onPrefs={(next) => setSuggestPrefs(trailId, next)}
-              start={start}
-              hasFix={currentKm !== null}
-              hasLastStop={
-                suggestionStart(displayPlan, sectionConfig, trail.track.totalDistance, null, true)
-                  .kind === 'stop'
-              }
-              onUseLocation={position.isTracking ? undefined : () => void position.start()}
-              preferLastStop={preferLastStop}
-              onPreferLastStop={setPreferLastStop}
-              dailyHours={prefs.dailyHours}
-              units={units}
-              result={suggestion}
-              blocked={
-                criteria === null
-                  ? 'Switch on at least one range to suggest plans.'
-                  : !isSearchable(criteria)
-                    ? 'Give at least one range a maximum.'
-                    : null
-              }
-              onSuggest={runSuggest}
-              onApply={applyChosen}
-              expanded={nextDaysOpen}
-              onExpandedChange={setNextDaysOpen}
-            />
-
-            <Section
-              title="Day splits"
-              subtitle={
-                distanceOnly
-                  ? "Distance-only estimate — no elevation data, so climbing time isn't included."
-                  : undefined
-              }
-            >
-              <PoiFilterChips pois={planPois} />
-              <DaySplitList
-                days={plannedDays}
-                unplanned={unplanned}
-                startZeroDays={startZeroDaysOf(displayPlan)}
-                units={units}
-                // A trail never enriched with POIs says nothing, rather than
-                // implying OSM found nothing along every day.
-                pois={trail.pois === undefined ? undefined : visiblePois}
-                endWarning={endWarning}
-                onDayPress={(day) =>
-                  router.push({
-                    pathname: '/guide/[trailId]/day',
-                    params: { trailId, ...dayRouteParams(day, sectionConfig) },
-                  })
+              <NextDaysCard
+                prefs={suggestPrefs}
+                onPrefs={(next) => setSuggestPrefs(trailId, next)}
+                start={start}
+                hasFix={currentKm !== null}
+                hasLastStop={
+                  suggestionStart(displayPlan, sectionConfig, trail.track.totalDistance, null, true)
+                    .kind === 'stop'
                 }
-              />
-            </Section>
-
-            <Section
-              title="Stops"
-              subtitle="Tap a place to make it a stop. Tap it again to take it out."
-            >
-              <StopsSection
-                candidates={candidates}
-                plan={plan ? displayPlan : undefined}
-                alternates={alternates}
-                onAlternate={setAlternate}
-                pois={trail.pois}
+                onUseLocation={position.isTracking ? undefined : () => void position.start()}
+                preferLastStop={preferLastStop}
+                onPreferLastStop={setPreferLastStop}
+                dailyHours={prefs.dailyHours}
                 units={units}
-                legs={legs}
-                offTrailM={offTrailById}
-                showClimb={!distanceOnly}
-                showAll={showAllWaypoints}
-                onShowAll={setShowAllWaypoints}
-                onToggle={onToggleStop}
-                onNights={onStopNights}
-                onNote={onStopNote}
-                onBooked={onStopBooked}
-                currentKm={currentKm}
-                onHereLayout={onHereLayout}
-                onShowOnMap={showOnMap}
-              />
-            </Section>
-
-            <Section title="Water carries">
-              <WaterCarryCard
-                carries={extras.topWaterCarries}
-                hasData={extras.water.hasWaterData}
-                dryStretchKm={prefs.dryStretchKm}
-                units={units}
-              />
-            </Section>
-
-            <Section title="Export">
-              <PlanExportCard
-                canExportCalendar={canExportIcs({ plan: displayPlan, days: plannedDays })}
-                onExport={exportPlan}
-                onForWatch={() =>
-                  router.push({
-                    pathname: '/guide/[trailId]/watch-export',
-                    params: { trailId, ...watchExportRouteParams(sectionConfig) },
-                  })
+                result={shownSearch?.result}
+                resultStart={shownSearch?.start}
+                blocked={
+                  criteria === null
+                    ? 'Switch on at least one range to suggest plans.'
+                    : !isSearchable(criteria)
+                      ? 'Give at least one range a maximum.'
+                      : null
                 }
+                onSuggest={runSuggest}
+                onApply={applyChosen}
+                expanded={nextDaysOpen}
+                onExpandedChange={setNextDaysOpen}
               />
-            </Section>
-          </>
-        )}
-      </View>
-    </KeyboardAwareScrollView>
+
+              <Section
+                title="Day splits"
+                subtitle={
+                  distanceOnly
+                    ? "Distance-only estimate — no elevation data, so climbing time isn't included."
+                    : undefined
+                }
+              >
+                <PoiFilterChips pois={planPois} />
+                <DaySplitList
+                  days={plannedDays}
+                  unplanned={unplanned}
+                  startZeroDays={startZeroDaysOf(displayPlan)}
+                  units={units}
+                  // A trail never enriched with POIs says nothing, rather than
+                  // implying OSM found nothing along every day.
+                  pois={trail.pois === undefined ? undefined : visiblePois}
+                  endWarning={endWarning}
+                  endStop={(km) => stopAtActiveKm(displayPlan, km, planDirection, totalKm)}
+                  onDayPress={(day) =>
+                    router.push({
+                      pathname: '/guide/[trailId]/day',
+                      params: { trailId, ...dayRouteParams(day, sectionConfig) },
+                    })
+                  }
+                />
+              </Section>
+
+              <Section
+                title="Stops"
+                subtitle="Tap a place to make it a stop. Tap it again to take it out."
+              >
+                <StopsSection
+                  candidates={candidates}
+                  plan={plan ? displayPlan : undefined}
+                  alternates={alternates}
+                  onAlternate={setAlternate}
+                  pois={trail.pois}
+                  units={units}
+                  legs={legs}
+                  offTrailM={offTrailById}
+                  showClimb={!distanceOnly}
+                  showAll={showAllWaypoints}
+                  onShowAll={setShowAllWaypoints}
+                  onToggle={onToggleStop}
+                  onNights={onStopNights}
+                  onNote={onStopNote}
+                  onBooked={onStopBooked}
+                  currentKm={currentKm}
+                  onHereLayout={onHereLayout}
+                  onShowOnMap={showOnMap}
+                />
+              </Section>
+
+              <Section title="Water carries">
+                <WaterCarryCard
+                  carries={extras.topWaterCarries}
+                  hasData={extras.water.hasWaterData}
+                  dryStretchKm={prefs.dryStretchKm}
+                  units={units}
+                />
+              </Section>
+
+              <Section title="Export">
+                <PlanExportCard
+                  canExportCalendar={canExportIcs({ plan: displayPlan, days: plannedDays })}
+                  onExport={exportPlan}
+                  onForWatch={() =>
+                    router.push({
+                      pathname: '/guide/[trailId]/watch-export',
+                      params: { trailId, ...watchExportRouteParams(sectionConfig) },
+                    })
+                  }
+                />
+              </Section>
+            </>
+          )}
+        </View>
+      </KeyboardAwareScrollView>
+      {undo && (
+        <PlanUndoBar
+          text={undo.text}
+          onUndo={() => {
+            void applyEdit(trailId, undoEditor(undo), planDefaults);
+            setLastUndo(null);
+          }}
+          onDismiss={() => setLastUndo(null)}
+        />
+      )}
+    </View>
   );
 }
 

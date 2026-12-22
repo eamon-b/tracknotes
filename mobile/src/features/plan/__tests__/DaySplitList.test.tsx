@@ -78,10 +78,10 @@ describe('DaySplitList', () => {
   it('shows the date when the plan has a start date', () => {
     const tree = render([day({ date: '2026-10-01' }), day({ dayNumber: 2, date: '2026-10-02' })]);
     const text = allText(tree);
-    expect(text).toContain('2026-10-01');
-    expect(text).toContain('2026-10-02');
+    expect(text).toContain('Thu 1 Oct 2026');
+    expect(text).toContain('Fri 2 Oct 2026');
     // No start date, no date line.
-    expect(allText(render([day({})]))).not.toContain('2026-');
+    expect(allText(render([day({})]))).not.toContain('2026');
   });
 
   it('states the daylight beside the date, in the estimate\u2019s own form, and a walk longer than it', () => {
@@ -89,7 +89,7 @@ describe('DaySplitList', () => {
     const short = allText(
       render([day({ date: '2026-06-21', latitude: -37.81, estimatedHours: 8 })]),
     );
-    expect(short).toContain('2026-06-21 · 9.5 h daylight');
+    expect(short).toContain('Sun 21 Jun 2026 · 9.5 h daylight');
     expect(short).not.toContain('more walking than daylight');
 
     const long = allText(
@@ -147,7 +147,8 @@ describe('DaySplitList', () => {
       return tree.root.findAll(
         (n) =>
           typeof (n as unknown as { type?: unknown }).type === 'string' &&
-          n.props.accessibilityLabel === 'Not planned yet',
+          typeof n.props.accessibilityLabel === 'string' &&
+          n.props.accessibilityLabel.startsWith('Not planned yet: Serpentine Chalet to'),
       );
     }
 

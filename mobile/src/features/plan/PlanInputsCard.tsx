@@ -5,17 +5,20 @@
  * Waypoint steppers (not sliders) are deliberate: section hikers pick real
  * named endpoints ("Prevelly → Gracetown"), the boundaries snap to actual
  * waypoints for free, and discrete ◀/▶ taps drive cleanly over adb with no
- * fiddly drag.
+ * fiddly drag. A step is one waypoint, and a long trail has hundreds (the CDT
+ * 500), so tapping an end's name finds it by name instead.
  */
 
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatDistance } from '@lib/format-distance';
+import { nameMatches, nameQuery } from '@lib/name-filter';
 import { useTheme } from '../../theme';
 import { glyphSizes, radii, spacing, touchTarget, typography } from '../../tokens';
 import type { Units } from '../../state/settings-store';
 import { SegmentedControl } from '../guide/SegmentedControl';
 import type { Pace, WaypointOption } from './plan-adapters';
+import { PlanFilterInput } from './PlanFilterInput';
 import { MAX_DAILY_HOURS, MIN_DAILY_HOURS } from './plan-inputs-store';
 
 const PACE_OPTIONS: { value: Pace; label: string }[] = [
@@ -74,6 +77,10 @@ export function PlanInputsCard(props: PlanInputsCardProps) {
         canNext={startIdx < endIdx - 1}
         onPrev={() => props.onStartIdx(startIdx - 1)}
         onNext={() => props.onStartIdx(startIdx + 1)}
+        options={options}
+        first={0}
+        last={endIdx - 1}
+        onPick={props.onStartIdx}
       />
       <BoundaryRow
         label="End"
@@ -84,6 +91,10 @@ export function PlanInputsCard(props: PlanInputsCardProps) {
         canNext={endIdx < options.length - 1}
         onPrev={() => props.onEndIdx(endIdx - 1)}
         onNext={() => props.onEndIdx(endIdx + 1)}
+        options={options}
+        first={startIdx + 1}
+        last={options.length - 1}
+        onPick={props.onEndIdx}
       />
 
       <View style={[styles.divider, { backgroundColor: colors.border }]} />
@@ -159,6 +170,10 @@ function BoundaryRow({
   canNext,
   onPrev,
   onNext,
+  options,
+  first,
+  last,
+  onPick,
 }: {
   label: string;
   name: string;
@@ -168,31 +183,135 @@ function BoundaryRow({
   canNext: boolean;
   onPrev: () => void;
   onNext: () => void;
+  options: WaypointOption[];
+  /** The options this end can be: the start stays before the end. */
+  first: number;
+  last: number;
+  onPick: (idx: number) => void;
 }) {
   const { colors } = useTheme();
+  const [finding, setFinding] = useState(false);
   return (
-    <View style={styles.boundaryRow}>
-      <StepButton
-        label="◀"
-        accessibilityLabel={`Previous ${label}`}
-        disabled={!canPrev}
-        onPress={onPrev}
-      />
-      <View style={styles.boundaryLabel}>
-        <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{label}</Text>
-        <Text style={[styles.boundaryName, { color: colors.textPrimary }]} numberOfLines={1}>
-          {name}
-        </Text>
-        <Text style={[styles.boundaryKm, { color: colors.textSecondary }]}>
-          {formatDistance(km, units)}
-        </Text>
+    <View style={styles.boundary}>
+      <View style={styles.boundaryRow}>
+        <StepButton
+          label="◀"
+          accessibilityLabel={`Previous ${label}`}
+          disabled={!canPrev}
+          onPress={onPrev}
+        />
+        <Pressable
+          onPress={() => setFinding(!finding)}
+          accessibilityRole="button"
+          accessibilityLabel={`${label}: ${name}, ${formatDistance(km, units)}`}
+          accessibilityHint="Finds a place by name"
+          accessibilityState={{ expanded: finding }}
+          style={({ pressed }) => [styles.boundaryLabel, pressed && styles.pressed]}
+        >
+          <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{label}</Text>
+          <Text style={[styles.boundaryName, { color: colors.accent }]} numberOfLines={2}>
+            {name}
+          </Text>
+          <Text style={[styles.boundaryKm, { color: colors.textSecondary }]}>
+            {formatDistance(km, units)}
+          </Text>
+        </Pressable>
+        <StepButton
+          label="▶"
+          accessibilityLabel={`Next ${label}`}
+          disabled={!canNext}
+          onPress={onNext}
+        />
       </View>
-      <StepButton
-        label="▶"
-        accessibilityLabel={`Next ${label}`}
-        disabled={!canNext}
-        onPress={onNext}
+      {finding && (
+        <BoundaryFinder
+          label={label}
+          units={units}
+          options={options}
+          first={first}
+          last={last}
+          onPick={(idx) => {
+            setFinding(false);
+            onPick(idx);
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
+/** Matches listed at once; the rest are a longer name away. */
+const MATCHES_SHOWN = 8;
+
+/** The section end's name search: type part of a name, tap the place. */
+function BoundaryFinder({
+  label,
+  units,
+  options,
+  first,
+  last,
+  onPick,
+}: {
+  label: string;
+  units: Units;
+  options: WaypointOption[];
+  first: number;
+  last: number;
+  onPick: (idx: number) => void;
+}) {
+  const { colors } = useTheme();
+  const [query, setQuery] = useState('');
+  const asked = nameQuery(query) !== '';
+  const matches = useMemo(
+    () =>
+      asked
+        ? options
+            .map((option, idx) => ({ option, idx }))
+            .filter(
+              ({ option, idx }) => idx >= first && idx <= last && nameMatches(option.name, query),
+            )
+        : [],
+    [asked, options, first, last, query],
+  );
+  const more = matches.length - MATCHES_SHOWN;
+  const note = !asked
+    ? null
+    : matches.length === 0
+      ? `No place matches ${label === 'Start' ? 'before the end' : 'after the start'} of the section.`
+      : more > 0
+        ? `${more} more. Type more of the name.`
+        : null;
+  return (
+    <View style={styles.finder}>
+      <PlanFilterInput
+        value={query}
+        onChange={setQuery}
+        placeholder={`Find the ${label.toLowerCase()} by name…`}
+        accessibilityLabel={`Find the section ${label.toLowerCase()} by name`}
       />
+      {matches.slice(0, MATCHES_SHOWN).map(({ option, idx }) => (
+        <Pressable
+          key={`${option.id}:${idx}`}
+          onPress={() => onPick(idx)}
+          accessibilityRole="button"
+          accessibilityLabel={`${label} at ${option.name}, ${formatDistance(option.km, units)}`}
+          style={({ pressed }) => [
+            styles.match,
+            { borderBottomColor: colors.border },
+            pressed && styles.pressed,
+          ]}
+        >
+          <Text style={[styles.matchName, { color: colors.textPrimary }]} numberOfLines={2}>
+            {option.name}
+          </Text>
+          <Text style={[styles.boundaryKm, { color: colors.textSecondary }]}>
+            {formatDistance(option.km, units)}
+          </Text>
+        </Pressable>
+      ))}
+      {note !== null && (
+        <Text style={[styles.boundaryKm, { color: colors.textSecondary }]}>{note}</Text>
+      )}
     </View>
   );
 }
@@ -241,6 +360,17 @@ const styles = StyleSheet.create({
   heading: { ...typography.titleSmall },
   reset: { ...typography.bodySmall, fontWeight: '700' },
 
+  boundary: { gap: spacing.sm },
+  finder: { gap: spacing.xs },
+  match: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    minHeight: touchTarget.min,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  matchName: { ...typography.bodySmall, flex: 1 },
   boundaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   boundaryLabel: { flex: 1, alignItems: 'center', gap: spacing.xs },
   boundaryName: { ...typography.titleSmall, textAlign: 'center' },

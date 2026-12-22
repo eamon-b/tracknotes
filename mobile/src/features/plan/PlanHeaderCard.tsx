@@ -23,6 +23,7 @@ import { isIsoDate } from '@lib/plan-editor';
 import { PLAN_LIMITS } from '@lib/plan-types';
 import { useTheme } from '../../theme';
 import { radii, spacing, touchTarget, typography } from '../../tokens';
+import { formatPlanDate } from './plan-format';
 import { useDraftField } from './use-draft-field';
 import { StepButton } from './PlanInputsCard';
 import { formatZeroDays, ZERO_DAYS_MAX } from './resupply-planner';
@@ -220,6 +221,11 @@ function StartDateField({
             },
           ]}
         />
+        {!error && isIsoDate(draft.trim()) && (
+          <Text style={[styles.error, { color: colors.textSecondary }]}>
+            {formatPlanDate(draft.trim())}
+          </Text>
+        )}
         {error && (
           <Text style={[styles.error, { color: colors.danger }]}>
             Use YYYY-MM-DD, e.g. 2026-10-01.

@@ -145,3 +145,37 @@ describe('PlanInputsCard', () => {
     expect(findByLabel(tree, 'Reset to full trail')).toHaveLength(0);
   });
 });
+
+describe('finding a section end by name', () => {
+  const type = (tree: ReactTestRenderer, label: string, text: string) =>
+    act(() =>
+      (
+        tree.root.findAll(
+          (n) => n.props.accessibilityLabel === label && typeof n.props.onChangeText === 'function',
+        )[0].props.onChangeText as (t: string) => void
+      )(text),
+    );
+
+  it('reaches a place hundreds of steps away in one search', () => {
+    const many: WaypointOption[] = Array.from({ length: 500 }, (_, i) => ({
+      id: `w${i}`,
+      name: i === 400 ? 'Río Grande hut' : `Mile ${i}`,
+      km: i * 10,
+      type: 'waypoint',
+    }));
+    const onStartIdx = jest.fn();
+    const tree = render({ options: many, startIdx: 0, endIdx: 499, onStartIdx });
+    press(tree, 'Start: Mile 0, 0.0 km');
+    type(tree, 'Find the section start by name', 'rio');
+    press(tree, 'Start at Río Grande hut, 4000.0 km');
+    expect(onStartIdx).toHaveBeenCalledWith(400);
+    expect(allText(tree)).not.toContain('Find the start');
+  });
+
+  it('offers only places that keep the start before the end', () => {
+    const tree = render({ startIdx: 1, endIdx: 2 });
+    press(tree, 'End: End, 60.0 km');
+    type(tree, 'Find the section end by name', 'start');
+    expect(allText(tree)).toContain('No place matches after the start of the section.');
+  });
+});

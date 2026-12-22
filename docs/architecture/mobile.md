@@ -184,8 +184,15 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
 - `guide/[trailId]/plan.tsx` — Day planner over the saved plan, measured along the route it walks (`features/plan/use-plan-route.ts`: the guide's `baseTrail` with the plan's alternates spliced in, direction applied; the resupply screen, the shared-plan screen and the plan-at-a-glance surfaces use the same route).
   A dated day card (`features/plan/DaySplitList.tsx`) puts the day's hours of daylight after its date and adds a line in secondary text when the estimated walking time is longer (`@lib/daylight` `dayDaylight`, through `formatHours` like the estimate);
   the Day and Today header (`DayWaypointList.tsx`) carries the same figure after the estimate, and nothing is shown without a start date.
+  Dates carry their weekday (`plan-format` `formatPlanDate`, "Thu 1 Oct 2026", a calendar day read in UTC), as on the web.
+  A day card, the Day screen and Today show the booking and note of the stop the day ends at (`StopDetails.tsx` over `plan-stops` `stopAtActiveKm`).
+  Every row that is one accessible element says in its label or hint the figures it shows, climb as "540 m up, 320 m down" (`plan-format` `spokenClimb`).
   Name, start date, the zero days before day 1 (a half-day stepper in `PlanHeaderCard`, `resupply-planner` `startZeroDaysStepEditor` over `setStartZeroDays`; every day card's date moves on by the whole days, a line above Day 1 and the summary row say how many, and the resupply totals count them), section, pace and hours/day sit behind one summary row and the header ⚙ (`PlanSettingsSheet`), so the screen opens on the plan rather than its inputs;
   the Next days card starts folded.
+  Its result stays on screen as GPS fixes move the hiker's km, says where the search started, and is applied from there (`resultStart`).
+  A section end is stepped a waypoint at a time or found by name: tapping its name opens a search over the ends it could be (`PlanInputsCard` `BoundaryFinder`).
+  An edit that takes out a stop (a row's tick when the stop had nights, a note or a booking; Use this plan, an alternate and Remove always) can be undone from a bar under the screen until the stops are edited again (`plan-undo.ts`, `PlanUndoBar.tsx`).
+  The Stops list always has the plan's own stops, at whatever waypoint, and keeps a place unticked there for the visit (`plan-stops` `stopRowKeys`, `withStopRows`).
   The settings sheet opens on the trail's named plans (#400, `features/plan/PlanSwitcherCard.tsx` over `@lib/plan-list`): the plan shown, a tap to open another (`plans-store.switchPlan`), New, Duplicate and Delete (asks first);
   the name field below it renames the plan shown.
   A `StopIssuesCard` under the summary row lists the stops a data update left without a place (`@lib/plan-stop-issues`, judged after the guide's `refreshStopKms`; rows and the day-card warning from `features/plan/stop-issues.ts`), each with a Remove button and the shared hint (ticking an unplaced stop's own place in Stops moves it there);
@@ -202,6 +209,8 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
   With a section that is no range (start at or past the end) the row is worked out for the whole trail and says so ("Whole trail · 5 stops · …"), which is what the screen then shows
 - `guide/[trailId]/today.tsx` — Today's plan: the planned day dated today (the phone's local date) from the stop slept at to tonight's, every waypoint between with the distance, ascent and descent from the row before and the totals so far, and among them the OSM POIs the guide's POI filter shows (filter chips under the summary), measured on the route as planned (`features/plan/today-plan.ts` + `use-today-plan.ts`, over `use-plan-glance`).
   A rest day says where, and a date from the start date up to day 1's is one of the zero days before day 1 (`startZeroDays`, kind `start-rest`);
+  With location on it also says how far and how much climb is left to tonight's stop, or how far before the day's start or past its end the hiker is, with a "You are here" divider among the rows (`today-plan` `hereOnDay`, `withHere`, `use-here-today.ts`);
+  it never starts location, and never says whether the hiker is late.
   no start date, a date outside the plan or one in the "not planned yet" tail shows nothing for today.
   The guide header's `calendar-today` button (`TodayHeaderButton`) appears only while today has a planned day, rest day or zero day before day 1.
   Every row with an id opens its waypoint, a taken alternate's places included
@@ -246,7 +255,8 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
   repeated controls name their place or turn-off ("More zero days at Salida", "None – carry through at Monarch Pass (US 50)").
   Rows are memoised by value (`sameGroupRow`/`sameLegRow`), since `plannerRows` rebuilds every row object on each edit.
   Groups outside the Plan screen's section (route params `startKm`/`endKm`/`startName`/`endName`) are dimmed and get no leg
-- `plan/[shareId].tsx` — Shared plan opened from `tracknotes://plan/<shareId>` or from the share link itself (`https://tracknotes.info/shared-plan.html?s=<shareId>`, an app link: see `+native-intent.tsx`): read-only days, "Save as my plan", which adds the copy under a new id as another of the hiker's plans for the trail (`plans-store.addPlan`, named apart by `import-plan` `incomingPlanName`), never over one
+- `plan/[shareId].tsx` — Shared plan opened from `tracknotes://plan/<shareId>` or from the share link itself (`https://tracknotes.info/shared-plan.html?s=<shareId>`, an app link: see `+native-intent.tsx`): read-only days, "Save as my plan", which adds the copy under a new id as another of the hiker's plans for the trail (`plans-store.addPlan`, named apart by `import-plan` `incomingPlanName`), never over one.
+  A load that failed for want of a connection offers "Try again", and a trail that could not be downloaded is said apart from one the app does not have
 - `+native-intent.tsx` — Expo Router's `redirectSystemPath`: rewrites a shared-plan link on tracknotes.info to `/plan/<shareId>` and passes every other URL (deep links, "Open with" files) through unchanged (`src/navigation/app-links.ts`).
 - `guide/[trailId]/routes.tsx` — Saved custom routes (built on the map pane)
 - `guide/[trailId]/waypoint/[waypointId].tsx` — Waypoint detail + offline-first comments,
@@ -364,6 +374,7 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
   A trail may hold several plans (#400): `plans-repo` keeps every live row (schema v10 dropped the one-live-plan-per-trail index) and `plan_active` records the one each trail opens on (filled by v10 with each trail's plan; `getByTrail` falls back to the newest live plan and records it, so a newer plan of another id pulled from the web never takes over the screen);
   a pulled plan of another id is stored beside the others, and a 409 `plan_exists` (an API not yet migrated) is adopted (`plansRepo.rekey`) only while the phone holds no other plan for the trail.
   `plans-store` keeps the shown plan in `byTrail` and the list in `plansByTrail`, with `switchPlan`, `createPlan`, `duplicatePlan`, `addPlan` and `deletePlan` (the per-trail cap is checked before a write).
+  `apply` edits the row in SQLite when it is newer than the cached plan, since a pull writes the row before it refreshes the cache.
   A comment pull applies its rows and its high-water mark in one transaction, and skips a comment with a `delete` still queued (`outboxRepo.queuedCommentDeletes`), so a pull cannot undo an unsent delete;
   curated descriptions are written in one transaction too.
   `submitComment` (row, outbox write, photo row) and each branch of `deleteOwnComment` are one transaction each.

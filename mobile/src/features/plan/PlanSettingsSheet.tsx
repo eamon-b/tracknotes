@@ -21,7 +21,7 @@ import { useTheme } from '../../theme';
 import { radii, spacing, touchTarget, typography } from '../../tokens';
 import { KeyboardAvoidingModalContent } from '../../navigation/KeyboardAwareScrollView';
 import type { Pace } from './plan-adapters';
-import { PACE_LABELS } from './plan-format';
+import { formatPlanDate, PACE_LABELS } from './plan-format';
 import { formatZeroDays } from './resupply-planner';
 
 export interface PlanSettingsSummaryProps {
@@ -41,14 +41,14 @@ export interface PlanSettingsSummaryProps {
 /** One tappable row standing in for the settings at the top of the Plan screen. */
 export function PlanSettingsSummary(props: PlanSettingsSummaryProps) {
   const { colors } = useTheme();
-  const starts = props.startDate ? `Starts ${props.startDate}` : 'No start date';
+  const starts = props.startDate ? `Starts ${formatPlanDate(props.startDate)}` : 'No start date';
   const zero = props.startZeroDays ?? 0;
   const when = zero > 0 ? `${starts} · ${formatZeroDays(zero)} off first` : starts;
   return (
     <Pressable
       onPress={props.onPress}
       accessibilityRole="button"
-      accessibilityLabel="Plan settings"
+      accessibilityLabel={`Plan settings: ${props.name}, ${when}, ${PACE_LABELS[props.pace]} pace, ${props.dailyHours} hours a day, ${props.sectionLabel}, ${props.directionLabel}`}
       accessibilityHint="Name, start date, section, daily hours, pace and carry thresholds"
       style={({ pressed }) => [
         styles.summary,

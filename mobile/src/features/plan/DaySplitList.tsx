@@ -23,7 +23,7 @@ import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { dayDaylight } from '@lib/daylight';
 import { formatDistance, formatElevation } from '@lib/format-distance';
-import type { ComputedDay } from '@lib/plan-types';
+import type { ComputedDay, PlanStop } from '@lib/plan-types';
 import { countPoisByCategory, POI_CATEGORY_LABELS, poisBetween } from '@lib/poi-display';
 import type { TrailPOI, TrailPOICategory } from '@lib/trail-types';
 import { useTheme } from '../../theme';
@@ -31,8 +31,9 @@ import { radii, spacing, typography } from '../../tokens';
 import type { ThemeColors } from '../../tokens/themes';
 import type { Units } from '../../state/settings-store';
 import { type PlanDay } from './plan-adapters';
-import { formatHours } from './plan-format';
+import { formatHours, formatPlanDate } from './plan-format';
 import { formatZeroDays } from './resupply-planner';
+import { StopDetails } from './StopDetails';
 
 /** One glyph per POI category, in the order a hiker scans for them. */
 const POI_GLYPHS: { category: TrailPOICategory; glyph: string }[] = [
@@ -103,6 +104,7 @@ export function DaySplitList({
   pois,
   onDayPress,
   endWarning,
+  endStop,
   startZeroDays = 0,
 }: {
   days: PlanDay[];
@@ -117,6 +119,8 @@ export function DaySplitList({
    * (`stop-issues.dayEndWarning`), by the day's end km; null for none.
    */
   endWarning?: (endKm: number) => string | null;
+  /** The plan's stop a day ends at, by its end km: its booking and note go on the card. */
+  endStop?: (endKm: number) => PlanStop | undefined;
   /** Opens a day's waypoints. Absent: the cards are not pressable. */
   onDayPress?: (day: PlanDay) => void;
   /**
@@ -201,8 +205,8 @@ export function DaySplitList({
             {day.date !== undefined && (
               <Text style={[styles.date, { color: colors.textSecondary }]}>
                 {light === null
-                  ? day.date
-                  : `${day.date} · ${formatHours(light.daylightHours)} daylight`}
+                  ? formatPlanDate(day.date)
+                  : `${formatPlanDate(day.date)} · ${formatHours(light.daylightHours)} daylight`}
               </Text>
             )}
 
@@ -225,6 +229,8 @@ export function DaySplitList({
                 {day.waterSources} water source{day.waterSources === 1 ? '' : 's'}
               </Text>
             </View>
+
+            <StopDetails stop={endStop?.(day.endKm)} numberOfLines={2} />
 
             {poiSummaries?.[i] && <AlongTheWay summary={poiSummaries[i]} />}
 
@@ -252,7 +258,8 @@ export function DaySplitList({
       {unplanned !== null && (
         <View
           style={[styles.card, styles.unplanned, { borderColor: colors.border }]}
-          accessibilityLabel="Not planned yet"
+          accessible
+          accessibilityLabel={`Not planned yet: ${unplanned.startName} to ${unplanned.endName}, ${formatDistance(unplanned.distanceKm, units)}, ${formatElevation(unplanned.ascentM, units)} up, ${formatHours(unplanned.estimatedHours)} of walking`}
         >
           <Text style={[styles.route, { color: colors.textSecondary }]} numberOfLines={1}>
             {`Not planned yet: ${unplanned.startName} → ${unplanned.endName}`}

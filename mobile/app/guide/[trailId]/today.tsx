@@ -11,18 +11,26 @@
  * has a planned day (`TodayHeaderButton`); opened any other way, the screen
  * says why there is nothing to show. On a rest day it says where.
  *
+ * With location on, a line says how far is left to tonight's stop (or how far
+ * the hiker is before the day's start or past its end), and a divider sits
+ * among the rows where they are.
+ *
  * Read-only: stops are made and changed on the Plan screen, the map and the
  * waypoint screen. The list itself is `DayWaypointList`, which the Day screen
  * (any day tapped on the Plan screen) shares. "For your watch" opens the watch
  * export on today's day.
  */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTheme } from '../../../src/theme';
 import { radii, spacing, touchTarget, typography } from '../../../src/tokens';
-import { emptyMessage } from '../../../src/features/plan/today-plan';
+import { emptyMessage, hereText, withHere } from '../../../src/features/plan/today-plan';
+import { formatPlanDate } from '../../../src/features/plan/plan-format';
+import { StopDetails } from '../../../src/features/plan/StopDetails';
+import { useHereToday } from '../../../src/features/plan/use-here-today';
+import { useSettingsStore } from '../../../src/state/settings-store';
 import { useTodayPlan } from '../../../src/features/plan/use-today-plan';
 import { DayWaypointList } from '../../../src/features/plan/DayWaypointList';
 import { watchExportRouteParams } from '../../../src/features/watch-export/watch-export-model';
@@ -31,7 +39,10 @@ export default function TodayScreen() {
   const { trailId } = useLocalSearchParams<{ trailId: string }>();
   const router = useRouter();
   const { colors } = useTheme();
-  const { today, entries, pois, date, hasStartDate, hasStops } = useTodayPlan();
+  const { today, stop, entries, pois, date, hasStartDate, hasStops } = useTodayPlan();
+  const here = useHereToday(today?.kind === 'walk' ? today.day : null);
+  const shownEntries = useMemo(() => withHere(entries, here), [entries, here]);
+  const units = useSettingsStore((s) => s.units);
 
   const openPlanner = () => router.push({ pathname: '/guide/[trailId]/plan', params: { trailId } });
 
@@ -44,6 +55,7 @@ export default function TodayScreen() {
         <Text style={[styles.emptyBody, { color: colors.textSecondary }]}>
           {emptyMessage(today, date, hasStops, hasStartDate)}
         </Text>
+        <StopDetails stop={stop} />
         <Pressable
           onPress={openPlanner}
           accessibilityRole="button"
@@ -65,9 +77,11 @@ export default function TodayScreen() {
     <DayWaypointList
       trailId={trailId}
       day={day}
-      lead={`Day ${day.dayNumber} · ${date}`}
+      lead={`Day ${day.dayNumber} · ${formatPlanDate(date)}`}
       endLead="Tonight"
-      entries={entries}
+      entries={shownEntries}
+      endStop={stop}
+      here={here ? hereText(here, day, units) : undefined}
       pois={pois}
       onForWatch={() =>
         router.push({

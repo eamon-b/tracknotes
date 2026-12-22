@@ -21,6 +21,7 @@
  */
 
 import { addPlaceWalks } from '@lib/day-calculator';
+import { formatDistance, formatElevation } from '@lib/format-distance';
 import { KM_EPSILON } from '@lib/plan-direction';
 import { interleavePoisByDistance, poisBetween } from '@lib/poi-display';
 import type { ComputedDay, SectionConfig } from '@lib/plan-types';
@@ -28,7 +29,9 @@ import { routeBreakStarts } from '@lib/route-breaks';
 import { calculateElevationBetween } from '@lib/track-geometry';
 import type { TrailPOI } from '@lib/trail-types';
 import type { TrailJson, TrailJsonWaypoint } from '../../services/trail-assets';
+import type { Units } from '../../state/settings-store';
 import { placeOffTrailMeters } from '../guide/waypoint-detail';
+import { formatPlanDate } from './plan-format';
 import type { PlanGlance } from './plan-glance';
 import { kmRangeFromParams } from './plan-section';
 
@@ -119,7 +122,7 @@ export function emptyMessage(
     return 'Your plan has no stops yet. Add the camps you will stop at in the planner.';
   if (!hasStartDate)
     return 'Your plan has no start date, so no day is dated today. Set one in the planner.';
-  return `No planned day is dated ${date}.`;
+  return `No planned day is dated ${formatPlanDate(date)}.`;
 }
 
 /** One row of today's waypoint list. */
@@ -239,6 +242,76 @@ export function todayRows(trail: TrailJson, day: ComputedDay): TodayRow[] {
     });
   });
   return rows;
+}
+
+/** Where the hiker is against today's day of the plan, in km of the route as planned. */
+export type HereOnDay =
+  /** On the day's stretch: what is left to its end, the walk in to an off-route stop included. */
+  | { kind: 'on'; km: number; leftKm: number; leftAscentM: number; leftDescentM: number }
+  /** Still short of where the day starts. */
+  | { kind: 'before'; km: number; byKm: number }
+  /** Past where the day ends. */
+  | { kind: 'past'; km: number; byKm: number };
+
+/** Half the last digit a distance is shown to: nearer than this reads as "0.0 km". */
+const HERE_SLACK_KM = 0.05;
+
+/**
+ * `km` (active route km of the fix) against `day`. States where the hiker is
+ * and what is left; whether that is behind or ahead, and what to do about it,
+ * is theirs to say.
+ */
+export function hereOnDay(trail: TrailJson, day: ComputedDay, km: number): HereOnDay {
+  if (km < day.startKm - HERE_SLACK_KM) return { kind: 'before', km, byKm: day.startKm - km };
+  if (km > day.endKm + HERE_SLACK_KM) return { kind: 'past', km, byKm: km - day.endKm };
+  const left = Math.max(0, day.endKm - km);
+  const climb =
+    left > 0
+      ? calculateElevationBetween(
+          km,
+          day.endKm,
+          trail.track.points,
+          routeBreakStarts(trail.track.breaks, 'points'),
+        )
+      : { gain: 0, loss: 0 };
+  const walked = addPlaceWalks(
+    { distanceKm: left, ascentM: climb.gain, descentM: climb.loss },
+    null,
+    day.walkIn,
+  );
+  return {
+    kind: 'on',
+    km,
+    leftKm: walked.distanceKm,
+    leftAscentM: walked.ascentM,
+    leftDescentM: walked.descentM,
+  };
+}
+
+/** `hereOnDay` as the line under the day's summary. */
+export function hereText(here: HereOnDay, day: ComputedDay, units: Units): string {
+  if (here.kind === 'before')
+    return `You are ${formatDistance(here.byKm, units)} before today's start, ${day.startName}.`;
+  if (here.kind === 'past')
+    return `You are ${formatDistance(here.byKm, units)} past today's end, ${day.endName}.`;
+  return `From here to ${day.endName}: ${formatDistance(here.leftKm, units)} · ↑ ${formatElevation(here.leftAscentM, units)} · ↓ ${formatElevation(here.leftDescentM, units)}`;
+}
+
+/** The entries as listed: with "You are here" between the places behind and ahead. */
+export type DayListEntry = TodayEntry | { kind: 'here'; key: string };
+
+/**
+ * The entries with a "You are here" divider before the first one ahead of the
+ * hiker; unchanged when they are not on the day's stretch.
+ */
+export function withHere(entries: readonly TodayEntry[], here: HereOnDay | null): DayListEntry[] {
+  if (here?.kind !== 'on') return [...entries];
+  const kmOf = (e: TodayEntry) => (e.kind === 'row' ? e.row.km : e.poi.distanceAlongTrail);
+  const ahead = entries.findIndex(
+    (e) => (e.kind !== 'row' || e.row.role !== 'start') && kmOf(e) >= here.km,
+  );
+  const at = ahead === -1 ? entries.length : ahead;
+  return [...entries.slice(0, at), { kind: 'here', key: 'here' }, ...entries.slice(at)];
 }
 
 /**

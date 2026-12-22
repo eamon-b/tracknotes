@@ -58,6 +58,7 @@ import { uuidv4 } from '../api/uuid';
 import { getDatabase } from '../db/database';
 import { trailDataUpdatedAt } from '../services/trail-data-updates';
 import * as plansRepo from '../db/plans-repo';
+import type { SqlDatabase } from '../db/sql-database';
 
 /** What a lazily-minted plan is created with, when `apply` has to mint one. */
 export interface PlanDefaults {
@@ -221,7 +222,9 @@ export const usePlansStore = create<PlansState>((set, get) => {
       // a trail that already has one is the one mistake with a lasting cost —
       // the server would answer `plan_exists`. Read through on a miss.
       const cached = get().byTrail[trailId];
-      const current = cached ?? (await plansRepo.getByTrail(db, trailId)) ?? undefined;
+      const current = cached
+        ? await storedOver(db, cached)
+        : ((await plansRepo.getByTrail(db, trailId)) ?? undefined);
       const base =
         current ??
         newPlan(trailId, defaults?.name ?? '', defaults?.direction ?? 'NOBO', {
@@ -432,6 +435,22 @@ export const usePlansStore = create<PlansState>((set, get) => {
       }),
   };
 });
+
+/**
+ * The document an edit of the cached plan starts from: the row in SQLite when
+ * it has moved on, else the cached object itself (its identity is what keeps
+ * untouched rows from re-rendering).
+ *
+ * A pull stores another device's edits before it refreshes this cache, so for
+ * a moment the cache is behind; an edit built on it would be written over
+ * theirs and then sent as the newest copy. A plan deleted meanwhile keeps the
+ * cached copy, so the edit still lands on the plan the hiker was looking at.
+ */
+async function storedOver(db: SqlDatabase, cached: PlanDocument): Promise<PlanDocument> {
+  const stored = await plansRepo.getById(db, cached.id);
+  if (!stored || stored.deletedAt !== null) return cached;
+  return stored.document.updatedAt === cached.updatedAt ? cached : stored.document;
+}
 
 /** A trail's plan list with `doc` in place of its old copy (or added). */
 function withPlan(list: PlanDocument[] | undefined, doc: PlanDocument): PlanDocument[] {

@@ -27,6 +27,7 @@ import { useTheme } from '../../../src/theme';
 import { spacing, typography } from '../../../src/tokens';
 import { useGuide } from '../../../src/features/guide/GuideContext';
 import { usePlanBasis } from '../../../src/features/plan/use-plan-glance';
+import { stopAtActiveKm } from '../../../src/features/plan/plan-stops';
 import { planGlance } from '../../../src/features/plan/plan-glance';
 import {
   currentPlanDay,
@@ -35,6 +36,7 @@ import {
   sectionOnRoute,
 } from '../../../src/features/plan/today-plan';
 import { useDayEntries, useLocalDate } from '../../../src/features/plan/use-today-plan';
+import { formatPlanDate } from '../../../src/features/plan/plan-format';
 import { DayWaypointList } from '../../../src/features/plan/DayWaypointList';
 import { watchExportRouteParams } from '../../../src/features/watch-export/watch-export-model';
 
@@ -88,10 +90,13 @@ export default function DayScreen() {
         trailId={trailId}
         day={day}
         lead={
-          day.date !== undefined ? `Day ${day.dayNumber} · ${day.date}` : `Day ${day.dayNumber}`
+          day.date !== undefined
+            ? `Day ${day.dayNumber} · ${formatPlanDate(day.date)}`
+            : `Day ${day.dayNumber}`
         }
         endLead={endLead}
         entries={entries}
+        endStop={stopAtActiveKm(plan, day.endKm, options.direction, trail.track.totalDistance)}
         pois={pois}
         onForWatch={() =>
           router.push({
