@@ -120,6 +120,12 @@
   font-size: 0.875rem;
 }
 
+/* A code block scrolls inside itself rather than widening the page past a
+   phone's screen. */
+.doc-page pre {
+  overflow-x: auto;
+}
+
 .doc-page th,
 .doc-page td {
   border: 1px solid var(--border);
