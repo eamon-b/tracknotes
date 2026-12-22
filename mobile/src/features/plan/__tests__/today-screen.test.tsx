@@ -153,7 +153,7 @@ it('lists the day camp to camp and opens a waypoint', () => {
   };
   const tree = render();
   const shown = texts(tree);
-  expect(shown).toContain('Day 2 · 2026-10-11');
+  expect(shown).toContain('Day 2 · Sun 11 Oct 2026');
   expect(shown).toContain('Camp A → Camp B');
   expect(shown).toContain('Tonight');
   expect(shown.some((s) => s.startsWith('10') && s.includes('↑ 100'))).toBe(true);
