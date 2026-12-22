@@ -1,3 +1,4 @@
+import index from '../../../../assets/trails/index.json';
 import { buildGuideSections, regionSubtitle, type SectionableTrail } from '../guide-sections';
 
 const T = (over: Partial<SectionableTrail> & { id: string }): SectionableTrail => ({
@@ -63,6 +64,20 @@ describe('buildGuideSections', () => {
       ['Community', ['c_1']],
     ]);
     expect(buildGuideSections(TRAILS, 'heysen', 'zzz')).toEqual([]);
+  });
+
+  // Every bundled name a phone keyboard does not type as it is written.
+  it.each([
+    ['pouakai', 'Pouākai Circuit'],
+    ['te pua a tane', 'Te Pua-a-Tāne Circuit'],
+    ['mt holdsworth-jumbo', 'Mt Holdsworth–Jumbo Circuit'],
+    ['holdsworth jumbo', 'Mt Holdsworth–Jumbo Circuit'],
+    ['Rees Cascade ', 'Rees–Cascade Saddle Traverse'],
+    ['Pouākai', 'Pouākai Circuit'],
+  ])('finds by %p the trail %p', (query, name) => {
+    const names = (index as { name: string }[]).map((t) => T({ id: t.name, name: t.name }));
+    const found = buildGuideSections(names, null, query).flatMap((s) => s.data);
+    expect(found.map((t) => t.name)).toEqual([name]);
   });
 });
 
