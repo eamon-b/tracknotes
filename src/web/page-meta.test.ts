@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { describe, expect, it } from 'vitest';
 import type { CuratedTrailEntry } from './landing-cards';
-import { SITE_ORIGIN, inlinePageMeta, pageMeta } from './page-meta';
+import { SITE_ORIGIN, inlinePageMeta, pageMeta, sitemapXml } from './page-meta';
 
 const trails: CuratedTrailEntry[] = [
   {
@@ -54,5 +54,17 @@ describe('inlinePageMeta', () => {
     for (const page of ['admin-moderation.html', 'my-trail.html', 'trails/nope/index.html']) {
       expect(inlinePageMeta('<title>x</title>', page, trails)).toBe('<title>x</title>');
     }
+  });
+});
+
+describe('sitemapXml', () => {
+  it('lists the public pages and every trail, and robots.txt points to it', () => {
+    const doc = new DOMParser().parseFromString(sitemapXml(trails), 'text/xml');
+    const urls = [...doc.querySelectorAll('loc')].map(l => l.textContent);
+    expect(urls).toContain(`${SITE_ORIGIN}/`);
+    expect(urls).toContain(`${SITE_ORIGIN}/trails/six_foot/`);
+    expect(urls.some(u => /admin|my-|shared-plan|community-route/.test(u!))).toBe(false);
+    const robots = readFileSync(resolve(__dirname, '../../public/robots.txt'), 'utf-8');
+    expect(robots).toContain(`Sitemap: ${SITE_ORIGIN}/sitemap.xml`);
   });
 });

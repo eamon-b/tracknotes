@@ -6,7 +6,7 @@ import { IMPORTED_PLAN_FILLS, SHARED_PLAN_FILLS, inlinePlanShell } from './scrip
 import { waypointEditorPlugin } from './scripts/lib/waypoint-editor/vite-plugin';
 import type { CuratedTrailEntry } from './src/web/landing-cards';
 import { inlineLandingStatic } from './src/web/landing-static';
-import { inlinePageMeta } from './src/web/page-meta';
+import { inlinePageMeta, sitemapXml } from './src/web/page-meta';
 import { inlineThemeHead } from './src/web/theme-head';
 
 /** The built trail index, or [] before `npm run build:trails` has run. */
@@ -147,7 +147,7 @@ function landingStaticPlugin(): Plugin {
 }
 
 // Adds the description, canonical address and link-preview tags to each public
-// page's <head>. See src/web/page-meta.ts.
+// page's <head>, and writes sitemap.xml. See src/web/page-meta.ts.
 function pageMetaPlugin(): Plugin {
   const webRoot = resolve(__dirname, 'src/web');
   let trails: CuratedTrailEntry[] | null = null;
@@ -159,6 +159,9 @@ function pageMetaPlugin(): Plugin {
         trails ??= readTrailIndex();
         return inlinePageMeta(html, relative(webRoot, ctx.filename).split(sep).join('/'), trails);
       },
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemapXml(readTrailIndex()) });
     },
   };
 }
