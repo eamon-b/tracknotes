@@ -53,6 +53,7 @@ import {
 import { onSyncChange } from '../../sync/sync-events';
 import { Composer } from './Composer';
 import { ReportDialog } from './ReportDialog';
+import { commentDraftKey } from './comment-drafts-store';
 import { keptPhotoUri } from './photo-files';
 import { confirmDeleteComment, failureReason, retryComment } from './comment-actions';
 
@@ -259,9 +260,11 @@ export function CommentsSection({
 
       {isApiConfigured() && commentWaypointId && (
         <Composer
+          key={commentWaypointId}
+          draftKey={commentDraftKey(trailId, commentWaypointId)}
           waypointType={waypointType}
           registered={identityStatus === 'registered'}
-          onSubmit={async ({ text, waterStatus, photo, displayName }) => {
+          onSubmit={async ({ text, waterStatus, observedAt, photo, displayName }) => {
             let activeSession = session;
             if (!activeSession) {
               if (!displayName) return; // guarded by the composer prompt
@@ -272,6 +275,7 @@ export function CommentsSection({
               waypointId: commentWaypointId,
               text,
               waterStatus,
+              observedAt,
               photo,
               session: activeSession,
             });
