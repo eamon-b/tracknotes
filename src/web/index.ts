@@ -295,7 +295,8 @@ export function renderImported(
 type Load<T> = { status: 'loading' } | { status: 'ready'; data: T } | { status: 'error' };
 
 export interface LandingDeps {
-  fetchCurated?: () => Promise<CuratedTrailEntry[]>;
+  /** Given a signal that aborts at `curatedTimeoutMs`. */
+  fetchCurated?: (signal: AbortSignal) => Promise<CuratedTrailEntry[]>;
   /** Given a signal that aborts at `communityTimeoutMs`. */
   fetchCommunity?: (signal: AbortSignal) => Promise<CommunityRouteSummary[] | null>;
   fetchImported?: () => Promise<ImportedTrailSummary[]>;
@@ -318,7 +319,15 @@ export interface LandingDeps {
   storage?: Storage | null;
   /** How long the community list may take before the tier gives up. */
   communityTimeoutMs?: number;
+  /** How long the trail index may take before the page says so and offers a retry. */
+  curatedTimeoutMs?: number;
 }
+
+/**
+ * The trail index's deadline. Longer than the community list's: it is the
+ * page's main content, so a slow connection gets time to finish.
+ */
+export const CURATED_TIMEOUT_MS = 20_000;
 
 /** The community list's deadline: past it the tier shows its error note. */
 export const COMMUNITY_TIMEOUT_MS = 10_000;
@@ -341,8 +350,8 @@ export function withDeadline<T>(load: (signal: AbortSignal) => Promise<T>, ms: n
   return Promise.race([load(controller.signal), deadline]).finally(() => clearTimeout(timer));
 }
 
-async function fetchCuratedDefault(): Promise<CuratedTrailEntry[]> {
-  const response = await fetch('./data/generated/index.json');
+async function fetchCuratedDefault(signal: AbortSignal): Promise<CuratedTrailEntry[]> {
+  const response = await fetch('./data/generated/index.json', { signal });
   if (!response.ok) throw new Error('Trail index not found');
   const data: unknown = await response.json();
   return Array.isArray(data) ? (data as CuratedTrailEntry[]) : [];
@@ -394,6 +403,8 @@ function localStorageOrNull(): Storage | null {
   }
 }
 
+const LOADING_HTML = '<p class="loading">Loading trails...</p>';
+
 function byId<T extends HTMLElement>(doc: Document, id: string): T | null {
   return doc.getElementById(id) as T | null;
 }
@@ -439,9 +450,22 @@ export async function initLandingPage(doc: Document = document, deps: LandingDep
     const curatedSection = byId(doc, 'curated-section');
     const curatedList = byId(doc, 'trail-list');
     const noTrails = byId(doc, 'no-trails');
+    const curatedError = byId(doc, 'curated-error');
+    setHidden(curatedError, curated.status !== 'error');
     if (curated.status === 'loading') {
       settled = false;
-    } else if (curated.status === 'error' || curated.data.length === 0) {
+      if (curatedList) curatedList.innerHTML = LOADING_HTML;
+      setHidden(noTrails, true);
+      setHidden(curatedSection, false);
+    } else if (curated.status === 'error') {
+      // Not settled: "No trails match" would be untrue of a list never read.
+      settled = false;
+      if (curatedList) curatedList.innerHTML = '';
+      const text = byId(doc, 'curated-error-text');
+      if (text) text.textContent = 'The trail list could not be loaded. Check your connection.';
+      setHidden(noTrails, true);
+      setHidden(curatedSection, false);
+    } else if (curated.data.length === 0) {
       if (curatedList) curatedList.innerHTML = '';
       setHidden(noTrails, false);
       setHidden(curatedSection, active);
@@ -657,13 +681,22 @@ export async function initLandingPage(doc: Document = document, deps: LandingDep
     );
   });
 
-  await Promise.all([
-    fetchCurated()
+  const loadCurated = (): Promise<void> =>
+    withDeadline(fetchCurated, deps.curatedTimeoutMs ?? CURATED_TIMEOUT_MS)
       .then(
         data => (curated = { status: 'ready', data }),
         () => (curated = { status: 'error' })
       )
-      .then(render),
+      .then(render);
+
+  byId(doc, 'curated-retry')?.addEventListener('click', () => {
+    curated = { status: 'loading' };
+    render();
+    void loadCurated();
+  });
+
+  await Promise.all([
+    loadCurated(),
     withDeadline(fetchCommunity, communityTimeoutMs)
       .then(
         data => (community = { status: 'ready', data }),
