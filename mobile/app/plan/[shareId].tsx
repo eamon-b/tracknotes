@@ -62,6 +62,7 @@ import {
   toPlanDay,
   type PlanDay,
 } from '../../src/features/plan/plan-adapters';
+import { formatPlanDate } from '../../src/features/plan/plan-format';
 import { DaySplitList } from '../../src/features/plan/DaySplitList';
 import { StopIssuesCard } from '../../src/features/plan/StopIssuesCard';
 import { dayEndWarning, stopIssueRows } from '../../src/features/plan/stop-issues';
@@ -324,7 +325,7 @@ export default function SharedPlanScreen() {
           </Text>
           <Text style={[styles.byline, { color: colors.textSecondary }]}>
             {days.length} {days.length === 1 ? 'day' : 'days'}
-            {shared.document.startDate ? ` from ${shared.document.startDate}` : ''}
+            {shared.document.startDate ? ` from ${formatPlanDate(shared.document.startDate)}` : ''}
           </Text>
         </View>
 

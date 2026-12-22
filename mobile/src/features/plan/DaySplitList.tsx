@@ -31,7 +31,7 @@ import { radii, spacing, typography } from '../../tokens';
 import type { ThemeColors } from '../../tokens/themes';
 import type { Units } from '../../state/settings-store';
 import { type PlanDay } from './plan-adapters';
-import { formatHours } from './plan-format';
+import { formatHours, formatPlanDate } from './plan-format';
 import { formatZeroDays } from './resupply-planner';
 
 /** One glyph per POI category, in the order a hiker scans for them. */
@@ -201,8 +201,8 @@ export function DaySplitList({
             {day.date !== undefined && (
               <Text style={[styles.date, { color: colors.textSecondary }]}>
                 {light === null
-                  ? day.date
-                  : `${day.date} · ${formatHours(light.daylightHours)} daylight`}
+                  ? formatPlanDate(day.date)
+                  : `${formatPlanDate(day.date)} · ${formatHours(light.daylightHours)} daylight`}
               </Text>
             )}
 

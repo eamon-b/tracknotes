@@ -35,6 +35,7 @@ import {
   sectionOnRoute,
 } from '../../../src/features/plan/today-plan';
 import { useDayEntries, useLocalDate } from '../../../src/features/plan/use-today-plan';
+import { formatPlanDate } from '../../../src/features/plan/plan-format';
 import { DayWaypointList } from '../../../src/features/plan/DayWaypointList';
 import { watchExportRouteParams } from '../../../src/features/watch-export/watch-export-model';
 
@@ -88,7 +89,9 @@ export default function DayScreen() {
         trailId={trailId}
         day={day}
         lead={
-          day.date !== undefined ? `Day ${day.dayNumber} · ${day.date}` : `Day ${day.dayNumber}`
+          day.date !== undefined
+            ? `Day ${day.dayNumber} · ${formatPlanDate(day.date)}`
+            : `Day ${day.dayNumber}`
         }
         endLead={endLead}
         entries={entries}

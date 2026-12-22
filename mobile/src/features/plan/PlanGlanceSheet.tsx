@@ -19,7 +19,7 @@ import type { ComputedDay } from '@lib/plan-types';
 import { useTheme } from '../../theme';
 import { radii, spacing, touchTarget, typography } from '../../tokens';
 import type { Units } from '../../state/settings-store';
-import { formatHours } from './plan-format';
+import { formatHours, formatPlanDate } from './plan-format';
 import { plannedWalkedKm, type PlanGlance } from './plan-glance';
 
 export interface PlanGlanceSheetProps {
@@ -130,7 +130,7 @@ export function PlanDayLine({
 }) {
   const { colors } = useTheme();
   const lead = label ?? (unplanned ? 'Not planned yet' : `Day ${day.dayNumber}`);
-  const date = !unplanned && day.date !== undefined ? ` · ${day.date}` : '';
+  const date = !unplanned && day.date !== undefined ? ` · ${formatPlanDate(day.date)}` : '';
   const rest =
     !unplanned && day.restDays !== undefined && day.restDays > 0
       ? ` · +${day.restDays} rest day${day.restDays === 1 ? '' : 's'}`

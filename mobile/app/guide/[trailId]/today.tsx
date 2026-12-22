@@ -23,6 +23,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTheme } from '../../../src/theme';
 import { radii, spacing, touchTarget, typography } from '../../../src/tokens';
 import { emptyMessage } from '../../../src/features/plan/today-plan';
+import { formatPlanDate } from '../../../src/features/plan/plan-format';
 import { useTodayPlan } from '../../../src/features/plan/use-today-plan';
 import { DayWaypointList } from '../../../src/features/plan/DayWaypointList';
 import { watchExportRouteParams } from '../../../src/features/watch-export/watch-export-model';
@@ -65,7 +66,7 @@ export default function TodayScreen() {
     <DayWaypointList
       trailId={trailId}
       day={day}
-      lead={`Day ${day.dayNumber} · ${date}`}
+      lead={`Day ${day.dayNumber} · ${formatPlanDate(date)}`}
       endLead="Tonight"
       entries={entries}
       pois={pois}
