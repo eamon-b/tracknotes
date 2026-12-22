@@ -25,6 +25,7 @@
 
 import { Directory, File, Paths } from 'expo-file-system';
 
+import { startDeadline } from './request-deadline';
 import { registerRemoteTrailIds } from './server-trails';
 import {
   TRAIL_DATA_FORMAT,
@@ -53,6 +54,13 @@ const RETRY_INTERVAL_MS = 5 * 60 * 1000;
  * the same broken object being downloaded in full on every foreground.
  */
 export const FAILED_KEY_RETRY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * How long the catalog may take. The check is single-flight, so one that never
+ * settled would hold every later check, pull-to-refresh included, until the
+ * app was restarted.
+ */
+export const CATALOG_TIMEOUT_MS = 60_000;
 
 const STATE_FILE = 'state.json';
 /** Where the next state is written before it is renamed over {@link STATE_FILE}. */
@@ -510,13 +518,21 @@ export function catalogUrl(now: number = Date.now()): string {
 }
 
 async function fetchCatalog(): Promise<TrailCatalog> {
-  const response = await fetch(catalogUrl(), {
-    headers: { 'Cache-Control': 'no-cache' },
-  });
-  if (!response.ok) throw new Error(`Catalog request failed (${response.status})`);
-  const catalog = parseCatalog(await response.json());
-  if (!catalog) throw new Error('The trail catalog is not in a format this app reads');
-  return catalog;
+  const deadline = startDeadline(CATALOG_TIMEOUT_MS);
+  try {
+    const response = await deadline.race(
+      fetch(catalogUrl(), {
+        headers: { 'Cache-Control': 'no-cache' },
+        signal: deadline.signal,
+      }),
+    );
+    if (!response.ok) throw new Error(`Catalog request failed (${response.status})`);
+    const catalog = parseCatalog(await deadline.race(response.json()));
+    if (!catalog) throw new Error('The trail catalog is not in a format this app reads');
+    return catalog;
+  } finally {
+    deadline.clear();
+  }
 }
 
 /**
