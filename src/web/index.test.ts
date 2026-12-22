@@ -673,6 +673,36 @@ describe('initLandingPage', () => {
     await vi.waitFor(() => expect($('trail-list').querySelectorAll('.trail-card')).toHaveLength(1));
   });
 
+  it('links to each country and section, reopening a closed country, and only over the whole list', async () => {
+    await initLandingPage(document, {
+      storage: memoryStorage(),
+      fetchCurated: async () => curated,
+      fetchCommunity: async () => [route({})],
+      fetchImported: async () => imports,
+      mountMap: () => ({ update: () => {} }),
+    });
+    const links = [...$('jump-links').querySelectorAll('a')];
+    expect(links.map(a => a.textContent)).toEqual([
+      'Australia 3',
+      'New Zealand 1',
+      'United States 1',
+      'Community routes',
+      'Map',
+      'My trails 2',
+    ]);
+    for (const a of links) expect($(a.getAttribute('href')!.slice(1))).toBeTruthy();
+
+    const australia = $('curated-au') as HTMLDetailsElement;
+    australia.open = false;
+    links[0].click();
+    expect(australia.open).toBe(true);
+
+    const search = $('trail-search') as HTMLInputElement;
+    search.value = 'cdt';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    expect($('jump-links').hidden).toBe(true);
+  });
+
   it('gives up on a stalled trail index', async () => {
     let signal: AbortSignal | undefined;
     await initLandingPage(document, {
@@ -715,6 +745,7 @@ describe('initLandingPage over the list built into the page', () => {
     expect(cards()).toBe(5);
     expect(document.body.textContent).not.toContain('Loading trails');
     expect($('trail-search')).toBeTruthy();
+    expect($('jump-links').textContent).toContain('Australia 3');
   });
 
   it('leaves the built elements in place when it would draw the same', async () => {
