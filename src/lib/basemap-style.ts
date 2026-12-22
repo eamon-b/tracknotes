@@ -145,12 +145,22 @@ export const LIDAR_DEM: BasemapSource = { ...MAPTERHORN_DEM, maxzoom: 16 };
  * not see through to has no polygon and shows as the plain grey ground.
  */
 export const BUSH_CLASSES = [
-  { c: 0, label: 'Open ground', light: '#ffdd78', dark: '#6b5c2c' },
-  { c: 1, label: 'Clear forest', light: '#ffffff', dark: '#59605c' },
-  { c: 2, label: 'Some undergrowth', light: '#cdf0be', dark: '#3f5f3c' },
-  { c: 3, label: 'Thick', light: '#82cd6e', dark: '#2c6a2c' },
-  { c: 4, label: 'Very thick', light: '#28963c', dark: '#124a1c' },
+  { c: 0, label: 'Open ground', light: '#ffdd78', dark: '#b89c4c' },
+  { c: 1, label: 'Clear forest', light: '#ffffff', dark: '#bfc4bd' },
+  { c: 2, label: 'Some undergrowth', light: '#cdf0be', dark: '#96bb88' },
+  { c: 3, label: 'Thick', light: '#82cd6e', dark: '#589a4a' },
+  { c: 4, label: 'Very thick', light: '#28963c', dark: '#1c652c' },
 ] as const;
+
+/**
+ * The bush map's bare ground, contours and rock. The night map keeps the printed
+ * map's order (pale is clear, dark is thick, rock is black), only dimmed: on a
+ * dark ground the greens cannot be told apart, nor black cliffs seen.
+ */
+export const BUSH_INK = {
+  light: { ground: '#dcd8cf', contour: '#a5622d', rock: '#000000' },
+  dark: { ground: '#85817b', contour: '#6b431c', rock: '#000000' },
+} as const;
 
 interface Palette {
   /** Ground of the `relief` and `vegetation` views: a mid tone, so light and shade both show. */
@@ -338,7 +348,11 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
   if (bush) sources.bush = bush;
 
   const layers: BasemapLayer[] = [
-    { id: 'background', type: 'background', paint: { 'background-color': topo ? P.ground : P.reliefGround } },
+    {
+      id: 'background',
+      type: 'background',
+      paint: { 'background-color': topo ? P.ground : bush ? BUSH_INK[opts.theme].ground : P.reliefGround },
+    },
     // Forest from OSM, for wherever the canopy source does not reach (and the
     // whole map when there is none). Low zooms have only Protomaps' landcover.
     {
@@ -565,7 +579,7 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
   );
 
   if (contour && !bush) layers.push(...contourLines(P));
-  if (bush) layers.push(...bushLines(P, opts.theme));
+  if (bush) layers.push(...bushLines(opts.theme));
 
   layers.push(
     {
@@ -895,8 +909,8 @@ function contourLines(P: Palette): BasemapLayer[] {
 }
 
 /** The bush map's contours, cliffs (black) and possible boulders. */
-function bushLines(P: Palette, theme: BasemapTheme): BasemapLayer[] {
-  const rock = theme === 'dark' ? '#f2f2f2' : '#000000';
+function bushLines(theme: BasemapTheme): BasemapLayer[] {
+  const { rock, contour } = BUSH_INK[theme];
   const index = ['==', ['%', ['get', 'elevation'], 25], 0];
   return [
     {
@@ -906,7 +920,7 @@ function bushLines(P: Palette, theme: BasemapTheme): BasemapLayer[] {
       'source-layer': 'contours',
       layout: { 'line-join': 'round' },
       paint: {
-        'line-color': P.contour,
+        'line-color': contour,
         'line-width': zoomRamp(13, ['case', index, 0.7, 0.25], 16, ['case', index, 1.6, 0.8]),
         'line-opacity': ['case', index, 0.9, 0.7],
       },
