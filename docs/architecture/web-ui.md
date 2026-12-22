@@ -150,6 +150,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   it only edits fields keyed by option id plus the direction, never a stop km.
   `resupply-view.ts` is pure (view model + markup, every data string through `escapeHtml`) and tested in `resupply-view.test.ts`;
   the wiring in `resupply-page.test.ts`.
+  The table scrolls in its own window-high box (`.rs-table-wrap`), so its column headings and sideways scrollbar stay in view.
   Below 760 px the table rows stack into labelled cards (`data-label`).
   Linked from the planner's Resupply tab (`PlanViewerOptions.resupplyPageHref`) and from the trail pages beside "Plan this trail"
 - `trails/plan-sync-markup.ts` / `trails/plan-sync.css` - The one copy of the sync arm's link dialog and share panel (filled into `plan-shell.html` at `{{PLAN_SYNC_DIALOGS}}` by `inlinePlanShell`, mounted at runtime by the resupply page) and their styles (imported by `plan-page.css` and `resupply-page.css`)
@@ -161,7 +162,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   The sync arm's request may not outlive the page, but the local copy is then newer than the server's, so the next boot read pushes it (`reconcile`), and a page back from the back/forward cache still counts it as unsynced.
   Prefs are saved as a patch onto the stored ones (`updatePlanUiPrefs`).
   A page whose markup was replaced stops writing (`pageIsLive`)
-- `trails/stop-services.ts` - The six-glyph services strip (`servicesStripHtml` over `servicesAtStop`), shared by the planner and the resupply page
+- `trails/stop-services.ts` - The six-glyph services strip (`servicesStripHtml` over `servicesAtStop`), shared by the planner and the resupply page; each glyph is a named image, so an absent service reads as absent
 - `trails/plan-next-days.ts` - The plan page's "Plan the next few days" section, at the top of the Days tab: the web half of the Next days feature (issue 81), over `@lib/plan-suggest` + `@lib/day-suggest`.
   - It starts from the last stop, the trail start, or the browser's location.
     "Use my location" snaps the fix to the track and shows a "You are here" divider in the Stops tab.
@@ -178,10 +179,14 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   `planStorageKind` tells a `storage` event's key apart (`document`, `others`, `prefs`).
   The inputs' initial values and parsing (`INITIAL_PACE`, `INITIAL_DAILY_HOURS`, `DAILY_HOURS_RANGE`, `prefPace`/`prefDailyHours`/`prefThreshold`, `parseDailyHours`/`parseThreshold`) live here so the planner and the resupply page read the same figures
 - `upload.html` / `upload.ts` - User GPX import: drag-drop → `importGpx` → report (+ optional elevation backfill) → IndexedDB.
-  A file picked while an earlier one is still being read makes the earlier one stale (`handleFile`'s token, checked after each await), so its report or error never lands over the newer file's, as the elevation fetch already did
+  A file picked while an earlier one is still being read makes the earlier one stale (`handleFile`'s token, checked after each await), so its report or error never lands over the newer file's, as the elevation fetch already did.
+  `gpx-file.ts` turns the bytes into text (UTF-8 when valid, so ids stay as they were; else the declared encoding) and words a refused file (`explainImportError`, run only after `importGpx` threw).
+  A file already saved is previewed and saved with what the hiker added to the stored copy (`imported-trail-edits.ts` `keepStoredEdits`: categories, POIs, fetched elevation), re-read in the save's own transaction (`putTrailKeepingEdits`); the community page's "Save to my trails" uses the same call, and the share step never sends those POIs.
+  The file input is visually hidden, not `hidden`, so the keyboard reaches it, and progress goes to an always-present live region (`#import-announce`)
 - `how-import-works.html` - "How your file is processed" page;
   the article body is `docs/gpx-import.md`, rendered at build time by the `gpx-import-doc` Vite plugin (GitHub-style heading ids, so `#anchors` against the doc keep working)
 - `my-trail.html` / `my-plan.html` (+ `.ts`) - Trail/plan pages for imported trails, booted from `?id=` via `imported-trails-db.ts` and the viewers' `preloadedTrail` argument;
+  Rename (`renameTrail`) shares the category edits' write queue, whose read-modify-write would otherwise put the old name back.
   "Export for Tracknotes" handoff (`tracknotes-export.ts`, shared with `community-route`: an "Include my plan" checkbox, ticked, appears only when `plan-state` has a document for the trail — re-checked on a `storage` event — and while ticked the file carries that `PlanDocument`, never `PlanUiPrefs`)
 - `trails/plan-sync.ts`, `api/` (`client.ts`, `session.ts`, `plans.ts`; `comments.ts` is the waypoint editor's read-only comments client) - The plan page's sync arm, on only when `VITE_API_BASE_URL` is set (the comments/plans API origin; public, ships in the bundle; unset = local-only planner with the Sync/Share controls removed).
   A browser links to the phone's identity by entering the code the phone mints (Settings → Linked browsers);
@@ -206,9 +211,10 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
 - `community-share.ts` - The upload page's opt-in "Share with the community" step, loaded lazily after a save when the API is set: live `@lib/community-checks` (given the GPX text as `meta.gpxText` whenever it will be sent), CC0 confirmation with the shared licence and privacy lines under it (`renderContributionLicence` in `community-ui.ts`, over `@lib/contribution-licence`; the route page's owner Edit form shows them too), an "Include the original GPX file" box (on by default; the raw GPX goes as base64 only when ticked and ≤ 5 MB), the worker's own message for 409/413/429 (a 409 that names the caller's own route links to it), 401/422 handling.
   The checks rerun 250 ms after typing stops;
   a submit runs them at once and cancels that pending run, which could otherwise land after a quick 422 and replace the server's list.
-  `open()` resets every field for each import.
+  `open()` resets every field for each import, but keeps them when the import on show is saved again before it is shared.
   Sharing needs a linked browser (the phone's identity)
 - `community-route.html` / `.ts` - Public `?id=c_…` page: detail from the API, trail from `trailUrl`, drawn by the trail viewer as `preloadedTrail`.
+  The detail has a 15 s deadline and the track 90 s; no answer shows "Could not load this route" with Try again, and only a 404 or 403 says "not found".
   Report (linked browser; not offered to the owner; kept when only the track download failed), "Save to my trails" (IndexedDB under a `u_` id, so plan sync stays off), "Export for Tracknotes" (offering the plan stored under the saved copy's `localCopyId`), owner Edit/Delete with checks and the AI review (kept in the no-track view of a hidden route, whose header also says why it was hidden);
   an owner's edit updates one shared detail that Save, the export and the viewer (`setTrailName`) read
   the owner's Delete of an established route (`detail.established`, issue #386) confirms with `deleteRouteConfirmText` (`community-ui.ts`), which says it is released, not removed, and sends `?release=1` (`deleteCommunityRoute(…, { release: true })`);
@@ -278,6 +284,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   the section's body is re-rendered whole and is not a live region: `renderComments` hands focus from one render's reload control (`data-comments-reload`, `aria-disabled` while loading) to the next's, and announces one line (`commentsStatusText`) in a `role="status"` element
 - `poi-enrich.ts` - In-browser OpenStreetMap POI enrichment for an imported trail (loaded lazily by `my-trail.ts`): the browser half of `fetch-pois.ts`, the same `@lib/osm-poi` corridor query and `@lib/trail-pois` km mapping, sent straight to a public Overpass instance (the next endpoint is tried only when every query fails)
 - `imported-trails-db.ts` - IndexedDB store (`tracknotes-imports`) for imported `ProcessedTrail`s;
+  `storageErrorText` words a failed write (Chromium's `QuotaExceededError` has an empty message);
   `index.html` lists them under "My trails"
 - `web-utils.ts` - `escapeHtml` (the one every web module uses, the plan page's print summary included), `getQueryParam`, `formatKm`, `SITE_ROOT`/`generatedDataUrl` and the dev-only `overpassEndpointOverride` — every user-supplied string (trail names) must go through `escapeHtml`
 - `trails/viewer-utils.ts` - What the trail, plan and resupply pages share: `niceAxisTicks` (the elevation profiles' axes), `debounce`, and `loadGeneratedTrail` (a bundled trail's `data/generated/<id>.json`, relative to the page)

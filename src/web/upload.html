@@ -36,16 +36,19 @@
       </p>
     </div>
 
+    <!-- Before its label, so the label can show the input's keyboard focus. -->
+    <input type="file" id="file-input" class="import-visually-hidden" accept=".gpx,application/gpx+xml,application/xml,text/xml">
     <label class="upload-area" id="drop-zone" for="file-input">
       <span class="upload-icon" aria-hidden="true">🗺️</span>
       <span class="upload-label">Drop a .gpx file here, or click to choose one</span>
       <span class="upload-hint">Tracks, routes and waypoints are all read. Nothing is uploaded unless you choose to share it.</span>
     </label>
-    <input type="file" id="file-input" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
 
     <p id="status" class="loading" hidden>Reading file…</p>
+    <!-- Always present: a live region that appears with its text is not reliably read out. -->
+    <p id="import-announce" class="import-visually-hidden" role="status"></p>
 
-    <div id="error" class="warnings" hidden>
+    <div id="error" class="warnings" role="alert" hidden>
       <h4>Couldn't read that file</h4>
       <p id="error-message" class="import-note"></p>
     </div>
@@ -59,6 +62,12 @@
           <input type="text" id="trail-name" maxlength="120" autocomplete="off">
         </div>
       </div>
+
+      <p id="already-saved" class="import-note" hidden>
+        You already have this file saved as <strong id="already-saved-name"></strong>.
+        <a id="already-saved-link" href="#">Open it</a>, or save again to update it: categories you
+        changed, points of interest, fetched elevation and your plan are kept.
+      </p>
 
       <div class="stats" id="report-stats"></div>
 
@@ -87,11 +96,11 @@
         </p>
         <button type="button" id="fetch-elevation-btn" class="process-btn">Fetch elevation</button>
         <p id="elevation-progress" class="loading" hidden></p>
-        <p id="elevation-error" class="import-error" hidden></p>
+        <p id="elevation-error" class="import-error" role="alert" hidden></p>
       </div>
 
       <button type="button" id="save-btn" class="process-btn">Save trail</button>
-      <p id="save-error" class="import-error" hidden></p>
+      <p id="save-error" class="import-error" role="alert" hidden></p>
     </section>
 
     <section id="saved" class="results" hidden>
