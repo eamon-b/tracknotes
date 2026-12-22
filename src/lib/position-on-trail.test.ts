@@ -57,6 +57,27 @@ function ladder(coords: [number, number][]): SnapPoint[] {
   });
 }
 
+describe('snapToTrail where the trail comes back past itself', () => {
+  // Up 3 km, 300 m across, and back down beside itself, a point every 20 m.
+  const UP = 150;
+  const hairpin: SnapPoint[] = [];
+  for (let i = 0; i <= UP; i++) hairpin.push({ lat: -37 + i * 0.00018, lon: 147, dist: i * 0.02 });
+  for (let i = UP; i >= 0; i--) hairpin.push({ lat: -37 + i * 0.00018, lon: 147.0034, dist: 3.3 + (UP - i) * 0.02 });
+  const lat = -37 + 5 * 0.00018;
+
+  it('finds a hiker on the other leg, not off the trail beside the last one', () => {
+    const snap = snapToTrail(lat, 147.0034, hairpin, 5)!;
+    expect(snap.offTrailMeters).toBeLessThan(1);
+    expect(snap.currentKm).toBeCloseTo(3.3 + (UP - 5) * 0.02, 3);
+  });
+
+  it('keeps the km of a hiker who is off the trail but nearer the other leg', () => {
+    // 200 m from the leg they were on, 100 m from the other: on neither.
+    const snap = snapToTrail(lat, 147.00225, hairpin, 5)!;
+    expect(snap.currentKm).toBeCloseTo(0.1, 2);
+  });
+});
+
 describe('snapToTrail on a thinned track', () => {
   // A CDT-like spacing: vertices ~900 m apart along a meridian.
   const SPARSE = ladder([

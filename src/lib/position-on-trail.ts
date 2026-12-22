@@ -15,8 +15,11 @@
  * The search:
  *  - a windowed scan of the segments around a caller-supplied hint index (the
  *    common case: the hiker has barely moved since the last fix), then
- *  - an exact scan of every segment when the window result is too far (a fresh
- *    session, a big jump, or a genuine off-trail excursion). It used to be a
+ *  - an exact scan of every segment when the window does not put the fix on the
+ *    trail (a fresh session, a big jump, the other leg of a switchback or a loop,
+ *    or a genuine excursion). Its answer wins when the window's is far off, or
+ *    when it alone is on the trail; otherwise a hiker a little way off keeps
+ *    the km they had. It used to be a
  *    coarse-then-refine scan of every Nth vertex, which could settle in the
  *    wrong part of the trail entirely; a full scan is a few multiplications per
  *    segment, and runs only when the window gives up.
@@ -61,7 +64,7 @@ export const OFF_TRAIL_THRESHOLD_M = 50;
 
 /** Half-width (in points) of the windowed scan around the hint index. */
 const WINDOW_SIZE = 50;
-/** Window result must be within this many metres to be trusted over a full scan. */
+/** An off-trail window result must be within this many metres to be kept over a full scan's. */
 const WINDOW_TRUST_M = 500;
 
 /** Metres per degree of latitude (and of longitude at the equator). */
@@ -194,9 +197,11 @@ export function snapToTrail(
     const start = Math.max(0, hintIndex - WINDOW_SIZE);
     const end = Math.min(points.length - 1, hintIndex + WINDOW_SIZE);
     const result = toResult(lat, lon, points, scanSegments(lat, lon, points, start, end, breakStarts));
+    if (!isOffTrail(result.offTrailMeters)) return result;
+    const full = toResult(lat, lon, points, scanSegments(lat, lon, points, 0, points.length - 1, breakStarts));
     // Trust the window only when it lands us reasonably close; a far result
-    // means the hiker jumped or wandered — fall through to the full scan.
-    if (result.offTrailMeters < WINDOW_TRUST_M) return result;
+    // means the hiker jumped or wandered.
+    return result.offTrailMeters < WINDOW_TRUST_M && isOffTrail(full.offTrailMeters) ? result : full;
   }
 
   // --- Exact full scan ----------------------------------------------------
