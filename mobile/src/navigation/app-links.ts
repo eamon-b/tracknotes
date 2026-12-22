@@ -14,7 +14,8 @@
  *   the same screen `tracknotes://plan/<shareId>` reaches. `app/+native-intent.tsx`
  *   calls it from Expo Router's `redirectSystemPath`, which sees every incoming
  *   URL (deep links, app links, and the `content://`/`file://` URLs of "Open
- *   with"); anything it does not recognise is handed back unchanged.
+ *   with", which it keeps from the router: {@link isFileUrl}); anything it does
+ *   not recognise is handed back unchanged.
  *
  * Pure (no React Native imports), so the rule is testable from a string.
  */
@@ -61,4 +62,12 @@ export function sharedPlanIdFromUrl(url: string): string | null {
 export function appPathForIncomingUrl(url: string): string {
   const id = sharedPlanIdFromUrl(url);
   return id == null ? url : `/plan/${id}`;
+}
+
+/**
+ * Whether an incoming URL names a file ("Open with", the share sheet) rather
+ * than a screen. Those belong to `features/import/incoming-file`.
+ */
+export function isFileUrl(url: string): boolean {
+  return /^\s*(content|file):/i.test(url);
 }
