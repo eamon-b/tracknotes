@@ -116,9 +116,6 @@ export async function putSharedWaypoint(
   assertWaypointId(id);
   const user = await requireUser(request, env, ctx);
   const body = await readJson(request);
-  // A curated trail or a live community route (`trails.ts`): a hidden route
-  // takes no new or edited shares; the owner can still unshare (DELETE).
-  const { id: trailId } = await resolveTrail(env, body.trailId, 'public-write');
   const check = checkUserWaypointInput({
     name: body.name as string,
     type: body.type as string,
@@ -126,11 +123,34 @@ export async function putSharedWaypoint(
     lon: body.lon as number,
     description: body.description as string | null | undefined,
   });
+
+  const existing = await readRow(env, id);
+  // A replayed create, or an edit that changes nothing: answered as stored,
+  // stamp untouched, so no phone re-pulls it. Like a comment replay it skips
+  // the ban, the rate limit and the trail's state: an outbox retry must always
+  // settle, even once the route it was shared on has been hidden.
+  if (
+    check.ok &&
+    existing &&
+    existing.user_id === user.id &&
+    existing.trail_id === body.trailId &&
+    existing.deleted_at === null &&
+    existing.name === check.value.name &&
+    existing.type === check.value.type &&
+    existing.lat === check.value.lat &&
+    existing.lon === check.value.lon &&
+    existing.description === check.value.description
+  ) {
+    return json(toSharedWaypoint(existing, user.display_name, user.id), 200);
+  }
+
+  // A curated trail or a live community route (`trails.ts`): a hidden route
+  // takes no new or edited shares; the owner can still unshare (DELETE).
+  const { id: trailId } = await resolveTrail(env, body.trailId, 'public-write');
   if (!check.ok) throw new HttpError(400, `invalid_${check.field}`, check.message);
   const value = check.value;
   const nowMs = Date.now();
 
-  const existing = await readRow(env, id);
   if (existing) {
     if (existing.user_id !== user.id) {
       throw new HttpError(409, 'id_conflict', 'This waypoint id belongs to another user');
@@ -175,17 +195,6 @@ export async function putSharedWaypoint(
       }
       return json(toSharedWaypoint(now, user.display_name, user.id), 200);
     }
-    const unchanged =
-      existing.name === value.name &&
-      existing.type === value.type &&
-      existing.lat === value.lat &&
-      existing.lon === value.lon &&
-      existing.description === value.description;
-    // A replayed create, or an edit that changes nothing: answered as stored,
-    // stamp untouched, so no phone re-pulls it. Like a comment replay it skips
-    // the ban and the rate limit — an outbox retry must always settle.
-    if (unchanged) return json(toSharedWaypoint(existing, user.display_name, user.id), 200);
-
     assertMayShare(user);
     await consumeRateLimit(
       env,
