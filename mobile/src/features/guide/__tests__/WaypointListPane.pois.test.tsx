@@ -115,9 +115,13 @@ function textOf(node: TestInstance): string {
 
 /** Row labels in render order — "Open X" for a waypoint, "… (OpenStreetMap)" for a POI. */
 function rowLabels(tree: ReactTestRenderer): string[] {
-  return tree.root
-    .findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.onPress != null)
-    .map((n) => n.props.accessibilityLabel as string);
+  return (
+    tree.root
+      .findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.onPress != null)
+      .map((n) => n.props.accessibilityLabel as string)
+      // Which rows, not their details: the full label has a test of its own.
+      .map((label) => label.split(',')[0] + (/, [^,]* off trail/.exec(label)?.[0] ?? ''))
+  );
 }
 
 /** Press a filter chip by its label (chips are the pressables carrying a selected state). */
@@ -238,6 +242,16 @@ describe('WaypointListPane POI rows', () => {
     expect(row('Stone Hut')).not.toContain('off trail');
   });
 
+  it('tells a screen reader what a POI is and how far away', () => {
+    mockPosition = { currentKm: 5, status: 'fix' };
+    const labels = render()
+      .root.findAll((n) => n.props.onPress != null)
+      .map((n) => n.props.accessibilityLabel);
+    expect(labels).toContain(
+      'Open Bakery (OpenStreetMap), Food & drink, 13.0 km ahead, 400 m off trail',
+    );
+  });
+
   it('interleaves POIs by distance, waypoint first on a tie', () => {
     expect(rowLabels(render())).toEqual([
       'Open Trailhead',
@@ -304,7 +318,7 @@ describe('WaypointListPane POI rows', () => {
     const tree = render();
     const [row] = tree.root.findAll(
       (n) =>
-        n.props.accessibilityLabel === 'Open Bakery (OpenStreetMap), 400 m off trail' &&
+        String(n.props.accessibilityLabel).startsWith('Open Bakery (OpenStreetMap)') &&
         n.props.onPress != null,
     );
     press(row);
