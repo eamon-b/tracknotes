@@ -48,6 +48,30 @@ export function shortDate(iso: string, nowMs: number): string {
 }
 
 /**
+ * "Seen 2 Oct" for a water report posted well after it was seen (written with
+ * no signal, sent days later), else null. The feed's own date is when the
+ * server got it, which alone would pass a week-old flow off as today's.
+ *
+ * `observedAt` is published as midnight UTC of its day (issue #248), so the gap
+ * overstates the delay by up to a day: only one of two days or more is sure to
+ * be a day late. The day is read in UTC too, or the Americas would show the one
+ * before.
+ */
+export function seenLine(
+  observedAt: string | null,
+  createdAt: string,
+  nowMs: number,
+): string | null {
+  if (!observedAt) return null;
+  const seen = Date.parse(observedAt);
+  if (Number.isNaN(seen) || !(Date.parse(createdAt) - seen >= 2 * DAY)) return null;
+  const d = new Date(seen);
+  const day = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  const sameYear = new Date(nowMs).getFullYear() === d.getUTCFullYear();
+  return `Seen ${day}${sameYear ? '' : ` ${d.getUTCFullYear()}`}`;
+}
+
+/**
  * Who reported another hiker's shared waypoint, and when: "Reported by Jo ·
  * 12 Oct". It counts like any other place, so this line is what lets the hiker
  * judge it. Null for curated places and the hiker's own pins. The date is the

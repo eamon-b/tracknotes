@@ -36,7 +36,7 @@ import { commentTargetFitsTrail, commentTargetKind } from '@lib/comment-targets'
 import { isCommunityRouteId } from '@lib/community-types';
 import { useTheme } from '../../theme';
 import { radii, spacing, typography } from '../../tokens';
-import { relativeDate, waterStatusMeta } from '../guide/waypoint-detail';
+import { relativeDate, seenLine, waterStatusMeta } from '../guide/waypoint-detail';
 import { isServerKnown } from '../../services/server-trails';
 import { getDatabase } from '../../db/database';
 import * as commentsRepo from '../../db/comments-repo';
@@ -417,6 +417,7 @@ function CommentItem({
   onRetry: () => void;
 }) {
   const { colors } = useTheme();
+  const seen = comment.waterStatus ? seenLine(comment.observedAt, comment.createdAt, nowMs) : null;
   const pending = comment.outboxStatus === 'pending' || comment.outboxStatus === 'sending';
   const failed = comment.outboxStatus === 'failed';
   const photoFailed = comment.photoUploadStatus === 'failed';
@@ -437,6 +438,7 @@ function CommentItem({
       {comment.waterStatus && (
         <View style={styles.badgeRow}>
           <WaterBadge status={comment.waterStatus} />
+          {seen && <Text style={[styles.statusText, { color: colors.textSecondary }]}>{seen}</Text>}
         </View>
       )}
 
@@ -517,7 +519,7 @@ const styles = StyleSheet.create({
   commentHead: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
   author: { ...typography.titleSmall, flexShrink: 1 },
   date: { ...typography.caption },
-  badgeRow: { flexDirection: 'row' },
+  badgeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   body: { ...typography.body },
   waterBadge: {
     alignSelf: 'flex-start',

@@ -342,6 +342,7 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
     The hiker's figures and switches are per-device in `state/breadcrumb-settings-store.ts`: auto-record per trail (off by default), the back-on-trail minutes, and the off-route alert distance (off by default; 100 m when first turned on, editable).
   - `comments/` — `CommentsSection` (the feed, paging, report/delete/retry, photo viewer and composer, shared by the waypoint and POI screens; the caller passes the id comments are filed under), composer, display name, photo upload
     A water report carries `observedAt`, the moment the hiker chose the status (`submitComment` falls back to the posting time), because the server stamps `createdAt` on arrival: without it a report written offline and synced days later read as today's.
+    The feed adds "Seen 2 Oct" to one posted a day or more after it was seen (`waypoint-detail` `seenLine`).
     A photo is copied from the picker's cache folder to `{document}/outbox-photos/` when its comment is posted (`photo-files.ts`), because the OS may clear the cache during the days it waits for signal;
     the copy goes once it has uploaded, its comment is deleted, or the account is.
     Writing or deleting a comment emits a `SyncChange` at once, and `use-water-status` also re-reads when the app returns to the foreground, so the list's and map's water status follow an unsent report and their ages keep moving with no signal.
