@@ -2632,6 +2632,33 @@ function exportDatasheet(trail: Trail): void {
     }
   }
 
+  // The places on those routes, as each route's own table lists them. Total is
+  // trail km: the junction's, plus the walk along the route.
+  const variantStops = isFiltered
+    ? []
+    : [...(alternates || []), ...(sideTrips || [])].flatMap(route =>
+        (route.waypoints || []).map(wp => ({ route: route.name || 'Unnamed', wp }))
+      );
+  if (variantStops.length > 0) {
+    lines.push('');
+    lines.push('# Waypoints on Alternates and Side Trips');
+    lines.push('Route,Location,Type,Elevation (m),Distance (km),Total (km),Gain (m),Loss (m),Notes');
+    for (const { route, wp } of variantStops) {
+      const row = [
+        csvQuote(route),
+        csvQuote(wp.name || 'Unnamed'),
+        csvQuote(wp.type || 'waypoint'),
+        wp.elevation ?? '',
+        wp.distance?.toFixed(1) ?? '',
+        wp.totalDistance?.toFixed(1) ?? '',
+        wp.ascent ?? '',
+        wp.descent ?? '',
+        csvQuote(wp.description || ''),
+      ];
+      lines.push(row.join(','));
+    }
+  }
+
   // Off-trail waypoints stay visible under a filter (a spring 200 m off-trail is
   // a real water source), so they stay in the export — filtered to the family.
   const offTrail = (trail.offTrailWaypoints || []).filter(wp => !isFiltered || matchesWaypointFamily(wp.type, filter));

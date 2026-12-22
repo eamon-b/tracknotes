@@ -87,4 +87,24 @@ describe('buildGpx', () => {
     expect(tracks.map(trk => trk.querySelector('type')?.textContent ?? null)).toEqual([null, 'alternate', 'side-trip']);
     expect(tracks[2].querySelector('ele')?.textContent).toBe('900');
   });
+
+  it('writes the places only an alternate or side trip reaches, each once', () => {
+    const hut = { id: 'w9', name: 'Valley Hut', type: 'hut', lat: -41.2, lon: 174.05, elevation: 640 };
+    const wharf = { name: 'Wharf', type: 'gap', lat: -41, lon: 174.02 };
+    const tarn = { id: 'w7', name: 'Tarn', type: 'water', lat: -41.1, lon: 174.03 };
+    const doc = parse(
+      buildGpx(
+        trail({
+          offTrailWaypoints: [tarn],
+          alternates: [{ name: 'High route', type: 'alternate', waypoints: [wharf, tarn, hut] }],
+          sideTrips: [{ name: 'Valley spur', type: 'side-trip', waypoints: [hut] }],
+        })
+      )
+    );
+    const names = [...doc.querySelectorAll('wpt > name')].map(n => n.textContent);
+    expect(names.sort()).toEqual(['Tarn', 'Valley Hut', 'Wharf']);
+    const written = [...doc.querySelectorAll('wpt')].find(w => w.querySelector('name')!.textContent === 'Valley Hut')!;
+    expect(written.querySelector('ele')!.textContent).toBe('640');
+    expect(written.querySelector('type')!.textContent).toBe('hut');
+  });
 });
