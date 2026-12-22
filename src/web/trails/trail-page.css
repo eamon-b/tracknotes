@@ -481,6 +481,12 @@ body.map-expanded {
   text-align: center;
   color: var(--text-secondary);
 }
+/* `.poi-cat-toggles` is `display: flex` in styles.css, which beats the browser's
+   own `[hidden]` rule: without this the category boxes show, ticked and dead,
+   while the master switch is off. */
+.poi-cat-toggles[hidden] {
+  display: none;
+}
 /* Direction controls in trail-meta */
 .direction-controls {
   display: flex;
