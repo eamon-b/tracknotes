@@ -181,6 +181,16 @@ describe('getOnlineMapStyle views', () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('draws the bush map of the guide’s area, and none on a guide without one', async () => {
+    const s = (await getOnlineMapStyle('light', 'bush', 'abel_tasman')) as Style;
+    expect(s.sources.bush.tiles?.[0]).toBe(
+      'https://tracknotes.info/data/bush/abel-tasman-torrent-bay/{z}/{x}/{y}.pbf',
+    );
+    expect(layerIds(s)).toContain('bush-cliff');
+    const none = (await getOnlineMapStyle('light', 'bush', 'nowhere')) as Style;
+    expect(none.sources.bush).toBeUndefined();
+  });
+
   it('draws the vegetation raster under the relief shading', async () => {
     const s = (await getOnlineMapStyle('dark', 'vegetation')) as Style;
     expect(s.sources.vegetation.tiles?.[0]).toContain('ows.dea.ga.gov.au');

@@ -46,6 +46,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { isNewZealandTrail, nzIsland, nzTopo50Packs } from '@lib/nz-topo50';
+import { bushAreaFor } from '@lib/bush-map';
 import { isAustralianTrail } from '@lib/vegetation-cover';
 import { routeBreakStarts } from '@lib/route-breaks';
 import { useTheme } from '../../theme';
@@ -167,8 +168,13 @@ export function MapPane() {
   const otherBasemap = useSettingsStore((s) => s.basemap);
   const setOtherBasemap = useSettingsStore((s) => s.setBasemap);
   const basemapOptions = useMemo(
-    () => offeredBasemaps({ newZealand, australia: isAustralianTrail(trail) }),
-    [newZealand, trail],
+    () =>
+      offeredBasemaps({
+        newZealand,
+        australia: isAustralianTrail(trail),
+        bush: bushAreaFor(trailId) !== undefined,
+      }),
+    [newZealand, trail, trailId],
   );
   const stored = newZealand ? nzBasemap : otherBasemap;
   const picked: MapBasemap = basemapOptions.includes(stored) ? stored : 'default';
@@ -520,7 +526,14 @@ export function MapPane() {
             : 'pack-only'
           : 'online';
   const credits = useMemo(
-    () => mapCredits(creditBasemap, trail.config.dataSource, topo50Drawn, basemap),
+    () =>
+      mapCredits(
+        creditBasemap,
+        trail.config.dataSource,
+        topo50Drawn,
+        basemap,
+        bushAreaFor(trailId),
+      ),
     [creditBasemap, trail.config.dataSource, topo50Drawn, basemap],
   );
 

@@ -30,6 +30,7 @@ import {
   ONLINE_GLYPHS,
   type BasemapSources,
 } from '@lib/basemap-style';
+import { bushAreaFor, bushSource } from '@lib/bush-map';
 import { DEA_GREEN_COVER_SOURCE } from '@lib/vegetation-cover';
 import type { MapBasemap, MapTheme } from '../features/map/map-style';
 import {
@@ -46,6 +47,9 @@ import { topo50OnlineStyle } from './nz-topo50-style';
  * has no other one since OpenFreeMap Liberty was retired.
  */
 export const DEFAULT_BASEMAP_TILE_URL = 'https://tiles.tracknotes.info';
+
+/** Where the website serves the bush map's tiles (`public/data/bush`). */
+const BUSH_TILES_URL = 'https://tracknotes.info/data/bush';
 
 const HEALTH_TIMEOUT_MS = 2500;
 
@@ -124,11 +128,13 @@ function vectorSource(tileUrl: string, source: string, minzoom: number, maxzoom:
  *
  * `'relief'` and `'vegetation'` are the basemap's own views: terrain at LiDAR
  * detail in place of the land cover, with the vegetation raster over it for
- * the second. Neither draws canopy, so its health is not asked about.
+ * the second. `'bush'` draws the LiDAR bush map of `trailId`'s area. None draws
+ * canopy, so its health is not asked about.
  */
 export async function getOnlineMapStyle(
   theme: MapTheme = 'light',
   basemap: MapBasemap = 'default',
+  trailId?: string,
 ): Promise<object> {
   const basemapTileUrl = getBasemapTileUrl();
   if (basemap === 'nz-topo50') {
@@ -166,6 +172,8 @@ export async function getOnlineMapStyle(
     dem: view === 'topo' ? MAPTERHORN_DEM : LIDAR_DEM,
   };
   if (view === 'vegetation') sources.vegetation = DEA_GREEN_COVER_SOURCE;
+  const bushArea = view === 'bush' ? bushAreaFor(trailId) : undefined;
+  if (bushArea) sources.bush = bushSource(bushArea, BUSH_TILES_URL);
   if (contourTileUrl && contoursHealthy) {
     sources.contour = vectorSource(
       contourTileUrl,

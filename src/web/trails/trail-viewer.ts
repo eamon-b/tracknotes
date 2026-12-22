@@ -986,7 +986,11 @@ function initMap(trail: Trail): void {
       scrollWheelZoom: true,
     });
 
-    addBaseLayers(L, map, { newZealand: isNewZealandTrail(trail), australia: isAustralianTrail(trail) });
+    addBaseLayers(L, map, {
+      newZealand: isNewZealandTrail(trail),
+      australia: isAustralianTrail(trail),
+      trailId: trail.config.id,
+    });
 
     L.control.scale({ metric: true, imperial: false }).addTo(map);
     addExpandControl(map);

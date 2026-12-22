@@ -23,7 +23,7 @@
  *    value for every NZ guide, as the website's one localStorage key is; a
  *    display preference of this phone, never part of a synced plan.
  *  - `basemap` — the same choice on every other guide: the standard map, LiDAR
- *    relief or, in Australia, vegetation cover.
+ *    relief, the bush map where there is one or, in Australia, vegetation cover.
  *  - `currentTrailId` — the guide the walker is on right now, or null. My
  *    Guides lists it first, and a fresh launch opens straight into it, so a
  *    walker mid-trail is not scrolling past every other trail each time.
@@ -174,8 +174,8 @@ export const useSettingsStore = create<SettingsState>()(
           showResupplyLegs: saved.showResupplyLegs === true,
           // Anything but a choice that store offers (an older build's blob, or a
           // value a later build added) reads as the default map.
-          nzBasemap: knownBasemap(saved.nzBasemap, ['nz-topo50', 'relief']),
-          basemap: knownBasemap(saved.basemap, ['relief', 'vegetation']),
+          nzBasemap: knownBasemap(saved.nzBasemap, ['nz-topo50', 'relief', 'bush']),
+          basemap: knownBasemap(saved.basemap, ['relief', 'vegetation', 'bush']),
         };
       },
     },

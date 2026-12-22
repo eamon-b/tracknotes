@@ -103,6 +103,14 @@ export const BACKGROUND_OPTIONS: { value: MapBasemap; label: string; detail: str
       'latest full year. It cannot see scrub under trees',
   },
   {
+    value: 'bush',
+    label: 'Bush map (LiDAR)',
+    detail:
+      'Darker green is thicker scrub, white is clear forest, yellow is open, grey is where the ' +
+      'laser saw too little. Black lines are drops of 3 m or more, dots possible boulders. ' +
+      'Covers part of the trail. Worked out by computer, not checked on the ground',
+  },
+  {
     value: 'nz-topo50',
     label: 'NZ Topo50',
     detail: 'Toitū Te Whenua LINZ, the 1:50,000 map New Zealand trampers carry',
@@ -225,7 +233,7 @@ export function PoiLayersSheet({
                 )}
                 <Text style={[styles.note, styles.legsNote, { color: colors.textSecondary }]}>
                   {background.options.includes('nz-topo50')
-                    ? 'LiDAR relief and NZ Topo50 load over the internet. Without a signal the map shows your downloaded offline map instead, and NZ Topo50 only where you have downloaded it on the Offline maps screen.'
+                    ? 'The other maps load over the internet. Without a signal the map shows your downloaded offline map instead, and NZ Topo50 only where you have downloaded it on the Offline maps screen.'
                     : 'Only the standard map works offline. Without a signal the map shows your downloaded offline map, whichever you pick here.'}
                 </Text>
               </View>

@@ -31,13 +31,15 @@
  *
  * `view` picks what the ground shows, under the same water, paths and labels:
  * `topo` (the default, everything above), `relief` (bare shaded ground, for
- * reading LiDAR terrain) or `vegetation` (the vegetation raster over that relief).
+ * reading LiDAR terrain), `vegetation` (the vegetation raster over that relief) or
+ * `bush` (vegetation thickness, cliffs, boulders and fine contours, all measured
+ * from LiDAR point clouds, in the colours of an orienteering map).
  */
 
 export type BasemapTheme = 'light' | 'dark';
 
 /** What the ground shows: the full topo, bare relief, or vegetation cover. */
-export type BasemapView = 'topo' | 'relief' | 'vegetation';
+export type BasemapView = 'topo' | 'relief' | 'vegetation' | 'bush';
 
 /** A MapLibre source definition (vector, raster-dem), passed through as is. */
 export type BasemapSource = Record<string, unknown>;
@@ -48,6 +50,8 @@ export interface BasemapSources {
   canopy?: BasemapSource;
   dem?: BasemapSource;
   vegetation?: BasemapSource;
+  /** LiDAR bush map tiles (scripts/lidar): `vegetation`, `cliffs`, `boulders`, `contours`. */
+  bush?: BasemapSource;
 }
 
 /** Font stacks the glyph server (or the bundled glyphs) can serve. */
@@ -133,6 +137,20 @@ export const MAPTERHORN_DEM: BasemapSource = {
  * 404, and MapLibre scales up the deepest tile it has (30 m Copernicus).
  */
 export const LIDAR_DEM: BasemapSource = { ...MAPTERHORN_DEM, maxzoom: 16 };
+
+/**
+ * Vegetation thickness in the bush map, `c` in its tiles: how much of the
+ * laser was stopped between knee and head height. Orienteering colours:
+ * yellow open, white clear forest, darker green slower. Ground the laser could
+ * not see through to has no polygon and shows as the plain grey ground.
+ */
+export const BUSH_CLASSES = [
+  { c: 0, label: 'Open ground', light: '#ffdd78', dark: '#6b5c2c' },
+  { c: 1, label: 'Clear forest', light: '#ffffff', dark: '#59605c' },
+  { c: 2, label: 'Some undergrowth', light: '#cdf0be', dark: '#3f5f3c' },
+  { c: 3, label: 'Thick', light: '#82cd6e', dark: '#2c6a2c' },
+  { c: 4, label: 'Very thick', light: '#28963c', dark: '#124a1c' },
+] as const;
 
 interface Palette {
   /** Ground of the `relief` and `vegetation` views: a mid tone, so light and shade both show. */
@@ -295,7 +313,7 @@ const LAND_COVER_LAYER_IDS = new Set([
  */
 const FINE_CONTOUR_LAYER_IDS = new Set(['contour-10', 'contour-20', 'contour-50']);
 
-const zoomRamp = (...stops: number[]): unknown[] => ['interpolate', ['linear'], ['zoom'], ...stops];
+const zoomRamp = (...stops: unknown[]): unknown[] => ['interpolate', ['linear'], ['zoom'], ...stops];
 const kindIn = (kinds: string[]): unknown[] => ['in', ['get', 'kind'], ['literal', kinds]];
 
 /**
@@ -310,12 +328,14 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
   const topo = view === 'topo';
   const { base, contour, dem } = opts.sources;
   const canopy = topo ? opts.sources.canopy : undefined;
+  const bush = view === 'bush' ? opts.sources.bush : undefined;
   const vegetation = view === 'vegetation' ? opts.sources.vegetation : undefined;
   const sources: Record<string, BasemapSource> = { base };
   if (contour) sources.contour = contour;
   if (canopy) sources.canopy = canopy;
   if (dem) sources.dem = dem;
   if (vegetation) sources.vegetation = vegetation;
+  if (bush) sources.bush = bush;
 
   const layers: BasemapLayer[] = [
     { id: 'background', type: 'background', paint: { 'background-color': topo ? P.ground : P.reliefGround } },
@@ -440,6 +460,23 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
       paint: { 'raster-brightness-max': P.vegetationBrightness },
     });
 
+  if (bush)
+    layers.push({
+      id: 'bush-vegetation',
+      type: 'fill',
+      source: 'bush',
+      'source-layer': 'vegetation',
+      paint: {
+        'fill-color': [
+          'match',
+          ['get', 'c'],
+          ...BUSH_CLASSES.slice(0, -1).flatMap(k => [k.c, k[opts.theme]]),
+          BUSH_CLASSES[BUSH_CLASSES.length - 1][opts.theme],
+        ],
+        'fill-antialias': false,
+      },
+    });
+
   if (dem && !topo) {
     // Lit from four sides, so a gully or cliff line shows whichever way it runs.
     layers.push({
@@ -452,7 +489,7 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
         'hillshade-illumination-altitude': [35, 35, 35, 35],
         'hillshade-shadow-color': Array(4).fill(P.reliefShadow),
         'hillshade-highlight-color': Array(4).fill(P.reliefHighlight),
-        'hillshade-exaggeration': view === 'relief' ? 0.85 : 0.15,
+        'hillshade-exaggeration': view === 'relief' ? 0.85 : view === 'bush' ? 0.25 : 0.15,
       },
     });
   } else if (dem) {
@@ -527,7 +564,8 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
     }
   );
 
-  if (contour) layers.push(...contourLines(P));
+  if (contour && !bush) layers.push(...contourLines(P));
+  if (bush) layers.push(...bushLines(P, opts.theme));
 
   layers.push(
     {
@@ -636,7 +674,7 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
     }
   );
 
-  if (contour) {
+  if (contour && !bush) {
     layers.push({
       id: 'contour-label',
       type: 'symbol',
@@ -856,6 +894,53 @@ function contourLines(P: Palette): BasemapLayer[] {
   ];
 }
 
+/** The bush map's contours, cliffs (black) and possible boulders. */
+function bushLines(P: Palette, theme: BasemapTheme): BasemapLayer[] {
+  const rock = theme === 'dark' ? '#f2f2f2' : '#000000';
+  const index = ['==', ['%', ['get', 'elevation'], 25], 0];
+  return [
+    {
+      id: 'bush-contour',
+      type: 'line',
+      source: 'bush',
+      'source-layer': 'contours',
+      layout: { 'line-join': 'round' },
+      paint: {
+        'line-color': P.contour,
+        'line-width': zoomRamp(13, ['case', index, 0.7, 0.25], 16, ['case', index, 1.6, 0.8]),
+        'line-opacity': ['case', index, 0.9, 0.7],
+      },
+    },
+    // The steep ground itself, outlined so a thin face still shows zoomed out.
+    {
+      id: 'bush-cliff',
+      type: 'fill',
+      source: 'bush',
+      'source-layer': 'cliffs',
+      paint: { 'fill-color': rock },
+    },
+    {
+      id: 'bush-cliff-edge',
+      type: 'line',
+      source: 'bush',
+      'source-layer': 'cliffs',
+      layout: { 'line-join': 'round' },
+      paint: { 'line-color': rock, 'line-width': zoomRamp(13, 0.5, 16, 1.2) },
+    },
+    {
+      id: 'bush-boulder',
+      type: 'circle',
+      source: 'bush',
+      'source-layer': 'boulders',
+      minzoom: 13,
+      paint: {
+        'circle-color': rock,
+        'circle-radius': zoomRamp(13, 0.8, 16, ['interpolate', ['linear'], ['get', 'h'], 1, 2, 5, 4.5]),
+      },
+    },
+  ];
+}
+
 /** Attribution for the sources a style draws (HTML, for the map's credit control). */
 export function basemapAttribution(sources: BasemapSources): string[] {
   const out = [
@@ -868,6 +953,7 @@ export function basemapAttribution(sources: BasemapSources): string[] {
     );
   if (sources.canopy) out.push('Tree canopy: Hansen/UMD/Google/USGS/NASA Global Forest Change (CC BY 4.0)');
   if (sources.dem) out.push('Relief: <a href="https://mapterhorn.com/attribution">© Mapterhorn</a>');
+  if (sources.bush?.attribution) out.push(String(sources.bush.attribution));
   if (sources.vegetation)
     out.push(
       'Vegetation: <a href="https://www.dea.ga.gov.au/">Digital Earth Australia</a> © Commonwealth of Australia (Geoscience Australia), CC BY 4.0'

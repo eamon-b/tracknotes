@@ -825,7 +825,7 @@ export const GuideMap = memo(
           // Pack missing or damaged between the store read and here — the map
           // goes online, and says so.
           return {
-            style: await getOnlineMapStyle(mapTheme, basemap),
+            style: await getOnlineMapStyle(mapTheme, basemap, trailId),
             topo50Key: '',
             resolution: {
               requested: 'offline',
@@ -838,7 +838,7 @@ export const GuideMap = memo(
           };
         }
         return {
-          style: await getOnlineMapStyle(mapTheme, basemap),
+          style: await getOnlineMapStyle(mapTheme, basemap, trailId),
           topo50Key: '',
           resolution: {
             requested: 'online',

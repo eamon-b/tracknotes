@@ -27,7 +27,7 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
   Builds before #228 asked for the `contours` (SRTM Australia) source for Australian trails;
   the worker keeps `contours` as an alias of `world` for them, since there are no OTA updates.
 - **NZ Topo50** (#414; plan and later phases: `plans/mobile-nz-topo50.md`): on a New Zealand guide (`@lib/nz-topo50` `isNewZealandTrail`, the website's rule) the map's layers sheet offers a "Background map" choice, the standard map (the default) or NZ Topo50 from the LINZ Data Service (layer 50767, 256 px raster tiles on `tiles-{a-d}.data-cdn.linz.govt.nz`, the website's public key).
-  Every guide's layers sheet also offers LiDAR relief, and an Australian guide vegetation cover (`map-style` `offeredBasemaps`): views of the online basemap (`isOnlineView`), mounted online even with a pack downloaded, and replaced by the default map (the pack) with no signal.
+  Every guide's layers sheet also offers LiDAR relief, an Australian guide vegetation cover and a guide with a bush map area (`@lib/bush-map`, tiles read from tracknotes.info) the bush map (`map-style` `offeredBasemaps`): views of the online basemap (`isOnlineView`), mounted online even with a pack downloaded, and replaced by the default map (the pack) with no signal.
   Outside New Zealand the pick is the settings store's `basemap`, kept apart from `nzBasemap`.
   The choice is the settings store's `nzBasemap`, one per-device value for every NZ guide and never part of a synced plan;
   `MapPane` passes `'default'` on any other guide whatever it says.

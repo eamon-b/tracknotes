@@ -293,6 +293,19 @@ keep this file in step with the code it describes.
 - `measure-community-poi-cpu.ts` - `npx tsx scripts/measure-community-poi-cpu.ts [trail-id...]` (after `build:trails`): times each CPU step of the comments API's community-route POI enrichment on bundled trails standing in for community routes, with their real POIs and a synthetic answer at the enrichment's cap — the numbers to weigh against the Workers plan's CPU limit (`workers.md`, "community route POIs").
   Makes no request
 
+## LiDAR bush map (`scripts/lidar/`)
+
+- `build-bush-area.sh <id> <epsg> <file.laz>...` - Turns point clouds into one bush map area under `public/data/bush/<id>/` (plain vector tiles, z12-16); then add or update its entry in `@lib/bush-map` `BUSH_AREAS`, with the printed bounds.
+  Needs GDAL 3.11 or later, tippecanoe and a Python with numpy, scipy and `laspy[lazrs]` (`PYTHON=` picks it); not run by CI or any deploy.
+  The clouds must be in a projected CRS in metres (NSW MGA zone 56 is EPSG:7856, New Zealand 2193), classified for ground.
+- `bush_map.py` - The measuring, tuned by the constants at its top.
+  Vegetation thickness is, of the pulses that got within 2.5 m of the ground, the share stopped between 0.4 and 2.5 m; where too few got that low the ground is left unshaded, since the laser says nothing about it.
+  Cliffs are slopes over 55° that drop 3 m or more within 2 m either side, where the ground was seen.
+  Boulders are compact solid bumps 1-8 m high in thin vegetation; in thick scrub they look like bushes to the laser and are left out rather than guessed.
+  Nothing has been checked on the ground: tune the constants against a place you know before trusting a new area.
+- NSW point clouds are ordered from ELVIS (elevation.fsdf.org.au), which emails a download link; New Zealand's download openly from OpenTopography.
+  Check each cloud's licence before committing tiles made from it.
+
 ## npm scripts with no script of their own
 
 - `dev` - the Vite dev server (port 5173); `preview` - `vite preview` over the last `vite build`.
