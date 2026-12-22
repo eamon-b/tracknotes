@@ -794,6 +794,54 @@ describe('a page reading back what it wrote', () => {
   });
 });
 
+describe('an edit another tab saved and never sent', () => {
+  /** The resupply page (say) saves a stop, and is closed before its PUT lands. */
+  function saveFromAnotherTab(updatedAt: string): void {
+    const doc = storedPlan();
+    const stop = { waypointId: 'w_town', km: 30, name: 'Salida', nights: 1 };
+    const key = `trail-plan-doc-${TRAIL_ID}`;
+    localStorage.setItem(key, JSON.stringify({ ...doc, stops: [stop, ...doc.stops], updatedAt }));
+    window.dispatchEvent(new StorageEvent('storage', { key }));
+  }
+  const lookAgain = async (): Promise<void> => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+  };
+
+  it('goes up from this one, instead of being called synced', async () => {
+    linkedSession();
+    const held = serverDoc({ updatedAt: '2026-06-01T00:00:00.000Z' });
+    localStorage.setItem(`trail-plan-doc-${TRAIL_ID}`, JSON.stringify(held));
+    handler = serverHolding(() => held);
+    await boot();
+    expect(putsOf()).toHaveLength(0);
+
+    saveFromAnotherTab('2026-06-02T00:00:00.000Z');
+    await lookAgain();
+    expect(putsOf()).toHaveLength(1);
+    expect((putsOf()[0].body as PlanDocument).stops.map(stop => stop.name)).toEqual(['Salida', 'High Hut']);
+    expect($('sync-status').textContent).toMatch(/^Synced/);
+
+    await lookAgain();
+    expect(putsOf()).toHaveLength(1);
+  });
+
+  it('is not replaced without a word by what the phone wrote before it', async () => {
+    linkedSession();
+    let held = serverDoc({ updatedAt: '2026-06-01T00:00:00.000Z' });
+    localStorage.setItem(`trail-plan-doc-${TRAIL_ID}`, JSON.stringify(held));
+    handler = serverHolding(() => held);
+    await boot();
+
+    saveFromAnotherTab('2026-06-03T00:00:00.000Z');
+    held = { ...held, name: 'Phone edit', updatedAt: '2026-06-02T00:00:00.000Z' };
+    await lookAgain();
+    expect(storedPlan().stops).toHaveLength(2);
+    expect(putsOf()).toHaveLength(1);
+    expect($('sync-status').textContent).toContain('Kept your edits');
+  });
+});
+
 describe('an edit still inside the save debounce when the server is read', () => {
   /** Boot synced, edit, and read the server before the 800 ms save fires. */
   async function editThenPull(phone: Partial<PlanDocument>): Promise<string> {

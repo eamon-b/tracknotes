@@ -196,6 +196,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   A browser links to the phone's identity by entering the code the phone mints (Settings → Linked browsers);
   the linked token lives in `localStorage` `tracknotes.webSession`, only ever rides in the `Authorization` header, and can be unlinked from the page.
   Imported (`u_`) trails never sync.
+  A document on the page that is not the one this page last had confirmed counts as unsynced even when another tab made the edit (the page follows its saves), so an edit from a tab closed before its `PUT` goes up from the one still open instead of reading "Synced" or giving way to an older server copy.
   With several plans per trail (#400) the pull reads the account's whole feed for the trail (`fetchMyPlans`, from the epoch, so tombstones come too): it sends the deletes `plan-state` recorded (`deletePlan`), stores the other plans last-writer-wins beside the active one, drops those the server deleted, and closes the page's plan (opening the next) when another device deleted it with no edit here since;
   a page with nothing saved for the trail opens the account's newest plan, and a 409 `plan_exists` (an API not yet migrated) is adopted only while the browser holds no other plan
 - `shared-plan.html` / `shared-plan.ts` - Read-only view of a shared plan (`?s=<shareId>`, public `GET /v1/shared/plans/:id`), with "Open in Tracknotes" (`tracknotes://plan/<shareId>`) and "Copy to my plans".

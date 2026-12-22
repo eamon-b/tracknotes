@@ -3283,6 +3283,7 @@ function planSyncHost(trailId: string): PlanSyncHost {
       removePlan(trail.config.id, storedPlan.id, false);
       leavePage();
     },
+    isLive: pageIsLive,
     onPlanListChanged(): void {
       if (!pageIsLive()) return;
       planSwitcher?.refresh();
