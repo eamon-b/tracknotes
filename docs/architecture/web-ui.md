@@ -176,6 +176,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
     The best is previewed on the map as dashed day lines with numbered flags, and "Use this plan" applies one.
   - It talks to the viewer through `NextDaysHost`, and is removed on a read-only (shared) page.
   - The page also shows the tail after the last stop as a dashed "Not planned yet" card, not a day, via `splitUnplannedTail`.
+  - Once located, the start can always be switched back: to the last stop, or to the trail start while there is none.
 - `trails/plan-state.ts` - Plan state management: the `PlanDocument` under `trail-plan-doc-<id>`, the one-off migration of the legacy `PlanState` (`trail-plan-<id>`, left in place), and `PlanUiPrefs` under `trail-plan-ui-<id>` — the Stops tab's "show all" switch, the header's pace and hours/day, the planning thresholds (dry stretch beside the water carries, food per day and long carry in the Resupply tab), and the next-days inputs (`suggest`).
   Pace and hours are per browser, not part of the document (the phone keeps its own in `plan-inputs-store`), and the migration carries a legacy save's values into the prefs.
   `loadPlanState` rejects a record whose *shape* is wrong, but drops only an unusable `pace`/`dailyHours`.
