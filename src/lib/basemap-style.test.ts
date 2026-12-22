@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildBasemapStyle,
+  BUSH_CLASSES,
+  BUSH_INK,
   basemapAttribution,
   CANOPY_CLASSES,
   CANOPY_LAYER_IDS,
@@ -70,6 +72,23 @@ describe('buildBasemapStyle views', () => {
       expect(order).not.toContain(id);
     expect(basemapAttribution({ ...sources, bush })).toContain('Survey');
     expect(view('relief').layers.some(l => l.id.startsWith('bush-'))).toBe(false);
+  });
+
+  it('bush: in both themes each thicker class is clearly darker, and rock is darker than all of them', () => {
+    const luminance = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map(i => {
+        const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => (luminance(a) + 0.05) / (luminance(b) + 0.05);
+    for (const theme of ['light', 'dark'] as const) {
+      const forest = BUSH_CLASSES.slice(1).map(k => k[theme]);
+      for (let i = 1; i < forest.length; i++) expect(contrast(forest[i - 1], forest[i])).toBeGreaterThan(1.2);
+      for (const ground of [...forest, BUSH_INK[theme].ground])
+        expect(contrast(ground, BUSH_INK[theme].rock)).toBeGreaterThan(2.5);
+    }
   });
 
   it('vegetation: the raster is the only land cover, under the shading', () => {
