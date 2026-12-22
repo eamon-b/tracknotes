@@ -59,8 +59,13 @@ export function placeText(
   return placeLabel(country, states, withCountry);
 }
 
+/**
+ * A curated trail's card. Inside a country group it says the trail's own
+ * region ("Fiordland National Park (Southland)"): the heading above already
+ * gives the state. The Featured row (`withCountry`) has no such heading.
+ */
 export function renderCuratedCard(trail: CuratedTrailEntry, withCountry = false): string {
-  const place = placeText(trail.country, trail.states, withCountry);
+  const place = (!withCountry && trail.region) || placeText(trail.country, trail.states, withCountry);
   return `
     <a href="./trails/${encodeURIComponent(trail.id)}/" class="trail-card list-card">
       <span class="list-card-title">${escapeHtml(trail.name)}</span>
