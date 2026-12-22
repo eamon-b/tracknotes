@@ -36,7 +36,6 @@ import {
   sortTrails,
   type GroupableTrail,
   type LengthBand,
-  type TrailFilter,
   type TrailSort,
 } from '@lib/trail-regions';
 import { ApiError, getApiBase } from './api/client';
@@ -63,6 +62,7 @@ import {
 } from './landing-cards';
 import { landingMapPoints, mountLandingMap, type LandingMapHandle } from './landing-map';
 import { isIndexedDbAvailable, listTrailSummaries, type ImportedTrailSummary } from './imported-trails-db';
+import { matchesSearch, placeSearchText } from './trail-search';
 import { escapeHtml, formatKm } from './web-utils';
 
 export { lengthText, placeText, type CuratedTrailEntry, type ListFilterState } from './landing-cards';
@@ -110,8 +110,9 @@ export function isFilterActive(state: ListFilterState): boolean {
   return state.query.trim() !== '' || state.bands.length > 0;
 }
 
-function toTrailFilter(state: ListFilterState): TrailFilter {
-  return { query: state.query, bands: state.bands };
+/** The search box and the length bands together; `text` is what the search reads. */
+function keeps(trail: GroupableTrail, state: ListFilterState, text: string): boolean {
+  return matchesFilter(trail, { bands: state.bands }) && matchesSearch(state.query, text);
 }
 
 // ---------------------------------------------------------------------------
@@ -127,12 +128,12 @@ interface ImportedItem extends GroupableTrail {
 }
 
 export function filterCurated(trails: readonly CuratedTrailEntry[], state: ListFilterState): CuratedTrailEntry[] {
-  const filter = toTrailFilter(state);
-  return trails.filter(t => matchesFilter(t, filter, `${t.shortName ?? ''} ${t.region ?? ''}`));
+  return trails.filter(t =>
+    keeps(t, state, `${t.name} ${t.shortName ?? ''} ${t.region ?? ''} ${placeSearchText(t.country, t.states)}`)
+  );
 }
 
 export function filterCommunity(routes: readonly CommunityRouteSummary[], state: ListFilterState): CommunityItem[] {
-  const filter = toTrailFilter(state);
   return routes
     .map(route => ({
       name: route.name,
@@ -141,7 +142,9 @@ export function filterCommunity(routes: readonly CommunityRouteSummary[], state:
       states: route.state ? [route.state] : [],
       route,
     }))
-    .filter(item => matchesFilter(item, filter, item.route.submittedBy ?? ''));
+    .filter(item =>
+      keeps(item, state, `${item.name} ${item.route.submittedBy ?? ''} ${placeSearchText(item.country, item.states)}`)
+    );
 }
 
 /** The reader's own routes the filter keeps, in the page's sort order. */
@@ -149,7 +152,6 @@ export function filterMyRoutes(
   routes: readonly CommunityRouteDetail[],
   state: ListFilterState
 ): CommunityRouteDetail[] {
-  const filter = toTrailFilter(state);
   const items = routes
     .map(route => ({
       name: route.name,
@@ -158,22 +160,16 @@ export function filterMyRoutes(
       states: route.state ? [route.state] : [],
       route,
     }))
-    .filter(item => matchesFilter(item, filter));
+    .filter(item => keeps(item, state, `${item.name} ${placeSearchText(item.country, item.states)}`));
   return sortTrails(items, state.sort).map(item => item.route);
 }
 
 export function filterImported(summaries: readonly ImportedTrailSummary[], state: ListFilterState): ImportedItem[] {
-  const filter = toTrailFilter(state);
   const items = summaries
     .map(summary => ({ name: summary.name, lengthKm: summary.lengthKm, summary }))
     // An import has no country: search its name only, not the "Other" label.
-    .filter(item => matchesFilter(item, { bands: filter.bands }) && nameMatches(item.name, filter.query));
+    .filter(item => keeps(item, state, item.name));
   return sortTrails(items, state.sort);
-}
-
-function nameMatches(name: string, query: string | undefined): boolean {
-  const q = query?.trim().toLowerCase();
-  return !q || name.toLowerCase().includes(q);
 }
 
 // ---------------------------------------------------------------------------
