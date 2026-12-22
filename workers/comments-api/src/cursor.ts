@@ -30,6 +30,16 @@ export function decodeCursor(raw: string | null): { sortValue: string; id: strin
 }
 
 /**
+ * The `updated_at` for a write a delta feed serves, taken immediately before
+ * the statement that commits it. A stamp taken earlier (before the reads, the
+ * rate-limit round trip or a photo's upload) can predate a concurrent reader's
+ * `syncedAt`, and the feed would then never return the write to that reader.
+ */
+export function writeStamp(): string {
+  return new Date().toISOString();
+}
+
+/**
  * Add a delta feed's `since` filter on `column` (an ISO `updated_at`).
  *
  * `>=`, not `>`. Every feed stamps `syncedAt` *before* its SELECT runs and the

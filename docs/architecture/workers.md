@@ -264,6 +264,7 @@ rows of every subject past the longest window go in the `*/15` cron's `pruneStal
 
 The comment reads are public and unauthenticated: `GET /v1/trails/:trailId/waypoints/:waypointId/comments` (newest first) and `GET /v1/trails/:trailId/comments` (snapshot, or delta with tombstones under `?since=`), both carrying the author's display name because the app shows it.
 They are documented for outside readers in `docs/public-api.md`, deliberately not promoted as a bulk export.
+Every write a delta feed serves (a comment, its photo, a plan, a shared waypoint) takes its `updated_at` from `writeStamp` (`src/cursor.ts`) just before the statement that commits it, never before the rate-limit round trip or a photo's upload to R2: a stamp older than a concurrent reader's `syncedAt` is a change that reader is never sent.
 `GET /v1/me/comments` (`getMyComments` in `src/comments.ts`) is the hiker's personal export: every comment the caller's account posted, oldest first, keyset-paged by `(created_at, id)` (500 a page, at most 1,000), **deleted and hidden ones included** with `deletedAt`/`deletedBy` (an owner's delete keeps the text in D1, so the export shows what the server holds), `private, no-store`, any token of the account (a linked browser too).
 It carries **no display name**: names are left out of every export.
 After `DELETE /v1/me` the token is gone, so there is nothing to export;
