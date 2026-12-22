@@ -2303,13 +2303,13 @@ function renderWaypoints(
             <span class="variant-action">${actionLabel} here</span>
           </span>
         </td>
-        <td colspan="3" class="variant-stats-cell">
+        <td colspan="2" class="variant-stats-cell">
           <span class="variant-inline-stats">
             ${variant.distance} km \u00B7 +${variant.elevation?.ascent || 0}m / -${variant.elevation?.descent || 0}m
           </span>
         </td>
         <td class="numeric">${distance?.toFixed(1) ?? '-'}</td>
-        <td colspan="3">
+        <td colspan="4">
           <span class="variant-type-badge ${typeClass}">${typeLabel}</span>
         </td>
       </tr>
