@@ -8,11 +8,12 @@
  * 3. **Community** — routes other hikers shared, ordered country → state → name.
  * 4. **Imported** — this phone's own imports, newest first (the order they came in).
  *
- * The search query filters every tier through `matchesFilter`, so a region name
- * ("victoria") finds the trails in it as well as a trail name does.
+ * The search query filters every tier by name or region ("victoria" finds the
+ * trails in it), as typed on a phone keyboard: {@link matchesSearch}.
  */
 
-import { countryName, groupTrails, matchesFilter, stateName } from '@lib/trail-regions';
+import { foldForMatch } from '@lib/name-filter';
+import { countryName, groupTrails, stateName } from '@lib/trail-regions';
 import type { TrailSource } from '../../services/trail-loader';
 
 /** What sectioning reads off a list entry (`TrailIndexEntry` fits). */
@@ -54,6 +55,24 @@ function grouped<T extends SectionableTrail>(trails: T[]) {
   );
 }
 
+/** Folded for search: no case, accents or macrons, and a dash is a space. */
+function searchText(text: string): string {
+  return foldForMatch(text)
+    .replace(/[\s-]+/g, ' ')
+    .trim();
+}
+
+/**
+ * Whether a card answers the search field: "pouakai" finds "Pouākai Circuit",
+ * and "holdsworth jumbo" finds "Mt Holdsworth–Jumbo Circuit". The website's
+ * landing filter (`matchesFilter`) compares the letters as they are.
+ */
+function matchesSearch(trail: SectionableTrail, query: string): boolean {
+  const states = (trail.states ?? []).map((s) => stateName(trail.country, s) ?? s);
+  const text = [trail.name, trail.shortName ?? '', countryName(trail.country), ...states];
+  return searchText(text.join(' ')).includes(searchText(query));
+}
+
 /**
  * The list's sections, empty ones left out. The current trail appears only in
  * "Hiking now", not again in its own section.
@@ -63,7 +82,7 @@ export function buildGuideSections<T extends SectionableTrail>(
   currentTrailId: string | null,
   query = '',
 ): GuideSection<T>[] {
-  const visible = trails.filter((t) => matchesFilter(t, { query }, t.shortName ?? ''));
+  const visible = trails.filter((t) => matchesSearch(t, query));
   const current = currentTrailId ? visible.find((t) => t.id === currentTrailId) : undefined;
   const rest = visible.filter((t) => t !== current);
 
