@@ -37,7 +37,6 @@ import {
   type GroupableTrail,
   type LengthBand,
   type TrailFilter,
-  type TrailGroupCountry,
   type TrailSort,
 } from '@lib/trail-regions';
 import { ApiError, getApiBase } from './api/client';
@@ -51,39 +50,24 @@ import {
   placeLabel,
   statusBadgeHtml,
 } from './community-labels';
+import {
+  DEFAULT_FILTER,
+  SORTS,
+  lengthText,
+  placeText,
+  renderCuratedCard,
+  renderFilterBar,
+  renderGroups,
+  type CuratedTrailEntry,
+  type ListFilterState,
+} from './landing-cards';
 import { landingMapPoints, mountLandingMap, type LandingMapHandle } from './landing-map';
 import { isIndexedDbAvailable, listTrailSummaries, type ImportedTrailSummary } from './imported-trails-db';
 import { escapeHtml, formatKm } from './web-utils';
 
-/** One entry of `data/generated/index.json` (written by scripts/build-trails.ts). */
-export interface CuratedTrailEntry {
-  id: string;
-  name: string;
-  shortName: string;
-  lengthKm: number;
-  region?: string;
-  country?: string | null;
-  states?: string[];
-  featured?: boolean;
-  /** The route's first point; absent in an index built before it was added. */
-  start?: { lat: number; lon: number };
-}
-
-export interface ListFilterState {
-  query: string;
-  bands: LengthBand[];
-  sort: TrailSort;
-}
-
-export const DEFAULT_FILTER: ListFilterState = { query: '', bands: [], sort: 'name' };
+export { lengthText, placeText, type CuratedTrailEntry, type ListFilterState } from './landing-cards';
 
 export const FILTER_STORAGE_KEY = 'tracknotes-list-filter';
-
-const SORTS: { id: TrailSort; label: string }[] = [
-  { id: 'name', label: 'Name' },
-  { id: 'length', label: 'Shortest first' },
-  { id: 'length-desc', label: 'Longest first' },
-];
 
 // ---------------------------------------------------------------------------
 // Filter state
@@ -196,36 +180,6 @@ function nameMatches(name: string, query: string | undefined): boolean {
 // HTML
 // ---------------------------------------------------------------------------
 
-/** "688.3 km", "426 km". */
-export function lengthText(km: number): string {
-  if (!Number.isFinite(km)) return '— km';
-  return `${Number(km.toFixed(1)).toString()} km`;
-}
-
-/**
- * "Victoria, New South Wales, ACT" for a trail; the country when it has no
- * states. The country is left off inside a country group, whose heading says it.
- */
-export function placeText(
-  country: string | null | undefined,
-  states: readonly string[] | null | undefined,
-  withCountry = false
-): string {
-  return placeLabel(country, states, withCountry);
-}
-
-export function renderCuratedCard(trail: CuratedTrailEntry, withCountry = false): string {
-  const place = placeText(trail.country, trail.states, withCountry);
-  return `
-    <a href="./trails/${encodeURIComponent(trail.id)}/" class="trail-card list-card">
-      <span class="list-card-title">${escapeHtml(trail.name)}</span>
-      <span class="trail-meta">
-        <span class="trail-length">${escapeHtml(lengthText(trail.lengthKm))}</span>
-        ${place ? `<span class="trail-place">${escapeHtml(place)}</span>` : ''}
-      </span>
-    </a>`;
-}
-
 export function renderCommunityCard(route: CommunityRouteSummary): string {
   // The public list holds only live routes; anything else reads as unverified.
   const verified = route.status === 'verified';
@@ -290,45 +244,6 @@ export function renderImportedCard(trail: ImportedTrailSummary): string {
     </a>`;
 }
 
-/** The key a country's `<details>` is remembered by while the page is open. */
-export function groupKey(tier: string, country: string): string {
-  return `${tier}:${country}`;
-}
-
-/**
- * Country → state groups as collapsible sections. `collapsed` holds the keys
- * (`groupKey`) the reader has closed, so a re-render keeps them closed.
- */
-export function renderGroups<T>(
-  groups: readonly TrailGroupCountry<T>[],
-  card: (trail: T) => string,
-  tier: string,
-  collapsed: ReadonlySet<string> = new Set()
-): string {
-  return groups
-    .map(country => {
-      const key = groupKey(tier, country.code);
-      const showStateHeadings = country.states.some(s => s.code !== null);
-      const states = country.states
-        .map(state => {
-          const heading =
-            showStateHeadings && state.name
-              ? `<h4 class="state-heading">${escapeHtml(state.name)}</h4>`
-              : showStateHeadings
-                ? `<h4 class="state-heading">Elsewhere in ${escapeHtml(country.name)}</h4>`
-                : '';
-          return `${heading}<div class="trail-grid list-grid">${state.trails.map(card).join('')}</div>`;
-        })
-        .join('');
-      return `
-      <details class="country-group" data-group="${escapeHtml(key)}"${collapsed.has(key) ? '' : ' open'}>
-        <summary><span class="country-heading">${escapeHtml(country.name)}</span> <span class="group-count">${country.count}</span></summary>
-        <div class="country-body">${states}</div>
-      </details>`;
-    })
-    .join('');
-}
-
 export function renderFeatured(trails: readonly CuratedTrailEntry[], state: ListFilterState): string {
   const featured = sortTrails(
     filterCurated(
@@ -375,27 +290,6 @@ export function renderImported(
 ): { html: string; count: number } {
   const matched = filterImported(summaries, state);
   return { html: matched.map(item => renderImportedCard(item.summary)).join(''), count: matched.length };
-}
-
-export function renderFilterBar(state: ListFilterState): string {
-  const chips = LENGTH_BANDS.map(band => {
-    const on = state.bands.includes(band.id);
-    return `<button type="button" class="filter-chip" data-band="${escapeHtml(band.id)}" aria-pressed="${on}">${escapeHtml(band.label)}</button>`;
-  }).join('');
-  const options = SORTS.map(
-    s => `<option value="${escapeHtml(s.id)}"${s.id === state.sort ? ' selected' : ''}>${escapeHtml(s.label)}</option>`
-  ).join('');
-  return `
-    <div class="filter-search">
-      <label class="visually-hidden" for="trail-search">Search trails</label>
-      <input type="search" id="trail-search" placeholder="Search by name, country or state" autocomplete="off" value="${escapeHtml(state.query)}">
-    </div>
-    <div class="filter-row">
-      <div class="filter-chips" role="group" aria-label="Length">${chips}</div>
-      <label class="filter-sort">Sort
-        <select id="trail-sort">${options}</select>
-      </label>
-    </div>`;
 }
 
 // ---------------------------------------------------------------------------
