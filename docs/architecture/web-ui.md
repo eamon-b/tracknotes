@@ -195,6 +195,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   a page with nothing saved for the trail opens the account's newest plan, and a 409 `plan_exists` (an API not yet migrated) is adopted only while the browser holds no other plan
 - `shared-plan.html` / `shared-plan.ts` - Read-only view of a shared plan (`?s=<shareId>`, public `GET /v1/shared/plans/:id`), with "Open in Tracknotes" (`tracknotes://plan/<shareId>`) and "Copy to my plans".
   Under 900px, where the planner shows only a notice, this page stacks its panels into one scrolling page (`.shared-plan-page` in `plan-page.css`), since a shared link is mostly opened on a phone.
+  A trail that failed to download is told apart from one this site does not carry; the planner, whose trail always exists, offers "Try again" and says the saved plans are still in the browser.
   A plan from before the day planner, still only under its legacy key, is migrated first (`loadOrMigratePlan`), so it is listed beside the copy rather than hidden by it.
   The copy is added as another of the hiker's plans for the trail under a new id, named apart from the ones the browser and the account hold (`newPlanName`), so nothing is replaced and nothing is asked;
   at the per-trail cap the API's `plan_limit` says so.

@@ -33,7 +33,7 @@ import {
   type PlanTrailSource,
 } from './trails/plan-state';
 import { SITE_ROOT, generatedDataUrl, getQueryParam } from './web-utils';
-import { ApiError, getApiBase } from './api/client';
+import { ApiError, NetworkError, getApiBase } from './api/client';
 import { loadSession } from './api/session';
 import { fetchMyPlans, fetchSharedPlan, putPlan } from './api/plans';
 import { newPlanName } from '@lib/plan-list';
@@ -92,24 +92,27 @@ function applyIdentity(shared: SharedPlanResponse, shareId: string, trailName: s
   }
 }
 
+/** A trail's JSON; `missing` when there is none to be had, `unreachable` when asking for it failed. */
+type LoadedTrail = Record<string, unknown> | 'missing' | 'unreachable';
+
 /**
  * A community route's trail, from the API's detail and its public `trailUrl`
  * (as `community-route.html` reads it), under the route's own id and current
- * name; null when the route is not shared (any more) or cannot be read.
+ * name; missing when the route is not shared (any more) or cannot be read.
  */
-async function loadCommunityTrail(trailId: string): Promise<Record<string, unknown> | null> {
+async function loadCommunityTrail(trailId: string): Promise<LoadedTrail> {
   try {
     const detail = await getCommunityRoute(trailId);
     const trail = await fetchCommunityTrail(detail);
     trail.config = { ...trail.config, id: trailId, name: detail.name, shortName: detail.name };
     return trail as unknown as Record<string, unknown>;
-  } catch {
-    return null;
+  } catch (err) {
+    return err instanceof NetworkError ? 'unreachable' : 'missing';
   }
 }
 
-/** The trail this site carries under that id, or null when it carries none. */
-async function loadTrail(trailId: string): Promise<Record<string, unknown> | null> {
+/** The trail this site carries under that id. */
+async function loadTrail(trailId: string): Promise<LoadedTrail> {
   if (isCommunityRouteId(trailId)) return loadCommunityTrail(trailId);
   try {
     // Relative to this top-level page, as index.html's fetch is, so a site
@@ -117,10 +120,11 @@ async function loadTrail(trailId: string): Promise<Record<string, unknown> | nul
     const response = await fetch(
       generatedDataUrl(`${encodeURIComponent(trailId)}.json`, SITE_ROOT.topLevel, document.baseURI)
     );
-    if (!response.ok) return null;
+    if (response.status === 404) return 'missing';
+    if (!response.ok) return 'unreachable';
     return (await response.json()) as Record<string, unknown>;
   } catch {
-    return null;
+    return 'unreachable';
   }
 }
 
@@ -222,7 +226,14 @@ async function init(): Promise<void> {
   }
 
   const trail = await loadTrail(shared.trailId);
-  if (!trail) {
+  if (trail === 'unreachable') {
+    showMissing(
+      'Could not load this plan',
+      'The trail it is for did not load. Check your connection and reload the page.'
+    );
+    return;
+  }
+  if (trail === 'missing') {
     showMissing('Trail not on this site', 'This plan is for a trail this site does not have.');
     return;
   }
