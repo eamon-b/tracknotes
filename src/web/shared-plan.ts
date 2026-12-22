@@ -47,6 +47,11 @@ function byId<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
 }
 
+function hideLoading(): void {
+  const loading = byId('plan-loading');
+  if (loading) loading.hidden = true;
+}
+
 /** Swap the page into the "there is nothing to show" state. */
 function showMissing(title: string, detail: string): void {
   const missing = byId('plan-missing');
@@ -58,22 +63,22 @@ function showMissing(title: string, detail: string): void {
 
   const shell = byId('plan-shell');
   if (shell) shell.hidden = true;
-  const smallScreen = byId('small-screen-msg');
-  if (smallScreen) smallScreen.hidden = true;
+  hideLoading();
 }
 
 /**
- * The header's own fills: the plan's name as the title, and whose plan it is.
+ * The header's own fills: which trail it is (the plan's name is beside it, where
+ * the planner has its name box), and whose plan it is.
  *
  * `textContent` throughout — `ownerDisplayName` and `document.name` are
  * strangers' text, and this page renders it beside a link the reader may act on.
  */
-function applyIdentity(shared: SharedPlanResponse, shareId: string): void {
+function applyIdentity(shared: SharedPlanResponse, shareId: string, trailName: string): void {
   const name = shared.document.name || 'Shared plan';
   document.title = `${name} - Tracknotes`;
 
   const title = byId('trail-title');
-  if (title) title.textContent = name;
+  if (title) title.textContent = trailName;
 
   const sharedBy = byId('shared-by');
   if (sharedBy) sharedBy.textContent = `Shared by ${shared.ownerDisplayName}`;
@@ -222,7 +227,7 @@ async function init(): Promise<void> {
     return;
   }
 
-  applyIdentity(shared, shareId);
+  applyIdentity(shared, shareId, (trail as unknown as PlanTrailSource).config.name);
 
   // Not for a community route: the copy opens the trail's own plan page, and
   // this site has none for a route (the phone's plan sync does).
@@ -232,6 +237,8 @@ async function init(): Promise<void> {
     copyBtn.addEventListener('click', () => void copyToMyPlans(shared, trail as unknown as PlanTrailSource));
   }
 
+  // Before the viewer: its map measures the panel it is put in.
+  hideLoading();
   await initPlanViewer(shared.trailId, trail as never, {
     readOnly: true,
     preloadedPlan: shared.document,
