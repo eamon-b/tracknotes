@@ -390,6 +390,7 @@ the review tests inject a fake client and a fake `AI`.
 ## Comments API Worker: accounts and linked browsers (`workers/comments-api/`)
 
 `GET /v1/me/devices` (`listDevices` in `src/link.ts`) lists the account's tokens that still sign in: neither revoked nor past `expires_at` (a linked browser's token lapses 180 days after its last use).
+`DELETE /v1/me/devices/:id` revokes a linked token and repeats as the same 204, so a resend after a lost answer clears the browser from the phone's list; the primary token is 400 `primary_token` and an id that is not the account's is 404.
 Activity is tracked per token (`device_tokens.last_seen_at`, rolled by `getUser`);
 `users.last_seen_at` is written once, at registration, and never updated.
 `users.token_hash` is still written, and read only by `healMissingPrimaryToken` (`src/auth.ts`), which adopts an account the `0004` backfill could not have seen.
