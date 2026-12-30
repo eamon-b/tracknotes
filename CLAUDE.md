@@ -20,6 +20,9 @@ Every other script (`fetch:*`, `build:tiles`, `upload:*`, `publish:trail-data`, 
 ## Git and PRs
 
 - **Rebase and merge only.** A branch must never contain a merge commit: to pick up `main` or resolve conflicts, `git rebase origin/main` and push with `--force-with-lease`. Never `git merge main` into a branch.
+- **Finish before starting.** Before opening new feature work, run `gh pr list`: if more than about five PRs are open, say so and offer to review and merge those first. One topic per PR; never bundle a list of unrelated fixes, and don't have several agents each open one.
+- **Mobile PRs say whether they ran on a device.** End the description with `Tested on device: yes (which, what was tried)` or `Tested on device: no (what to try)`. Passing Jest is not a device test.
+- **Clean up after a merge.** Once a PR is merged, check its worktree for untracked or ignored files worth keeping (built archives, downloaded data), then `git worktree remove` it. Never remove one that is dirty or belongs to another session's open PR.
 - **Reviewing PRs:** post the findings on GitHub as a `COMMENT` review on each PR (summary, findings ranked most serious first with `file:line` and the failure scenario, verdict) as well as summarising in chat. Don't ask first. Flag conflicts between open PRs touching the same files, and say when a PR has a merge conflict and so no CI run. On a re-review, say which earlier points are addressed.
 
 ## Where the detail lives
@@ -52,6 +55,13 @@ Each is explained where it lives; they are listed here because breaking one is s
 - **Stored plan km are NOBO-absolute** (main-route km, or an alternate's own km); always pass the stored plan to `planFromRoute`.
 - **The app informs the hiker's decisions; it never makes them.** Pace, hours per day, and judgement thresholds ("long carry", "dry stretch", food grams/day — `PlanThresholds` in `plan-types.ts`) are hiker inputs, never constants in a UI module. A default is fine only as the visible, editable initial value of an input; shared calculators require the figure rather than substituting one. These inputs are kept per device (web `PlanUiPrefs`, mobile `plan-inputs-store`), not in the synced `PlanDocument`.
 - **Deploys run from GitHub Actions on merge to `main`** (`docs/deploys.md`): the comments API (migrations, deploy, `scripts/probe-comments-api.sh`), the tile workers, trail data and descriptions, all without a reviewer (an *Upload descriptions* plan that would undo a live edit stops instead; `HOLD_TRAILS` holds a trail back). A merged worker change is not live until a *Deploy comments API* run's `deploy` job has succeeded on a `main` that includes it; shipped app builds call it. Migrations must be additive (a drop or rename is refused and applied by hand). A migration that adds routes adds a probe to that script — `/health` answers while a new route 404s. The **staging** comments API (`[env.staging]`, `npm run migrate:staging && npm run deploy:staging`, deployed for same-repo PRs by *Staging comments API*; test data only, shared, last deploy wins) is fair game for agents; production deploys stay with `main` and the maintainer (`docs/architecture/workers.md`, "staging").
+
+## Sharing the machine
+
+Other sessions, often for other projects, run on the same 27 GB machine; running out of memory kills the user's browser.
+
+- At most four subagents at once, and only one full test suite, install or build at a time between them; give agents targeted test files and leave full suites to CI.
+- Never run the Android emulator (about 4 GB) or a Gradle build while other agents are working. Check `free -g` first and wait for at least 8 GB available.
 
 ## Testing
 
