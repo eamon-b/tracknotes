@@ -71,12 +71,49 @@ describe('buildBasemapStyle', () => {
       'contour-100': e => e % 100 === 0 && e % 500 !== 0,
       'contour-500': e => e % 500 === 0,
       'contour-label': e => e % 100 === 0,
+      'contour-label-50': e => e % 100 === 50,
     };
     for (const layer of contourLayers) {
       for (let e = 10; e <= 3000; e += 10) {
         if (levels[layer.id](e)) expect(layer.minzoom!, `${layer.id} ${e} m`).toBeGreaterThanOrEqual(tierZoom(e));
       }
     }
+  });
+
+  it('draws one minor interval at a time below z14, coarser further out', () => {
+    const layers = build('light').layers;
+    const drawnAt = (zoom: number) =>
+      ['contour-10', 'contour-20', 'contour-50'].filter(id => {
+        const l = layers.find(x => x.id === id)!;
+        return zoom >= (l.minzoom ?? 0) && zoom < (l.maxzoom ?? 24);
+      });
+    expect(drawnAt(10)).toEqual([]);
+    expect(drawnAt(11)).toEqual(['contour-50']);
+    expect(drawnAt(12.9)).toEqual(['contour-50']);
+    expect(drawnAt(13)).toEqual(['contour-20']);
+    expect(drawnAt(14)).toEqual(['contour-10', 'contour-20']);
+  });
+
+  it('names lakes from the point features: the water polygons carry no name', () => {
+    const label = build('light').layers.find(l => l.id === 'water-label')!;
+    expect(JSON.stringify(label.filter)).toContain('["==",["geometry-type"],"Point"]');
+  });
+
+  it('gives every name label the English name where the local one is not in Latin letters', () => {
+    const names = build('light').layers.filter(
+      l => l.type === 'symbol' && l.source === 'base' && l.id !== 'spot-height'
+    );
+    expect(names.length).toBeGreaterThan(5);
+    for (const l of names) expect(JSON.stringify(l.layout!['text-field']), l.id).toContain('name:en');
+  });
+
+  it('draws each kind of place in one layer only', () => {
+    const layers = build('light').layers;
+    for (const id of ['place', 'place-minor']) {
+      const filter = JSON.stringify(layers.find(l => l.id === id)!.filter);
+      for (const kind of ['locality', 'farm', 'isolated_dwelling']) expect(filter).toContain(`"${kind}"`);
+    }
+    expect(JSON.stringify(layers.find(l => l.id === 'place')!.filter)).toContain('["!",["in",["get","kind_detail"]');
   });
 
   it('colours every canopy class differently, darker as cover rises, in both themes', () => {
