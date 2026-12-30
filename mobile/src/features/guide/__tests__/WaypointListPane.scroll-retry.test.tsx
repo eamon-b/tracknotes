@@ -47,6 +47,9 @@ jest.mock('../../../state/settings-store', () => ({
   useSettingsStore: (selector: (s: unknown) => unknown) => selector({ units: 'km' }),
 }));
 
+// Drawn with Skia, and tested in ListProfileStrip.test.tsx.
+jest.mock('../ListProfileStrip', () => ({ ListProfileStrip: () => null }));
+
 jest.mock('../use-water-status', () => ({
   useWaterStatus: () => new Map(),
 }));
