@@ -104,6 +104,14 @@ export function normalizeFocus(
   return clampWindow(focus.startKm, focus.endKm, totalKm, minSpanKm);
 }
 
+/** How much ground is shown around a single place, km either side of it. */
+export const PLACE_FOCUS_HALF_SPAN_KM = 5;
+
+/** The section to show for one place: the ground either side of it. */
+export function focusAroundKm(km: number, totalKm: number): FocusWindow {
+  return clampWindow(km - PLACE_FOCUS_HALF_SPAN_KM, km + PLACE_FOCUS_HALF_SPAN_KM, totalKm);
+}
+
 /**
  * Whether two focus windows describe the same section, within a tolerance that
  * scales with the span (2% of the span, never tighter than 50 m).

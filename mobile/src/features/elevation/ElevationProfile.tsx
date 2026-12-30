@@ -195,8 +195,14 @@ export interface ElevationProfileProps {
   currentKm?: number | null;
   /** Tap on a marker: its id, and which kind of thing it marks. */
   onWaypointTap?: (id: string, kind: ProfileMarkerKind) => void;
-  /** Crosshair scrub readout (null when cleared). */
-  onScrub?: (readout: ProfileReadout | null) => void;
+  /**
+   * The place read off: draws the crosshair. Controlled, so the parent can mark
+   * a place it was asked to show. In km (not pixels), so the crosshair stays
+   * glued to its track point while the window pans/zooms underneath it.
+   */
+  readout?: ProfileReadout | null;
+  /** A tap on the trace read off this place. */
+  onScrub?: (readout: ProfileReadout) => void;
 }
 
 interface PlotMetrics {
@@ -225,22 +231,12 @@ export function ElevationProfile({
   stopKms,
   currentKm,
   onWaypointTap,
+  readout,
   onScrub,
 }: ElevationProfileProps) {
   const { colors } = useTheme();
   const reduceMotion = useReduceMotion();
   const [size, setSize] = useState({ width: 320, height: 220 });
-  // Held in km (not pixels) so the crosshair stays glued to its spot on the trail
-  // while the window pans/zooms underneath it.
-  const [crosshair, setCrosshair] = useState<{ km: number; ele: number } | null>(null);
-  // A new track — another trail, or this one flipped, which renumbers every km
-  // — would leave a km-held crosshair pointing at the mirrored spot.
-  const crosshairPointsRef = useRef(points);
-  useEffect(() => {
-    if (crosshairPointsRef.current === points) return;
-    crosshairPointsRef.current = points;
-    setCrosshair(null);
-  }, [points]);
 
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -452,9 +448,9 @@ export function ElevationProfile({
   }, [currentKm, window.startKm, window.endKm, xOf]);
 
   const crosshairX = useMemo(() => {
-    if (!crosshair || crosshair.km < window.startKm || crosshair.km > window.endKm) return null;
-    return xOf(crosshair.km);
-  }, [crosshair, window.startKm, window.endKm, xOf]);
+    if (!readout || readout.km < window.startKm || readout.km > window.endKm) return null;
+    return xOf(readout.km);
+  }, [readout, window.startKm, window.endKm, xOf]);
 
   // --- Gesture plumbing -----------------------------------------------------
   // Everything the gesture handlers need is read through refs, so the handlers
@@ -612,7 +608,6 @@ export function ElevationProfile({
     const { startKm, endKm } = windowRef.current;
     const at = pointAtKm(s.points, Math.max(startKm, Math.min(endKm, km)));
     if (!at) return;
-    setCrosshair({ km: at.dist, ele: at.ele });
     s.onScrub?.({ km: at.dist, ele: at.ele });
   }, []);
 

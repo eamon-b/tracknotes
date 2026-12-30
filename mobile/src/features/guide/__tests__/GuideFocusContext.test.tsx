@@ -24,13 +24,15 @@ function FakePane({
   capture,
   apply,
   showPoint,
+  showKm,
 }: {
   pane: GuidePaneKey;
   capture?: () => FocusWindow | null;
   apply?: (focus: FocusWindow) => void;
   showPoint?: (point: MapPoint) => void;
+  showKm?: (km: number) => void;
 }) {
-  useGuidePaneFocus(pane, { capture, apply, showPoint });
+  useGuidePaneFocus(pane, { capture, apply, showPoint, showKm });
   return null;
 }
 
@@ -40,6 +42,7 @@ const immediate = (fn: () => void) => fn();
 interface Harness {
   switchPane: (pane: GuidePaneKey) => void;
   showOnMap: (point: MapPoint) => void;
+  showOnElevation: (km: number) => void;
   currentPane: () => GuidePaneKey;
   getFocus: () => FocusWindow | null;
 }
@@ -71,6 +74,7 @@ function renderPanes(panes: React.ReactNode): Harness {
   return {
     switchPane: (next) => act(() => latest().switchPane(next)),
     showOnMap: (point) => act(() => latest().showOnMap(point)),
+    showOnElevation: (km) => act(() => latest().showOnElevation(km)),
     currentPane: () => latest().pane,
     getFocus: () => latest().getFocus(),
   };
@@ -196,6 +200,26 @@ describe('GuideFocusProvider', () => {
 
     expect(harness.currentPane()).toBe('map');
     expect(showPoint).toHaveBeenCalledWith({ lat: 1, lon: 2 });
+  });
+
+  it('takes the profile to one place, not to the section the list was showing', () => {
+    const apply = jest.fn();
+    const showKm = jest.fn();
+    const harness = renderPanes(
+      <>
+        <FakePane pane="list" capture={() => ({ startKm: 40, endKm: 90 })} />
+        <FakePane pane="elevation" apply={apply} showKm={showKm} />
+      </>,
+    );
+    harness.switchPane('list');
+
+    harness.showOnElevation(62.5);
+
+    expect(harness.currentPane()).toBe('elevation');
+    expect(showKm).toHaveBeenCalledWith(62.5);
+    expect(apply).not.toHaveBeenCalled();
+    // What the list was showing is still remembered, for the way back.
+    expect(harness.getFocus()).toEqual({ startKm: 40, endKm: 90 });
   });
 
   it('leaves panes alone outside a provider', () => {
