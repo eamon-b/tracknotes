@@ -322,6 +322,7 @@ describe('changing a category', () => {
     expect(badgeIn(row).textContent).toBe('Water source');
     expect(badgeIn(row).classList.contains('type-water')).toBe(true);
     expect(badgeIn(row).title).toBe('water');
+    expect(row.querySelector('.wp-icon .wp-fam-water')).not.toBeNull();
     // The panel stays open, so the user keeps their place.
     expect(document.getElementById('waypoint-detail-2')).not.toBeNull();
     expect(document.querySelector('.waypoint-type-edit-status')?.textContent).toBe('Saved as Water source');
