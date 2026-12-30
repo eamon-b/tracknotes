@@ -9,8 +9,13 @@
  * the list starts again from that row, and the rows above it are put back a
  * batch at a time as the hiker scrolls up to them.
  *
- * Every index in and out is into the whole of `rows`; which of them the list
- * currently holds stays in here.
+ * Every index in is into the whole of `rows`; which of them the list currently
+ * holds stays in here. A scroll still waiting for layout is kept by row key,
+ * since rows put back above, or folded by a GPS fix, move every index.
+ *
+ * Each `scope` (filter, search, fold, direction) is a list of its own, as each
+ * jump is: FlatList never forgets how far down it once measured, so one list
+ * over changing rows would scroll to a guess where it should report a failure.
  */
 
 import {
@@ -32,6 +37,13 @@ export const ROWS_ABOVE = 40;
 /** Lets the rows an estimated scroll uncovered lay out before the retry. */
 const RETRY_MS = 120;
 
+/** A scroll as it was asked for. */
+interface ScrollRequest {
+  key: string;
+  viewPosition: number;
+  animated: boolean;
+}
+
 interface Jump {
   id: number;
   /** The list the jump was made in; another one starts from its own top. */
@@ -48,7 +60,7 @@ export interface RowScroll {
   /** Whether `data` starts at the first row, where the list's header belongs. */
   atTop: boolean;
   scrollToRow: (index: number, viewPosition: number, animated: boolean) => void;
-  /** The FlatList's `key`: a new list per jump, opening at the row jumped to. */
+  /** The FlatList's `key`: a new list per scope, and per jump in it. */
   listKey: string;
   /** Spread on the FlatList. */
   listProps: {
@@ -82,69 +94,69 @@ export function useRowScroll(rows: readonly ListRow[], scope: string): RowScroll
     latestRef.current = { rows, head, scope };
   });
 
-  const requestRef = useRef<{ index: number; viewPosition: number; animated: boolean }>(null);
+  const requestRef = useRef<ScrollRequest>(null);
   const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelRetry = useCallback(() => {
     if (retryRef.current) clearTimeout(retryRef.current);
     retryRef.current = null;
   }, []);
-  useEffect(() => cancelRetry, [cancelRetry]);
+  // Nor may a retry outlive the list it was for.
+  useEffect(() => cancelRetry, [cancelRetry, scope]);
 
   const jumpTo = useCallback(
-    (index: number) => {
-      const latest = latestRef.current;
-      const row = latest.rows[index];
-      if (!row) return;
-      cancelRetry();
+    (key: string) =>
       setJump((last) => ({
         id: (last?.id ?? 0) + 1,
-        scope: latest.scope,
-        key: row.key,
+        scope: latestRef.current.scope,
+        key,
         above: 0,
-      }));
+      })),
+    [],
+  );
+
+  const issue = useCallback(
+    (request: ScrollRequest) => {
+      // A newer request: the last one's retry must not drag the list back.
+      cancelRetry();
+      const { rows: now, head: from } = latestRef.current;
+      const index = now.findIndex((row) => row.key === request.key);
+      if (index < 0) return;
+      if (index < from) {
+        jumpTo(request.key);
+        return;
+      }
+      requestRef.current = request;
+      const { viewPosition, animated } = request;
+      listRef.current?.scrollToIndex({ index: index - from, viewPosition, animated });
     },
-    [cancelRetry],
+    [jumpTo, cancelRetry],
   );
 
   const scrollToRow = useCallback(
     (index: number, viewPosition: number, animated: boolean) => {
-      const at = index - latestRef.current.head;
-      if (at < 0) {
-        jumpTo(index);
-        return;
-      }
-      // A newer request: the last one's retry must not drag the list back.
-      cancelRetry();
-      requestRef.current = { index: at, viewPosition, animated };
-      listRef.current?.scrollToIndex({ index: at, viewPosition, animated });
+      const row = latestRef.current.rows[index];
+      if (row) issue({ key: row.key, viewPosition, animated });
     },
-    [jumpTo, cancelRetry],
+    [issue],
   );
 
-  // scrollToIndex can fire before variable-height rows are measured. The retry
-  // re-issues the request as it was made (the same `viewPosition` and
-  // `animated`) and is cancelled on unmount.
+  // scrollToIndex can fire before variable-height rows are measured.
   const onScrollToIndexFailed = useCallback<RowScroll['listProps']['onScrollToIndexFailed']>(
     (info) => {
+      const request = requestRef.current;
+      if (!request) return;
       if (info.index - info.highestMeasuredFrameIndex > JUMP_ROWS) {
-        jumpTo(info.index + latestRef.current.head);
+        jumpTo(request.key);
         return;
       }
-      const request = requestRef.current;
-      const { viewPosition, animated } =
-        request?.index === info.index ? request : { viewPosition: 0.3, animated: true };
       // Nudge to an offset estimate, then retry once layout settles.
-      listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated });
-      cancelRetry();
-      retryRef.current = setTimeout(() => {
-        retryRef.current = null;
-        const { rows: now, head: from } = latestRef.current;
-        if (now.length - from > info.index) {
-          listRef.current?.scrollToIndex({ index: info.index, viewPosition, animated });
-        }
-      }, RETRY_MS);
+      listRef.current?.scrollToOffset({
+        offset: info.averageItemLength * info.index,
+        animated: request.animated,
+      });
+      retryRef.current = setTimeout(() => issue(request), RETRY_MS);
     },
-    [jumpTo, cancelRetry],
+    [jumpTo, issue],
   );
 
   const putBackAbove = useCallback(
@@ -157,7 +169,7 @@ export function useRowScroll(rows: readonly ListRow[], scope: string): RowScroll
     data,
     atTop: head === 0,
     scrollToRow,
-    listKey: jump ? `jump-${jump.id}` : 'all',
+    listKey: `${scope}#${jump?.id ?? 0}`,
     listProps: {
       onScrollToIndexFailed,
       // Rows put back on top must not push the ones being read down the screen.

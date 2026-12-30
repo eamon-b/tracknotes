@@ -161,7 +161,7 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
   // The pane runs to the bottom of the window (edge-to-edge), so the floating
   // button sits above the navigation bar, as the list's last row does.
   const { bottom: bottomInset } = useSafeAreaInsets();
-  const { trailId } = useGuide();
+  const { trailId, direction } = useGuide();
   const router = useRouter();
   const units = useSettingsStore((s) => s.units);
   const { currentKm, status } = useGuidePositionContext();
@@ -247,10 +247,11 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
   const hasPoiRows = useMemo(() => data.some((row) => row.kind === 'poi'), [data]);
 
   // Every index below is into `data`; a different list (another filter, a
-  // search, the passed rows unfolded) opens from its own top after a jump.
+  // search, the passed rows unfolded, the other direction) is a new FlatList
+  // from its own top. A GPS fix is not: the hiker keeps their place through one.
   const { listRef, scrollToRow, atTop, ...list } = useRowScroll(
     data,
-    [trailId, activeFamily, query, showPrevious].join('|'),
+    [trailId, direction, activeFamily, showPrevious, query].join('|'),
   );
 
   const closeSearch = () => {
@@ -321,6 +322,13 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
       visibleRange.set(rowsRange(visibleItemsRef.current));
     };
   });
+
+  // An empty list reports nothing, so the last rows seen would stand.
+  useEffect(() => {
+    if (data.length > 0) return;
+    visibleItemsRef.current = [];
+    visibleRange.set(null);
+  }, [data, visibleRange]);
 
   const scrollToFocus = useCallback(
     (rows: readonly ListRow[], focus: FocusWindow) => {
@@ -430,20 +438,32 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
     }));
   }, [orderedRows, expandedKey, units, placeOffTrailM]);
 
+  // With a fix: signed distance from me. Without: the plain cumulative km.
+  const fromHiker = (km: number, placeOffTrail: boolean): RowLine & { back: boolean } => {
+    if (currentKm == null) {
+      const plainKm = formatDistance(km, units);
+      return { text: plainKm, spoken: `at ${plainKm}`, back: false };
+    }
+    const { label, direction: way } = formatSignedDistance(km - currentKm, units, {
+      offLine: hikerOffTrail || placeOffTrail,
+    });
+    return { text: label, spoken: label, back: way === 'behind' };
+  };
+
   // The rows are memoised on what they say (`WaypointRow`), so a new renderItem
   // on a GPS fix or an expand redraws only the rows whose words changed.
   const renderItem = ({ item: row }: { item: ListRow }) => {
     if (row.kind === 'poi') {
+      const distance = anchorRow
+        ? kmFromAnchor(row.km, { km: anchorRow.km, name: anchorRow.waypoint.name }, units)
+        : fromHiker(row.km, isPlaceOffTrail(row.poi.distanceFromTrail * 1000));
       return (
         <PoiRow
           poi={row.poi}
           units={units}
-          currentKm={currentKm}
-          hikerOffTrail={hikerOffTrail}
-          measured={
-            anchorRow &&
-            kmFromAnchor(row.km, { km: anchorRow.km, name: anchorRow.waypoint.name }, units)
-          }
+          distance={distance.text}
+          distanceMuted={distance.back}
+          spokenDistance={distance.spoken}
           onOpen={openPoi}
         />
       );
@@ -454,18 +474,9 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
     const measured =
       anchorRow && !isAnchor ? anchorDelta(anchorRow.waypoint, waypoint, units) : null;
 
-    // With a fix: signed distance from me. Without: the plain cumulative km.
-    const signed =
-      currentKm != null
-        ? formatSignedDistance(row.km - currentKm, units, {
-            offLine: hikerOffTrail || isPlaceOffTrail(offTrailM),
-          })
-        : null;
-    const plainKm = formatDistance(row.km, units);
-    let distance: RowLine = signed
-      ? { text: signed.label, spoken: signed.label }
-      : { text: plainKm, spoken: `at ${plainKm}` };
-    let muted = signed?.direction === 'behind';
+    const fromMe = fromHiker(row.km, isPlaceOffTrail(offTrailM));
+    let distance: RowLine = fromMe;
+    let muted = fromMe.back;
     const section = anchorRow ? undefined : legs?.get(row.key);
     let leg = section ? legLine(section, units) : null;
     if (isAnchor) {

@@ -16,7 +16,11 @@ import type { TrailPOI } from '@lib/trail-types';
 import type { TrailJson } from '../../../services/trail-loader';
 import type { PlanDocument } from '@lib/plan-types';
 import { resolveGuideTrail } from '../../guide/guide-trail';
-import { GuideFocusProvider, useGuideFocus } from '../../guide/GuideFocusContext';
+import {
+  GuideFocusProvider,
+  useGuideFocus,
+  useGuidePaneFocus,
+} from '../../guide/GuideFocusContext';
 
 jest.mock('../../../theme', () => ({
   useTheme: () => ({ colors: new Proxy({}, { get: () => '#123456' }) }),
@@ -603,6 +607,37 @@ describe('ElevationPane shown one place', () => {
     const tree = showKm(35);
     expect(lastProps().window.endKm).toBeLessThan(lastProps().totalKm);
     expect(lastProps().readout).toBeNull();
+    act(() => tree.unmount());
+  });
+
+  it('goes back to the list as it was, unless zoomed or panned since', () => {
+    const listApply = jest.fn();
+    let focus!: ReturnType<typeof useGuideFocus>;
+    function List() {
+      const value = useGuideFocus();
+      React.useEffect(() => {
+        focus = value;
+      });
+      useGuidePaneFocus('list', { apply: listApply });
+      return null;
+    }
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <GuideFocusProvider initialPane="list" scheduler={(fn) => fn()}>
+          <List />
+          <ElevationPane />
+        </GuideFocusProvider>,
+      );
+    });
+    act(() => focus.showOnElevation(40));
+    act(() => focus.switchPane('list'));
+    expect(listApply).not.toHaveBeenCalled();
+
+    act(() => focus.showOnElevation(40));
+    act(() => lastProps().onWindowChange({ startKm: 50, endKm: 60 }));
+    act(() => focus.switchPane('list'));
+    expect(listApply).toHaveBeenCalledWith({ startKm: 50, endKm: 60 });
     act(() => tree.unmount());
   });
 

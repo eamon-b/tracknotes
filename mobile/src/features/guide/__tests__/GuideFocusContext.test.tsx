@@ -25,14 +25,16 @@ function FakePane({
   apply,
   showPoint,
   showKm,
+  holdsPlace,
 }: {
   pane: GuidePaneKey;
   capture?: () => FocusWindow | null;
   apply?: (focus: FocusWindow) => void;
   showPoint?: (point: MapPoint) => void;
   showKm?: (km: number) => void;
+  holdsPlace?: () => boolean;
 }) {
-  useGuidePaneFocus(pane, { capture, apply, showPoint, showKm });
+  useGuidePaneFocus(pane, { capture, apply, showPoint, showKm, holdsPlace });
   return null;
 }
 
@@ -220,6 +222,61 @@ describe('GuideFocusProvider', () => {
     expect(apply).not.toHaveBeenCalled();
     // What the list was showing is still remembered, for the way back.
     expect(harness.getFocus()).toEqual({ startKm: 40, endKm: 90 });
+  });
+
+  describe('going back from one place', () => {
+    let holds: boolean;
+    const listApply = jest.fn();
+    const mapApply = jest.fn();
+    const around = { startKm: 57.5, endKm: 67.5 };
+    function open(): Harness {
+      holds = true;
+      listApply.mockClear();
+      mapApply.mockClear();
+      const harness = renderPanes(
+        <>
+          <FakePane pane="list" capture={() => ({ startKm: 40, endKm: 90 })} apply={listApply} />
+          <FakePane pane="map" apply={mapApply} />
+          <FakePane pane="elevation" capture={() => around} holdsPlace={() => holds} />
+        </>,
+      );
+      harness.switchPane('list');
+      harness.showOnElevation(62.5);
+      return harness;
+    }
+
+    it('leaves the pane that asked as it was', () => {
+      const harness = open();
+      harness.switchPane('list');
+      expect(harness.currentPane()).toBe('list');
+      expect(listApply).not.toHaveBeenCalled();
+      // Only for that visit: the next plain one hands over as usual.
+      harness.switchPane('elevation');
+      harness.switchPane('list');
+      expect(listApply).toHaveBeenCalledWith(around);
+    });
+
+    it('hands over the stretch once the hiker has moved', () => {
+      const harness = open();
+      holds = false;
+      harness.switchPane('list');
+      expect(listApply).toHaveBeenCalledWith(around);
+    });
+
+    it('hands over to any other pane, and to the list by way of one', () => {
+      const harness = open();
+      harness.switchPane('map');
+      expect(mapApply).toHaveBeenCalledWith(around);
+      harness.switchPane('list');
+      expect(listApply).toHaveBeenCalledWith(around);
+    });
+
+    it('hands over after another place was shown on the same pane', () => {
+      const harness = open();
+      harness.showOnElevation(10);
+      harness.switchPane('list');
+      expect(listApply).toHaveBeenCalledWith(around);
+    });
   });
 
   it('leaves panes alone outside a provider', () => {
