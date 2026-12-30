@@ -76,6 +76,9 @@ function trailTempFile(id: string): File {
  */
 function writeTrailFile(id: string, trail: TrailJson): void {
   const live = importedTrailFile(id);
+  // An earlier swap was cut short, and the temp file is the only copy: finish it
+  // before that name is written over.
+  if (!live.exists && trailTempFile(id).exists) trailTempFile(id).rename(`${id}.json`);
   const temp = trailTempFile(id);
   try {
     if (temp.exists) temp.delete();
