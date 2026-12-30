@@ -51,6 +51,9 @@ jest.mock('../../../state/settings-store', () => ({
   useSettingsStore: (selector: (s: unknown) => unknown) => selector({ units: 'km' }),
 }));
 
+// Drawn with Skia, and tested in ListProfileStrip.test.tsx.
+jest.mock('../ListProfileStrip', () => ({ ListProfileStrip: () => null }));
+
 jest.mock('../use-water-status', () => ({
   useWaterStatus: () => new Map(),
 }));
@@ -119,6 +122,8 @@ function rowLabels(tree: ReactTestRenderer): string[] {
     tree.root
       .findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.onPress != null)
       .map((n) => n.props.accessibilityLabel as string)
+      // The rows themselves, not each one's "More about X" chevron or the search button.
+      .filter((label) => label.startsWith('Open '))
       // Which rows, not their details: the full label has a test of its own.
       .map((label) => label.split(',')[0] + (/, [^,]* off trail/.exec(label)?.[0] ?? ''))
   );

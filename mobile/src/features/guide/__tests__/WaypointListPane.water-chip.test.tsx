@@ -44,6 +44,9 @@ jest.mock('../../../state/settings-store', () => ({
   useSettingsStore: (selector: (s: unknown) => unknown) => selector({ units: 'km' }),
 }));
 
+// Drawn with Skia, and tested in ListProfileStrip.test.tsx.
+jest.mock('../ListProfileStrip', () => ({ ListProfileStrip: () => null }));
+
 jest.mock('../use-water-status', () => ({
   useWaterStatus: jest.fn(() => new Map()),
 }));
@@ -155,6 +158,6 @@ describe('WaypointListPane water chip', () => {
     expect(rows).toContain(
       'Open Kennedy Creek, Creek, at 4.0 km, water status: Dry, reported 3 days ago',
     );
-    expect(rows).toContain('Open Ridge Camp, Campsite, at 12.0 km');
+    expect(rows).toContain('Open Ridge Camp, Campsite, at 12.0 km, 3.0 km from Rain Tank');
   });
 });

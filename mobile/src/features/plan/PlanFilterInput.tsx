@@ -1,7 +1,8 @@
 /**
  * The planner's filter box: one line of text narrowing a list of places by
  * name (`@lib/name-filter`, case- and accent-insensitive, as on the web).
- * Used over the Stops list and the resupply screen's groups. It only narrows
+ * Used over the Stops list, the resupply screen's groups and the guide's
+ * waypoint list. It only narrows
  * what is shown; nothing ticked or chosen changes.
  */
 
@@ -15,11 +16,14 @@ export function PlanFilterInput({
   onChange,
   placeholder,
   accessibilityLabel,
+  autoFocus = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
   accessibilityLabel: string;
+  /** Opens the keyboard with it, for a box the hiker has just asked for. */
+  autoFocus?: boolean;
 }) {
   const { colors } = useTheme();
   return (
@@ -29,6 +33,7 @@ export function PlanFilterInput({
       placeholder={placeholder}
       placeholderTextColor={colors.textSecondary}
       accessibilityLabel={accessibilityLabel}
+      autoFocus={autoFocus}
       autoCorrect={false}
       autoCapitalize="none"
       clearButtonMode="while-editing"

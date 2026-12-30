@@ -1,11 +1,21 @@
 /**
- * Waypoint list pane — a datasheet.
+ * Waypoint list pane — the trail as a list of places and the ground between them.
  *
- * Rows are ordered by cumulative distance and show type, name, and either a
- * plain km (no GPS) or a signed, unit-aware distance-from-me ("12.4 km ahead" /
- * "3.1 km behind") once a fix is available. A sticky row of category filter
- * chips scopes the list by family (water / camp / town / shelter / all), and a
- * "scroll to me" button jumps to the hiker's position within the filtered list.
+ * Rows are ordered by cumulative distance. Each leads with the map's glyph for
+ * the place and its name, then shows its type and either a plain km (no GPS) or
+ * a signed, unit-aware distance-from-me ("12.4 km ahead" / "3.1 km behind") once
+ * a fix is available, and the walk to it from the waypoint row above
+ * (`list-legs`). A sticky row of category filter chips scopes the list by family
+ * (water / camp / town / shelter / all), a search button narrows it by name, and
+ * a "scroll to me" button jumps to the hiker's position within the filtered list.
+ *
+ * Pinned over the list is the whole trail's profile (`ListProfileStrip`): it
+ * shows which stretch the rows on screen cover and scrolls the list to any other.
+ *
+ * A row's tap opens the waypoint screen; its chevron opens the row in place, to
+ * the next water, food and bed after it and the way to it on the map and the
+ * profile. "Measure from here" makes it the anchor: every row then says how far
+ * it is from that place, in place of its leg and its distance from the hiker.
  *
  * Waypoints the hiker has ticked as resupply stops carry a "Resupply" pill, and
  * a "Planned" chip reduces the list to the plan — but only once a plan exists
@@ -18,13 +28,15 @@
  * The trail's OpenStreetMap points of interest are interleaved between the
  * waypoints at their own kilometre (see `list-rows`), badged "OSM" and scoped by
  * the same chips through `poiCategoriesForFamily`. They stay a separate kind of
- * row throughout — no favourite, no water status, no comments — and the list
- * carries the OSM credit line as a footer whenever one is on screen.
+ * row throughout — no favourite, no water status, no comments, no part in the
+ * legs — and the list carries the OSM credit line as a footer whenever one is on
+ * screen.
  *
  * Once there is a fix, the list opens on what is still ahead: rows the hiker
  * has already passed are folded behind a "Show N previous" button at the top
  * (and folded again with "Hide previous"). Without a fix nothing is behind, so
- * the whole trail is listed.
+ * the whole trail is listed; nor is anything folded during a name search, which
+ * is asking for a place wherever it is.
  *
  * The rows on screen are also this pane's contribution to the guide's shared
  * focus window (see guide-focus): leaving the list reports the km range they
@@ -32,42 +44,57 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type FlatList, Pressable, StyleSheet, Text, View, type ListViewToken } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type ListViewToken } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatDistance, formatElevation } from '@lib/format-distance';
-import { OSM_ATTRIBUTION, poiRouteKey } from '@lib/poi-display';
+import { filterByName, nameQuery } from '@lib/name-filter';
+import { OSM_ATTRIBUTION, poiDisplayName, poiRouteKey } from '@lib/poi-display';
+import { routeBreakStarts } from '@lib/route-breaks';
+import type { TrailPOI } from '@lib/trail-types';
+import { NEXT_NEED_LABELS, nextPlaces } from '@lib/waypoint-legs';
 import { useTheme } from '../../theme';
-import { glyphSizes, radii, spacing, typography } from '../../tokens';
+import { glyphSizes, radii, spacing, touchTarget, typography } from '../../tokens';
 import { useSettingsStore } from '../../state/settings-store';
 import { useFavoritesStore } from '../../state/favorites-store';
 import { usePlannedResupplyIds } from '../plan/use-planned-resupply';
 import { usePlanRoute } from '../plan/use-plan-route';
+import { PlanFilterInput } from '../plan/PlanFilterInput';
 import { selectPlan, usePlansStore } from '../../state/plans-store';
 import type { TrailJson } from '../../services/trail-loader';
 import { useGuide } from './GuideContext';
-import { useGuidePaneFocus } from './GuideFocusContext';
+import { useGuidePaneFocus, useOptionalGuideFocus } from './GuideFocusContext';
 import { firstIndexInFocus, focusFromItems, type FocusWindow } from './guide-focus';
 import { orderedWaypoints } from './guide-trail';
 import { ScreenFlatList } from '../../navigation/ScreenScrollView';
-import { interleaveListRows, rowKm, rowsAhead, toWaypointRows, type ListRow } from './list-rows';
+import { anchorDelta, kmFromAnchor, legLine, legsByRow, type RowLine } from './list-legs';
+import {
+  interleaveListRows,
+  PASSED_TOLERANCE_KM,
+  rowKm,
+  rowsAhead,
+  toWaypointRows,
+  type ListRow,
+} from './list-rows';
+import { rowsRange, stepRowIndex } from './list-strip';
+import { ListProfileStrip } from './ListProfileStrip';
+import { mapPointOf } from './map-target';
+import { MeasureBar } from './MeasureBar';
 import { PoiRow } from './PoiRow';
-import { OffTrailBadge, offTrailA11y } from './OffTrailBadge';
+import { offTrailA11y } from './OffTrailBadge';
+import { useRowScroll } from './use-row-scroll';
 import { useVisiblePois } from './use-visible-pois';
 import { useGuidePositionContext } from './GuidePositionContext';
 import { useWaterStatus } from './use-water-status';
+import { createVisibleRange } from './visible-range';
 import {
   hikerReportLine,
   isPlaceOffTrail,
   isWaterFamily,
-  waterStatusMeta,
   placeOffTrailMeters,
 } from './waypoint-detail';
-import {
-  formatWaterStatusChip,
-  waterStatusAccessibilityLabel,
-  type WaterAggregate,
-} from './water-aggregate';
+import { waterStatusAccessibilityLabel, type WaterAggregate } from './water-aggregate';
 import {
   FILTER_FAMILIES,
   formatSignedDistance,
@@ -76,12 +103,22 @@ import {
   type WaypointFamily,
 } from './waypoint-filters';
 import { waypointTypeLabel } from '@lib/waypoint-taxonomy';
+import { WaypointRow } from './WaypointRow';
+import { WaypointRowDetails, type NextPlaceLine } from './WaypointRowDetails';
 
 type Waypoint = TrailJson['waypoints'][number];
 
+/** One identity, so a trail without a display track does not redraw the strip. */
+const NO_POINTS: TrailJson['track']['displayPoints'] = [];
+
+/** "Reported by Jo · 12 Oct", as of now, on another hiker's pin; else null. */
+function reportLine(waypoint: Waypoint): string | null {
+  return hikerReportLine(waypoint, Date.now());
+}
+
 /** ", reported by Jo · 12 Oct" for a screen reader, on another hiker's pin. */
-function reportedA11y(waypoint: Waypoint, nowMs: number): string {
-  const line = hikerReportLine(waypoint, nowMs);
+function reportedA11y(waypoint: Waypoint): string {
+  const line = reportLine(waypoint);
   return line ? `, ${line.toLowerCase().replace(' · ', ', ')}` : '';
 }
 
@@ -94,24 +131,19 @@ function rowA11yLabel(
   waypoint: Waypoint,
   row: {
     units: 'km' | 'mi';
-    currentKm: number | null;
-    offLine: boolean;
+    /** Its main figure and the line under it, as said aloud. */
+    distance: string;
+    leg: string | null;
     offTrailM: number | null | undefined;
     favorite: boolean;
     planned: boolean;
     water: WaterAggregate | null;
   },
 ): string {
-  const { units, currentKm, offLine } = row;
-  const km = waypoint.totalDistance ?? 0;
-  const parts = [
-    `Open ${waypoint.name}`,
-    waypointTypeLabel(waypoint.type),
-    currentKm != null
-      ? formatSignedDistance(km - currentKm, units, { offLine }).label
-      : `at ${formatDistance(km, units)}`,
-  ];
+  const { units } = row;
+  const parts = [`Open ${waypoint.name}`, waypointTypeLabel(waypoint.type), row.distance];
   let label = parts.join(', ') + offTrailA11y(row.offTrailM, units);
+  if (row.leg) label += `, ${row.leg}`;
   if (row.water) {
     const status = waterStatusAccessibilityLabel(row.water);
     label += `, ${status[0].toLowerCase()}${status.slice(1)}`;
@@ -121,7 +153,7 @@ function rowA11yLabel(
   if (waypoint.elevation != null) {
     label += `, elevation ${formatElevation(waypoint.elevation, units)}`;
   }
-  return label + reportedA11y(waypoint, Date.now());
+  return label + reportedA11y(waypoint);
 }
 
 export function WaypointListPane({ trail }: { trail: TrailJson }) {
@@ -146,7 +178,14 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
   const [family, setFamily] = useState<WaypointFamily>('all');
   // Rows behind the hiker stay folded until asked for.
   const [showPrevious, setShowPrevious] = useState(false);
-  const listRef = useRef<FlatList<ListRow>>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const searching = nameQuery(query) !== '';
+  // Both by waypoint key, so they stay on their place through a filter change
+  // and a direction flip (which renumbers every km); the anchor by trail too.
+  const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [anchorAt, setAnchorAt] = useState<{ trailId: string; key: string } | null>(null);
+  const guideFocus = useOptionalGuideFocus();
   // Already filtered by the global POI switches; the chips narrow it further.
   const visiblePois = useVisiblePois(trail);
 
@@ -165,64 +204,62 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
   // effect, so the list never renders one frame filtered to nothing.
   const activeFamily: WaypointFamily = family === 'planned' && plannedIds == null ? 'all' : family;
 
-  const allRows = useMemo(() => {
-    const waypointRows = toWaypointRows(orderedWaypoints(trail)).filter((row) =>
-      matchesFamily(
-        row.waypoint.type,
-        activeFamily,
-        favoriteSet.has(row.key),
-        plannedIds?.has(row.key) ?? false,
+  // Every waypoint of the trail, whatever the filter shows.
+  const orderedRows = useMemo(() => toWaypointRows(orderedWaypoints(trail)), [trail]);
+  const familyRows = useMemo(
+    () =>
+      orderedRows.filter((row) =>
+        matchesFamily(
+          row.waypoint.type,
+          activeFamily,
+          favoriteSet.has(row.key),
+          plannedIds?.has(row.key) ?? false,
+        ),
       ),
-    );
+    [orderedRows, activeFamily, favoriteSet, plannedIds],
+  );
+
+  const allRows = useMemo(() => {
+    const waypointRows = filterByName(familyRows, query, (row) => row.waypoint.name);
     // A POI row is never a favourite, so the 'favorites' chip drops them all —
     // `poiCategoriesForFamily` already says so, via `matchesPoiFamily`.
     const pois = visiblePois.filter((poi) => matchesPoiFamily(poi.category, activeFamily));
-    return interleaveListRows(waypointRows, pois);
-  }, [trail, activeFamily, favoriteSet, plannedIds, visiblePois]);
+    return interleaveListRows(waypointRows, filterByName(pois, query, poiDisplayName));
+  }, [familyRows, query, activeFamily, visiblePois]);
+
+  // A search hides rows between the ones it finds, so a leg from the row above
+  // would skip ground the list does not show.
+  const legs = useMemo(() => (searching ? null : legsByRow(familyRows)), [searching, familyRows]);
 
   // What the hiker has already walked past, within the active filter.
   const ahead = useMemo(() => rowsAhead(allRows, currentKm), [allRows, currentKm]);
-  const passedCount = ahead.passedCount;
-  const data = showPrevious ? allRows : ahead.rows;
+  const passedCount = searching ? 0 : ahead.passedCount;
+  const data = showPrevious || searching ? allRows : ahead.rows;
+
+  const anchorRow = useMemo(
+    () =>
+      anchorAt?.trailId === trailId
+        ? (orderedRows.find((row) => row.key === anchorAt.key) ?? null)
+        : null,
+    [anchorAt, trailId, orderedRows],
+  );
 
   const hasPoiRows = useMemo(() => data.some((row) => row.kind === 'poi'), [data]);
 
-  // --- scrollToIndex, and its retry ------------------------------------------
-  // scrollToIndex can fire before variable-height rows are measured. The retry
-  // re-issues the request as it was made (the same `viewPosition` and
-  // `animated`), against the rows on screen when it runs — not those of the
-  // render that scheduled it — and is cancelled on unmount.
-  const scrollRequestRef = useRef<{ index: number; viewPosition: number; animated: boolean }>(null);
-  const dataLengthRef = useRef(data.length);
-  useEffect(() => {
-    dataLengthRef.current = data.length;
-  }, [data.length]);
-  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
-    },
-    [],
+  // Every index below is into `data`; a different list (another filter, a
+  // search, the passed rows unfolded) opens from its own top after a jump.
+  const { listRef, scrollToRow, atTop, ...list } = useRowScroll(
+    data,
+    [trailId, activeFamily, query, showPrevious].join('|'),
   );
-  const scrollToRow = useCallback((index: number, viewPosition: number, animated: boolean) => {
-    scrollRequestRef.current = { index, viewPosition, animated };
-    listRef.current?.scrollToIndex({ index, viewPosition, animated });
-  }, []);
-  const onScrollToIndexFailed = useCallback(
-    (info: { index: number; averageItemLength: number }) => {
-      const request = scrollRequestRef.current;
-      const { viewPosition, animated } =
-        request?.index === info.index ? request : { viewPosition: 0.3, animated: true };
-      // Nudge to an offset estimate, then retry once layout settles.
-      listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated });
-      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
-      retryTimerRef.current = setTimeout(() => {
-        retryTimerRef.current = null;
-        if (dataLengthRef.current > info.index) {
-          listRef.current?.scrollToIndex({ index: info.index, viewPosition, animated });
-        }
-      }, 120);
-    },
+
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setQuery('');
+  };
+
+  const toggleRow = useCallback(
+    (key: string) => setExpandedKey((open) => (open === key ? null : key)),
     [],
   );
 
@@ -237,10 +274,10 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
   );
 
   const openPoi = useCallback(
-    (poiKey: string) => {
+    (poi: TrailPOI) => {
       router.push({
         pathname: '/guide/[trailId]/poi/[poiKey]',
-        params: { trailId, poiKey },
+        params: { trailId, poiKey: poiRouteKey(poi) },
       });
     },
     [router, trailId],
@@ -267,6 +304,11 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
   // trail handed in without track geometry still lists fine (focusFromItems
   // falls back to the last row's distance when it has no total to clamp to).
   const totalKm = trail.track?.totalDistance || 0;
+  const trackPoints = trail.track?.displayPoints ?? NO_POINTS;
+  const breaks = trail.track?.breaks;
+  const breakStarts = useMemo(() => routeBreakStarts(breaks, 'displayPoints'), [breaks]);
+
+  const [visibleRange] = useState(createVisibleRange);
 
   // A lazy state initialiser, not a ref: state is created once and never
   // replaced, which is the identity guarantee FlatList wants, and unlike
@@ -276,6 +318,7 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
       visibleItemsRef.current = viewableItems
         .map((token) => token.item as ListRow)
         .filter((item): item is ListRow => item != null);
+      visibleRange.set(rowsRange(visibleItemsRef.current));
     };
   });
 
@@ -290,16 +333,67 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
     [scrollToRow],
   );
 
-  // A focus that reaches back into the folded rows (the hiker was looking
-  // behind themselves on the map or profile) unfolds them first, then scrolls
-  // once the list has re-rendered with them in it.
-  const pendingFocusRef = useRef<FocusWindow | null>(null);
+  // Somewhere the list is not showing yet: a focus or a row that reaches back
+  // into the folded rows (the hiker was looking behind themselves on the map or
+  // profile, or scrubbed there), or a row the filter hides. The rows are brought
+  // back first, and this scrolls once the list has re-rendered with them in it.
+  const pendingFocusRef = useRef<{ focus: FocusWindow } | { key: string } | null>(null);
   useEffect(() => {
-    const focus = pendingFocusRef.current;
-    if (!focus || !showPrevious) return;
+    const pending = pendingFocusRef.current;
+    if (!pending) return;
+    if ('key' in pending) {
+      pendingFocusRef.current = null;
+      const index = data.findIndex((row) => row.key === pending.key);
+      if (index >= 0) scrollToRow(index, 0, false);
+      return;
+    }
+    if (!showPrevious) return;
     pendingFocusRef.current = null;
-    scrollToFocus(data, focus);
-  }, [data, showPrevious, scrollToFocus]);
+    scrollToFocus(data, pending.focus);
+  }, [data, showPrevious, scrollToFocus, scrollToRow]);
+
+  /** Bring a row to the top, by its index in `allRows`, unfolding it if need be. */
+  const goToRow = (index: number) => {
+    const folded = allRows.length - data.length;
+    if (index >= folded) {
+      // A later request replaces one still waiting for its rows.
+      pendingFocusRef.current = null;
+      scrollToRow(index - folded, 0, false);
+      return;
+    }
+    pendingFocusRef.current = { key: allRows[index].key };
+    setShowPrevious(true);
+  };
+
+  /** A screen reader's step: the list moves on, or back, by what is on screen. */
+  const stepRows = (step: 1 | -1) => {
+    if (allRows.length === 0) return;
+    const shown = visibleItemsRef.current;
+    const indexOf = (row: ListRow | undefined) =>
+      Math.max(
+        0,
+        allRows.findIndex((r) => r.key === row?.key),
+      );
+    const last = indexOf(shown[shown.length - 1]);
+    goToRow(stepRowIndex(indexOf(shown[0]), last, allRows.length, step));
+  };
+
+  /** Bring a waypoint's row into view, dropping whatever hides it. */
+  const goToWaypoint = (key: string) => {
+    const index = data.findIndex((row) => row.key === key);
+    if (index >= 0) {
+      scrollToRow(index, 0.3, true);
+      return;
+    }
+    const row = orderedRows.find((r) => r.key === key);
+    if (!row) return;
+    pendingFocusRef.current = { key };
+    if (!allRows.some((r) => r.key === key)) {
+      setFamily('all');
+      closeSearch();
+    }
+    if (currentKm != null && row.km < currentKm - PASSED_TOLERANCE_KM) setShowPrevious(true);
+  };
 
   // `useGuidePaneFocus` re-reads these handlers on every render, so `apply` can
   // close over `data` directly rather than mirroring it into a ref.
@@ -307,7 +401,7 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
     capture: () => focusFromItems(visibleItemsRef.current, totalKm, undefined, rowKm),
     apply: (focus) => {
       if (!showPrevious && passedCount > 0 && focus.startKm <= allRows[passedCount - 1].km) {
-        pendingFocusRef.current = focus;
+        pendingFocusRef.current = { focus };
         setShowPrevious(true);
         return;
       }
@@ -315,63 +409,121 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
     },
   });
 
-  // One renderItem and one separator type for the list's lifetime: an inline
-  // separator was a new component type every render, so every separator
-  // remounted on every GPS fix.
-  const renderItem = useCallback(
-    ({ item: row }: { item: ListRow }) => {
-      if (row.kind === 'poi') {
-        return (
-          <PoiRow
-            poi={row.poi}
-            units={units}
-            currentKm={currentKm}
-            hikerOffTrail={hikerOffTrail}
-            onPress={() => openPoi(poiRouteKey(row.poi))}
-          />
-        );
-      }
-      const waypoint = row.waypoint;
-      const offTrailM = placeOffTrailM.get(waypoint);
-      const shown = {
-        units,
-        currentKm,
-        offLine: hikerOffTrail || isPlaceOffTrail(offTrailM),
-        offTrailM,
-        favorite: favoriteSet.has(row.key),
-        planned: plannedIds?.has(row.key) ?? false,
-        water:
-          waypoint.id && isWaterFamily(waypoint.type)
-            ? (waterByWaypoint.get(waypoint.id) ?? null)
-            : null,
-      };
+  // What the open row says comes next, over the whole trail: the filter is what
+  // the hiker is looking at, not what is out there.
+  const nextLines = useMemo<NextPlaceLine[]>(() => {
+    const index = orderedRows.findIndex((row) => row.key === expandedKey);
+    if (index < 0) return [];
+    const places = nextPlaces(
+      orderedRows.map((row) => row.waypoint),
+      index,
+    );
+    return places.map(({ need, waypoint, index: at, km }) => ({
+      need,
+      label: NEXT_NEED_LABELS[need],
+      text:
+        waypoint == null || km == null
+          ? 'none further on'
+          : `${waypoint.name}, ${formatDistance(km, units)}` +
+            offTrailA11y(placeOffTrailM.get(waypoint), units),
+      key: waypoint == null ? null : orderedRows[at].key,
+    }));
+  }, [orderedRows, expandedKey, units, placeOffTrailM]);
+
+  // The rows are memoised on what they say (`WaypointRow`), so a new renderItem
+  // on a GPS fix or an expand redraws only the rows whose words changed.
+  const renderItem = ({ item: row }: { item: ListRow }) => {
+    if (row.kind === 'poi') {
       return (
-        <Pressable
-          onPress={() => openWaypoint(row.key)}
-          accessibilityRole="button"
-          accessibilityLabel={rowA11yLabel(waypoint, shown)}
-          style={({ pressed }) => pressed && styles.pressed}
-        >
-          <WaypointRow
-            waypoint={waypoint}
-            reportedBy={hikerReportLine(waypoint, Date.now())}
-            {...shown}
-          />
-        </Pressable>
+        <PoiRow
+          poi={row.poi}
+          units={units}
+          currentKm={currentKm}
+          hikerOffTrail={hikerOffTrail}
+          measured={
+            anchorRow &&
+            kmFromAnchor(row.km, { km: anchorRow.km, name: anchorRow.waypoint.name }, units)
+          }
+          onOpen={openPoi}
+        />
       );
-    },
-    [
+    }
+    const waypoint = row.waypoint;
+    const offTrailM = placeOffTrailM.get(waypoint);
+    const isAnchor = anchorRow?.key === row.key;
+    const measured =
+      anchorRow && !isAnchor ? anchorDelta(anchorRow.waypoint, waypoint, units) : null;
+
+    // With a fix: signed distance from me. Without: the plain cumulative km.
+    const signed =
+      currentKm != null
+        ? formatSignedDistance(row.km - currentKm, units, {
+            offLine: hikerOffTrail || isPlaceOffTrail(offTrailM),
+          })
+        : null;
+    const plainKm = formatDistance(row.km, units);
+    let distance: RowLine = signed
+      ? { text: signed.label, spoken: signed.label }
+      : { text: plainKm, spoken: `at ${plainKm}` };
+    let muted = signed?.direction === 'behind';
+    const section = anchorRow ? undefined : legs?.get(row.key);
+    let leg = section ? legLine(section, units) : null;
+    if (isAnchor) {
+      distance = { text: 'From here', spoken: 'measuring from here' };
+      muted = false;
+    } else if (measured) {
+      distance = measured.distance;
+      muted = measured.back;
+      leg = measured.climb;
+    }
+
+    const shown = {
       units,
-      currentKm,
-      hikerOffTrail,
-      placeOffTrailM,
-      openPoi,
-      openWaypoint,
-      favoriteSet,
-      plannedIds,
-      waterByWaypoint,
-    ],
-  );
+      offTrailM,
+      favorite: favoriteSet.has(row.key),
+      planned: plannedIds?.has(row.key) ?? false,
+      water:
+        waypoint.id && isWaterFamily(waypoint.type)
+          ? (waterByWaypoint.get(waypoint.id) ?? null)
+          : null,
+    };
+    const expanded = expandedKey === row.key;
+    const hasKm = waypoint.totalDistance != null;
+    return (
+      <View>
+        <WaypointRow
+          waypoint={waypoint}
+          rowKey={row.key}
+          distance={distance.text}
+          distanceMuted={muted}
+          leg={leg?.text ?? null}
+          spokenLabel={rowA11yLabel(waypoint, {
+            ...shown,
+            distance: distance.spoken,
+            leg: leg?.spoken ?? null,
+          })}
+          reportedBy={reportLine(waypoint)}
+          expanded={expanded}
+          onOpen={openWaypoint}
+          onToggle={toggleRow}
+          {...shown}
+        />
+        {expanded && (
+          <WaypointRowDetails
+            name={waypoint.name}
+            next={nextLines}
+            measuring={isAnchor}
+            onGoTo={goToWaypoint}
+            onMap={guideFocus ? () => guideFocus.showOnMap(mapPointOf(waypoint)) : undefined}
+            onElevation={guideFocus && hasKm ? () => guideFocus.showOnElevation(row.km) : undefined}
+            onMeasure={
+              hasKm ? () => setAnchorAt(isAnchor ? null : { trailId, key: row.key }) : undefined
+            }
+          />
+        )}
+      </View>
+    );
+  };
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -407,22 +559,68 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
             </Pressable>
           );
         })}
+        <Pressable
+          onPress={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+          accessibilityRole="button"
+          accessibilityLabel={searchOpen ? 'Close search' : 'Search by name'}
+          accessibilityState={{ expanded: searchOpen }}
+          hitSlop={spacing.sm}
+          style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}
+        >
+          <MaterialCommunityIcons
+            name={searchOpen ? 'close' : 'magnify'}
+            size={glyphSizes.md}
+            color={colors.accent}
+          />
+        </Pressable>
       </View>
 
+      {searchOpen && (
+        <View style={styles.search}>
+          <PlanFilterInput
+            value={query}
+            onChange={setQuery}
+            placeholder="Search by name"
+            accessibilityLabel="Search the list by name"
+            autoFocus
+          />
+        </View>
+      )}
+
+      <ListProfileStrip
+        points={trackPoints}
+        breakStarts={breakStarts}
+        totalKm={totalKm}
+        rows={allRows}
+        units={units}
+        currentKm={currentKm}
+        anchorKm={anchorRow?.km ?? null}
+        visible={visibleRange}
+        onGoToRow={goToRow}
+        onStep={stepRows}
+      />
+
+      {anchorRow && <MeasureBar name={anchorRow.waypoint.name} onClear={() => setAnchorAt(null)} />}
+
       <ScreenFlatList
+        key={list.listKey}
         ref={listRef}
-        data={data}
+        {...list.listProps}
+        data={list.data}
         keyExtractor={(row) => row.key}
         onViewableItemsChanged={onViewableItemsChanged}
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={styles.content}
+        // A search result opens on the first tap, and a scroll puts the keyboard away.
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         renderItem={renderItem}
         // Variable-height rows (POI rows, chips and water status come and go),
         // so there is no fixed `getItemLayout` to give.
         ItemSeparatorComponent={RowSeparator}
         // Rows the hiker has passed are folded until this is pressed.
         ListHeaderComponent={
-          passedCount > 0 ? (
+          passedCount > 0 && atTop ? (
             <Pressable
               onPress={() => setShowPrevious((shown) => !shown)}
               accessibilityRole="button"
@@ -441,13 +639,15 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
         }
         ListEmptyComponent={
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-            {passedCount > 0
-              ? 'Nothing ahead matches this filter.'
-              : activeFamily === 'favorites'
-                ? 'No favorites yet. Tap the heart on a waypoint to save it here.'
-                : activeFamily === 'planned'
-                  ? 'No planned resupply stops. Choose them from the Plan screen.'
-                  : 'No waypoints match this filter.'}
+            {searching
+              ? `No places match "${query.trim()}".`
+              : passedCount > 0
+                ? 'Nothing ahead matches this filter.'
+                : activeFamily === 'favorites'
+                  ? 'No favorites yet. Tap the heart on a waypoint to save it here.'
+                  : activeFamily === 'planned'
+                    ? 'No planned resupply stops. Choose them from the Plan screen.'
+                    : 'No waypoints match this filter.'}
           </Text>
         }
         // The credit line rides with the rows: it only owes OSM a mention when
@@ -459,7 +659,6 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
             </Text>
           ) : undefined
         }
-        onScrollToIndexFailed={onScrollToIndexFailed}
       />
 
       {/* Scroll to my position */}
@@ -482,124 +681,14 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
   );
 }
 
-/** The hairline between rows; module-level so its type never changes. */
+/**
+ * The hairline between rows. Module-level so its type never changes: an inline
+ * separator was a new component type every render, so every separator remounted
+ * on every GPS fix.
+ */
 function RowSeparator() {
   const { colors } = useTheme();
   return <View style={[styles.separator, { backgroundColor: colors.border }]} />;
-}
-
-function WaypointRow({
-  waypoint,
-  units,
-  currentKm,
-  offLine,
-  offTrailM,
-  favorite,
-  planned,
-  reportedBy,
-  water,
-}: {
-  waypoint: Waypoint;
-  units: 'km' | 'mi';
-  currentKm: number | null;
-  /** The hiker or the waypoint is off the trail: level is not "Here". */
-  offLine: boolean;
-  /** How far the place is from the trail line; badged when it is a walk off it. */
-  offTrailM: number | null | undefined;
-  favorite: boolean;
-  /** A ticked resupply stop — only ever true once a plan exists. */
-  planned: boolean;
-  /** "Reported by Jo · 12 Oct" on another hiker's shared waypoint, else null. */
-  reportedBy: string | null;
-  /** Aggregated water verdict, for water waypoints with recent reports. */
-  water?: WaterAggregate | null;
-}) {
-  const { colors } = useTheme();
-  const wpKm = waypoint.totalDistance ?? 0;
-
-  // With a fix: signed distance from me. Without: the plain cumulative km.
-  const signed =
-    currentKm != null ? formatSignedDistance(wpKm - currentKm, units, { offLine }) : null;
-
-  return (
-    <View style={styles.row}>
-      <View style={styles.rowMain}>
-        <Text style={[styles.type, { color: colors.accent }]} numberOfLines={1}>
-          {waypointTypeLabel(waypoint.type)}
-        </Text>
-        <View style={styles.nameRow}>
-          <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
-            {waypoint.name}
-          </Text>
-          {favorite && (
-            <Text
-              accessibilityLabel="Favorite"
-              style={[styles.favoriteBadge, { color: colors.waypointFavorite }]}
-            >
-              ♥
-            </Text>
-          )}
-          {planned && (
-            <View style={[styles.plannedPill, { borderColor: colors.resupplyPlanned }]}>
-              <Text style={[styles.plannedPillText, { color: colors.resupplyPlanned }]}>
-                Resupply
-              </Text>
-            </View>
-          )}
-          {water && <WaterStatusChip aggregate={water} />}
-        </View>
-        {reportedBy && (
-          <Text style={[styles.reportedBy, { color: colors.textSecondary }]} numberOfLines={1}>
-            {reportedBy}
-          </Text>
-        )}
-      </View>
-      <View style={styles.rowMeta}>
-        {signed ? (
-          <Text
-            style={[
-              styles.distance,
-              { color: signed.direction === 'behind' ? colors.textSecondary : colors.textPrimary },
-            ]}
-          >
-            {signed.label}
-          </Text>
-        ) : (
-          <Text style={[styles.distance, { color: colors.textPrimary }]}>
-            {formatDistance(wpKm, units)}
-          </Text>
-        )}
-        <OffTrailBadge metres={offTrailM} units={units} />
-        {waypoint.elevation != null && (
-          <Text style={[styles.elevation, { color: colors.textSecondary }]}>
-            {formatElevation(waypoint.elevation, units)}
-          </Text>
-        )}
-      </View>
-    </View>
-  );
-}
-
-/**
- * The aggregated water verdict as an inline chip — status label plus how stale
- * the winning report is ("Flowing · 3d"). Outlined rather than filled (the same
- * treatment the waypoint detail screen gives a single report's badge) so the
- * status colour reads without competing with the row's name.
- */
-function WaterStatusChip({ aggregate }: { aggregate: WaterAggregate }) {
-  const { colors } = useTheme();
-  const color = colors[waterStatusMeta(aggregate.status).colorToken];
-  return (
-    <View
-      accessible
-      accessibilityLabel={waterStatusAccessibilityLabel(aggregate)}
-      style={[styles.waterChip, { borderColor: color }]}
-    >
-      <Text style={[styles.waterChipText, { color }]} numberOfLines={1}>
-        {formatWaterStatusChip(aggregate)}
-      </Text>
-    </View>
-  );
 }
 
 const styles = StyleSheet.create({
@@ -622,6 +711,17 @@ const styles = StyleSheet.create({
   },
   chipText: {
     ...typography.dataSmall,
+  },
+  searchButton: {
+    // With the hitSlop, a full-size touch target in a chip-height row.
+    minWidth: touchTarget.min - 2 * spacing.sm,
+    minHeight: touchTarget.min - 2 * spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  search: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
   },
   content: {
     padding: spacing.lg,
@@ -648,68 +748,6 @@ const styles = StyleSheet.create({
   },
   separator: {
     height: StyleSheet.hairlineWidth,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.md,
-    gap: spacing.md,
-    borderRadius: radii.sm,
-  },
-  rowMain: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  favoriteBadge: {
-    fontSize: glyphSizes.xs,
-  },
-  reportedBy: {
-    ...typography.caption,
-  },
-  plannedPill: {
-    flexShrink: 0,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: radii.full,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  plannedPillText: {
-    ...typography.caption,
-    fontWeight: '600',
-  },
-  waterChip: {
-    flexShrink: 0,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: radii.full,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  waterChipText: {
-    ...typography.caption,
-    fontWeight: '600',
-  },
-  rowMeta: {
-    alignItems: 'flex-end',
-    gap: spacing.xs,
-  },
-  type: {
-    ...typography.titleSmall,
-  },
-  name: {
-    ...typography.body,
-    flexShrink: 1,
-  },
-  distance: {
-    ...typography.dataSmall,
-  },
-  elevation: {
-    ...typography.caption,
   },
   scrollToMe: {
     position: 'absolute',
