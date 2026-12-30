@@ -125,6 +125,13 @@ describe('measuring', () => {
     expect(text(bar())).toContain('Ōhau <Creek> → Old Hut 7.0 km');
   });
 
+  it('forgets the open place when an off-trail row is opened instead', () => {
+    measureFrom(2);
+    row(3).click();
+    document.getElementById('off-trail-row-0')!.click();
+    expect(text(bar())).toContain('Measuring from Old Hut Pick another place.');
+  });
+
   it('survives a filter and a change of direction, and clears', () => {
     measureFrom(2);
     document.querySelector<HTMLElement>('#waypoint-filter [data-filter="resupply"]')!.click();
@@ -154,6 +161,14 @@ describe('narrowing the list', () => {
     expect(shown()).toHaveLength(5);
     expect(text(document.getElementById('waypoint-filter-count'))).toBe('4 waypoints');
     expect(document.getElementById('waypoint-no-match')!.hidden).toBe(true);
+  });
+
+  it('counts every place again when a search is cleared after a direction flip', () => {
+    find('creek');
+    document.getElementById('reverse-direction-btn')!.click();
+    expect(text(document.getElementById('waypoint-filter-count'))).toBe('1 of 4 waypoints');
+    find('');
+    expect(text(document.getElementById('waypoint-filter-count'))).toBe('4 waypoints');
   });
 
   it('hides an open row together with its details', () => {

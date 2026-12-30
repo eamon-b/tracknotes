@@ -24,9 +24,6 @@
     margin: 1rem 0;
     box-shadow: var(--shadow-card);
   }
-  .trail-explorer:not(.is-table) .waypoints-table tr {
-    scroll-margin-top: 140px;
-  }
   /* Out of the way, so the bar inside can pin for the length of the list. */
   .trail-explorer:not(.is-table) .list-controls {
     display: contents;
@@ -35,9 +32,6 @@
     position: sticky;
     top: 130px;
     z-index: 15;
-  }
-  .trail-explorer:not(.is-table) .is-measuring .waypoints-table tr {
-    scroll-margin-top: 230px;
   }
 }
 @media (min-width: 1024px) {
@@ -89,8 +83,9 @@
     padding: 0.75rem 0 0.5rem;
     background: var(--bg);
   }
-  .trail-explorer:not(.is-table) .waypoints-table tr {
-    scroll-margin: 170px 0 1rem;
+  /* Its own stacking context, so the full-window map has to be lifted here. */
+  body.map-expanded .trail-explorer .explorer-visual {
+    z-index: 10000;
   }
   .trail-explorer:not(.is-table) .section-header {
     flex-wrap: wrap;
@@ -187,8 +182,9 @@
 .waypoints-table .is-filtered-out {
   display: none !important;
 }
-.waypoints-table tr.is-linked,
-.waypoints-table tr.wp-row:hover {
+/* Outranks the town, resupply and OSM tints. */
+.trail-explorer .waypoints-table tbody tr.is-linked,
+.trail-explorer .waypoints-table tbody tr.wp-row:hover {
   background: var(--tint-accent-strong);
 }
 .waypoints-table tr:focus-visible {
@@ -210,11 +206,16 @@
 }
 
 /* === List view === */
+/* `--list-pin`: how tall the bars pinned over the rows are now (measurePins). */
+.trail-explorer:not(.is-table) .waypoints-table tr {
+  scroll-margin: calc(var(--list-pin, 170px) + 0.5rem) 0 1rem;
+}
 .trail-explorer:not(.is-table) .waypoints-table-wrapper {
   overflow: visible;
   margin-top: 0.5rem;
 }
-.trail-explorer:not(.is-table) :is(.waypoints-table, .waypoints-table > tbody) {
+.trail-explorer:not(.is-table) .waypoints-table,
+.trail-explorer:not(.is-table) .waypoints-table > tbody {
   display: block;
 }
 .trail-explorer:not(.is-table) .waypoints-table > thead {
@@ -243,7 +244,9 @@
   display: none;
 }
 /* The trail itself, running down the list through every place on it. */
-.trail-explorer:not(.is-table) .waypoints-table > tbody > :is(.wp-row, .variant-row, .poi-row)::before,
+.trail-explorer:not(.is-table) .waypoints-table > tbody > .wp-row::before,
+.trail-explorer:not(.is-table) .waypoints-table > tbody > .variant-row::before,
+.trail-explorer:not(.is-table) .waypoints-table > tbody > .poi-row::before,
 .trail-explorer:not(.is-table) .waypoints-table > tbody > .wp-row + .waypoint-detail-row::before {
   content: '';
   position: absolute;
@@ -307,7 +310,9 @@
   font-size: 0.8rem;
   color: var(--text-secondary);
 }
-.trail-explorer:not(.is-table) :is(td.wp-leg, td.wp-gain, td.wp-loss) {
+.trail-explorer:not(.is-table) td.wp-leg,
+.trail-explorer:not(.is-table) td.wp-gain,
+.trail-explorer:not(.is-table) td.wp-loss {
   grid-row: 1;
   margin-bottom: 0.5rem;
   font-size: 0.8rem;
@@ -316,10 +321,16 @@
   white-space: nowrap;
 }
 /* The cells hold bare figures, as the table's do; here they need their units. */
-.trail-explorer:not(.is-table) :is(td.wp-leg, .wp-km, .variant-row td.wp-total, .poi-row td.wp-total)::after {
+/* Plain lists here: Chrome 87 has no :is(), and a missing unit misleads. */
+.trail-explorer:not(.is-table) td.wp-leg::after,
+.trail-explorer:not(.is-table) .wp-km::after,
+.trail-explorer:not(.is-table) .variant-row td.wp-total::after,
+.trail-explorer:not(.is-table) .poi-row td.wp-total::after {
   content: ' km';
 }
-.trail-explorer:not(.is-table) :is(td.wp-elev, td.wp-gain, td.wp-loss)::after {
+.trail-explorer:not(.is-table) td.wp-elev::after,
+.trail-explorer:not(.is-table) td.wp-gain::after,
+.trail-explorer:not(.is-table) td.wp-loss::after {
   content: ' m';
 }
 .trail-explorer:not(.is-table) td.wp-gain::before {
@@ -328,8 +339,12 @@
 .trail-explorer:not(.is-table) td.wp-loss::before {
   content: '↓ ';
 }
-.trail-explorer:not(.is-table) .wp-row:not([data-leg-start]) > :is(td.wp-leg, td.wp-gain, td.wp-loss),
-.trail-explorer:not(.is-table) .is-narrowed .wp-row > :is(td.wp-leg, td.wp-gain, td.wp-loss) {
+.trail-explorer:not(.is-table) .wp-row:not([data-leg-start]) > td.wp-leg,
+.trail-explorer:not(.is-table) .wp-row:not([data-leg-start]) > td.wp-gain,
+.trail-explorer:not(.is-table) .wp-row:not([data-leg-start]) > td.wp-loss,
+.trail-explorer:not(.is-table) .is-narrowed .wp-row > td.wp-leg,
+.trail-explorer:not(.is-table) .is-narrowed .wp-row > td.wp-gain,
+.trail-explorer:not(.is-table) .is-narrowed .wp-row > td.wp-loss {
   display: none !important;
 }
 .wp-leg-shape {
@@ -372,7 +387,8 @@
 }
 
 /* OpenStreetMap places, and places the route does not reach. */
-.trail-explorer:not(.is-table) :is(.poi-off-trail, .off-trail-distance) {
+.trail-explorer:not(.is-table) .poi-off-trail,
+.trail-explorer:not(.is-table) .off-trail-distance {
   grid-column: 5;
   grid-row: 3;
   font-size: 0.8rem;
@@ -382,7 +398,8 @@
 }
 .trail-explorer:not(.is-table) .waypoints-table > tbody > .off-trail-header-row,
 .trail-explorer:not(.is-table) .waypoints-table > tbody > .waypoints-empty-row,
-.trail-explorer:not(.is-table) .waypoints-table > tbody > :is(.waypoint-detail-row, .variant-detail-row) {
+.trail-explorer:not(.is-table) .waypoints-table > tbody > .waypoint-detail-row,
+.trail-explorer:not(.is-table) .waypoints-table > tbody > .variant-detail-row {
   display: block;
   padding: 0;
 }
@@ -455,6 +472,12 @@
 }
 
 /* === On the profile === */
+.elevation-profile .hover-tooltip {
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .profile-overlay {
   position: absolute;
   inset: 0;

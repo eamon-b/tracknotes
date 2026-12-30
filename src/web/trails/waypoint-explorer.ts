@@ -49,7 +49,8 @@ export interface ExplorerHost {
   map(): Leaflet.Map | null;
   waypoints(): readonly ExplorerWaypoint[];
   points(): ExplorerPoint[];
-  breakStarts(): ReadonlySet<number>;
+  /** The map's copy of the route, thinned on a long trail, and where it breaks. */
+  line(): { points: ExplorerPoint[]; breakStarts: ReadonlySet<number> };
   totalKm(): number;
   /** The profile's plot area, in CSS px inside `.elevation-profile`. */
   plot(): { left: number; width: number; top: number; height: number };
@@ -175,6 +176,26 @@ export interface WaypointExplorer {
   followsMap(): boolean;
 }
 
+function storedView(): ListView {
+  try {
+    return localStorage.getItem(VIEW_STORAGE_KEY) === 'table' ? 'table' : 'list';
+  } catch {
+    return 'list';
+  }
+}
+
+function showView(view: ListView): void {
+  document.querySelector('.trail-explorer')?.classList.toggle('is-table', view === 'table');
+  for (const button of document.querySelectorAll<HTMLElement>('#waypoint-view [data-view]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.view === view));
+  }
+}
+
+/** Lay the page out as the reader last had it. Call it before anything measures the page. */
+export function applyStoredView(): void {
+  showView(storedView());
+}
+
 export function initWaypointExplorer(host: ExplorerHost): WaypointExplorer {
   const container = document.getElementById('waypoints-container')!;
   const explorer = document.querySelector<HTMLElement>('.trail-explorer');
@@ -195,7 +216,7 @@ export function initWaypointExplorer(host: ExplorerHost): WaypointExplorer {
   let linked: HTMLElement | null = null;
   let markedMarker: HTMLElement | null = null;
   let stretchLine: Leaflet.LayerGroup | null = null;
-  let view: ListView = 'list';
+  let view = storedView();
 
   const sideBySide = (): boolean => view === 'list' && !!explorer && matches(SIDE_BY_SIDE);
 
@@ -269,12 +290,12 @@ export function initWaypointExplorer(host: ExplorerHost): WaypointExplorer {
     if (stretchLine && map) map.removeLayer(stretchLine);
     stretchLine = null;
     if (!range || !map || range[1] - range[0] <= 0) return;
-    const points = host.points();
+    const { points, breakStarts } = host.line();
     const pieces = sliceAcrossRouteBreaks(
       points,
       findNearestByDistance(points, range[0]),
       findNearestByDistance(points, range[1]),
-      host.breakStarts()
+      breakStarts
     );
     stretchLine = L.layerGroup(
       pieces
@@ -293,6 +314,13 @@ export function initWaypointExplorer(host: ExplorerHost): WaypointExplorer {
     return legStart == null || km == null ? null : [Number(legStart), Number(km)];
   };
 
+  /** Tell the rows how tall the bars pinned above them are, so a scroll lands clear of them. */
+  function measurePins(): void {
+    const pinned = sideBySide() ? [document.querySelector('.list-controls')] : [profile, bar];
+    const height = pinned.reduce((sum, el) => sum + (el?.getBoundingClientRect().height ?? 0), 0);
+    explorer?.style.setProperty('--list-pin', `${Math.ceil(height)}px`);
+  }
+
   /** The place being measured to: the row pointed at, else the one open. */
   function drawMeasure(): void {
     const waypoints = host.waypoints();
@@ -308,6 +336,7 @@ export function initWaypointExplorer(host: ExplorerHost): WaypointExplorer {
           : `<strong>Measuring from ${name(anchor)}</strong> <span>Pick another place.</span>`;
       }
     }
+    measurePins();
     if (section) return showStretch([section.from.totalDistance!, section.to.totalDistance!]);
     const row = pointed == null ? null : document.getElementById(`waypoint-row-${pointed}`);
     showStretch(row ? legOf(row) : null);
@@ -457,13 +486,9 @@ export function initWaypointExplorer(host: ExplorerHost): WaypointExplorer {
 
   // === List or full table ===
 
-  function setView(next: ListView, store = true): void {
+  function setView(next: ListView): void {
     view = next;
-    explorer?.classList.toggle('is-table', next === 'table');
-    for (const button of viewGroup?.querySelectorAll<HTMLElement>('[data-view]') ?? []) {
-      button.setAttribute('aria-pressed', String(button.dataset.view === next));
-    }
-    if (!store) return;
+    showView(next);
     try {
       localStorage.setItem(VIEW_STORAGE_KEY, next);
     } catch {
@@ -475,13 +500,6 @@ export function initWaypointExplorer(host: ExplorerHost): WaypointExplorer {
     const next = (e.target as HTMLElement).closest<HTMLElement>('[data-view]')?.dataset.view;
     if ((next === 'list' || next === 'table') && next !== view) setView(next);
   });
-  let storedView: string | null = null;
-  try {
-    storedView = localStorage.getItem(VIEW_STORAGE_KEY);
-  } catch {
-    // Best effort, as above.
-  }
-  setView(storedView === 'table' ? 'table' : 'list', false);
 
   // === The rest of the wiring ===
 
@@ -535,7 +553,6 @@ export function initWaypointExplorer(host: ExplorerHost): WaypointExplorer {
       pointed = selected = null;
       markMarker(null);
       host.clearProfileReading();
-      if (count) count.dataset.label = count.textContent ?? '';
       labelRows();
       drawMeasure();
       applyVisibility();
@@ -589,7 +606,7 @@ export function initWaypointExplorer(host: ExplorerHost): WaypointExplorer {
       if (!anchor || !map || !wp || wp === anchor) return false;
       const section = sectionBetween(anchor, wp);
       if (!section) return false;
-      const points = host.points();
+      const { points } = host.line();
       const stretch = points.slice(
         findNearestByDistance(points, section.from.totalDistance!),
         findNearestByDistance(points, section.to.totalDistance!) + 1
@@ -599,7 +616,8 @@ export function initWaypointExplorer(host: ExplorerHost): WaypointExplorer {
         [wp.lat, wp.lon],
       ]);
       for (const p of stretch) bounds.extend([p.lat, p.lon]);
-      map.fitBounds(bounds, { padding: [40, 40] });
+      // Room above for the popup that opens on the place.
+      map.fitBounds(bounds, { paddingTopLeft: [40, 170], paddingBottomRight: [40, 40] });
       return true;
     },
     followsMap: () => !!onMap?.checked,

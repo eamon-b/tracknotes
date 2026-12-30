@@ -79,6 +79,41 @@ test('a trail page draws the route on the map and the elevation profile', async 
   await expect(page.locator('#waypoints-container tbody tr').first()).toBeVisible();
 });
 
+test('the waypoint list, the map and the profile move together', async ({ page }) => {
+  await page.goto(`trails/${VIEWER_TRAIL}/`);
+  await expectRouteDrawn(page);
+  const rows = page.locator('#waypoints-container tr.wp-row');
+  const map = page.locator('#trail-map');
+
+  // Beside the map: pointing at a row marks its place, opening it goes there.
+  await rows.nth(4).hover();
+  await expect(map.locator('.waypoint-marker.is-pointed')).toHaveCount(1);
+  await expect(page.locator('.profile-stretch')).toBeVisible();
+  await rows.nth(4).click();
+  await expect(map.locator('.leaflet-popup')).toContainText((await rows.nth(4).getAttribute('data-name'))!);
+  await expect(map).toBeInViewport();
+
+  await page.getByRole('button', { name: 'Measure from here' }).click();
+  await rows.nth(6).hover();
+  await expect(page.locator('#waypoint-measure')).toContainText(/→.*km/);
+  await expect(map.locator('path.waypoint-stretch-line').first()).toBeAttached();
+
+  // Zoomed in on one place, the list can follow the map.
+  await page.getByLabel('Only what’s on the map').check();
+  await expect(page.locator('#waypoint-filter-count')).toHaveText(/^\d+ of \d+ waypoints$/);
+
+  // On a phone the profile stays over the list, and a tap on it moves the list.
+  await page.getByLabel('Only what’s on the map').uncheck();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await rows.nth(8).scrollIntoViewIfNeeded();
+  const profile = page.locator('#elevation-canvas');
+  await expect(profile).toBeInViewport({ ratio: 0.9 });
+  const before = await page.evaluate(() => window.scrollY);
+  const box = (await profile.boundingBox())!;
+  await profile.click({ position: { x: box.width * 0.9, y: box.height / 2 } });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 200);
+});
+
 test('the plan page suggests days and shows them as day cards', async ({ page }) => {
   await page.goto(`trails/${PLAN_TRAIL}/plan.html`);
   // `#save-status` reads "Saved" in the markup, so the proof of a save is the

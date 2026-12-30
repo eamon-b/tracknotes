@@ -42,6 +42,7 @@ import { accessPathLayer, hasAccessPath } from './access-path';
 import { onThemeChange, themeColor } from '../theme';
 import { isOvernightWaypoint } from '@lib/plan-editor';
 import {
+  applyStoredView,
   initWaypointExplorer,
   legShapeSvg,
   scrollBehavior,
@@ -725,6 +726,9 @@ function repaintRowType(row: HTMLElement, type: string, isMainWaypoint: boolean)
     badge.title = type;
     badge.textContent = waypointTypeLabel(type);
   }
+  const icon = row.querySelector('.wp-icon');
+  if (icon) icon.innerHTML = waypointIcon(type);
+  if (isMainWaypoint) row.dataset.type = type;
   if (isMainWaypoint) {
     row.classList.remove(...ROW_TYPE_CLASSES);
     const rowClass = getRowClass({ type });
@@ -796,6 +800,8 @@ async function handleWaypointTypeChange(select: HTMLSelectElement): Promise<void
   const row = detailRow?.previousElementSibling as HTMLElement | null;
   const isMainWaypoint = row?.hasAttribute('data-waypoint-index') ?? false;
   if (row) repaintRowType(row, nextType, isMainWaypoint);
+  // Its tick on the profile is in the old type's colour.
+  explorer?.profileChanged();
 
   if (waypointFilter === 'all') {
     // Nothing about the visible set can have changed, so the panel stays open
@@ -818,6 +824,7 @@ async function handleWaypointTypeChange(select: HTMLSelectElement): Promise<void
     } else {
       expandedWaypointIndex = null;
     }
+    explorer?.selectionChanged(expandedWaypointIndex);
   }
 
   // Off-trail rows stay visible under a filter (a water source 200 m off-trail
@@ -1531,7 +1538,8 @@ function showElevationHover(distance: number, elevation: number, name?: string):
     tooltip.style.display = 'block';
     // To the left of the line where the right-hand side would run off the page.
     const fitsRight = xPos + 10 + tooltip.offsetWidth <= rect.width;
-    tooltip.style.left = `${fitsRight ? xPos + 10 : xPos - 10 - tooltip.offsetWidth}px`;
+    // A long name on a phone may fit neither side: then it stays on the page, over the line.
+    tooltip.style.left = `${fitsRight ? xPos + 10 : Math.max(0, xPos - 10 - tooltip.offsetWidth)}px`;
   }
 }
 
@@ -1585,6 +1593,9 @@ function handleTableRowClick(waypointIndex: number): void {
     map!.setView([markerInfo.waypoint.lat, markerInfo.waypoint.lon], targetZoom);
   }
 
+  // Leaflet nudges the map to fit a popup, which would do the same.
+  const popup = markerInfo.marker.getPopup();
+  if (popup) popup.options.autoPan = !explorer?.followsMap();
   markerInfo.marker.openPopup();
 
   const row = document.getElementById(`waypoint-row-${waypointIndex}`);
@@ -1606,6 +1617,9 @@ function scrollToTableRow(waypointIndex: number): void {
   if (!row) return;
   explorer?.reveal(row);
 
+  // Opens the row and closes whichever other one was open: before the scroll,
+  // since closing one above moves this row.
+  if (expandedWaypointIndex !== waypointIndex) toggleWaypointExpansion(waypointIndex);
   row.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
 
   row.classList.add('highlight-selected');
@@ -1613,9 +1627,6 @@ function scrollToTableRow(waypointIndex: number): void {
 
   // Keyboard focus follows, so the next Tab carries on from the row.
   row.focus({ preventScroll: true });
-
-  // Opens the row and closes whichever other one was open.
-  if (expandedWaypointIndex !== waypointIndex) toggleWaypointExpansion(waypointIndex);
 }
 
 function toggleWaypointExpansion(waypointIndex: number): void {
@@ -1775,6 +1786,7 @@ function toggleVariantExpansion(variantKey: string): void {
     if (expandedWaypointIndex !== null) {
       collapseWaypointDetail(expandedWaypointIndex);
       expandedWaypointIndex = null;
+      explorer?.selectionChanged(null);
     }
     // Collapse any previously expanded variant
     if (expandedVariantKey !== null) {
@@ -1983,6 +1995,7 @@ function toggleOffTrailExpansion(index: number): void {
     if (expandedWaypointIndex !== null) {
       collapseWaypointDetail(expandedWaypointIndex);
       expandedWaypointIndex = null;
+      explorer?.selectionChanged(null);
     }
     if (expandedVariantKey !== null) {
       collapseVariantDetail(expandedVariantKey);
@@ -2147,6 +2160,8 @@ function setupElevationHover(): void {
     if (explorer?.sideBySide()) explorer.scrollToKm(point.dist);
     if (!map) return;
     showPoint(point);
+    // Moving the map would change a list that shows only what is on it.
+    if (explorer?.followsMap()) return;
     revealMap();
     map.setView([point.lat, point.lon], Math.max(map.getZoom(), 14));
   };
@@ -2168,12 +2183,22 @@ function setupElevationHover(): void {
     readPointer(e);
     // A finger drawn along the pinned profile takes the list with it. Only once
     // it has clearly moved sideways: a touch may be the start of a page scroll.
-    if (touchStartX == null || Math.abs(e.clientX - touchStartX) < 8 || !explorer?.profilePinned()) return;
+    if (
+      e.pointerType !== 'touch' ||
+      touchStartX == null ||
+      Math.abs(e.clientX - touchStartX) < 8 ||
+      !explorer?.profilePinned()
+    )
+      return;
     const point = pointAt(e.clientX);
     if (point) explorer.scrollToKm(point.dist, 'auto');
   });
+  canvas.addEventListener('pointerup', () => (touchStartX = null));
   // The browser took the touch over to scroll the page.
-  canvas.addEventListener('pointercancel', clearProfileReading);
+  canvas.addEventListener('pointercancel', () => {
+    touchStartX = null;
+    clearProfileReading();
+  });
   canvas.addEventListener('pointerleave', e => {
     if (e.pointerType !== 'touch') clearProfileReading();
   });
@@ -2637,7 +2662,11 @@ function startExplorer(): void {
     map: () => map,
     waypoints: () => trailState.currentTrail?.waypoints ?? [],
     points: () => trailState.currentTrail?.track.points ?? [],
-    breakStarts: () => routeBreakStarts(trailState.currentTrail?.track.breaks, 'points'),
+    line: () => {
+      const track = trailState.currentTrail?.track;
+      const which = track?.displayPoints ? 'displayPoints' : 'points';
+      return { points: track?.[which] ?? [], breakStarts: routeBreakStarts(track?.breaks, which) };
+    },
     totalKm: () => trailState.currentTrail?.track.totalDistance ?? 0,
     plot: () => {
       const rect = document.getElementById('elevation-canvas')!.getBoundingClientRect();
@@ -2687,6 +2716,8 @@ function updateFilterChrome(visible: number, total: number, summary: string | nu
   if (count) {
     count.textContent =
       waypointFilter === 'all' ? `${total} waypoint${total === 1 ? '' : 's'}` : `${visible} of ${total} waypoints`;
+    // The explorer writes over it while a search is on, and puts it back after.
+    count.dataset.label = count.textContent;
   }
 
   const summaryEl = document.getElementById('waypoint-filter-summary');
@@ -3079,6 +3110,9 @@ export async function initTrailViewer(
     trail.pois = pendingPois;
     pendingPois = null;
   }
+
+  // Before the map and the profile are drawn, which size themselves to the page.
+  applyStoredView();
 
   // Load saved direction preference
   const savedReversed = loadDirectionPreference(trailId);
