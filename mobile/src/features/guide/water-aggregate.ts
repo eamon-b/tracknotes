@@ -33,7 +33,8 @@ const DAY_MS = 86_400_000;
 /**
  * One cached water report. `observedAt` wins over `createdAt` when present; the
  * comments API publishes it only to the day, as midnight UTC (issue #248), so
- * its age is counted from that midnight.
+ * its age is counted from that midnight, unless it was posted that same day
+ * ({@link reportTimeIso}).
  */
 export interface WaterReport {
   waterStatus: WaterStatus;
@@ -61,12 +62,20 @@ export interface WaterAggregate {
 }
 
 /**
- * The freshness time of a report in epoch ms: the observation time when the
- * reporter gave one, else the row's creation time. Returns null for an
- * unparseable timestamp so callers can drop the row.
+ * The freshness time of a report: the observation time when the reporter gave
+ * one, else the row's creation time. An observation coarsened to the very day
+ * it was posted says nothing the posting time does not say better: counted from
+ * that midnight, a tank seen at 9 am in Sydney (22:00 UTC the day before) was
+ * "1d" old two hours later.
  */
+function reportTimeIso({ observedAt, createdAt }: WaterReport): string {
+  if (!observedAt || observedAt === `${createdAt.slice(0, 10)}T00:00:00.000Z`) return createdAt;
+  return observedAt;
+}
+
+/** {@link reportTimeIso} in epoch ms, or null when unparseable so callers can drop the row. */
 export function reportTimeMs(report: WaterReport): number | null {
-  const parsed = Date.parse(report.observedAt ?? report.createdAt);
+  const parsed = Date.parse(reportTimeIso(report));
   return Number.isNaN(parsed) ? null : parsed;
 }
 
@@ -115,7 +124,7 @@ export function aggregateWaterStatus(
     if (ageDays > WATER_WINDOW_DAYS) continue;
 
     const weight = Math.exp(-Math.max(0, ageDays) / WATER_DECAY_DAYS);
-    const iso = report.observedAt ?? report.createdAt;
+    const iso = reportTimeIso(report);
     const createdMs = Date.parse(report.createdAt);
     const existing = tallies.get(report.waterStatus);
     if (!existing) {
