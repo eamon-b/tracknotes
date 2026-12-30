@@ -174,6 +174,7 @@ jest.mock('expo-location', () => ({
     }),
   ),
   requestForegroundPermissionsAsync: jest.fn(() => Promise.resolve({ status: 'granted' })),
+  hasServicesEnabledAsync: jest.fn(() => Promise.resolve(true)),
   watchPositionAsync: jest.fn(() => Promise.resolve({ remove: jest.fn() })),
   watchHeadingAsync: jest.fn(() => Promise.resolve({ remove: jest.fn() })),
   // Background updates exist only for an armed breadcrumb; denied by default
