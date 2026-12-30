@@ -192,22 +192,37 @@ export async function getLocationPermissionStatus(): Promise<PermissionStatus> {
 }
 
 /**
- * Create the shared OS watch using the active tracking profile. `ask: false`
- * is for a restart the hiker did not ask for: with location switched off,
- * Android otherwise puts up its "turn on location" dialog and fails the watch
- * if that is dismissed. Without the dialog the watch is accepted, and reports
- * once location is back on.
+ * Ask the OS for a watch. Android's "turn on location" dialog also asks for
+ * Google's Location Accuracy, and fails the watch when that is declined, though
+ * GPS alone would do: so with location on, a refusal is tried again without the
+ * dialog.
+ *
+ * `ask: false` is for a restart the hiker did not ask for, which shows no
+ * dialog. Android accepts such a watch while location is switched off, but it
+ * can stay silent after location is back on: so it counts as failed, and the
+ * caller tries again.
  */
+async function openWatch(ask: boolean): Promise<Location.LocationSubscription> {
+  const profile = TRACKING_PROFILES[activeProfile];
+  const onFix = (location: Location.LocationObject) => {
+    const update = toLocationUpdate(location);
+    for (const cb of foregroundSubscribers) cb(update);
+  };
+  let refusal: unknown = new Error('Location is switched off');
+  if (ask) {
+    try {
+      return await Location.watchPositionAsync(profile, onFix);
+    } catch (err) {
+      refusal = err;
+    }
+  }
+  if (!(await Location.hasServicesEnabledAsync())) throw refusal;
+  return Location.watchPositionAsync({ ...profile, mayShowUserSettingsDialog: false }, onFix);
+}
+
+/** Create the shared OS watch using the active tracking profile (`openWatch`). */
 function startWatch({ ask = true }: { ask?: boolean } = {}): Promise<void> {
-  subscriptionStarting = Location.watchPositionAsync(
-    ask
-      ? TRACKING_PROFILES[activeProfile]
-      : { ...TRACKING_PROFILES[activeProfile], mayShowUserSettingsDialog: false },
-    (location) => {
-      const update = toLocationUpdate(location);
-      for (const cb of foregroundSubscribers) cb(update);
-    },
-  ).then(
+  subscriptionStarting = openWatch(ask).then(
     (sub) => {
       subscription = sub;
       subscriptionStarting = null;

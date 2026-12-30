@@ -9,6 +9,7 @@ import {
 } from '../location-service';
 
 const watch = Location.watchPositionAsync as jest.Mock;
+const servicesOn = Location.hasServicesEnabledAsync as jest.Mock;
 
 type WatchCallback = (location: Location.LocationObject) => void;
 
@@ -31,6 +32,8 @@ afterEach(async () => {
   await stopLocationTracking();
   watch.mockReset();
   watch.mockImplementation(() => Promise.resolve({ remove: jest.fn() }));
+  servicesOn.mockReset();
+  servicesOn.mockResolvedValue(true);
 });
 
 describe('startLocationTracking', () => {
@@ -53,6 +56,7 @@ describe('startLocationTracking', () => {
   });
 
   it('unsubscribes the callback of a start that failed', async () => {
+    servicesOn.mockResolvedValueOnce(false);
     watch.mockImplementationOnce(() => Promise.reject(new Error('location off')));
     const failed = jest.fn<void, [LocationUpdate]>();
     await expect(startLocationTracking(failed)).rejects.toThrow('location off');
@@ -69,6 +73,13 @@ describe('startLocationTracking', () => {
 
     expect(later).toHaveBeenCalledTimes(1);
     expect(failed).not.toHaveBeenCalled();
+  });
+
+  it('uses GPS alone when the accuracy dialog is declined with location on', async () => {
+    watch.mockImplementationOnce(() => Promise.reject(new Error('settings unsatisfied')));
+    await startLocationTracking(jest.fn());
+    expect(watch).toHaveBeenCalledTimes(2);
+    expect(watch.mock.calls[1][0].mayShowUserSettingsDialog).toBe(false);
   });
 
   it('stops the OS watch when the last subscriber leaves', async () => {
@@ -120,7 +131,7 @@ describe('foreground only', () => {
     expect(remove).toHaveBeenCalledTimes(1);
 
     emit('active');
-    await Promise.resolve();
+    await new Promise(setImmediate);
     expect(watch).toHaveBeenCalledTimes(2);
 
     await stopLocationTracking(a);
@@ -154,6 +165,26 @@ describe('foreground only', () => {
       expect(a).toHaveBeenCalledTimes(1);
       await jest.advanceTimersByTimeAsync(WATCH_RETRY_MS * 3);
       expect(watch).toHaveBeenCalledTimes(3);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('waits for location to be switched back on rather than starting a silent watch', async () => {
+    const { emit } = captureAppState();
+    Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true });
+    await startLocationTracking(jest.fn());
+    jest.useFakeTimers();
+    try {
+      servicesOn.mockResolvedValue(false);
+      emit('background');
+      emit('active');
+      await jest.advanceTimersByTimeAsync(WATCH_RETRY_MS * 2);
+      expect(watch).toHaveBeenCalledTimes(1);
+
+      servicesOn.mockResolvedValue(true);
+      await jest.advanceTimersByTimeAsync(WATCH_RETRY_MS);
+      expect(watch).toHaveBeenCalledTimes(2);
     } finally {
       jest.useRealTimers();
     }
@@ -197,12 +228,14 @@ describe('foreground only', () => {
 
       // The second subscriber's start puts up the settings dialog, which is
       // still open when the first one's retry comes round, and is dismissed.
+      servicesOn.mockResolvedValue(false);
       let dismiss!: (err: Error) => void;
       watch.mockImplementation(() => new Promise((_resolve, reject) => (dismiss = reject)));
       const second = expect(startLocationTracking(jest.fn())).rejects.toThrow('dismissed');
       await jest.advanceTimersByTimeAsync(WATCH_RETRY_MS);
       dismiss(new Error('dismissed'));
       await second;
+      servicesOn.mockResolvedValue(true);
 
       let report!: WatchCallback;
       watch.mockImplementation((_options: unknown, cb: WatchCallback) => {
