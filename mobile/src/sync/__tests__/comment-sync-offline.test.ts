@@ -144,6 +144,38 @@ describe('a queued photo', () => {
     expect(discardPhoto).toHaveBeenCalledWith(kept);
   });
 
+  it.each([
+    ['the connection drops', () => Promise.reject(new Error('timed out'))],
+    ['the server refuses it', () => answer(404, { error: { code: 'not_found', message: 'Gone' } })],
+  ])('goes with a comment deleted during its upload, when %s', async (_how, outcome) => {
+    const d = await db();
+    const kept = 'file:///documents/outbox-photos/3.jpg';
+    const discardPhoto = jest.fn();
+    const { id } = await submitComment(
+      { ...COMMENT, text: 'Bridge out', photo: PHOTO },
+      { db: d, baseUrl: BASE, fetchImpl: offline, now: () => SEEN, keepPhoto: async () => kept },
+    );
+    const deps = {
+      db: d,
+      baseUrl: BASE,
+      getSessionFn,
+      now: () => SYNCED,
+      readBytes: async () => new Uint8Array([1]),
+      discardPhoto,
+    };
+    let deleting: Promise<unknown> = Promise.resolve();
+    const net = server(async () => {
+      deleting = deleteOwnComment({ id, source: 'server' }, { ...deps, fetchImpl: offline });
+      while (await commentsRepo.getById(d, id)) await Promise.resolve();
+      return outcome();
+    });
+    await drainOutbox({ ...deps, fetchImpl: net.fetchImpl });
+    await deleting;
+    await drainOutbox({ ...deps, fetchImpl: server().fetchImpl });
+    expect(await outboxRepo.count(d)).toBe(0);
+    expect(discardPhoto).toHaveBeenCalledWith(kept);
+  });
+
   it('that cannot get through does not hold back the comments queued after it', async () => {
     const d = await db();
     const seenBy = { db: d, baseUrl: BASE, fetchImpl: offline };

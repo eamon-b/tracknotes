@@ -811,6 +811,20 @@ function deleteTarget(item: outboxRepo.OutboxItem): string {
   return item.id;
 }
 
+/** A queued photo's payload when the comment it is for is gone from this phone, else null. */
+async function orphanedPhoto(
+  db: SqlDatabase,
+  item: outboxRepo.OutboxItem,
+): Promise<PhotoOutboxPayload | null> {
+  try {
+    const payload = JSON.parse(item.payloadJson) as PhotoOutboxPayload;
+    return (await commentsRepo.getById(db, payload.commentId)) ? null : payload;
+  } catch {
+    // An unreadable payload is settled as that item's failure, by the send.
+    return null;
+  }
+}
+
 async function drainOutboxNow(deps: SyncDeps = {}): Promise<DrainResult> {
   const baseUrl = deps.baseUrl ?? getBaseUrl();
   if (!baseUrl) return { outcome: 'unconfigured', sent: 0, failed: 0 };
@@ -923,6 +937,15 @@ async function drainOutboxNow(deps: SyncDeps = {}): Promise<DrainResult> {
     gated: typeof items,
   ): Promise<DrainResult | null> => {
     for (const item of list) {
+      // Its comment was deleted while it was uploading, and the upload failed:
+      // it can never attach. Before the skips below, or a refused one would
+      // stay, and its copy of the photo with it.
+      const orphan = item.kind === 'photo' ? await orphanedPhoto(db, item) : null;
+      if (orphan) {
+        await outboxRepo.remove(db, item.id);
+        (deps.discardPhoto ?? discardKeptPhoto)(orphan.localUri);
+        continue;
+      }
       if (!deps.force && !isDrainable(item, nowMs)) continue;
       // A failed row (a 4xx, or something that cannot be sent from here) is not
       // sent again unless the hiker retries it: the backoff is measured from
