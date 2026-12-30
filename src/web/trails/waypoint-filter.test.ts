@@ -484,6 +484,36 @@ describe('the CSV export', () => {
     expect(water).not.toContain('Ridge Hut');
   });
 
+  it('gives no Total for a place on a route with no junction, whose km are not trail km', async () => {
+    const trail = makeTrail();
+    (trail as { alternates: unknown[] }).alternates = [
+      {
+        name: 'Hazard Bypass',
+        type: 'alternate',
+        distance: 143.7,
+        waypoints: [
+          {
+            name: 'Peel Forest',
+            type: 'town',
+            lat: -34,
+            lon: 138,
+            elevation: 300,
+            distance: 2.6,
+            totalDistance: 100.9,
+          },
+        ],
+      },
+    ];
+    await boot(trail);
+    const downloads = captureDownloads();
+    ($('export-csv-btn') as HTMLButtonElement).click();
+    const csv = await downloads.files[0].blob.text();
+    downloads.restore();
+
+    expect(csv).toContain('"Hazard Bypass","Peel Forest","town",300,2.6,,');
+    expect(csv).not.toContain('100.9');
+  });
+
   it('opens as UTF-8 in Excel, and says which direction its km run', async () => {
     await boot();
     const downloads = captureDownloads();
