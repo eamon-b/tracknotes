@@ -63,7 +63,10 @@ Shared processing modules (used by both web and mobile):
   `buildBasemapStyle({ theme, sources, glyphs, fonts })` builds it from one layer list and a palette per theme; each platform passes its own sources (z/x/y URLs online, `mbtiles://` files offline) and glyphs, and an optional source it leaves out (contours, canopy, relief) drops its layers.
   Land cover above z7 is OSM `landuse` kinds from the Protomaps basemap (`wood`, `scrub`, `bare_rock`, ...): its `landcover` layer stops at z7.
   Canopy comes from the `canopy` archive (`scripts/build-canopy.ts`, classes `CANOPY_CLASSES`); inside its `coverage` it is the only forest drawn, and outside it OSM wood/forest stands in.
-  Contour layers step their interval with zoom (100 m from z9, 50 m for z10.5–12, 20 m from z12, 10 m from z14), never starting before their data tier (`CONTOUR_TIERS`)
+  Contour layers step their interval with zoom (100 m from z9, 50 m for z11–13, 20 m from z13, 10 m fading in from z14), never starting before their data tier (`CONTOUR_TIERS`);
+  these are MapLibre zooms, one less than the zoom Leaflet shows on the web for the same view.
+  Labels follow what the tiles hold, not what a layer asks for: lake names are points in `pois` and `water`, never on the water polygons; track names start at z14; huts, shelters, saddles, springs and campsites are in the tiles only at z15.
+  A name outside the Latin alphabet (Nepal, Japan) is drawn under its `name:en`, which is also all an offline pack can show of it, since the bundled font has no Devanagari or Japanese
 - `map-glyphs.ts` / `waypoint-glyphs.ts` - The one map icon set for both platforms.
   `map-glyphs.ts` holds the shapes (`MAP_GLYPHS`: 96x96 SVG bodies inked with `currentColor`; no imports and erasable TypeScript only, because `mobile/scripts/build-map-icons.mjs` loads it straight through Node's type stripping to rasterise `mobile/assets/map-icons/*.png`).
   `waypoint-glyphs.ts` maps a waypoint type (`waypointGlyph`, turn-offs via `baseWaypointType`) or OSM POI category (`poiGlyph`) to a glyph, and the glyph to one of six colour families (`waypointFamily`/`poiFamily`: water, camp, town, shelter, hazard, neutral).

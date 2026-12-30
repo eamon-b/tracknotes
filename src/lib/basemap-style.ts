@@ -128,6 +128,7 @@ interface Palette {
   wetland: string;
   urban: string;
   park: string;
+  parkText: string;
   shadow: string;
   highlight: string;
   accent: string;
@@ -166,6 +167,7 @@ const PALETTES: Record<BasemapTheme, Palette> = {
     wetland: '#d4e6dc',
     urban: '#ebe5dc',
     park: '#5d8a3a',
+    parkText: '#2f5219',
     shadow: '#473b2a',
     highlight: '#fffdf3',
     accent: '#5b4a35',
@@ -202,6 +204,7 @@ const PALETTES: Record<BasemapTheme, Palette> = {
     wetland: '#18282a',
     urban: '#22252a',
     park: '#7fae6a',
+    parkText: '#9cc488',
     shadow: '#000000',
     highlight: '#5d6876',
     accent: '#000000',
@@ -236,12 +239,43 @@ export const CONTOUR_LAYER_IDS = [
   'contour-100',
   'contour-500',
   'contour-label',
+  'contour-label-50',
+];
+/** `places` kinds no bigger than a farm. */
+const MINOR_PLACES = ['locality', 'farm', 'isolated_dwelling'];
+/** `pois` kinds a hiker looks for that the basemap marks with a dot. */
+const HIKING_POINT_KINDS = [
+  'alpine_hut',
+  'wilderness_hut',
+  'shelter',
+  'camp_site',
+  'saddle',
+  'pass',
+  'cave_entrance',
+  'spring',
+  'hot_spring',
 ];
 /** Layer ids drawn from the canopy source. */
 export const CANOPY_LAYER_IDS = ['canopy-mask', 'canopy'];
 
 const zoomRamp = (...stops: number[]): unknown[] => ['interpolate', ['linear'], ['zoom'], ...stops];
 const kindIn = (kinds: string[]): unknown[] => ['in', ['get', 'kind'], ['literal', kinds]];
+const kindDetailIn = (kinds: string[]): unknown[] => ['in', ['get', 'kind_detail'], ['literal', kinds]];
+
+/**
+ * A feature has an English name worth drawing beside its local one. Protomaps
+ * sets `script` only on names outside the Latin alphabet (Nepal, Japan), so
+ * Māori and Aboriginal names are always drawn as they are.
+ */
+const HAS_ENGLISH = ['all', ['has', 'script'], ['has', 'name:en']];
+/** Name for a label along a line: one line of text, in Latin letters where there is a choice. */
+const LINE_NAME = ['case', HAS_ENGLISH, ['get', 'name:en'], ['get', 'name']];
+/**
+ * Name for a label at a point: the English name over the local one, which is
+ * what the signs say. The offline font has no Devanagari or Japanese, so
+ * without the English line these labels were blank in a pack.
+ */
+const POINT_NAME = ['case', HAS_ENGLISH, ['concat', ['get', 'name:en'], '\n', ['get', 'name']], ['get', 'name']];
 
 /**
  * Build the basemap style for one theme. Optional sources that are not given
@@ -269,6 +303,15 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
       maxzoom: 8,
       filter: ['==', ['get', 'kind'], 'forest'],
       paint: { 'fill-color': P.forestFallback, 'fill-opacity': 0.7 },
+    },
+    {
+      id: 'landcover-bare-low',
+      type: 'fill',
+      source: 'base',
+      'source-layer': 'landcover',
+      maxzoom: 8,
+      filter: kindIn(['barren', 'glacier']),
+      paint: { 'fill-color': ['match', ['get', 'kind'], 'glacier', P.ice, P.rock], 'fill-opacity': 0.7 },
     },
     {
       id: 'forest-fallback',
@@ -457,6 +500,15 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
       paint: { 'line-color': P.cliff, 'line-width': zoomRamp(12, 0.8, 16, 1.6), 'line-opacity': 0.8 },
     },
     {
+      id: 'ferry',
+      type: 'line',
+      source: 'base',
+      'source-layer': 'roads',
+      minzoom: 11,
+      filter: ['==', ['get', 'kind'], 'ferry'],
+      paint: { 'line-color': P.waterText, 'line-width': zoomRamp(11, 0.8, 16, 1.6), 'line-dasharray': [4, 3] },
+    },
+    {
       id: 'boundary',
       type: 'line',
       source: 'base',
@@ -578,21 +630,58 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
     });
   }
 
+  // The 50 m lines between are labelled too once there is room for it.
+  const label100 = layers.find(l => l.id === 'contour-label');
+  if (label100)
+    layers.splice(layers.indexOf(label100), 0, {
+      ...label100,
+      id: 'contour-label-50',
+      minzoom: 15,
+      filter: [
+        'all',
+        ['==', ['%', ['to-number', ['get', 'elevation']], 100], 50],
+        ['>', ['to-number', ['get', 'elevation']], 0],
+      ],
+    });
+
+  const waterLabelLayout = {
+    'text-field': POINT_NAME,
+    'text-font': F.italic,
+    'text-size': zoomRamp(9, 10, 15, 13),
+    'text-max-width': 7,
+    'text-padding': 6,
+    'symbol-sort-key': ['to-number', ['get', 'min_zoom'], 20],
+  };
+  const waterLabelPaint = { 'text-color': P.waterText, 'text-halo-color': P.halo, 'text-halo-width': 1.2 };
   layers.push(
+    {
+      // The other half of the lake names: the tiles hold a small lake's name in
+      // `pois` until its point in `water` starts. One held in both is drawn once,
+      // since its two labels collide.
+      id: 'lake-label',
+      type: 'symbol',
+      source: 'base',
+      'source-layer': 'pois',
+      minzoom: 11,
+      filter: ['all', ['==', ['get', 'kind'], 'water'], ['has', 'name']],
+      layout: waterLabelLayout,
+      paint: waterLabelPaint,
+    },
     {
       id: 'water-label',
       type: 'symbol',
       source: 'base',
       'source-layer': 'water',
-      minzoom: 11,
-      filter: ['all', ['==', ['geometry-type'], 'Polygon'], ['has', 'name']],
-      layout: {
-        'text-field': ['get', 'name'],
-        'text-font': F.italic,
-        'text-size': zoomRamp(11, 10, 15, 13),
-        'text-max-width': 7,
-      },
-      paint: { 'text-color': P.waterText, 'text-halo-color': P.halo, 'text-halo-width': 1.2 },
+      // Names are on point features: the water polygons never carry one.
+      minzoom: 7,
+      filter: [
+        'all',
+        ['==', ['geometry-type'], 'Point'],
+        ['has', 'name'],
+        kindIn(['water', 'lake', 'bay', 'strait', 'sea', 'ocean']),
+      ],
+      layout: waterLabelLayout,
+      paint: waterLabelPaint,
     },
     {
       id: 'waterway-label',
@@ -603,12 +692,33 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
       filter: ['all', ['==', ['geometry-type'], 'LineString'], ['has', 'name']],
       layout: {
         'symbol-placement': 'line',
-        'text-field': ['get', 'name'],
+        'text-field': LINE_NAME,
         'text-font': F.italic,
         'text-size': 10,
         'symbol-spacing': 350,
       },
       paint: { 'text-color': P.waterText, 'text-halo-color': P.halo, 'text-halo-width': 1.2 },
+    },
+    {
+      // Track names, as on the signs, giving way to road names. The tiles name a
+      // path only from z14.
+      id: 'path-label',
+      type: 'symbol',
+      source: 'base',
+      'source-layer': 'roads',
+      minzoom: 14,
+      filter: ['all', ['==', ['get', 'kind'], 'path'], ['has', 'name']],
+      layout: {
+        'symbol-placement': 'line',
+        'text-field': LINE_NAME,
+        'text-font': F.regular,
+        'text-size': zoomRamp(14, 9.5, 16, 11),
+        'text-offset': [0, 0.9],
+        'text-max-angle': 30,
+        'text-padding': 20,
+        'symbol-spacing': 450,
+      },
+      paint: { 'text-color': P.path, 'text-halo-color': P.halo, 'text-halo-width': 1.4 },
     },
     {
       id: 'road-label',
@@ -619,12 +729,114 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
       filter: ['all', kindIn(['major_road', 'minor_road', 'highway']), ['has', 'name']],
       layout: {
         'symbol-placement': 'line',
-        'text-field': ['get', 'name'],
+        'text-field': LINE_NAME,
         'text-font': F.regular,
         'text-size': 10,
         'symbol-spacing': 300,
       },
       paint: { 'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.4 },
+    },
+    {
+      // Unnamed tops with a surveyed height: something to check an altimeter against.
+      id: 'spot-height',
+      type: 'symbol',
+      source: 'base',
+      'source-layer': 'pois',
+      minzoom: 14,
+      filter: ['all', ['==', ['get', 'kind'], 'peak'], ['!', ['has', 'name']], ['has', 'elevation']],
+      layout: {
+        'text-field': ['concat', '· ', ['to-string', ['round', ['to-number', ['get', 'elevation'], 0]]]],
+        'text-font': F.regular,
+        'text-size': 10,
+      },
+      paint: { 'text-color': P.peak, 'text-halo-color': P.halo, 'text-halo-width': 1.3 },
+    },
+    {
+      id: 'park-label',
+      type: 'symbol',
+      source: 'base',
+      'source-layer': 'pois',
+      minzoom: 7,
+      maxzoom: 12,
+      filter: [
+        'all',
+        ['has', 'name'],
+        // Reserves are many and small: hold them back until there is room.
+        [
+          'step',
+          ['zoom'],
+          ['==', ['get', 'kind'], 'national_park'],
+          10,
+          kindIn(['national_park', 'nature_reserve', 'protected_area']),
+        ],
+      ],
+      layout: {
+        'text-field': POINT_NAME,
+        'text-font': F.italic,
+        'text-size': ['match', ['get', 'kind'], 'national_park', 13, 11],
+        'text-max-width': 8,
+        'text-padding': 24,
+        'symbol-sort-key': ['to-number', ['get', 'min_zoom'], 20],
+      },
+      paint: { 'text-color': P.parkText, 'text-halo-color': P.halo, 'text-halo-width': 1.8 },
+    },
+    {
+      id: 'landform-label',
+      type: 'symbol',
+      source: 'base',
+      'source-layer': 'pois',
+      minzoom: 11,
+      filter: ['all', kindIn(['glacier', 'valley', 'mountain_range']), ['has', 'name']],
+      layout: {
+        'text-field': POINT_NAME,
+        'text-font': F.italic,
+        'text-size': 11,
+        'text-max-width': 8,
+        'text-padding': 12,
+        'symbol-sort-key': ['to-number', ['get', 'min_zoom'], 20],
+      },
+      paint: {
+        'text-color': ['match', ['get', 'kind'], 'glacier', P.waterText, P.peak],
+        'text-halo-color': P.halo,
+        'text-halo-width': 1.4,
+      },
+    },
+    {
+      // Kept small and quiet: the trail's own huts and water are drawn over the
+      // basemap, larger. The tiles hold these only at z15.
+      id: 'hiking-point',
+      type: 'circle',
+      source: 'base',
+      'source-layer': 'pois',
+      minzoom: 15,
+      filter: kindIn(HIKING_POINT_KINDS),
+      paint: {
+        'circle-color': ['match', ['get', 'kind'], ['spring', 'hot_spring'], P.waterText, P.peak],
+        'circle-radius': 2.6,
+        'circle-stroke-color': P.halo,
+        'circle-stroke-width': 1.2,
+      },
+    },
+    {
+      id: 'hiking-point-label',
+      type: 'symbol',
+      source: 'base',
+      'source-layer': 'pois',
+      minzoom: 15,
+      filter: ['all', kindIn(HIKING_POINT_KINDS), ['has', 'name']],
+      layout: {
+        'text-field': POINT_NAME,
+        'text-font': F.regular,
+        'text-size': 10.5,
+        'text-anchor': 'top',
+        'text-offset': [0, 0.5],
+        'text-max-width': 8,
+      },
+      paint: {
+        'text-color': ['match', ['get', 'kind'], ['spring', 'hot_spring'], P.waterText, P.peak],
+        'text-halo-color': P.halo,
+        'text-halo-width': 1.4,
+      },
     },
     {
       id: 'peak',
@@ -639,14 +851,14 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
           ['has', 'elevation'],
           [
             'format',
-            ['get', 'name'],
+            POINT_NAME,
             {},
             '\n',
             {},
             ['concat', ['to-string', ['round', ['to-number', ['get', 'elevation'], 0]]], ' m'],
             { 'font-scale': 0.85 },
           ],
-          ['get', 'name'],
+          POINT_NAME,
         ],
         'text-font': F.bold,
         'text-size': zoomRamp(10, 10, 15, 12.5),
@@ -674,15 +886,36 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
       },
     },
     {
+      // Farms, single dwellings and named spots with nobody living there: useful
+      // on the ground, but as many as the villages, so smaller and later.
+      id: 'place-minor',
+      type: 'symbol',
+      source: 'base',
+      'source-layer': 'places',
+      minzoom: 13,
+      filter: [
+        'all',
+        ['==', ['get', 'kind'], 'locality'],
+        ['step', ['zoom'], ['==', ['get', 'kind_detail'], 'locality'], 14, kindDetailIn(MINOR_PLACES)],
+      ],
+      layout: {
+        'text-field': POINT_NAME,
+        'text-font': F.regular,
+        'text-size': 10.5,
+        'text-max-width': 8,
+      },
+      paint: { 'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.5, 'text-opacity': 0.85 },
+    },
+    {
       id: 'place',
       type: 'symbol',
       source: 'base',
       'source-layer': 'places',
-      filter: ['==', ['get', 'kind'], 'locality'],
+      filter: ['all', ['==', ['get', 'kind'], 'locality'], ['!', kindDetailIn(MINOR_PLACES)]],
       layout: {
-        'text-field': ['get', 'name'],
+        'text-field': POINT_NAME,
         'text-font': F.bold,
-        'text-size': ['match', ['get', 'kind_detail'], ['city', 'town'], 14, 12],
+        'text-size': ['match', ['get', 'kind_detail'], ['city', 'town'], 14, 'hamlet', 11, 12],
         'symbol-sort-key': ['to-number', ['get', 'min_zoom'], 20],
       },
       paint: { 'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 2 },
@@ -700,8 +933,8 @@ export function buildBasemapStyle(opts: BasemapStyleOptions): BasemapStyle {
 
 /**
  * Contour lines. The interval steps with zoom so lines stay a few pixels apart
- * in steep country: 100 m (500 m bolder) from z9, 50 m for z10.5–12, 20 m from
- * z12, 10 m from z14. Each layer's minzoom is at or after the zoom its data
+ * in steep country: 100 m (500 m bolder) from z9, 50 m for z11–13, 20 m from
+ * z13, 10 m fading in from z14. Each layer's minzoom is at or after the zoom its data
  * tier starts (`CONTOUR_TIERS`), never before, or it would draw nothing there.
  * `elevation > 0` everywhere: 0 m is the coastline and below it bathymetry.
  */
@@ -734,22 +967,22 @@ function contourLines(P: Palette): BasemapLayer[] {
       14,
       undefined,
       zoomRamp(14, 0.4, 16, 0.7),
-      minor * 0.8
+      zoomRamp(14, minor * 0.45, 15, minor * 0.8)
     ),
     line(
       'contour-20',
       ['all', ['==', ['%', elev, 20], 0], ['!=', ['%', elev, 100], 0]],
-      12,
+      13,
       undefined,
-      zoomRamp(12, 0.35, 14, 0.6, 16, 0.9),
+      zoomRamp(13, 0.45, 14, 0.6, 16, 0.9),
       minor
     ),
     line(
       'contour-50',
       ['all', ['==', ['%', elev, 50], 0], ['!=', ['%', elev, 100], 0]],
-      10.5,
-      12,
-      zoomRamp(10.5, 0.35, 12, 0.5),
+      11,
+      13,
+      zoomRamp(11, 0.35, 13, 0.6),
       minor
     ),
     line(
@@ -758,7 +991,7 @@ function contourLines(P: Palette): BasemapLayer[] {
       9,
       undefined,
       zoomRamp(9, 0.35, 12, 0.9, 16, 1.4),
-      zoomRamp(9, index * 0.5, 12, index)
+      zoomRamp(9, index * 0.3, 10, index * 0.5, 12, index)
     ),
     line(
       'contour-500',
