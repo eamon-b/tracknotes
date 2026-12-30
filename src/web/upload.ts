@@ -475,7 +475,9 @@ async function handleSave(ui: Elements): Promise<void> {
   ui.saveBtn.disabled = true;
   ui.saveBtn.textContent = 'Saving…';
   try {
-    target.trail = await putTrailKeepingEdits({ ...summary, trail });
+    const stored = await putTrailKeepingEdits({ ...summary, trail });
+    // Not over elevation that arrived during the write: saving again stores it.
+    if (target.trail === trail) target.trail = stored;
   } catch (err) {
     ui.saveError.textContent = `Could not save this trail: ${storageErrorText(err)}.`;
     show(ui.saveError, true);

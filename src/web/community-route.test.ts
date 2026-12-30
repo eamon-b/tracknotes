@@ -170,6 +170,21 @@ describe('community-route.html', () => {
     expect($('retry-btn').hidden).toBe(false);
   });
 
+  it('loads in a browser without AbortSignal.timeout (Safari 15, Firefox 78)', async () => {
+    const timeout = Object.getOwnPropertyDescriptor(AbortSignal, 'timeout')!;
+    Reflect.deleteProperty(AbortSignal, 'timeout');
+    try {
+      stubFetch();
+      loadPage(`?id=${ID}`);
+      await import('./community-route');
+      await waitFor(() => !$('trail-panel').hidden || !$('missing-panel').hidden);
+      expect($('trail-panel').hidden).toBe(false);
+      expect($('trail-body').hidden).toBe(false);
+    } finally {
+      Object.defineProperty(AbortSignal, 'timeout', timeout);
+    }
+  });
+
   it('shows not found for a malformed id without fetching', async () => {
     stubFetch();
     loadPage('?id=heysen');

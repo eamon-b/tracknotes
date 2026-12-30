@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import type { ProcessedTrail } from '@lib/trail-types';
 import { keepStoredEdits } from './imported-trail-edits';
 import { storageErrorText } from './imported-trails-db';
@@ -13,6 +13,20 @@ const make = (over: Record<string, unknown> = {}, type = 'waypoint'): ProcessedT
   }) as unknown as ProcessedTrail;
 
 describe('keepStoredEdits', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('needs no structuredClone, which the oldest supported browsers lack', () => {
+    vi.stubGlobal('structuredClone', undefined);
+    const pois = [{ id: 'osm-1' }];
+    const next = keepStoredEdits(make(), make({ pois }, 'water'));
+    expect(next.waypoints[0].type).toBe('water');
+    expect(next.pois).toEqual(pois);
+    const flat = make({ config: { id: 'u_1', name: 'New', shortName: 'New', elevationSource: 'none' } });
+    const stored = make({ config: { id: 'u_1', name: 'Old', shortName: 'Old', elevationSource: 'backfilled' } });
+    expect(keepStoredEdits(flat, stored).config.name).toBe('New');
+    expect(stored.config.name).toBe('Old');
+  });
+
   it('keeps a stored category in every list, and changes neither argument', () => {
     const fresh = make();
     const next = keepStoredEdits(fresh, make({}, 'water'));
