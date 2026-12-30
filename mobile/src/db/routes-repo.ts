@@ -203,7 +203,9 @@ export async function createRoute(db: SqlDatabase, input: NewRoute): Promise<Rou
     offTrailPoints: 0,
     category,
     customCategory,
-    climbPartial: input.points.some((p) => (p.leg ? p.leg.mode !== 'trail' : p.kind === 'sketch')),
+    climbPartial: input.points.some(
+      (p) => p.kind === 'sketch' || (p.leg != null && p.leg.mode !== 'trail'),
+    ),
     createdAt: now,
     updatedAt: now,
   };
@@ -213,10 +215,12 @@ export async function createRoute(db: SqlDatabase, input: NewRoute): Promise<Rou
 export async function listRoutes(db: SqlDatabase, trailId: string): Promise<Route[]> {
   // `rowid DESC` is the tiebreaker: two routes saved in the same millisecond
   // share a `created_at`, and rowid preserves insertion order (newest last).
+  // Any sketch point makes the climb partial, whatever its `leg_mode`: a 'trail'
+  // point a re-snap took off the trail keeps its mode but is reached straight.
   const rows = await db.getAllAsync<RouteRow>(
     `SELECT *, EXISTS (
        SELECT 1 FROM route_points p WHERE p.route_id = routes.id
-         AND (p.leg_mode IN ('path', 'straight') OR (p.leg_mode IS NULL AND p.kind = 'sketch'))
+         AND (p.leg_mode IN ('path', 'straight') OR p.kind = 'sketch')
      ) AS climb_partial
      FROM routes WHERE trail_id = ? ORDER BY created_at DESC, rowid DESC`,
     [trailId],
