@@ -15,7 +15,10 @@ jest.mock('../../../theme', () => ({
 }));
 
 jest.mock('../../../services/tile-manager', () => ({
-  tileManager: { getTrailStatus: jest.fn(() => ({ totalSizeBytes: 452_984_832 })) },
+  tileManager: {
+    getTrailStatus: jest.fn(() => ({ totalSizeBytes: 452_984_832 })),
+    getKeptDownloadBytes: jest.fn(() => 0),
+  },
 }));
 
 const NORTH = nzTopo50Packs('te_araroa')[0];
@@ -71,6 +74,21 @@ describe('topo50CardModel', () => {
       onDevice: 'On device: 432.0 MB',
       primary: { action: 'download', label: 'Update' },
       canDelete: true,
+    });
+  });
+
+  it('says what an interrupted download keeps, and lets it be deleted', () => {
+    const kept = { ...configured, keptBytes: 200 * 1024 * 1024 };
+    expect(topo50CardModel(NORTH, IDLE, kept)).toMatchObject({
+      status: 'Download interrupted',
+      onDevice: '200.0 MB of an interrupted download is kept',
+      primary: { action: 'download', label: 'Resume download' },
+      canDelete: true,
+    });
+    expect(topo50CardModel(NORTH, { ...IDLE, downloading: true }, kept)).toMatchObject({
+      onDevice: undefined,
+      primary: { action: 'cancel' },
+      canDelete: false,
     });
   });
 
