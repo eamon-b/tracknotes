@@ -23,10 +23,12 @@ export interface StopUndo {
   undo: PlanEdit;
 }
 
+const sameKm = (a: PlanStop, b: PlanStop): boolean =>
+  (a.alternate ?? '') === (b.alternate ?? '') && Math.abs(a.km - b.km) < KM_EPSILON;
+
 /** The same place: one waypoint, or one km of the same line. */
 function samePlace(a: PlanStop, b: PlanStop): boolean {
-  if (a.waypointId && b.waypointId) return a.waypointId === b.waypointId;
-  return (a.alternate ?? '') === (b.alternate ?? '') && Math.abs(a.km - b.km) < KM_EPSILON;
+  return a.waypointId && b.waypointId ? a.waypointId === b.waypointId : sameKm(a, b);
 }
 
 const has = (stops: readonly PlanStop[], stop: PlanStop): boolean => stops.some(other => samePlace(other, stop));
@@ -57,7 +59,8 @@ export function undoStopEdit(before: PlanDocument, after: PlanDocument): StopUnd
       // Another tab has since taken other alternates: these stops may be on a line that plan does not walk.
       if (line(doc) !== line(after)) return doc;
       const kept = doc.stops.filter(stop => !has(takeOut, stop));
-      const back = restore.filter(stop => !has(kept, stop));
+      // Nor beside a stop another tab has since put at that km: the server refuses two at one km.
+      const back = restore.filter(stop => !kept.some(other => samePlace(other, stop) || sameKm(other, stop)));
       if (back.length === 0 && kept.length === doc.stops.length) return doc;
       const next: PlanDocument = {
         ...doc,
