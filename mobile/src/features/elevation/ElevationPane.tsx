@@ -53,7 +53,7 @@ import { selectPlan, usePlansStore } from '../../state/plans-store';
 import { useGuide } from '../guide/GuideContext';
 import { useGuidePaneFocus } from '../guide/GuideFocusContext';
 import { useGuidePositionContext } from '../guide/GuidePositionContext';
-import { isSameFocus } from '../guide/guide-focus';
+import { focusAroundKm, isSameFocus } from '../guide/guide-focus';
 import { orderedWaypoints } from '../guide/guide-trail';
 import { useVisiblePois } from '../guide/use-visible-pois';
 import { planDirectionOf } from '../plan/plan-stops';
@@ -63,7 +63,7 @@ import {
   plannedStopKms,
   routeWindowToMain,
 } from '../plan/plan-overlay';
-import { guideKmOnRoute, usePlanRoute } from '../plan/use-plan-route';
+import { guideKmOnRoute, mainActiveKmToRoute, usePlanRoute } from '../plan/use-plan-route';
 import { toActiveKm } from '@lib/plan-direction';
 import { routeBreakStarts } from '@lib/route-breaks';
 import { calculateElevationBetween } from '@lib/track-geometry';
@@ -76,6 +76,7 @@ import {
   defaultEleWindow,
   eleBounds,
   mirrorWindow,
+  nearestPointByKm,
   scaleEleWindow,
   type EleWindow,
   type KmWindow,
@@ -204,19 +205,22 @@ export function ElevationPane() {
   // the full new length rather than leaving the zoom parked off the end. A
   // direction flip keeps the trail but renumbers every km, so the window is
   // mirrored to stay on the same stretch of ground, and the readout (a km from
-  // the old numbering) is cleared rather than left naming the mirrored spot.
-  const fittedRef = useRef({ totalKm, direction });
+  // the old numbering) is cleared rather than left naming the mirrored spot. So
+  // it is on any other new track, whose ground at that km may have changed.
+  const fittedRef = useRef({ totalKm, direction, points });
   useEffect(() => {
     const fitted = fittedRef.current;
-    if (fitted.totalKm === totalKm && fitted.direction === direction) return;
-    fittedRef.current = { totalKm, direction };
+    if (fitted.totalKm === totalKm && fitted.direction === direction && fitted.points === points) {
+      return;
+    }
+    fittedRef.current = { totalKm, direction, points };
     if (fitted.totalKm !== totalKm) {
       setWindow({ startKm: 0, endKm: totalKm });
-    } else {
+    } else if (fitted.direction !== direction) {
       setWindow((w) => mirrorWindow(w, totalKm));
     }
     setReadout(null);
-  }, [totalKm, direction]);
+  }, [totalKm, direction, points]);
 
   const isEleZoomed =
     Math.abs(eleWindow.minM - bounds.floorM) > ZOOM_EPSILON_M ||
@@ -272,13 +276,22 @@ export function ElevationPane() {
   // close over `window` directly — no ref needed to keep them current.
   // The other panes speak main-route km; this one plots the route as planned,
   // so a window is carried across (the identity when no alternate is taken).
+  const applyFocus = (focus: KmWindow) => {
+    const onRoute = mainWindowToRoute(focus, route, planDirection);
+    const next = clampWindow(onRoute.startKm, onRoute.endKm, totalKm);
+    if (isSameFocus(window, next)) return;
+    setWindow(next);
+  };
   useGuidePaneFocus('elevation', {
     capture: () => routeWindowToMain(window, route, planDirection),
-    apply: (focus) => {
-      const onRoute = mainWindowToRoute(focus, route, planDirection);
-      const next = clampWindow(onRoute.startKm, onRoute.endKm, totalKm);
-      if (isSameFocus(window, next)) return;
-      setWindow(next);
+    apply: applyFocus,
+    showKm: (km) => {
+      applyFocus(focusAroundKm(km, route.mainTotalDistance || totalKm));
+      // Marked with the crosshair, as if it had been tapped. A place on a
+      // stretch the plan bypasses is not on this trace, so nothing is marked.
+      const routeKm = mainActiveKmToRoute(route, km, planDirection);
+      const point = routeKm == null ? null : nearestPointByKm(points, routeKm);
+      setReadout(point ? { km: point.dist, ele: point.ele } : null);
     },
   });
 
@@ -398,6 +411,7 @@ export function ElevationPane() {
           offTrackRanges={offTrackRanges}
           stopKms={stopKms}
           onWaypointTap={onWaypointTap}
+          readout={readout}
           onScrub={setReadout}
         />
       </View>

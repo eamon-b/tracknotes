@@ -16,6 +16,7 @@ import type { TrailPOI } from '@lib/trail-types';
 import type { TrailJson } from '../../../services/trail-loader';
 import type { PlanDocument } from '@lib/plan-types';
 import { resolveGuideTrail } from '../../guide/guide-trail';
+import { GuideFocusProvider, useGuideFocus } from '../../guide/GuideFocusContext';
 
 jest.mock('../../../theme', () => ({
   useTheme: () => ({ colors: new Proxy({}, { get: () => '#123456' }) }),
@@ -539,6 +540,75 @@ describe('ElevationPane on a plan taking an alternate', () => {
     };
     const tree = render();
     expect(lastProps().currentKm).toBeCloseTo(40, 0);
+    act(() => tree.unmount());
+  });
+});
+
+describe('ElevationPane shown one place', () => {
+  beforeEach(() => {
+    mockProfileProps.length = 0;
+    mockVisiblePois = [];
+    mockDirection = 'default';
+    mockActivePoints = undefined;
+    mockPlan = undefined;
+    mockGuideTrail = undefined;
+    mockBaseTrail = undefined;
+  });
+
+  /** Mounts the pane in a focus provider and asks it to show `km`. */
+  function showKm(km: number): ReactTestRenderer {
+    const report = jest.fn<void, [ReturnType<typeof useGuideFocus>]>();
+    function Probe() {
+      report(useGuideFocus());
+      return null;
+    }
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <GuideFocusProvider initialPane="list" scheduler={(fn) => fn()}>
+          <Probe />
+          <ElevationPane />
+        </GuideFocusProvider>,
+      );
+    });
+    act(() => report.mock.lastCall?.[0].showOnElevation(km));
+    return tree;
+  }
+
+  it('zooms to the ground around it and marks it', () => {
+    const tree = showKm(40.2);
+    expect(lastProps().window).toEqual({ startKm: 35.2, endKm: 45.2 });
+    // Snapped to the nearest track point, as a tap on the trace is.
+    expect(lastProps().readout).toEqual({ km: 40, ele: 140 });
+    expect(hintShown(tree)).toBe(false);
+    act(() => tree.unmount());
+  });
+
+  it('finds a place at its km along the route as planned', () => {
+    mockBaseTrail = altBase;
+    mockGuideTrail = altBase;
+    mockPlan = ridgePlan('NOBO', ['Ridge']);
+    // The 20 km ridge stands in for 10 km of main route, so main km 60 is route km 70.
+    const tree = showKm(60);
+    expect(round3(lastProps().window.startKm)).toBe(65);
+    expect(round3(lastProps().window.endKm)).toBe(75);
+    expect(lastProps().readout?.km).toBeCloseTo(70, 6);
+    act(() => tree.unmount());
+  });
+
+  it('marks nothing for a place the planned route bypasses', () => {
+    mockBaseTrail = altBase;
+    mockGuideTrail = altBase;
+    mockPlan = ridgePlan('NOBO', ['Ridge']);
+    const tree = showKm(35);
+    expect(lastProps().window.endKm).toBeLessThan(lastProps().totalKm);
+    expect(lastProps().readout).toBeNull();
+    act(() => tree.unmount());
+  });
+
+  it('rests against the end of the trail', () => {
+    const tree = showKm(2);
+    expect(lastProps().window).toEqual({ startKm: 0, endKm: 10 });
     act(() => tree.unmount());
   });
 });

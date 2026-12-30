@@ -32,6 +32,8 @@ export interface PaneFocusHandlers {
   apply?: (focus: FocusWindow) => void;
   /** Centre on one place (the map only: "Show on map" from a waypoint). */
   showPoint?: (point: MapPoint) => void;
+  /** Zoom to the ground around one place (the profile only), in guide-trail km. */
+  showKm?: (km: number) => void;
 }
 
 /** A place to centre the map on. */
@@ -59,6 +61,8 @@ export interface GuideFocusValue {
    * gets the place rather than that section.
    */
   showOnMap: (point: MapPoint) => void;
+  /** The same for the elevation profile: switch to it, around one km of the trail. */
+  showOnElevation: (km: number) => void;
   /** Register a pane's capture/apply handlers; returns an unregister function. */
   registerPane: (pane: GuidePaneKey, handlers: PaneFocusHandlers) => () => void;
   /** The last captured focus window (null until a pane reports one). */
@@ -116,24 +120,37 @@ export function GuideFocusProvider({
     [scheduler],
   );
 
+  // Go to a pane for one place in it, so without the `apply` a plain switch does.
+  const enterPane = useCallback((next: GuidePaneKey) => {
+    const from = paneRef.current;
+    if (from === next) return;
+    const captured = handlersRef.current.get(from)?.capture?.();
+    if (isValidFocus(captured)) focusRef.current = captured;
+    paneRef.current = next;
+    setPane(next);
+  }, []);
+
   const showOnMap = useCallback(
     (point: MapPoint) => {
-      const from = paneRef.current;
-      if (from !== 'map') {
-        const captured = handlersRef.current.get(from)?.capture?.();
-        if (isValidFocus(captured)) focusRef.current = captured;
-        paneRef.current = 'map';
-        setPane('map');
-      }
+      enterPane('map');
       const show = handlersRef.current.get('map')?.showPoint;
       if (show) scheduler(() => show(point));
     },
-    [scheduler],
+    [enterPane, scheduler],
+  );
+
+  const showOnElevation = useCallback(
+    (km: number) => {
+      enterPane('elevation');
+      const show = handlersRef.current.get('elevation')?.showKm;
+      if (show) scheduler(() => show(km));
+    },
+    [enterPane, scheduler],
   );
 
   const value = useMemo<GuideFocusValue>(
-    () => ({ pane, switchPane, showOnMap, registerPane, getFocus }),
-    [pane, switchPane, showOnMap, registerPane, getFocus],
+    () => ({ pane, switchPane, showOnMap, showOnElevation, registerPane, getFocus }),
+    [pane, switchPane, showOnMap, showOnElevation, registerPane, getFocus],
   );
 
   return <GuideFocusContext.Provider value={value}>{children}</GuideFocusContext.Provider>;
@@ -143,6 +160,11 @@ export function useGuideFocus(): GuideFocusValue {
   const ctx = useContext(GuideFocusContext);
   if (!ctx) throw new Error('useGuideFocus must be used within a GuideFocusProvider');
   return ctx;
+}
+
+/** The same, or null for a pane rendered on its own, which has no other pane to go to. */
+export function useOptionalGuideFocus(): GuideFocusValue | null {
+  return useContext(GuideFocusContext);
 }
 
 /**
@@ -172,6 +194,7 @@ export function useGuidePaneFocus(pane: GuidePaneKey, handlers: PaneFocusHandler
       capture: () => handlersRef.current.capture?.() ?? null,
       apply: (focus) => handlersRef.current.apply?.(focus),
       showPoint: (point) => handlersRef.current.showPoint?.(point),
+      showKm: (km) => handlersRef.current.showKm?.(km),
     });
   }, [pane, registerPane]);
 }
