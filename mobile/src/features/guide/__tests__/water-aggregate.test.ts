@@ -33,7 +33,7 @@ describe('reportTimeMs', () => {
     expect(reportTimeMs(r)).toBe(Date.parse('2026-08-18T00:00:00.000Z'));
   });
 
-  it('falls back to created_at (the usual case — nothing writes observed_at)', () => {
+  it('falls back to created_at when no observation day was given', () => {
     expect(reportTimeMs(report('flowing', 1))).toBe(NOW - DAY);
   });
 
@@ -135,6 +135,31 @@ describe('aggregateWaterStatus', () => {
   });
 });
 
+describe('a report the server has coarsened to its day', () => {
+  // 9 am in Sydney is 22:00 UTC the day before, and comes back as that midnight.
+  const posted: WaterReport = {
+    waterStatus: 'dry',
+    observedAt: '2026-10-01T00:00:00.000Z',
+    createdAt: '2026-10-01T22:00:00.000Z',
+  };
+
+  it('still reads as today two hours after it was posted', () => {
+    const agg = aggregateWaterStatus([posted], Date.parse('2026-10-02T00:30:00.000Z'))!;
+    expect(formatWaterAge(agg.ageDays)).toBe('today');
+    expect(agg.latestAt).toBe(posted.createdAt);
+  });
+
+  it('is not outranked by an earlier report that has no observation day', () => {
+    const earlier: WaterReport = {
+      waterStatus: 'flowing',
+      observedAt: null,
+      createdAt: '2026-10-01T03:00:00.000Z',
+    };
+    const now = Date.parse('2026-10-01T23:00:00.000Z');
+    expect(aggregateWaterStatus([earlier, posted], now)!.status).toBe('dry');
+  });
+});
+
 describe('aggregateWaterStatus at day resolution (issue #248)', () => {
   // The comments API publishes observedAt only to the day: midnight UTC.
   const NOON = NOW + DAY / 2;
@@ -144,10 +169,10 @@ describe('aggregateWaterStatus at day resolution (issue #248)', () => {
     createdAt: new Date(NOON).toISOString(),
   });
 
-  it('dates a report observed today from midnight UTC, so it reads as today', () => {
-    const agg = aggregateWaterStatus([observedOn('flowing', 0)], NOON)!;
-    expect(agg.ageDays).toBeCloseTo(0.5, 6);
-    expect(agg.weight).toBeCloseTo(Math.exp(-0.5 / WATER_DECAY_DAYS), 6);
+  it('dates a report posted the day it was observed from when it was posted', () => {
+    const agg = aggregateWaterStatus([observedOn('flowing', 0)], NOON + DAY / 4)!;
+    expect(agg.ageDays).toBeCloseTo(0.25, 6);
+    expect(agg.weight).toBeCloseTo(Math.exp(-0.25 / WATER_DECAY_DAYS), 6);
     expect(formatWaterStatusChip(agg)).toBe('Flowing · today');
   });
 
