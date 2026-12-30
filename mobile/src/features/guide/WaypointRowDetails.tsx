@@ -15,7 +15,7 @@ import { ROW_ICON_SIZE } from './RowIcon';
 export interface NextPlaceLine {
   need: string;
   label: string;
-  /** "Tank Hill, 8.2 km", or "none further on". */
+  /** "Tank Hill, 8.2 km", or "none listed further on". */
   text: string;
   key: string | null;
 }
