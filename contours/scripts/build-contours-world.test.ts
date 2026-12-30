@@ -1,6 +1,7 @@
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 import {
+  DEM_MOSAIC_ARGS,
   batchCellsByBytes,
   batchCellsLabel,
   batchDoneLabel,
@@ -25,6 +26,13 @@ import {
 
 // Only the pure helpers are exercised here. Nothing below spawns gdal,
 // tippecanoe, tile-join or pmtiles, or touches the DEM / work dirs.
+
+describe('DEM_MOSAIC_ARGS', () => {
+  it('pins the mosaic to the finest pixels, so tiles past 50° cannot shift the rest', () => {
+    expect(DEM_MOSAIC_ARGS.join(' ')).toContain('-resolution highest');
+    expect(DEM_MOSAIC_ARGS.join(' ')).toContain('-r bilinear');
+  });
+});
 
 describe('parseArgs', () => {
   it('parses a shard build with defaults', () => {
