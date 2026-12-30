@@ -40,6 +40,14 @@ import { bundledTrailLink, initWatchExport } from './watch-export-ui';
 import { waypointFamilyClass, waypointIcon } from './waypoint-icons';
 import { accessPathLayer, hasAccessPath } from './access-path';
 import { onThemeChange, themeColor } from '../theme';
+import { isOvernightWaypoint } from '@lib/plan-editor';
+import {
+  initWaypointExplorer,
+  legShapeSvg,
+  scrollBehavior,
+  waypointFactsHtml,
+  type WaypointExplorer,
+} from './waypoint-explorer';
 // OpenStreetMap points of interest. The pure half — labels, tag summaries,
 // popup/row markup, interleave ordering, filter state — lives next door so it
 // can be unit-tested without a DOM or a map.
@@ -222,6 +230,9 @@ export interface TrailViewerOptions {
 
 let viewerOptions: TrailViewerOptions = {};
 
+/** Ties the table's rows to the map and the profile; null until the first render. */
+let explorer: WaypointExplorer | null = null;
+
 // Map state
 let map: L.Map | null = null;
 let hoverMarker: L.Marker | null = null;
@@ -352,7 +363,7 @@ function showPoiOnMap(key: string): void {
   if (!found || !map) return;
   map.setView([found.poi.lat, found.poi.lon], Math.max(map.getZoom(), 14));
   found.marker.openPopup();
-  document.getElementById('trail-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  revealMap();
 }
 
 /**
@@ -487,7 +498,16 @@ export function setTrailPois(pois: TrailPOI[]): void {
 //
 // State is module-level rather than per-render so it survives a re-render — the
 // direction toggle rebuilds the whole table via refreshDisplay().
-type WaypointFilter = 'all' | WaypointFamily;
+type PlaceFamily = WaypointFamily | 'sleep';
+type WaypointFilter = 'all' | PlaceFamily;
+
+/**
+ * Whether a type belongs to a filter's family. "Camps & huts" is the planner's
+ * overnight places without the towns, which are under food & resupply.
+ */
+function matchesFilter(type: string | undefined, family: PlaceFamily): boolean {
+  return family === 'sleep' ? isOvernightWaypoint(type, { includeTowns: false }) : matchesWaypointFamily(type, family);
+}
 
 let waypointFilter: WaypointFilter = 'all';
 
@@ -496,12 +516,14 @@ const FILTER_LABELS: Record<WaypointFilter, string> = {
   all: 'all waypoints',
   water: 'water',
   resupply: 'food & resupply',
+  sleep: 'camps & huts',
 };
 
 /** Noun for the things a family filter shows, for the summary line. */
-const FILTER_NOUNS: Record<WaypointFamily, { one: string; many: string }> = {
+const FILTER_NOUNS: Record<PlaceFamily, { one: string; many: string }> = {
   water: { one: 'water source', many: 'water sources' },
   resupply: { one: 'resupply point', many: 'resupply points' },
+  sleep: { one: 'camp or hut', many: 'camps and huts' },
 };
 
 /**
@@ -550,7 +572,7 @@ function getTypeClass(type?: string): string {
  */
 function renderTypeBadge(type?: string): string {
   const raw = type || 'waypoint';
-  return `<td><span class="waypoint-type ${getTypeClass(type)}" title="${escapeHtml(raw)}">${escapeHtml(waypointTypeLabel(type))}</span></td>`;
+  return `<td class="wp-kind"><span class="waypoint-type ${getTypeClass(type)}" title="${escapeHtml(raw)}">${escapeHtml(waypointTypeLabel(type))}</span></td>`;
 }
 
 /**
@@ -854,7 +876,7 @@ function cumulativeDelta(to: number | undefined, from: number | undefined): numb
 function computeWaypointLegs(waypoints: Waypoint[], filter: WaypointFilter): WaypointLeg[] {
   const visible = waypoints
     .map((wp, waypointIndex) => ({ wp, waypointIndex }))
-    .filter(({ wp }) => filter === 'all' || matchesWaypointFamily(wp.type, filter));
+    .filter(({ wp }) => filter === 'all' || matchesFilter(wp.type, filter));
 
   if (filter === 'all') {
     return visible.map(({ wp, waypointIndex }) => ({
@@ -901,14 +923,14 @@ function computeWaypointLegs(waypoints: Waypoint[], filter: WaypointFilter): Way
  * position; pass 0 or omit it when it is unknown and the bounding stretches are
  * simply left out.
  */
-function summariseLegs(legs: WaypointLeg[], family: WaypointFamily, trailLengthKm = 0): string {
+function summariseLegs(legs: WaypointLeg[], family: PlaceFamily, trailLengthKm = 0): string {
   const noun = FILTER_NOUNS[family];
   if (legs.length === 0) {
     return `No ${noun.many} on this trail.`;
   }
   // A single resupply point really has nothing to measure. A single water
   // source still does: the dry walk in to it and the dry walk out.
-  if (legs.length === 1 && family === 'resupply') {
+  if (legs.length === 1 && family !== 'water') {
     return `Only one ${noun.one} on this trail — no legs to measure.`;
   }
 
@@ -1387,6 +1409,14 @@ function hideAccessPath(): void {
   accessPathShown = null;
 }
 
+/** Point at a marker and its row lights up; click it and, beside the map, the list goes there. */
+function linkMarker(marker: L.Marker, rowId: string): void {
+  const row = () => document.getElementById(rowId);
+  marker.on('mouseover', () => explorer?.linkRow(row()));
+  marker.on('mouseout', () => explorer?.linkRow(null));
+  marker.on('click', () => explorer?.linkRow(row(), explorer.sideBySide()));
+}
+
 function drawWaypointMarkers(waypoints: Waypoint[]): void {
   waypointMarkers = [];
   hideAccessPath();
@@ -1413,6 +1443,7 @@ function drawWaypointMarkers(waypoints: Waypoint[]): void {
       marker.on('popupclose', hideAccessPath);
     }
 
+    linkMarker(marker, `waypoint-row-${index}`);
     waypointMarkers.push({ marker, waypoint: wp, index });
   });
 }
@@ -1425,7 +1456,7 @@ function drawOffTrailWaypointMarkers(waypoints: OffTrailWaypoint[]): void {
   if (!map) return;
   if (!waypoints || waypoints.length === 0) return;
 
-  waypoints.forEach(wp => {
+  waypoints.forEach((wp, index) => {
     const marker = L.marker([wp.lat, wp.lon], {
       icon: createWaypointIcon(wp.type),
       opacity: 1,
@@ -1441,6 +1472,7 @@ function drawOffTrailWaypointMarkers(waypoints: OffTrailWaypoint[]): void {
     `
       );
 
+    linkMarker(marker, `off-trail-row-${index}`);
     offTrailMarkers.push(marker);
   });
 }
@@ -1474,10 +1506,11 @@ function handleMapHover(e: L.LeafletMouseEvent): void {
 
   if (nearestPoint) {
     showElevationHover(nearestPoint.dist, nearestPoint.ele);
+    explorer?.linkKm(nearestPoint.dist);
   }
 }
 
-function showElevationHover(distance: number, elevation: number): void {
+function showElevationHover(distance: number, elevation: number, name?: string): void {
   const canvas = document.getElementById('elevation-canvas') as HTMLCanvasElement;
   const rect = canvas.getBoundingClientRect();
   const padding = chartPadding;
@@ -1494,7 +1527,7 @@ function showElevationHover(distance: number, elevation: number): void {
   }
 
   if (tooltip) {
-    tooltip.textContent = `${distance.toFixed(1)} km, ${Math.round(elevation)}m`;
+    tooltip.textContent = `${name ? `${name} · ` : ''}${distance.toFixed(1)} km, ${Math.round(elevation)}m`;
     tooltip.style.display = 'block';
     // To the left of the line where the right-hand side would run off the page.
     const fitsRight = xPos + 10 + tooltip.offsetWidth <= rect.width;
@@ -1513,6 +1546,7 @@ function hideElevationHover(): void {
 function clearProfileReading(): void {
   if (map && hoverMarker && map.hasLayer(hoverMarker)) map.removeLayer(hoverMarker);
   hideElevationHover();
+  explorer?.linkKm(null);
 }
 
 /** Keep the profile's slider value on the point being read. */
@@ -1531,14 +1565,25 @@ function resetProfileSlider(): void {
   if (trackPoints.length > 0) setProfileSlider(trackPoints[0]);
 }
 
+/** Bring the map into view. Beside the list it already is, and the page must not jump. */
+function revealMap(): void {
+  if (explorer?.sideBySide()) return;
+  document.getElementById('trail-map')?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+}
+
 function handleTableRowClick(waypointIndex: number): void {
   const markerInfo = waypointMarkers[waypointIndex];
   if (!markerInfo) return;
 
-  document.getElementById('trail-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  revealMap();
 
-  const targetZoom = Math.max(map!.getZoom(), 13);
-  map!.setView([markerInfo.waypoint.lat, markerInfo.waypoint.lon], targetZoom);
+  // A list that shows only what is on the map would change under the click if
+  // the map moved; every place in it is on the map already. And while measuring
+  // to this place, the whole stretch is what to show.
+  if (!explorer?.followsMap() && !explorer?.fitMeasured(waypointIndex)) {
+    const targetZoom = Math.max(map!.getZoom(), 13);
+    map!.setView([markerInfo.waypoint.lat, markerInfo.waypoint.lon], targetZoom);
+  }
 
   markerInfo.marker.openPopup();
 
@@ -1559,8 +1604,9 @@ function scrollToTableRow(waypointIndex: number): void {
   if (!document.getElementById(`waypoint-row-${waypointIndex}`)) setWaypointFilter('all');
   const row = document.getElementById(`waypoint-row-${waypointIndex}`);
   if (!row) return;
+  explorer?.reveal(row);
 
-  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  row.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
 
   row.classList.add('highlight-selected');
   setTimeout(() => row.classList.remove('highlight-selected'), 2000);
@@ -1593,6 +1639,13 @@ function toggleWaypointExpansion(waypointIndex: number): void {
       expandedWaypointIndex = waypointIndex;
     }
   }
+  explorer?.selectionChanged(expandedWaypointIndex);
+}
+
+/** A row used by click or key: open or close it, and beside a map show the place there too. */
+function activateWaypointRow(waypointIndex: number): void {
+  toggleWaypointExpansion(waypointIndex);
+  if (expandedWaypointIndex === waypointIndex && explorer?.sideBySide()) handleTableRowClick(waypointIndex);
 }
 
 function expandWaypointDetail(waypointIndex: number, wp: Waypoint): void {
@@ -1619,8 +1672,10 @@ function expandWaypointDetail(waypointIndex: number, wp: Waypoint): void {
       <td colspan="${colspan}">
         <div class="waypoint-detail-panel${hasDesc ? '' : ' no-description'}">
           ${descHtml}
+          ${waypointFactsHtml(trailState.currentTrail?.waypoints ?? [], waypointIndex, trailState.currentTrail?.track.totalDistance ?? 0)}
           <div class="waypoint-detail-actions">
             <a href="#" class="waypoint-show-on-map" data-waypoint-index="${waypointIndex}">Show on map</a>
+            <button type="button" class="wp-measure" data-measure-index="${waypointIndex}" aria-pressed="false">Measure from here</button>
             ${coordsHtml}
           </div>
           ${renderTypeEditor(`wp-${waypointIndex}`, wp)}
@@ -1998,7 +2053,7 @@ function handleOffTrailShowOnMap(index: number): void {
   const wp = trail?.offTrailWaypoints?.[index];
   if (!wp) return;
 
-  document.getElementById('trail-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  revealMap();
   const targetZoom = Math.max(map.getZoom(), 14);
   map.setView([wp.lat, wp.lon], targetZoom);
   // Says which of the markers now in view it is, as a main waypoint's does.
@@ -2012,7 +2067,7 @@ function handleVariantShowOnMap(variantKey: string): void {
   const variant = findVariantByKey(variantKey, trail);
   if (!variant?.points || variant.points.length === 0) return;
 
-  document.getElementById('trail-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  revealMap();
   const bounds = L.latLngBounds(variant.points.map(p => [p.lat, p.lon] as [number, number]));
   map.fitBounds(bounds, { padding: [40, 40] });
 }
@@ -2025,7 +2080,7 @@ function handleVariantWaypointShowOnMap(variantKey: string, wpIndex: number): vo
   const wp = variant?.waypoints?.[wpIndex];
   if (!wp) return;
 
-  document.getElementById('trail-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  revealMap();
   const targetZoom = Math.max(map.getZoom(), 14);
   map.setView([wp.lat, wp.lon], targetZoom);
   // Most of these have no marker of their own, so the popup is what shows
@@ -2078,12 +2133,21 @@ function setupElevationHover(): void {
     }
     showElevationHover(point.dist, point.ele);
     setProfileSlider(point);
+    explorer?.linkKm(point.dist);
   };
 
   const goToPoint = (point: TrackPoint): void => {
+    // On a phone the profile rides along over the list, with the map scrolled
+    // away: there it moves the list, not the reader.
+    if (explorer?.profilePinned()) {
+      showPoint(point);
+      explorer.scrollToKm(point.dist);
+      return;
+    }
+    if (explorer?.sideBySide()) explorer.scrollToKm(point.dist);
     if (!map) return;
     showPoint(point);
-    document.getElementById('trail-map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    revealMap();
     map.setView([point.lat, point.lon], Math.max(map.getZoom(), 14));
   };
 
@@ -2095,8 +2159,19 @@ function setupElevationHover(): void {
     if (point) showPoint(point);
     else clearProfileReading();
   };
-  canvas.addEventListener('pointerdown', readPointer);
-  canvas.addEventListener('pointermove', readPointer);
+  let touchStartX: number | null = null;
+  canvas.addEventListener('pointerdown', e => {
+    touchStartX = e.pointerType === 'touch' ? e.clientX : null;
+    readPointer(e);
+  });
+  canvas.addEventListener('pointermove', e => {
+    readPointer(e);
+    // A finger drawn along the pinned profile takes the list with it. Only once
+    // it has clearly moved sideways: a touch may be the start of a page scroll.
+    if (touchStartX == null || Math.abs(e.clientX - touchStartX) < 8 || !explorer?.profilePinned()) return;
+    const point = pointAt(e.clientX);
+    if (point) explorer.scrollToKm(point.dist, 'auto');
+  });
   // The browser took the touch over to scroll the page.
   canvas.addEventListener('pointercancel', clearProfileReading);
   canvas.addEventListener('pointerleave', e => {
@@ -2348,34 +2423,53 @@ function renderWaypoints(
   // reason the waypoint rows are filtered — a "where is water?" reading should
   // not be broken up by bus stops.
   const poiRows = visiblePois(trailState.currentTrail?.pois, poiFilter).filter(
-    poi => !isFiltered || poi.category === filter
+    poi => !isFiltered || poi.category === (filter === 'sleep' ? 'camping' : filter)
   );
   const interleaved = interleavePoisByDistance(tableRows, poiRows, row => row.distance);
 
   const numeric = (value: number | null | undefined, digits = 0): string =>
     value == null ? '—' : value.toFixed(digits);
 
+  const track = trailState.currentTrail?.track;
+  const breakStarts = routeBreakStarts(track?.breaks, 'points');
+  const heights = getMinMax((track?.points ?? []).map(p => p.ele));
+
+  /** What the explorer reads off a row: its name, and where it is. */
+  const placeAttrs = (name: string, at: { lat: number; lon: number }, km?: number): string =>
+    `data-name="${escapeHtml(name)}" data-lat="${at.lat}" data-lon="${at.lon}"${km == null ? '' : ` data-km="${km}"`}`;
+
+  const placeCell = (name: string | undefined, type: string | undefined, after: string): string =>
+    `<td class="wp-place"><span class="expand-chevron">&#9654;</span> <span class="wp-icon">${waypointIcon(type)}</span><span class="wp-name">${escapeHtml(name || 'Unnamed')}</span>${after}</td>`;
+
+  const legShape = (wp: Waypoint, leg: WaypointLeg): string =>
+    track && leg.legKm != null && wp.totalDistance != null
+      ? legShapeSvg(track.points, wp.totalDistance - leg.legKm, wp.totalDistance, heights, breakStarts)
+      : '';
+
   function renderWaypointRow(wp: Waypoint, waypointIndex: number, leg: WaypointLeg): string {
     const descIndicator = wp.description
       ? ' <span class="has-description-indicator" title="Has additional info"></span>'
       : '';
     return `
-      <tr class="${getRowClass(wp)}"
+      <tr class="wp-row ${getRowClass(wp)}"
           id="waypoint-row-${waypointIndex}"
+          ${placeAttrs(wp.name || 'Unnamed', wp, wp.totalDistance)}
+          data-type="${escapeHtml(wp.type || '')}"
+          ${leg.legKm != null && leg.legKm >= 0.05 && wp.totalDistance != null ? `data-leg-start="${wp.totalDistance - leg.legKm}"` : ''}
           data-waypoint-index="${waypointIndex}"
           tabindex="0"
           role="button"
           aria-expanded="false"
           aria-controls="waypoint-detail-${waypointIndex}">
-        <td><span class="expand-chevron">&#9654;</span> ${escapeHtml(wp.name || 'Unnamed')}${descIndicator}</td>
+        ${placeCell(wp.name, wp.type, descIndicator)}
         ${renderTypeBadge(wp.type)}
-        <td class="numeric">${wp.elevation ?? '-'}</td>
-        <td class="numeric">${isFiltered ? numeric(leg.legKm, 1) : (wp.distance?.toFixed(1) ?? '-')}</td>
-        <td class="numeric">${wp.totalDistance?.toFixed(1) ?? '-'}</td>
-        <td class="numeric">${isFiltered ? numeric(leg.legAscent) : (wp.ascent ?? '-')}</td>
-        <td class="numeric">${isFiltered ? numeric(leg.legDescent) : (wp.descent ?? '-')}</td>
-        <td class="numeric">${wp.totalAscent ?? '-'}</td>
-        <td class="numeric">${wp.totalDescent ?? '-'}</td>
+        <td class="numeric wp-elev">${wp.elevation ?? '-'}</td>
+        <td class="numeric wp-leg">${isFiltered ? numeric(leg.legKm, 1) : (wp.distance?.toFixed(1) ?? '-')}${legShape(wp, leg)}</td>
+        <td class="numeric wp-total"><span class="wp-km">${wp.totalDistance?.toFixed(1) ?? '-'}</span></td>
+        <td class="numeric wp-gain">${isFiltered ? numeric(leg.legAscent) : (wp.ascent ?? '-')}</td>
+        <td class="numeric wp-loss">${isFiltered ? numeric(leg.legDescent) : (wp.descent ?? '-')}</td>
+        <td class="numeric wp-extra">${wp.totalAscent ?? '-'}</td>
+        <td class="numeric wp-extra">${wp.totalDescent ?? '-'}</td>
       </tr>
     `;
   }
@@ -2385,6 +2479,8 @@ function renderWaypoints(
     const typeLabel = variantTypeLabel(variant.type);
     const actionLabel = isStart ? (variant.type === 'side-trip' ? 'starts' : 'branches') : 'rejoins';
     const distance = isStart ? variant.startDistance : variant.endDistance;
+
+    const junction = isStart ? variant.points?.[0] : variant.points?.[variant.points.length - 1];
 
     const variantKey = makeVariantKey(variant, variantIndex);
     const hasWaypoints = (variant.waypoints?.length ?? 0) > 0;
@@ -2398,7 +2494,8 @@ function renderWaypoints(
       isExpandable && hasWaypoints ? ` <span class="has-waypoints-indicator" title="Has waypoints"></span>` : '';
 
     return `
-      <tr class="variant-row ${typeClass}${expandableClass}" ${expandableAttrs}>
+      <tr class="variant-row ${typeClass}${expandableClass}" ${expandableAttrs}
+          ${junction ? placeAttrs(variant.name, junction, distance) : ''}>
         <td colspan="2">
           <span class="variant-marker ${typeClass}">
             ${chevronHtml}<span class="variant-icon">${isStart ? '\u2197' : '\u2198'}</span>
@@ -2411,8 +2508,8 @@ function renderWaypoints(
             ${variant.distance} km \u00B7 +${variant.elevation?.ascent || 0}m / -${variant.elevation?.descent || 0}m
           </span>
         </td>
-        <td class="numeric">${distance?.toFixed(1) ?? '-'}</td>
-        <td colspan="4">
+        <td class="numeric wp-total">${distance?.toFixed(1) ?? '-'}</td>
+        <td colspan="4" class="variant-kind-cell">
           <span class="variant-type-badge ${typeClass}">${typeLabel}</span>
         </td>
       </tr>
@@ -2425,7 +2522,7 @@ function renderWaypoints(
   // point has no position along the track, so no honest leg can be derived.
   const allOffTrail = offTrailWaypoints || [];
   const offTrail = isFiltered
-    ? allOffTrail.map((wp, index) => ({ wp, index })).filter(({ wp }) => matchesWaypointFamily(wp.type, filter))
+    ? allOffTrail.map((wp, index) => ({ wp, index })).filter(({ wp }) => matchesFilter(wp.type, filter))
     : allOffTrail.map((wp, index) => ({ wp, index }));
 
   function renderOffTrailRow(wp: OffTrailWaypoint, index: number): string {
@@ -2438,18 +2535,19 @@ function renderWaypoints(
       <tr class="off-trail-row"
           id="off-trail-row-${index}"
           data-off-trail-index="${index}"
+          ${placeAttrs(wp.name || 'Unnamed', wp)}
           tabindex="0"
           role="button"
           aria-expanded="false">
-        <td><span class="expand-chevron">&#9654;</span> ${escapeHtml(wp.name || 'Unnamed')}${descIndicator}</td>
+        ${placeCell(wp.name, wp.type, descIndicator)}
         ${renderTypeBadge(wp.type)}
-        <td class="numeric">-</td>
+        <td class="numeric wp-extra">-</td>
         <td class="numeric off-trail-distance">${distLabel} off-trail</td>
-        <td class="numeric">-</td>
-        <td class="numeric">-</td>
-        <td class="numeric">-</td>
-        <td class="numeric">-</td>
-        <td class="numeric">-</td>
+        <td class="numeric wp-extra">-</td>
+        <td class="numeric wp-extra">-</td>
+        <td class="numeric wp-extra">-</td>
+        <td class="numeric wp-extra">-</td>
+        <td class="numeric wp-extra">-</td>
       </tr>
     `;
   }
@@ -2530,6 +2628,49 @@ function renderWaypoints(
     // first render.
     isFiltered ? summariseLegs(legs, filter, trailState.currentTrail?.track.totalDistance ?? 0) : null
   );
+  explorer?.rowsChanged();
+}
+
+/** Lend the explorer the page. Called once, after the first render. */
+function startExplorer(): void {
+  explorer = initWaypointExplorer({
+    map: () => map,
+    waypoints: () => trailState.currentTrail?.waypoints ?? [],
+    points: () => trailState.currentTrail?.track.points ?? [],
+    breakStarts: () => routeBreakStarts(trailState.currentTrail?.track.breaks, 'points'),
+    totalKm: () => trailState.currentTrail?.track.totalDistance ?? 0,
+    plot: () => {
+      const rect = document.getElementById('elevation-canvas')!.getBoundingClientRect();
+      return {
+        left: chartPadding.left,
+        width: rect.width - chartPadding.left - chartPadding.right,
+        top: chartPadding.top,
+        height: rect.height - chartPadding.top - chartPadding.bottom,
+      };
+    },
+    marker: row => {
+      if (row.dataset.waypointIndex) return waypointMarkers[Number(row.dataset.waypointIndex)]?.marker;
+      if (row.dataset.offTrailIndex) return offTrailMarkers[Number(row.dataset.offTrailIndex)];
+      return poiMarkers.find(entry => poiKey(entry.poi) === row.dataset.poiKey)?.marker;
+    },
+    *markers() {
+      for (const { marker, index } of waypointMarkers) yield { marker, row: `waypoint-row-${index}` };
+      for (const [index, marker] of offTrailMarkers.entries()) yield { marker, row: `off-trail-row-${index}` };
+      for (const { marker, poi } of poiMarkers) yield { marker, row: poiKey(poi) };
+    },
+    showProfileReading: showElevationHover,
+    clearProfileReading: hideElevationHover,
+    relayout: redrawForSize,
+  });
+  explorer.rowsChanged();
+}
+
+/** The page changed size or layout: the canvas is drawn in pixels, and Leaflet has to be told. */
+function redrawForSize(): void {
+  const trail = trailState.currentTrail;
+  if (trail) drawElevationProfile(trail.track.points, readOffTrackSections(trail.offTrackSections));
+  if (map) map.invalidateSize();
+  explorer?.profileChanged();
 }
 
 /**
@@ -2699,7 +2840,7 @@ function exportDatasheet(trail: Trail): void {
 
   // Off-trail waypoints stay visible under a filter (a spring 200 m off-trail is
   // a real water source), so they stay in the export — filtered to the family.
-  const offTrail = (trail.offTrailWaypoints || []).filter(wp => !isFiltered || matchesWaypointFamily(wp.type, filter));
+  const offTrail = (trail.offTrailWaypoints || []).filter(wp => !isFiltered || matchesFilter(wp.type, filter));
   if (offTrail.length > 0) {
     lines.push('');
     lines.push('# Off-Trail Waypoints');
@@ -2793,6 +2934,7 @@ function refreshDisplay(trail: Trail): void {
   resetProfileSlider();
   drawElevationProfile(trail.track.points, readOffTrackSections(trail.offTrackSections));
   renderOffTrackList(trail);
+  explorer?.trailChanged();
   renderWaypoints(trail.waypoints, trail.alternates, trail.sideTrips, trail.offTrailWaypoints);
 
   // Update waypoint markers
@@ -2814,6 +2956,8 @@ function refreshDisplay(trail: Trail): void {
     drawRouteBreaks(trail);
     drawOffTrackSections(trail);
   }
+  // The markers are new ones, and the profile's plot may have moved with its labels.
+  explorer?.rowsChanged();
 }
 
 function getDirectionLabel(isReversed: boolean): string {
@@ -2961,6 +3105,8 @@ export async function initTrailViewer(
     renderWaypoints(trail.waypoints, trail.alternates, trail.sideTrips, trail.offTrailWaypoints);
   }
 
+  startExplorer();
+
   // The map layer is already up (initMap); this adds the control above the
   // datasheet, or leaves it absent when the trail carries no POIs.
   renderPoiControl();
@@ -2984,6 +3130,15 @@ export async function initTrailViewer(
     if (target.classList.contains('poi-show-on-map')) {
       e.preventDefault();
       showPoiOnMap(target.dataset.poiKey ?? '');
+      return;
+    }
+
+    // "Next water: Tank Hill" in an opened row goes to that place's row.
+    const goto = target.closest<HTMLElement>('[data-goto-index]');
+    if (goto) {
+      const index = parseInt(goto.dataset.gotoIndex!, 10);
+      scrollToTableRow(index);
+      if (explorer?.sideBySide()) handleTableRowClick(index);
       return;
     }
 
@@ -3042,7 +3197,7 @@ export async function initTrailViewer(
     // Handle waypoint row clicks for expand/collapse
     const row = target.closest('tr[data-waypoint-index]');
     if (row) {
-      toggleWaypointExpansion(parseInt((row as HTMLElement).dataset.waypointIndex!, 10));
+      activateWaypointRow(parseInt((row as HTMLElement).dataset.waypointIndex!, 10));
     }
   });
 
@@ -3091,7 +3246,7 @@ export async function initTrailViewer(
       const row = target.closest('tr[data-waypoint-index]');
       if (row) {
         e.preventDefault();
-        toggleWaypointExpansion(parseInt((row as HTMLElement).dataset.waypointIndex!, 10));
+        activateWaypointRow(parseInt((row as HTMLElement).dataset.waypointIndex!, 10));
       }
     }
   });
@@ -3111,7 +3266,7 @@ export async function initTrailViewer(
   document.getElementById('waypoint-filter')?.addEventListener('click', e => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-filter]');
     const next = btn?.dataset.filter;
-    if (next === 'all' || next === 'water' || next === 'resupply') {
+    if (next === 'all' || next === 'water' || next === 'resupply' || next === 'sleep') {
       setWaypointFilter(next);
     }
   });
@@ -3146,16 +3301,7 @@ export async function initTrailViewer(
     exportWatchBtn.addEventListener('click', () => watchExport.open({ returnFocus: exportWatchBtn }));
   }
 
-  window.addEventListener(
-    'resize',
-    debounce(() => {
-      if (trailState.currentTrail) {
-        const current = trailState.currentTrail;
-        drawElevationProfile(current.track.points, readOffTrackSections(current.offTrackSections));
-      }
-      if (map) map.invalidateSize();
-    }, 150)
-  );
+  window.addEventListener('resize', debounce(redrawForSize, 150));
 
   // The elevation profile is canvas-drawn, so it has to be repainted by hand
   // when the theme changes.

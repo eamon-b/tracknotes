@@ -74,6 +74,8 @@ function installLeafletStub(): void {
                 marker.popup = content;
                 return handle;
               };
+            // Never drawn, as for a marker that is not on a map.
+            if (key === 'getElement') return () => undefined;
             if (key === 'openPopup') return () => opened.push(popupText(marker));
             return () => handle;
           },

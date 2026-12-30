@@ -190,21 +190,22 @@ export function poiRowHtml(poi: TrailPOI): string {
   const ele = poi.tags?.ele;
   const eleNum = ele != null ? Number.parseFloat(ele) : NaN;
   return `
-      <tr class="poi-row" data-poi-key="${escapeHtml(key)}">
-        <td>
+      <tr class="poi-row" data-poi-key="${escapeHtml(key)}" data-name="${escapeHtml(poiDisplayName(poi))}"
+          data-km="${poi.distanceAlongTrail}" data-lat="${poi.lat}" data-lon="${poi.lon}">
+        <td class="wp-place">
           <a class="poi-source-badge" href="${escapeHtml(poiOsmUrl(poi))}" target="_blank"
              rel="noopener noreferrer" title="Uncurated OpenStreetMap data — open the element">OSM</a>
           ${escapeHtml(poiDisplayName(poi))}
           <a href="#" class="poi-show-on-map" data-poi-key="${escapeHtml(key)}">show on map</a>
         </td>
-        <td>${poiCategoryBadgeHtml(poi.category)}</td>
-        <td class="numeric">${Number.isFinite(eleNum) ? escapeHtml(Math.round(eleNum)) : '—'}</td>
+        <td class="wp-kind">${poiCategoryBadgeHtml(poi.category)}</td>
+        <td class="numeric wp-elev">${Number.isFinite(eleNum) ? escapeHtml(Math.round(eleNum)) : '—'}</td>
         <td class="numeric poi-off-trail">${escapeHtml(formatOffTrail(poi.distanceFromTrail))} off trail</td>
-        <td class="numeric">${escapeHtml(poi.distanceAlongTrail.toFixed(1))}</td>
-        <td class="numeric">—</td>
-        <td class="numeric">—</td>
-        <td class="numeric">—</td>
-        <td class="numeric">—</td>
+        <td class="numeric wp-total">${escapeHtml(poi.distanceAlongTrail.toFixed(1))}</td>
+        <td class="numeric wp-extra">—</td>
+        <td class="numeric wp-extra">—</td>
+        <td class="numeric wp-extra">—</td>
+        <td class="numeric wp-extra">—</td>
       </tr>
     `;
 }
