@@ -8,62 +8,48 @@
  * instead of its elevation. A POI is a lead the walker checks, not a waypoint the
  * trail data stands behind, so it carries no favourite heart, no water chip and
  * no comment count.
+ *
+ * Memoised on finished strings, as `WaypointRow` is.
  */
 
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { formatDistance, type DistanceUnit } from '@lib/format-distance';
+import type { DistanceUnit } from '@lib/format-distance';
 import { poiCategoryLabel, poiDisplayName } from '@lib/poi-display';
 import type { TrailPOI } from '@lib/trail-types';
 import { useTheme } from '../../theme';
 import { radii, spacing, typography } from '../../tokens';
-import { formatSignedDistance } from './waypoint-filters';
-import { isPlaceOffTrail } from './waypoint-detail';
 import { OffTrailBadge, offTrailA11y } from './OffTrailBadge';
-import type { RowLine } from './list-legs';
 import { RowIcon } from './RowIcon';
 import { MORE_COLUMN_WIDTH, NAME_MIN_WIDTH } from './WaypointRow';
 
 export const PoiRow = React.memo(function PoiRow({
   poi,
   units,
-  currentKm,
-  hikerOffTrail = false,
-  measured = null,
+  distance,
+  distanceMuted,
+  spokenDistance,
   onOpen,
 }: {
   poi: TrailPOI;
   units: DistanceUnit;
-  currentKm: number | null;
-  /** The hiker's fix is off the trail: level is not "Here". */
-  hikerOffTrail?: boolean;
-  /** "3.1 km on", while the list is measured from a place: shown instead. */
-  measured?: (RowLine & { back: boolean }) | null;
+  /** From the hiker, from the place measured from, or its km. */
+  distance: string;
+  /** Behind the hiker (or before the place measured from): drawn quieter. */
+  distanceMuted: boolean;
+  /** `distance` as said aloud. */
+  spokenDistance: string;
   onOpen: (poi: TrailPOI) => void;
 }) {
   const { colors } = useTheme();
   const name = poiDisplayName(poi);
-
-  // With a fix: signed distance from me. Without: the plain cumulative km.
-  // Same read as the waypoint rows, so a mixed list stays scannable.
-  const placeOffTrail = isPlaceOffTrail(poi.distanceFromTrail * 1000);
-  const signed =
-    currentKm != null
-      ? formatSignedDistance(poi.distanceAlongTrail - currentKm, units, {
-          offLine: hikerOffTrail || placeOffTrail,
-        })
-      : null;
-  const muted = measured ? measured.back : signed?.direction === 'behind';
-  const plainKm = formatDistance(poi.distanceAlongTrail, units);
 
   return (
     <Pressable
       onPress={() => onOpen(poi)}
       accessibilityRole="button"
       // The label replaces the row's own text for a screen reader, so it says it all.
-      accessibilityLabel={`Open ${name} (OpenStreetMap), ${poiCategoryLabel(poi.category)}, ${
-        measured?.spoken ?? signed?.label ?? `at ${plainKm}`
-      }${offTrailA11y(poi.distanceFromTrail * 1000, units)}`}
+      accessibilityLabel={`Open ${name} (OpenStreetMap), ${poiCategoryLabel(poi.category)}, ${spokenDistance}${offTrailA11y(poi.distanceFromTrail * 1000, units)}`}
       style={({ pressed }) => pressed && styles.pressed}
     >
       <View style={styles.row}>
@@ -76,10 +62,10 @@ export const PoiRow = React.memo(function PoiRow({
             <Text
               style={[
                 styles.distance,
-                { color: muted ? colors.textSecondary : colors.textPrimary },
+                { color: distanceMuted ? colors.textSecondary : colors.textPrimary },
               ]}
             >
-              {measured?.text ?? signed?.label ?? plainKm}
+              {distance}
             </Text>
           </View>
           <View style={styles.facts}>

@@ -77,6 +77,7 @@ import {
   isSameFocus,
   kmRangeInBounds,
 } from '../guide/guide-focus';
+import { createPlaceView } from '../guide/place-view';
 import { hasPois, useVisiblePois } from '../guide/use-visible-pois';
 import { useWaterStatus } from '../guide/use-water-status';
 import { useRoutesStore } from '../routes/routes-store';
@@ -683,19 +684,6 @@ export function MapPane() {
   // none of this belongs in render. `onRegionDidChange` is MapLibre's idle
   // event, so this is already debounced to "the user stopped moving the map".
   const visibleBoundsRef = useRef<ViewportBounds | null>(null);
-  const onVisibleBoundsChange = useCallback((box: ViewportBounds) => {
-    visibleBoundsRef.current = box;
-    const centre = { lat: (box.ne[1] + box.sw[1]) / 2, lon: (box.ne[0] + box.sw[0]) / 2 };
-    setViewCentre((prev) =>
-      prev && nzIsland(prev.lat, prev.lon) === nzIsland(centre.lat, centre.lon) ? prev : centre,
-    );
-  }, []);
-
-  // The scale bar re-renders itself from the camera; the pane only relays.
-  const scaleBarRef = useRef<ScaleBarHandle>(null);
-  const onCameraChange = useCallback((zoom: number, latitude: number) => {
-    scaleBarRef.current?.update(zoom, latitude);
-  }, []);
 
   // Which stretch of trail the viewport covers right now (null before the
   // camera has ever settled, or when the trail is off screen).
@@ -707,8 +695,35 @@ export function MapPane() {
     [displayPoints, totalKm],
   );
 
+  // "Show on map" from a list row: whether the map has been moved since.
+  const [placeView] = useState(createPlaceView);
+  const { onUserPan: navOnUserPan } = nav;
+  const onUserPan = useCallback(() => {
+    placeView.move();
+    navOnUserPan();
+  }, [placeView, navOnUserPan]);
+
+  const onVisibleBoundsChange = useCallback(
+    (box: ViewportBounds) => {
+      visibleBoundsRef.current = box;
+      placeView.settle(currentFocus());
+      const centre = { lat: (box.ne[1] + box.sw[1]) / 2, lon: (box.ne[0] + box.sw[0]) / 2 };
+      setViewCentre((prev) =>
+        prev && nzIsland(prev.lat, prev.lon) === nzIsland(centre.lat, centre.lon) ? prev : centre,
+      );
+    },
+    [placeView, currentFocus],
+  );
+
+  // The scale bar re-renders itself from the camera; the pane only relays.
+  const scaleBarRef = useRef<ScaleBarHandle>(null);
+  const onCameraChange = useCallback((zoom: number, latitude: number) => {
+    scaleBarRef.current?.update(zoom, latitude);
+  }, []);
+
   useGuidePaneFocus('map', {
     capture: currentFocus,
+    holdsPlace: () => placeView.holds(currentFocus()),
     apply: (focus) => {
       // Already looking at that stretch (typically because this map is where
       // the focus came from) — leave the camera alone rather than re-animating.
@@ -718,6 +733,7 @@ export function MapPane() {
     },
     showPoint: ({ lat, lon, accessPath: path }) => {
       setAccessPath(path ?? null);
+      placeView.show();
       // Frame the whole walk in, junction to place: centring on the place
       // alone can leave a few-km walk and its junction off screen.
       const box = path ? boundsForPath(path) : null;
@@ -754,7 +770,7 @@ export function MapPane() {
           heading={heading}
           puckStale={nav.fixQuality.stale || nav.fixQuality.vague}
           followMode={nav.mapMode === 'free' ? null : nav.mapMode}
-          onUserPan={nav.onUserPan}
+          onUserPan={onUserPan}
           navOverlay={nav.overlay}
           favoriteIds={favoriteSet}
           plannedResupplyIds={plannedResupplyIds ?? undefined}

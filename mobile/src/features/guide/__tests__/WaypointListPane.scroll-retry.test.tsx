@@ -80,6 +80,15 @@ function render(): ReactTestRenderer {
   return tree;
 }
 
+function pressScrollToMe(tree: ReactTestRenderer): void {
+  const button = tree.root.findAll(
+    (n: TestInstance) =>
+      n.props.accessibilityLabel === 'Scroll to my position' &&
+      typeof n.props.onPress === 'function',
+  )[0];
+  act(() => (button.props.onPress as () => void)());
+}
+
 /** The list's own failure callback, as FlatList would call it. */
 function failScroll(tree: ReactTestRenderer, index: number): void {
   const list = tree.root.findAll(
@@ -112,13 +121,8 @@ describe('WaypointListPane scrollToIndex retry', () => {
 
   it('retries the request as it was made', () => {
     const tree = render();
-    const button = tree.root.findAll(
-      (n: TestInstance) =>
-        n.props.accessibilityLabel === 'Scroll to my position' &&
-        typeof n.props.onPress === 'function',
-    )[0];
     scrollToIndex.mockClear();
-    act(() => (button.props.onPress as () => void)());
+    pressScrollToMe(tree);
     const [first] = scrollToIndex.mock.calls[0] as [{ index: number }];
     scrollToIndex.mockClear();
 
@@ -135,6 +139,7 @@ describe('WaypointListPane scrollToIndex retry', () => {
 
   it('does not retry after the pane unmounts', () => {
     const tree = render();
+    pressScrollToMe(tree);
     failScroll(tree, 1);
     act(() => tree.unmount());
     scrollToIndex.mockClear();

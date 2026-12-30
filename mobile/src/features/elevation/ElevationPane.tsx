@@ -54,6 +54,7 @@ import { useGuide } from '../guide/GuideContext';
 import { useGuidePaneFocus } from '../guide/GuideFocusContext';
 import { useGuidePositionContext } from '../guide/GuidePositionContext';
 import { focusAroundKm, isSameFocus } from '../guide/guide-focus';
+import { createPlaceView } from '../guide/place-view';
 import { orderedWaypoints } from '../guide/guide-trail';
 import { useVisiblePois } from '../guide/use-visible-pois';
 import { planDirectionOf } from '../plan/plan-stops';
@@ -272,21 +273,25 @@ export function ElevationPane() {
   // The profile's zoom window is already a focus window, so leaving hands it
   // over as-is; arriving zooms to the incoming section unless the profile is
   // effectively there already (which would fight a zoom the user just made).
+  const [placeView] = useState(createPlaceView);
   // `useGuidePaneFocus` re-reads these handlers on every render, so they can
   // close over `window` directly — no ref needed to keep them current.
   // The other panes speak main-route km; this one plots the route as planned,
   // so a window is carried across (the identity when no alternate is taken).
-  const applyFocus = (focus: KmWindow) => {
+  const applyFocus = (focus: KmWindow): KmWindow => {
     const onRoute = mainWindowToRoute(focus, route, planDirection);
     const next = clampWindow(onRoute.startKm, onRoute.endKm, totalKm);
-    if (isSameFocus(window, next)) return;
+    if (isSameFocus(window, next)) return window;
     setWindow(next);
+    return next;
   };
   useGuidePaneFocus('elevation', {
     capture: () => routeWindowToMain(window, route, planDirection),
     apply: applyFocus,
+    holdsPlace: () => placeView.holds(window),
     showKm: (km) => {
-      applyFocus(focusAroundKm(km, route.mainTotalDistance || totalKm));
+      placeView.show();
+      placeView.settle(applyFocus(focusAroundKm(km, route.mainTotalDistance || totalKm)));
       // Marked with the crosshair, as if it had been tapped. A place on a
       // stretch the plan bypasses is not on this trace, so nothing is marked.
       const routeKm = mainActiveKmToRoute(route, km, planDirection);

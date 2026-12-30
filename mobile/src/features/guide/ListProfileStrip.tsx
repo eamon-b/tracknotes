@@ -8,7 +8,8 @@
  * stretch the rows on screen cover, a tick per listed place in its family's
  * colour, the hiker's position and the place being measured from. A tap or a
  * sideways drag scrolls the list there, reading off the km, the elevation and
- * the nearest row on the way. To a screen reader it is one adjustable control
+ * the nearest row on the way; the list itself waits for the finger to pause or
+ * lift, since a scroll back may have to start it again (`use-row-scroll`). To a screen reader it is one adjustable control
  * that steps through the list a screenful at a time.
  *
  * Only this component listens to the rows on screen (`visible-range`), so a
@@ -69,6 +70,10 @@ const READOUT_LINGER_MS = 1500;
 /** Sideways travel that starts a scrub, and vertical travel that rules one out. */
 const SCRUB_START_PX = 6;
 const SCRUB_FAIL_PX = 14;
+/** Travel that rules out a tap, as on the full profile. */
+const TAP_MAX_PX = 12;
+/** How long a dragging finger rests before the list follows it. */
+const SCRUB_PAUSE_MS = 90;
 
 interface TrackPoint {
   dist: number;
@@ -127,7 +132,7 @@ function Strip({
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const [readout, setReadout] = useState<Readout | null>(null);
-  const onScreen = useSyncExternalStore(visible.subscribe, visible.get);
+  const band = useSyncExternalStore(visible.subscribe, visible.get);
 
   const onLayout = useCallback((e: LayoutChangeEvent) => {
     // A hidden pane is laid out at 0; keep the width it will come back to.
@@ -148,18 +153,30 @@ function Strip({
   });
   /** The row this drag last scrolled to, so a finger moving within one row scrolls once. */
   const scrubbedRowRef = useRef(-1);
-  const lingerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const clearLinger = useCallback(() => {
-    if (lingerRef.current) clearTimeout(lingerRef.current);
-    lingerRef.current = null;
+  /** Where the finger is, until the list has been scrolled there. */
+  const pendingKmRef = useRef<number | null>(null);
+  // One timer: the pause while the finger is down, the readout's linger after.
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearTimer = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
   }, []);
-  useEffect(() => clearLinger, [clearLinger]);
+  useEffect(() => clearTimer, [clearTimer]);
 
+  const scrollToFinger = useCallback(() => {
+    const km = pendingKmRef.current;
+    if (km == null) return;
+    pendingKmRef.current = null;
+    const s = latestRef.current;
+    const index = nearestRowIndex(s.rows, km);
+    if (index < 0 || index === scrubbedRowRef.current) return;
+    scrubbedRowRef.current = index;
+    s.onGoToRow(index);
+  }, []);
   const scrubTo = useCallback(
     (x: number) => {
       const s = latestRef.current;
       if (!(s.plot.chartWidth > 0)) return;
-      clearLinger();
       const km = stripKmAt(x, s.totalKm, s.plot);
       const index = nearestRowIndex(s.rows, km);
       setReadout({
@@ -168,17 +185,18 @@ function Strip({
         ele: nearestPointByKm(s.points, km)?.ele ?? null,
         name: index < 0 ? null : rowName(s.rows[index]),
       });
-      if (index < 0 || index === scrubbedRowRef.current) return;
-      scrubbedRowRef.current = index;
-      s.onGoToRow(index);
+      pendingKmRef.current = km;
+      clearTimer();
+      timerRef.current = setTimeout(scrollToFinger, SCRUB_PAUSE_MS);
     },
-    [clearLinger],
+    [clearTimer, scrollToFinger],
   );
   const endScrub = useCallback(() => {
+    scrollToFinger();
     scrubbedRowRef.current = -1;
-    clearLinger();
-    lingerRef.current = setTimeout(() => setReadout(null), READOUT_LINGER_MS);
-  }, [clearLinger]);
+    clearTimer();
+    timerRef.current = setTimeout(() => setReadout(null), READOUT_LINGER_MS);
+  }, [clearTimer, scrollToFinger]);
 
   const panConfig = useMemo<PanGestureConfig>(
     () => ({
@@ -201,6 +219,7 @@ function Strip({
   const tapConfig = useMemo<TapGestureConfig>(
     () => ({
       runOnJS: true,
+      maxDistance: TAP_MAX_PX,
       onDeactivate: (e) => {
         scrubTo(e.x);
         endScrub();
@@ -215,9 +234,6 @@ function Strip({
     if (event.nativeEvent.actionName === 'decrement') onStep(-1);
   };
 
-  // The rows on screen are reported by the list, which says nothing when a
-  // filter leaves it none.
-  const band = rows.length > 0 ? onScreen : null;
   const bandLeft = band ? stripXAt(band.startKm, totalKm, plot) : 0;
   const bandRight = band ? stripXAt(band.endKm, totalKm, plot) : 0;
   const bandWidth = Math.max(MIN_BAND_WIDTH, bandRight - bandLeft);

@@ -14,6 +14,10 @@
  * scrolled) simply leaves the previous focus standing, and a pane that is
  * already looking at the right stretch skips its own apply — see `isSameFocus`.
  *
+ * Going back from one place ("Map" or "Elevation" on a list row) is not a
+ * hand-off while the pane still shows that place: the pane that asked is left
+ * exactly as it was, not scrolled to the start of the ground around the place.
+ *
  * Handlers are registered through refs and the apply is deferred one frame, so
  * nothing here re-renders a pane: `apply` is an imperative nudge (a camera fit,
  * a `setWindow`, a `scrollToIndex`) delivered after the entering pane has been
@@ -34,6 +38,8 @@ export interface PaneFocusHandlers {
   showPoint?: (point: MapPoint) => void;
   /** Zoom to the ground around one place (the profile only), in guide-trail km. */
   showKm?: (km: number) => void;
+  /** Whether it still shows the place it was last asked for (`place-view`). */
+  holdsPlace?: () => boolean;
 }
 
 /** A place to centre the map on. */
@@ -92,6 +98,8 @@ export function GuideFocusProvider({
   const paneRef = useRef(pane);
   const handlersRef = useRef(new Map<GuidePaneKey, PaneFocusHandlers>());
   const focusRef = useRef<FocusWindow | null>(null);
+  /** The pane the one showing was entered from for one place, else null. */
+  const askedFromRef = useRef<GuidePaneKey | null>(null);
 
   const registerPane = useCallback((key: GuidePaneKey, handlers: PaneFocusHandlers) => {
     handlersRef.current.set(key, handlers);
@@ -106,6 +114,15 @@ export function GuideFocusProvider({
     (next: GuidePaneKey) => {
       const from = paneRef.current;
       if (from === next) return;
+
+      const goingBack =
+        askedFromRef.current === next && handlersRef.current.get(from)?.holdsPlace?.();
+      askedFromRef.current = null;
+      if (goingBack) {
+        paneRef.current = next;
+        setPane(next);
+        return;
+      }
 
       const captured = handlersRef.current.get(from)?.capture?.();
       if (isValidFocus(captured)) focusRef.current = captured;
@@ -123,6 +140,8 @@ export function GuideFocusProvider({
   // Go to a pane for one place in it, so without the `apply` a plain switch does.
   const enterPane = useCallback((next: GuidePaneKey) => {
     const from = paneRef.current;
+    // Another place on the pane already showing: not the one it was entered for.
+    askedFromRef.current = from === next ? null : from;
     if (from === next) return;
     const captured = handlersRef.current.get(from)?.capture?.();
     if (isValidFocus(captured)) focusRef.current = captured;
@@ -195,6 +214,7 @@ export function useGuidePaneFocus(pane: GuidePaneKey, handlers: PaneFocusHandler
       apply: (focus) => handlersRef.current.apply?.(focus),
       showPoint: (point) => handlersRef.current.showPoint?.(point),
       showKm: (km) => handlersRef.current.showKm?.(km),
+      holdsPlace: () => handlersRef.current.holdsPlace?.() ?? false,
     });
   }, [pane, registerPane]);
 }

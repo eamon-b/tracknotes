@@ -25,10 +25,11 @@ jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 
 let mockGuideTrail: unknown;
 let mockTrailId = 'heysen';
+let mockDirection = 'default';
 jest.mock('../GuideContext', () => ({
   useGuide: () => ({
     trailId: mockTrailId,
-    direction: 'default',
+    direction: mockDirection,
     baseTrail: mockGuideTrail,
     trail: mockGuideTrail,
   }),
@@ -74,7 +75,7 @@ jest.mock('@shopify/react-native-skia', () => {
   };
 });
 
-type GestureCallbacks = Record<string, (e: { x: number }) => void>;
+type GestureCallbacks = Record<string, (e: { x: number }) => void> & { maxDistance?: number };
 const mockGestures: Record<string, GestureCallbacks[]> = { pan: [], tap: [] };
 jest.mock('react-native-gesture-handler', () => ({
   GestureDetector: ({ children }: { children: unknown }) => children,
@@ -122,14 +123,21 @@ const trail = {
 
 const showPoint = jest.fn();
 const showKm = jest.fn();
+let otherPaneHolds: boolean;
 let pane: string;
+let goTo: (next: 'map' | 'elevation' | 'list') => void;
 
 function OtherPanes() {
   useGuidePaneFocus('map', { showPoint });
-  useGuidePaneFocus('elevation', { showKm });
+  useGuidePaneFocus('elevation', {
+    showKm,
+    capture: () => ({ startKm: 19, endKm: 29 }),
+    holdsPlace: () => otherPaneHolds,
+  });
   const focus = useGuideFocus();
   React.useEffect(() => {
     pane = focus.pane;
+    goTo = focus.switchPane;
   });
   return null;
 }
@@ -221,6 +229,9 @@ beforeEach(() => {
   mockGestures.tap.length = 0;
   mockPosition = { currentKm: null, status: 'no-permission' };
   mockTrailId = 'heysen';
+  mockDirection = 'default';
+  mockPois.length = 0;
+  otherPaneHolds = true;
   mockGuideTrail = trail;
   scrollToIndex = jest.spyOn(FlatList.prototype, 'scrollToIndex').mockImplementation(() => {});
 });
@@ -235,25 +246,53 @@ afterEach(() => {
 
 const open = () => (mounted = render());
 
+/** The FlatList itself, to tell a new list from the same one with other rows. */
+const listInstance = (tree: ReactTestRenderer) =>
+  (tree.root.findAllByType(FlatList)[0] as unknown as { instance: unknown }).instance;
+/** Long enough for a resting finger to scroll the list, not for the readout to go. */
+const pause = () => act(() => jest.advanceTimersByTime(100));
+
 describe('the profile strip', () => {
-  it('scrolls the list to the row nearest a drag, once a row, and reads it off', () => {
+  it('scrolls the list where a drag pauses or lifts, once a row, and reads it off', () => {
     const tree = open();
-    gesture('pan', 'onActivate', 16 + 98);
+    // Moving, only the readout follows the finger.
+    gesture('pan', 'onActivate', 16 + 150);
+    gesture('pan', 'onUpdate', 16 + 98);
+    expect(scrollToIndex).not.toHaveBeenCalled();
+    expect(texts(tree)).toContain('9.8 km');
+    pause();
+    expect(scrollToIndex).toHaveBeenCalledTimes(1);
     expect(scrollToIndex).toHaveBeenLastCalledWith({ index: 1, viewPosition: 0, animated: false });
     expect(texts(tree)).toContain('Kennedy Creek');
     expect(texts(tree)).toContain('9.8 km');
     expect(texts(tree)).toContain(' · 200 m');
 
     gesture('pan', 'onUpdate', 16 + 101);
+    pause();
     expect(scrollToIndex).toHaveBeenCalledTimes(1);
     gesture('pan', 'onUpdate', 16 + 199);
+    gesture('pan', 'onDeactivate', 16 + 199);
+    expect(scrollToIndex).toHaveBeenCalledTimes(2);
     expect(scrollToIndex).toHaveBeenLastCalledWith({ index: 2, viewPosition: 0, animated: false });
 
     // The readout outlasts the finger, then goes.
-    gesture('pan', 'onDeactivate', 16 + 199);
     expect(texts(tree)).toContain('19.9 km');
     act(() => jest.advanceTimersByTime(2000));
     expect(texts(tree)).not.toContain('19.9 km');
+    expect(scrollToIndex).toHaveBeenCalledTimes(2);
+  });
+
+  it('scrolls nothing once the pane has gone mid-drag', () => {
+    const tree = open();
+    gesture('pan', 'onActivate', 16 + 98);
+    act(() => tree.unmount());
+    mounted = null;
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('does not take a short flick for a tap', () => {
+    open();
+    expect(mockGestures.tap[0].maxDistance).toBe(12);
   });
 
   it('scrolls on a tap', () => {
@@ -295,6 +334,23 @@ describe('the profile strip', () => {
     });
     // The same props object: neither the pane nor the list has rendered again.
     expect(tree.root.findAllByType(FlatList)[0].props).toBe(before);
+  });
+
+  it('drops the band when the last row is passed', () => {
+    mockPosition = { currentKm: 27, status: 'fix' };
+    const tree = open();
+    const list = tree.root.findAllByType(FlatList)[0];
+    act(() =>
+      (list.props.onViewableItemsChanged as (e: unknown) => void)({
+        viewableItems: (list.props.data as unknown[]).map((item) => ({ item })),
+      }),
+    );
+    expect(tree.root.findAll((n) => n.props.testID === 'list-strip-band')).not.toHaveLength(0);
+    mockPosition = { currentKm: 29, status: 'fix' };
+    act(() => tree.update(<Guide />));
+    expect(rowNames(tree)).toEqual([]);
+    expect(tree.root.findAll((n) => n.props.testID === 'list-strip-band')).toHaveLength(0);
+    expect(strip(tree).props.accessibilityValue).toEqual({ text: '30.0 km in all' });
   });
 
   it('steps through the list for a screen reader', () => {
@@ -359,6 +415,20 @@ describe('the profile strip', () => {
     gesture('tap', 'onDeactivate', 16 + 51);
     expect(scrollToIndex).toHaveBeenCalledWith({ index: 1, viewPosition: 0, animated: false });
 
+    // Rows put back above while a scroll waits for layout do not misplace it.
+    scrollToIndex.mockImplementationOnce((request: { index: number }) =>
+      (list().props.onScrollToIndexFailed as (info: unknown) => void)({
+        index: request.index,
+        averageItemLength: 80,
+        highestMeasuredFrameIndex: 9,
+      }),
+    );
+    gesture('tap', 'onDeactivate', 16 + 70);
+    act(() => (list().props.onStartReached as () => void)());
+    expect(keys()[0]).toBe('w10');
+    act(() => jest.advanceTimersByTime(200));
+    expect(scrollToIndex).toHaveBeenLastCalledWith({ index: 60, viewPosition: 0, animated: false });
+
     // Another filter is another list, whole again.
     pressChip(tree, 'Camp');
     pressChip(tree, 'All');
@@ -374,6 +444,53 @@ describe('the profile strip', () => {
     flush();
     expect(strip(mounted!)).toBeUndefined();
     expect(rowNames(mounted!)).toHaveLength(6);
+  });
+});
+
+describe('the list itself', () => {
+  it('starts afresh for other rows: a filter, a search, a fold, the other direction', () => {
+    mockPosition = { currentKm: 21, status: 'fix' };
+    const tree = open();
+    const seen = [listInstance(tree)];
+    const expectNew = () => {
+      expect(seen).not.toContain(listInstance(tree));
+      seen.push(listInstance(tree));
+    };
+    pressChip(tree, 'Shelter');
+    expectNew();
+    pressChip(tree, 'All');
+    expectNew();
+    const [header] = tree.root.findAll(
+      (n) =>
+        typeof n.props.onPress === 'function' &&
+        n.props.children !== undefined &&
+        n.findAll((c) => c.props.children === 'Show 3 previous').length > 0,
+    );
+    act(() => (header.props.onPress as () => void)());
+    expectNew();
+    mockDirection = 'reversed';
+    act(() => tree.update(<Guide />));
+    expectNew();
+    press(tree, 'Search by name');
+    act(() =>
+      (tree.root.findAllByType(TextInput)[0].props.onChangeText as (text: string) => void)('hut'),
+    );
+    expectNew();
+    // The new one still reports its rows, and scrolls.
+    gesture('tap', 'onDeactivate', 16 + 240);
+    expect(scrollToIndex.mock.contexts.at(-1)).toBe(listInstance(tree));
+  });
+
+  it('stays the same one through a GPS fix, an opened row and measuring', () => {
+    mockPosition = { currentKm: 1, status: 'fix' };
+    const tree = open();
+    const list = listInstance(tree);
+    mockPosition = { currentKm: 11, status: 'fix' };
+    act(() => tree.update(<Guide />));
+    expect(rowNames(tree)).not.toContain('Kennedy Creek');
+    press(tree, 'More about Ridge Camp');
+    press(tree, 'Measure from Ridge Camp');
+    expect(listInstance(tree)).toBe(list);
   });
 });
 
@@ -465,13 +582,46 @@ describe('an open row', () => {
     expect(showKm).toHaveBeenCalledWith(24);
   });
 
+  it('is still there on the way back, unless the other pane was moved', () => {
+    mockPosition = { currentKm: 21, status: 'fix' };
+    const tree = open();
+    press(tree, 'More about Stone Hut');
+    press(tree, 'Show Stone Hut on elevation profile');
+    act(() => goTo('list'));
+    flush();
+    expect(pane).toBe('list');
+    expect(scrollToIndex).not.toHaveBeenCalled();
+    expect(rowNames(tree)).not.toContain('Ridge Camp');
+
+    press(tree, 'Show Stone Hut on elevation profile');
+    otherPaneHolds = false;
+    act(() => goTo('list'));
+    flush();
+    // From km 19, which is behind the hiker, so unfolded.
+    expect(rowNames(tree)).toContain('Ridge Camp');
+    expect(scrollToIndex).toHaveBeenLastCalledWith({ index: 2, viewPosition: 0, animated: false });
+  });
+
   it('redraws only the rows whose words change', () => {
     mockPosition = { currentKm: 1, status: 'fix' };
+    mockPois.push({
+      id: 1,
+      type: 'node',
+      category: 'restaurant',
+      name: 'Bakery',
+      lat: 0,
+      lon: 0.15,
+      tags: {},
+      distanceAlongTrail: 15,
+      distanceFromTrail: 0,
+    });
     const tree = open();
     const before = { ...mockIconDraws };
     press(tree, 'More about Ridge Camp');
     expect(mockIconDraws.creek).toBe(before.creek);
     expect(mockIconDraws.campsite).toBe(before.campsite + 1);
+    expect(before.restaurant).toBeGreaterThan(0);
+    expect(mockIconDraws.restaurant).toBe(before.restaurant);
 
     // A fix 10 m on: no figure moves, so no row draws.
     const settled = { ...mockIconDraws };
