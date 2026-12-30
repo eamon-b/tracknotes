@@ -183,6 +183,41 @@ describe('foreground only', () => {
     }
   });
 
+  it('keeps trying after another screen asks for location and is refused', async () => {
+    const { emit } = captureAppState();
+    Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true });
+    const a = jest.fn();
+    await startLocationTracking(a);
+    jest.useFakeTimers();
+    try {
+      watch.mockImplementation(() => Promise.reject(new Error('location is off')));
+      emit('background');
+      emit('active');
+      await jest.advanceTimersByTimeAsync(0);
+
+      // The second subscriber's start puts up the settings dialog, which is
+      // still open when the first one's retry comes round, and is dismissed.
+      let dismiss!: (err: Error) => void;
+      watch.mockImplementation(() => new Promise((_resolve, reject) => (dismiss = reject)));
+      const second = expect(startLocationTracking(jest.fn())).rejects.toThrow('dismissed');
+      await jest.advanceTimersByTimeAsync(WATCH_RETRY_MS);
+      dismiss(new Error('dismissed'));
+      await second;
+
+      let report!: WatchCallback;
+      watch.mockImplementation((_options: unknown, cb: WatchCallback) => {
+        report = cb;
+        return Promise.resolve({ remove: jest.fn() });
+      });
+      await jest.advanceTimersByTimeAsync(WATCH_RETRY_MS);
+      expect(report).toBeDefined();
+      report(fix(-37));
+      expect(a).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('does not start the OS watch while the app is in the background', async () => {
     const { emit } = captureAppState();
     Object.defineProperty(AppState, 'currentState', { value: 'background', configurable: true });
