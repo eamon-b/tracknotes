@@ -175,6 +175,19 @@ describe('imported-trail-store — paths', () => {
 // ---------------------------------------------------------------------------
 
 describe('saveImportedTrail', () => {
+  it('keeps the only copy when a swap was cut short and the phone is now full', async () => {
+    const db = await createMigratedTestDb();
+    await saveImportedTrail(db as never, makeTrail(), META);
+    // The app was killed between the delete and the rename.
+    const live = 'file:///mock/document/trails/u_abc123.json';
+    mockFiles[`${live}.tmp`] = mockFiles[live];
+    delete mockFiles[live];
+
+    mockDiskFull = true;
+    await expect(saveImportedTrailPois('u_abc123', [])).rejects.toThrow('ENOSPC');
+    expect(await readImportedTrail('u_abc123')).toEqual(makeTrail());
+  });
+
   it('creates the trails directory, writes the file, then registers the row', async () => {
     const db = await createMigratedTestDb();
     const trail = makeTrail();
