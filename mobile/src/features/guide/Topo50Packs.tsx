@@ -79,6 +79,12 @@ function Topo50PackCard({ section, baseUrl }: { section: NzTopo50SectionPack; ba
       download.state === 'absent' ? 0 : tileManager.getTrailStatus(section.packId).totalSizeBytes,
     [section.packId, download.state],
   );
+  // What an interrupted download left: re-read when one ends or the pack is
+  // deleted (either replaces `download`), not on progress ticks.
+  const keptBytes = useMemo(
+    () => (download.downloading ? 0 : tileManager.getKeptDownloadBytes(section.packId)),
+    [section.packId, download],
+  );
   // A finished download re-derives the update badge rather than guessing it.
   useEffect(() => {
     if (baseUrl && !download.downloading && download.state === 'complete') {
@@ -89,6 +95,7 @@ function Topo50PackCard({ section, baseUrl }: { section: NzTopo50SectionPack; ba
   const model = topo50CardModel(section, download, {
     configured: baseUrl.length > 0,
     sizeOnDisk,
+    keptBytes,
   });
 
   return (
