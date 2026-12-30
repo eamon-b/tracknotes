@@ -604,6 +604,18 @@ function fetchDemForCells(cells: WorldCell[], args: CliArgs): void {
 // --- Pipeline steps ---
 
 /**
+ * gdalbuildvrt flags that keep the mosaic on the DEM's own pixel grid.
+ *
+ * GLO-30 pixels are 1 arc-second wide to 50° and wider beyond it. Left to its
+ * default (`average`), gdalbuildvrt picks a width between the two for a shard
+ * that holds both, and copies pixels into it by nearest neighbour: heights then
+ * slide up to half a pixel east or west and jump back, over and over along each
+ * parallel. `highest` keeps the 1 arc-second tiles exact and `bilinear` places
+ * the wider ones properly.
+ */
+export const DEM_MOSAIC_ARGS = ['-resolution', 'highest', '-r', 'bilinear', '-vrtnodata', '-9999'] as const;
+
+/**
  * Build a VRT mosaic of ALL DEM tiles in the GLO-30 dir.
  *
  * The parent rebuilds this every run: a VRT left over from an earlier run would
@@ -626,7 +638,7 @@ function buildDemMosaic(demDir: string, vrtPath: string, verbose: boolean): void
   // command-line length limits — world-wide this is ~26,000 tiles.
   const listPath = vrtPath.replace(/\.vrt$/, '_files.txt');
   fs.writeFileSync(listPath, demFiles.map(f => path.join(demDir, f)).join('\n'));
-  run(`gdalbuildvrt -vrtnodata -9999 -input_file_list "${listPath}" "${vrtPath}"`, { verbose });
+  run(`gdalbuildvrt ${DEM_MOSAIC_ARGS.join(' ')} -input_file_list "${listPath}" "${vrtPath}"`, { verbose });
   fs.unlinkSync(listPath);
 
   console.log(`  ✓ VRT mosaic: ${vrtPath}`);

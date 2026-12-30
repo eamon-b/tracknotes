@@ -181,6 +181,16 @@ shard's tier files are still on disk. A world build normally deletes them
 (`--clean-work`), and then a re-tune is a full rebuild from the DEM. The experiment's
 `baseline` variant mirrors these flags; `legacy-simp-14` is the old bundle.
 
+**Found 2026-12-30: contours in Australia and New Zealand slide east and west.**
+The live `oceania` tiles sit up to half a DEM pixel (about 11 m at 43°S) off
+their source heights, drifting along each parallel and jumping back every 0.44°
+of longitude. The shard includes islands south of 50°S, whose GLO-30 pixels are
+wider, and `gdalbuildvrt`'s default `-resolution average` stretched the whole
+mosaic to a width between the two. Spot checks on the CDT, Nepal and Shikoku
+showed no shift; other shards that cross 50° were not checked. The build now
+passes `-resolution highest -r bilinear` (`DEM_MOSAIC_ARGS`). Live tiles keep the
+shift until `oceania` is rebuilt from the DEM and the world is rejoined.
+
 **Found 2026-10-12: the zoom tiers were never applied.** tippecanoe's
 `-L {"file","layer"}` object has no `minzoom` key, so every build so far — the
 live `australia.pmtiles`, the live `world.pmtiles` and every offline pack —
