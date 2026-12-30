@@ -7,7 +7,7 @@ import { ThemeProvider, useTheme } from '../src/theme';
 import { HeaderActions, HeaderIconButton } from '../src/navigation/HeaderIconButton';
 import { DeadEndScreen } from '../src/navigation/DeadEndScreen';
 import { pickGpxFile } from '../src/features/import/import-gpx';
-import { useIncomingFile } from '../src/features/import/incoming-file';
+import { forgetLaunchUrl, useIncomingFile } from '../src/features/import/incoming-file';
 import { registerPlanSync, unregisterPlanSync } from '../src/sync/plan-sync';
 import { useTrailDataUpdates } from '../src/hooks/useTrailDataUpdates';
 // Also defines the background-location task, which TaskManager needs at load.
@@ -151,7 +151,8 @@ export default function RootLayout() {
  * launch, since a launch opens that guide: the hiker loses every other guide
  * with it. The way out goes to My Guides before remounting the stack, so a crash
  * on the screen a link opened is not drawn again (the launch's own jump to the
- * current guide happens once per process).
+ * current guide happens once per process, and a file that started the app is not
+ * imported again: `forgetLaunchUrl`).
  *
  * Outside `RootLayout`, so it brings its own theme.
  */
@@ -165,6 +166,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
         action="Go to My Guides"
         onAction={() => {
           router.dismissTo('/');
+          forgetLaunchUrl();
           void retry();
         }}
       />

@@ -190,6 +190,19 @@ interface Delivery {
   at: number;
 }
 
+/** Set by {@link forgetLaunchUrl} for the next mount of {@link useIncomingUrl}. */
+let launchUrlForgotten = false;
+
+/**
+ * The root layout is about to be mounted again in a running app, after a
+ * crash. The OS goes on reporting the launch URL for as long as the app runs,
+ * so without this a file that started the app would open its review again, and
+ * one whose review is what crashed would leave no way out of the crash screen.
+ */
+export function forgetLaunchUrl(): void {
+  launchUrlForgotten = true;
+}
+
 /**
  * The launch URL, then every URL delivered to the running app, each as its own
  * {@link Delivery}. Not `expo-linking`'s `useURL`: that is state keyed on the
@@ -208,6 +221,9 @@ function useIncomingUrl(): Delivery | null {
         prev && prev.url === url && at - prev.at < REPEAT_DELIVERY_MS ? prev : { url, at },
       );
     };
+    // Read once: an Android activity started afresh has a launch URL of its own.
+    const forgotten = launchUrlForgotten;
+    launchUrlForgotten = false;
     let sawEvent = false;
     const subscription = addEventListener('url', ({ url }) => {
       sawEvent = true;
@@ -216,7 +232,7 @@ function useIncomingUrl(): Delivery | null {
     getInitialURL().then(
       (url) => {
         // An event that got here first is the newer of the two.
-        if (url && !sawEvent) deliver(url);
+        if (url && !sawEvent && !forgotten) deliver(url);
       },
       () => undefined,
     );

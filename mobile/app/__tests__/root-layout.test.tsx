@@ -13,12 +13,13 @@ import { inMemoryContext } from 'expo-router/build/testing-library/context-stubs
 import * as RootLayoutModule from '../_layout';
 import * as NativeIntent from '../+native-intent';
 import * as NotFound from '../+not-found';
-import { useIncomingFile } from '../../src/features/import/incoming-file';
+import { forgetLaunchUrl, useIncomingFile } from '../../src/features/import/incoming-file';
 
 let mockUrl: string | null = null;
 let mockUrlListener: ((event: { url: string }) => void) | null = null;
 jest.mock('expo-linking', () => ({
   getLinkingURL: () => mockUrl,
+  getInitialURL: async () => mockUrl,
   createURL: (path: string) => `tracknotes://${path}`,
   unwrapDevLaunchURL: (url: string) => url,
   addEventListener: (_type: string, listener: (event: { url: string }) => void) => {
@@ -33,8 +34,26 @@ jest.mock(
 );
 
 // The layout's launch work, none of it about navigation.
-jest.mock('../../src/features/import/incoming-file', () => ({ useIncomingFile: jest.fn() }));
-jest.mock('../../src/features/import/import-gpx', () => ({ pickGpxFile: jest.fn() }));
+jest.mock('../../src/features/import/incoming-file', () => ({
+  useIncomingFile: jest.fn(),
+  forgetLaunchUrl: jest.fn(),
+}));
+jest.mock('expo-file-system', () => ({
+  File: class {
+    uri = 'file:///cache/incoming.gpx';
+    text = async () => '<gpx/>';
+    writeSync = () => undefined;
+  },
+  Directory: class {
+    exists = false;
+    create = () => undefined;
+  },
+  Paths: { cache: 'file:///cache' },
+}));
+jest.mock('../../src/features/import/import-gpx', () => ({
+  pickGpxFile: jest.fn(),
+  detectImportFormat: () => 'gpx',
+}));
 jest.mock('../../src/sync/plan-sync', () => ({
   registerPlanSync: jest.fn(),
   unregisterPlanSync: jest.fn(),
@@ -53,7 +72,10 @@ function screen(name: string) {
   };
 }
 
+let importCrashes = false;
+
 function ImportScreen() {
+  if (importCrashes) throw new Error('This file breaks the review');
   useEffect(() => {
     importMounted();
   }, []);
@@ -106,6 +128,7 @@ async function press(tree: ReactTestRenderer, label: string): Promise<void> {
 
 beforeEach(() => {
   guideCrashes = false;
+  importCrashes = false;
   jest.clearAllMocks();
 });
 
@@ -183,6 +206,29 @@ describe('a screen that crashes', () => {
 
     await press(tree, 'Go to My Guides');
     expect(texts(tree)).toEqual(['HOME']);
+  });
+
+  it('is left behind when it is the review of the file that started the app', async () => {
+    importCrashes = true;
+    // The real hook: the way out remounts the layout, and with it this.
+    const actual = jest.requireActual<typeof import('../../src/features/import/incoming-file')>(
+      '../../src/features/import/incoming-file',
+    );
+    jest.mocked(useIncomingFile).mockImplementation(actual.useIncomingFile);
+    jest.mocked(forgetLaunchUrl).mockImplementation(actual.forgetLaunchUrl);
+    try {
+      const tree = await launch(FILE);
+      const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+      await settle();
+      expect(texts(tree)).toContain('This file breaks the review');
+
+      await press(tree, 'Go to My Guides');
+      await settle();
+      expect(texts(tree)).toEqual(['HOME']);
+    } finally {
+      jest.mocked(useIncomingFile).mockReset();
+      jest.mocked(forgetLaunchUrl).mockReset();
+    }
   });
 
   it('is left behind even when a link started the app on it', async () => {
