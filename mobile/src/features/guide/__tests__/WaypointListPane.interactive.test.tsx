@@ -422,7 +422,7 @@ describe('an open row', () => {
     expect(byLabel(tree, 'Next water: Far Tank, 8.0 km')).not.toHaveLength(0);
     expect(byLabel(tree, 'Next camp, hut or town: Stone Hut, 4.0 km')).not.toHaveLength(0);
     expect(byLabel(tree, /^Next food/)).toHaveLength(0);
-    expect(texts(tree)).toContain('none further on');
+    expect(texts(tree)).toContain('none listed further on');
   });
 
   it('scrolls to the next place when it is listed', () => {

@@ -423,7 +423,7 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
       label: NEXT_NEED_LABELS[need],
       text:
         waypoint == null || km == null
-          ? 'none further on'
+          ? 'none listed further on'
           : `${waypoint.name}, ${formatDistance(km, units)}` +
             offTrailA11y(placeOffTrailM.get(waypoint), units),
       key: waypoint == null ? null : orderedRows[at].key,
