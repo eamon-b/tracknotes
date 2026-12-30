@@ -118,7 +118,8 @@ To check against DOC before release:
 - Hump Ridge: the Percy Burn and Edwin Burn viaducts closed in February 2026, and the detour tracks are in neither DOC's nor OSM's data (checked again 13 Dec 2026, with the 1 m LiDAR DEM, which does not cover the area), so the line still crosses the viaducts and the closure is in the description and on both viaduct waypoints; LINZ's Topo50 track centrelines (layer 50364) are the source left to try.
 - Te Paki: DOC lists the eastern half, Kapowairua to Cape Reinga, as closed after the 2023 storms, so the trail is only the open western half, Cape Reinga to Te Paki Stream (23.4 km); add the eastern half back when DOC reopens it.
 - Aotea: DOC lists the lower Kaiaraara Track as closed, so the main route takes the South Fork Track.
-- Tongariro Northern Circuit: Oturere Hut is added by hand, as DOC's data marks it closed.
+- Tongariro Northern Circuit: Oturere Hut is added by hand, as DOC's data marked it closed.
+  DOC's [18 December 2026 release](https://www.doc.govt.nz/news/media-releases/2026-media-releases/new-oturere-hut-celebrates-tongariro-national-park-landscape-and-heritage/) says the new hut opened that day and the circuit is "now fully open, including the Mangatepopo Track", and its track data (edited 24 Dec 2026) lists that track as open.
 - Taranaki: the Oaonui Track is marked closed in DOC's data but kept on the route.
 - Rakiura North West Circuit: hunters' huts are left out, and whether Smoky Hut belongs is unsettled.
 - Dusky: how the huts are booked is not stated on DOC's page.
