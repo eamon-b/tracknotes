@@ -77,6 +77,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   guards CSV cells against spreadsheet formula injection.
   The CSV starts with a byte order mark (`csvBlob`) so Excel reads it as UTF-8, and names the direction its km run.
   Both files carry the waypoints on alternates and side trips: the GPX those not already on the main or off-trail list, each once, the CSV every route's own list (left out under a filter, like the routes).
+  A route with no junction on the trail counts its waypoints' km from its own start, so the CSV leaves their Total blank.
   The export row (`.export-buttons` in `trail-template.html`, `my-trail.html` and `community-route.html`) also has "For your watch" (`#export-watch-btn`), which opens the watch dialog below on `trailState.currentTrail` (the direction the page shows, with no plan and so no per-day range; the main route only, since this page lists alternates beside the route and does not splice them in), and a line under the row says the GPX download is not sized for a watch
 - `trails/climate-template.html` - Template for climate data pages.
   The three driest and two wettest months are labelled in words and shaded amber and blue, never as good and bad: the driest months of a southern trail can be its fire-season closure.

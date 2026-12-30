@@ -2665,24 +2665,30 @@ function exportDatasheet(trail: Trail): void {
   }
 
   // The places on those routes, as each route's own table lists them. Total is
-  // trail km: the junction's, plus the walk along the route.
+  // trail km: the junction's, plus the walk along the route. A route with no
+  // junction on the trail (Te Araroa's Rangitata bypass) counts its km from its
+  // own start, so it has no Total to give.
   const variantStops = isFiltered
     ? []
     : [...(alternates || []), ...(sideTrips || [])].flatMap(route =>
-        (route.waypoints || []).map(wp => ({ route: route.name || 'Unnamed', wp }))
+        (route.waypoints || []).map(wp => ({
+          route: route.name || 'Unnamed',
+          totalKm: route.startDistance == null ? undefined : wp.totalDistance,
+          wp,
+        }))
       );
   if (variantStops.length > 0) {
     lines.push('');
     lines.push('# Waypoints on Alternates and Side Trips');
     lines.push('Route,Location,Type,Elevation (m),Distance (km),Total (km),Gain (m),Loss (m),Notes');
-    for (const { route, wp } of variantStops) {
+    for (const { route, totalKm, wp } of variantStops) {
       const row = [
         csvQuote(route),
         csvQuote(wp.name || 'Unnamed'),
         csvQuote(wp.type || 'waypoint'),
         wp.elevation ?? '',
         wp.distance?.toFixed(1) ?? '',
-        wp.totalDistance?.toFixed(1) ?? '',
+        totalKm?.toFixed(1) ?? '',
         wp.ascent ?? '',
         wp.descent ?? '',
         csvQuote(wp.description || ''),
