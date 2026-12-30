@@ -39,6 +39,14 @@ describe('undoStopEdit', () => {
     expect(offer.undo(elsewhere)).toBe(elsewhere);
   });
 
+  it('does not put a stop back beside another one at the same km', () => {
+    // Another tab has since picked the other camp there: two stops at one km
+    // is a plan the server refuses (`duplicate_stop_km`).
+    const offer = undoStopEdit(doc([stop('hut', 10)]), doc([]))!;
+    const elsewhere = doc([stop('camp', 10)]);
+    expect(offer.undo(elsewhere)).toBe(elsewhere);
+  });
+
   it('is a no-op on a copy that already has the stop, and null when no stop changed', () => {
     const offer = undoStopEdit(doc([stop('a', 1)]), doc([]))!;
     const restored = doc([stop('a', 1, { nights: 2 })]);
