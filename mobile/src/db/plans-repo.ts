@@ -19,7 +19,8 @@
  *   the next local edit replaces it, and a server copy still can.
  * - **Last-writer-wins on `updatedAt`.** `upsertServer` only lands a copy that
  *   is strictly newer than what is stored, which is the same conflict rule
- *   comments use. `upsertLocal` always wins: it IS this device's newest edit.
+ *   comments use. `upsertLocal` wins whatever the stamps: it IS this device's
+ *   newest edit (made on the stored copy, which `madeFrom` checks).
  *
  * A trail may hold several live plans (schema v10 dropped the one-per-trail
  * index). One of them is ACTIVE on this phone — the plan every screen reads
@@ -157,10 +158,20 @@ export async function getById(db: SqlDatabase, id: string): Promise<StoredPlan |
   return row ? parseRow(row) : null;
 }
 
-async function write(db: SqlDatabase, doc: PlanDocument, source: PlanSource): Promise<void> {
+async function write(
+  db: SqlDatabase,
+  doc: PlanDocument,
+  source: PlanSource,
+  madeFrom?: string,
+): Promise<boolean> {
   // Serialised with every other transaction on the connection: a sync ack and
   // a tap's edit routinely overlap, and a nested BEGIN would throw one away.
-  await withTransaction(db, async (tx) => {
+  return withTransaction(db, async (tx) => {
+    if (madeFrom !== undefined) {
+      const row = await rowById(tx, doc.id);
+      const live = row && row.deleted_at === null ? parseRow(row) : null;
+      if (live && live.document.updatedAt !== madeFrom) return false;
+    }
     // The trail's other plans are left alone: since #400 they are plans of
     // their own, not stale copies of this one.
     await tx.runAsync(
@@ -174,6 +185,7 @@ async function write(db: SqlDatabase, doc: PlanDocument, source: PlanSource): Pr
          deleted_at = NULL`,
       [doc.id, doc.trailId, JSON.stringify(doc), doc.updatedAt, source],
     );
+    return true;
   });
 }
 
@@ -181,9 +193,19 @@ async function write(db: SqlDatabase, doc: PlanDocument, source: PlanSource): Pr
  * Store a document this device just edited. Unconditional: a local edit is by
  * definition newer than whatever it was made from, and it is the outbox's job
  * to reconcile it with the server.
+ *
+ * With `madeFrom` (the `updatedAt` of the copy the edit was made on) nothing is
+ * written when the live row is no longer that copy: a pull's write can land
+ * between the caller's read and this one, and the edit would replace it.
+ *
+ * @returns false when the row had moved on, so the edit must be made again.
  */
-export async function upsertLocal(db: SqlDatabase, doc: PlanDocument): Promise<void> {
-  await write(db, doc, 'local');
+export async function upsertLocal(
+  db: SqlDatabase,
+  doc: PlanDocument,
+  madeFrom?: string,
+): Promise<boolean> {
+  return write(db, doc, 'local', madeFrom);
 }
 
 /**
