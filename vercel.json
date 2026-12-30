@@ -1,5 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/trails/:dir([^/.]+)",
+      "destination": "/trails/:dir/",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/.well-known/apple-app-site-association",

@@ -8,6 +8,8 @@ keep this file in step with the code it describes.
 The site and the app are both **Tracknotes**, and the site is served at `https://tracknotes.info` (the Vercel project; `trail-maps.vercel.app` is retired and nothing keeps it working).
 Every page title ends ` - Tracknotes`, except the landing page's (`Tracknotes - Long-Distance Hiking Trail Guides`) and the two standalone policy pages in `public/` (`Tracknotes Privacy Policy`, `Tracknotes Terms of Service`).
 The origin is written down in two places that must move together: `SITE_ORIGIN` in `src/lib/contribution-licence.ts` (the privacy and terms links the app and store listings use) and `SITE_BASE` in `workers/comments-api/wrangler.toml` (shared-plan links).
+`vercel.json` redirects `/trails/<dir>` to `/trails/<dir>/`: the trail pages link relatively (`plan.html`), which without the slash resolves to `/trails/plan.html`, a 404.
+It matches trail directories only, not every path (`trailingSlash`), because `/.well-known/apple-app-site-association` must answer without a redirect.
 The shared-plan link is also an app link: `public/.well-known/apple-app-site-association` and `public/.well-known/assetlinks.json` vouch for the phone app (`com.tracknotes.app`) on this origin, and `vercel.json` serves the extensionless Apple file as `application/json` (docs/architecture/mobile.md, `navigation/`).
 Browser storage keys are `tracknotes-*` (theme, list filter, POI filter).
 The theme key is also read by a pre-paint script in the `<head>` of every page built from `src/web/` (not the standalone `public/privacy.html` and `terms.html`, which follow the system setting only).
