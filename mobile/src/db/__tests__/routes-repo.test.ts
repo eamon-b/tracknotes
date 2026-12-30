@@ -116,6 +116,26 @@ describe('routes-repo', () => {
     }
   });
 
+  it('says the climb is partial once a re-snap leaves a trail leg off the trail', async () => {
+    const d = await db();
+    const a = { kind: 'snap' as const, lat: -23.5, lon: 133.2, km: 0 };
+    const b = { lat: -23.6, lon: 133.3, leg: { mode: 'trail' as const } };
+    const route = await routesRepo.createRoute(
+      d,
+      sampleRoute({ points: [a, { ...b, kind: 'snap', km: 12.5 }] }),
+    );
+    expect((await storedRoute(d, route.id))?.climbPartial).toBe(false);
+    await routesRepo.replaceRouteGeometry(d, route.id, {
+      totalKm: 12,
+      ascentM: 0,
+      descentM: 0,
+      trackKey: '9:def',
+      offTrailPoints: 1,
+      points: [a, { ...b, kind: 'sketch', km: null }],
+    });
+    expect((await storedRoute(d, route.id))?.climbPartial).toBe(true);
+  });
+
   it('records the track a route was snapped to, unknown by default', async () => {
     const d = await db();
     const unknown = await routesRepo.createRoute(d, sampleRoute());
