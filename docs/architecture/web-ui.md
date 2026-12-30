@@ -49,6 +49,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   The waypoints table ("datasheet") filters to the water or food/resupply family via `@lib/waypoint-taxonomy`;
   when filtered, the leg columns are recomputed between *visible* rows so resupply-leg distances read directly off the table.
   Row interaction is delegated from `#waypoints-container`, not the tbody, because every re-render replaces the tbody.
+  A "Camps & huts" filter (`sleep`) takes the planner's overnight places (`@lib/plan-editor` `isOvernightWaypoint`) without the towns.
   A marker popup's "Show in table" always reaches its row: it shrinks the full-window map (`collapseExpandedMap`) and drops a filter that hides the row, then opens the row and moves focus to it.
   "Show on map" opens a popup for every kind of row, and a place on an alternate or side trip gets a free-standing one, since it has no marker of its own.
   The elevation profile is read with pointer events (mouse, or a finger dragged sideways: `touch-action: pan-y`) and is a keyboard `slider` along the trail (arrows 1%, Page Up/Down 10%, Home/End, Enter shows the point on the map); it works without Leaflet.
@@ -78,6 +79,15 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   the trail page binds its waypoint popups as functions, so they are built on open and pick up POIs the imported-trail page's enrichment adds later.
   A POI flagged `duplicateOfPoi` (OSM mapping the place twice) is likewise never drawn or listed;
   the POI it points at carries its tags (`mergedPoiTags`: gaps only) and an "Also in OpenStreetMap as" link in its popup (`poiPopupHtml(poi, selfDuplicatesOf(pois, poi))`)
+- `trails/waypoint-explorer.ts` (styles in `waypoint-explorer.css`) - Ties the waypoint rows to the map and the profile, on every page the trail viewer serves; the viewer owns the table's markup and lends it the map, the markers and the profile through `ExplorerHost`.
+  The table has two views over the same markup, remembered per browser (`tracknotes-waypoint-view`): "List" (the default) lays each row out in CSS as a place with the leg that leads to it, its climb and its shape (`@lib/waypoint-legs` `stretchShape`), and "Table" is the full nine-column datasheet.
+  From 1024 px the list stands beside a map and profile that stay on screen; below that the profile pins to the top of the screen while the list scrolls, and a tap or sideways drag on it moves the list instead of going to the map.
+  Pointing at a row, or reaching it by keyboard, marks the place and its leg on the map and the profile, and pointing at a marker or the profile marks the row; opening a row beside the map moves the map there.
+  The profile shades the stretch the rows on screen cover and ticks the places listed.
+  "Measure from here" in an opened row pins a place: every row then says how far on or back it is, and the walk to the row pointed at or opened is totalled in a bar and drawn on both; the pin follows its waypoint through a direction flip and is not stored.
+  An opened row also names the next water, food and overnight place (`nextPlaces`); nothing further is "none listed", since a description can mention water the list has no waypoint for.
+  The search box (`@lib/name-filter`) and "Only what's on the map" are a view over the family filter: they hide rows, their legs and the matching markers' emphasis, and change no leg, summary or CSV figure.
+  While the list follows the map, opening a row never moves the map, since that would change the list under the click.
 - `trails/waypoint-icons.ts` - The glyph each waypoint type and POI category is drawn with (inline SVG from `@lib/map-glyphs`, the phone's shapes) and its `wp-fam-<family>` colour class, for both viewers and the POI UI
 - `trails/access-path.ts` - An off-route place's walk in from the route (`offTrailPath`) as a dotted Leaflet line, shared by both viewers; drawing only
 - `linkify-text.ts` - Waypoint descriptions as escaped HTML with their URLs, email addresses and phone numbers made links (`@lib/text-links`, hrefs through `safeHttpUrl`/`safeTelUrl`); kept out of `web-utils.ts` so the landing page does not load `@lib/poi-display`

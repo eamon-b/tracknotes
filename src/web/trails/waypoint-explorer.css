@@ -1,0 +1,507 @@
+/* The waypoint list, and its ties to the map and the elevation profile
+   (waypoint-explorer.ts). The markup is one table; "List" lays each row out as
+   a place on the trail with the leg that leads to it, "Table" leaves the full
+   datasheet alone. */
+
+.container.trail-data.has-explorer {
+  max-width: 1440px;
+}
+
+/* === Layout ===
+   Narrow: one column, and the profile pins to the top of the screen while the
+   list scrolls under it (`display: contents` lets it stick for the length of
+   the list, not just of its own column). Wide: the list beside a map and
+   profile that stay put. */
+.trail-explorer:not(.is-table) .explorer-visual {
+  display: contents;
+}
+@media (max-width: 1023px) {
+  .trail-explorer:not(.is-table) .elevation-profile {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    height: 130px;
+    margin: 1rem 0;
+    box-shadow: var(--shadow-card);
+  }
+  .trail-explorer:not(.is-table) .waypoints-table tr {
+    scroll-margin-top: 140px;
+  }
+  /* Out of the way, so the bar inside can pin for the length of the list. */
+  .trail-explorer:not(.is-table) .list-controls {
+    display: contents;
+  }
+  .trail-explorer:not(.is-table) .waypoint-measure {
+    position: sticky;
+    top: 130px;
+    z-index: 15;
+  }
+  .trail-explorer:not(.is-table) .is-measuring .waypoints-table tr {
+    scroll-margin-top: 230px;
+  }
+}
+@media (min-width: 1024px) {
+  .trail-explorer:not(.is-table) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .trail-explorer:not(.is-table) .explorer-list {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .trail-explorer:not(.is-table) .explorer-visual {
+    display: flex;
+    flex-direction: column;
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    box-sizing: border-box;
+    padding: 0.75rem 0;
+  }
+  .trail-explorer:not(.is-table) .explorer-visual h3 {
+    margin: 0;
+    font-size: 0.9rem;
+  }
+  .trail-explorer:not(.is-table) .trail-map:not(.is-expanded) {
+    flex: 1 1 0;
+    min-height: 0;
+    height: auto;
+    margin: 0.4rem 0 0.75rem;
+  }
+  .trail-explorer:not(.is-table) .elevation-profile {
+    flex: 0 0 180px;
+    margin: 0.4rem 0 0;
+  }
+  .trail-explorer:not(.is-table) .off-track-sections {
+    flex: 0 1 auto;
+    max-height: 6.5rem;
+    overflow-y: auto;
+    margin: 0.5rem 0 0;
+  }
+  .trail-explorer:not(.is-table) .list-controls {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    padding: 0.75rem 0 0.5rem;
+    background: var(--bg);
+  }
+  .trail-explorer:not(.is-table) .waypoints-table tr {
+    scroll-margin: 170px 0 1rem;
+  }
+  .trail-explorer:not(.is-table) .section-header {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .trail-explorer:not(.is-table) .export-note {
+    text-align: left;
+  }
+}
+
+/* === Controls === */
+.waypoint-view {
+  margin-left: auto;
+}
+.waypoint-find-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+}
+.waypoint-search {
+  flex: 1 1 12rem;
+  min-width: 0;
+  /* 16px: iOS zooms the page into anything smaller. */
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.4rem 0.75rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+.waypoint-search:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 1px;
+}
+.waypoint-on-map {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.waypoint-on-map[hidden],
+.waypoint-measure[hidden] {
+  display: none;
+}
+.waypoint-measure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: #ffffff;
+  background: var(--measure);
+  border-radius: 6px;
+}
+.measure-text > * {
+  display: inline-block;
+  margin-right: 0.5rem;
+}
+.measure-clear {
+  flex-shrink: 0;
+  padding: 0.35rem 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.waypoint-no-match {
+  padding: 1.25rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+/* === Shared by both views === */
+:root {
+  --measure: #1d4ed8;
+  --measure-text: #1d4ed8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --measure-text: #93c5fd;
+  }
+}
+:root[data-theme='dark'] {
+  --measure-text: #93c5fd;
+}
+.waypoints-table .is-filtered-out {
+  display: none !important;
+}
+.waypoints-table tr.is-linked,
+.waypoints-table tr.wp-row:hover {
+  background: var(--tint-accent-strong);
+}
+.waypoints-table tr:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -2px;
+}
+.wp-icon {
+  margin-right: 0.35rem;
+  font-size: 1.1em;
+}
+.wp-from {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--measure-text);
+  white-space: nowrap;
+}
+.trail-explorer.is-table .wp-leg-shape {
+  display: none;
+}
+
+/* === List view === */
+.trail-explorer:not(.is-table) .waypoints-table-wrapper {
+  overflow: visible;
+  margin-top: 0.5rem;
+}
+.trail-explorer:not(.is-table) :is(.waypoints-table, .waypoints-table > tbody) {
+  display: block;
+}
+.trail-explorer:not(.is-table) .waypoints-table > thead {
+  display: none;
+}
+.trail-explorer:not(.is-table) .waypoints-table > tbody > tr {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto auto 1fr auto;
+  column-gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.55rem 1.6rem 0.55rem 2.75rem;
+  border-bottom: 1px solid var(--border-color);
+}
+.trail-explorer:not(.is-table) .waypoints-table > tbody > tr > td {
+  position: static;
+  display: block;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.trail-explorer:not(.is-table) .waypoints-table > tbody > tr > td.wp-extra {
+  display: none;
+}
+/* The trail itself, running down the list through every place on it. */
+.trail-explorer:not(.is-table) .waypoints-table > tbody > :is(.wp-row, .variant-row, .poi-row)::before,
+.trail-explorer:not(.is-table) .waypoints-table > tbody > .wp-row + .waypoint-detail-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: -1px;
+  left: 1.3rem;
+  width: 3px;
+  background: var(--trail-line);
+}
+:root {
+  --trail-line: #d92b2b;
+}
+/* Level with the rest past its coloured edge. */
+.trail-explorer:not(.is-table) .waypoints-table > tbody > .variant-row::before {
+  left: calc(1.3rem - 3px);
+}
+.trail-explorer:not(.is-table) .is-narrowed .waypoints-table > tbody > tr::before {
+  display: none;
+}
+.trail-explorer:not(.is-table) td.wp-place {
+  grid-column: 1 / 5;
+  grid-row: 2;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.trail-explorer:not(.is-table) .wp-place .wp-icon {
+  position: absolute;
+  bottom: 0.7rem;
+  left: 0.45rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 1.8rem;
+  height: 1.8rem;
+  margin: 0;
+  font-size: 1.15rem;
+  background: var(--surface);
+  border: 2px solid var(--border-color);
+  border-radius: 50%;
+}
+.trail-explorer:not(.is-table) .wp-place .expand-chevron {
+  position: absolute;
+  right: 0.3rem;
+  bottom: 1.1rem;
+  margin: 0;
+}
+.trail-explorer:not(.is-table) td.wp-total {
+  grid-column: 5;
+  grid-row: 2;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.trail-explorer:not(.is-table) td.wp-kind {
+  grid-column: 1 / 5;
+  grid-row: 3;
+}
+.trail-explorer:not(.is-table) td.wp-elev {
+  grid-column: 5;
+  grid-row: 3;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.trail-explorer:not(.is-table) :is(td.wp-leg, td.wp-gain, td.wp-loss) {
+  grid-row: 1;
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+  line-height: 1.5rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+/* The cells hold bare figures, as the table's do; here they need their units. */
+.trail-explorer:not(.is-table) :is(td.wp-leg, .wp-km, .variant-row td.wp-total, .poi-row td.wp-total)::after {
+  content: ' km';
+}
+.trail-explorer:not(.is-table) :is(td.wp-elev, td.wp-gain, td.wp-loss)::after {
+  content: ' m';
+}
+.trail-explorer:not(.is-table) td.wp-gain::before {
+  content: '↑ ';
+}
+.trail-explorer:not(.is-table) td.wp-loss::before {
+  content: '↓ ';
+}
+.trail-explorer:not(.is-table) .wp-row:not([data-leg-start]) > :is(td.wp-leg, td.wp-gain, td.wp-loss),
+.trail-explorer:not(.is-table) .is-narrowed .wp-row > :is(td.wp-leg, td.wp-gain, td.wp-loss) {
+  display: none !important;
+}
+.wp-leg-shape {
+  position: absolute;
+  top: 0.55rem;
+  right: 1.6rem;
+  width: calc(100% - 16rem);
+  height: 1.5rem;
+}
+.wp-leg-area {
+  fill: var(--chart-fill);
+}
+.wp-leg-line {
+  fill: none;
+  stroke: var(--chart-line);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Alternates and side trips: where the line forks. */
+.trail-explorer:not(.is-table) .variant-row > td:first-child {
+  grid-column: 1 / 5;
+  grid-row: 1;
+}
+.trail-explorer:not(.is-table) .variant-row > td.variant-stats-cell {
+  grid-column: 1 / 5;
+  grid-row: 2;
+}
+.trail-explorer:not(.is-table) .variant-row > td.wp-total {
+  grid-row: 1;
+}
+.trail-explorer:not(.is-table) .variant-row > td.variant-kind-cell {
+  grid-column: 5;
+  grid-row: 2;
+}
+.trail-explorer:not(.is-table) .variant-marker {
+  position: static;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+}
+
+/* OpenStreetMap places, and places the route does not reach. */
+.trail-explorer:not(.is-table) :is(.poi-off-trail, .off-trail-distance) {
+  grid-column: 5;
+  grid-row: 3;
+  font-size: 0.8rem;
+}
+.trail-explorer:not(.is-table) .poi-row td.wp-elev {
+  display: none;
+}
+.trail-explorer:not(.is-table) .waypoints-table > tbody > .off-trail-header-row,
+.trail-explorer:not(.is-table) .waypoints-table > tbody > .waypoints-empty-row,
+.trail-explorer:not(.is-table) .waypoints-table > tbody > :is(.waypoint-detail-row, .variant-detail-row) {
+  display: block;
+  padding: 0;
+}
+.trail-explorer:not(.is-table) .waypoint-detail-panel {
+  position: static;
+  width: auto;
+  max-width: none;
+  padding-left: 2.75rem;
+  border-left: 0;
+}
+.trail-explorer:not(.is-table) .variant-detail-panel {
+  overflow-x: auto;
+}
+
+/* === An opened row === */
+.wp-next-list {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+.wp-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  padding: 0.2rem 0;
+}
+.wp-next-label {
+  min-width: 11.5rem;
+  color: var(--text-secondary);
+}
+.wp-goto {
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: var(--link);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.wp-next-km {
+  font-variant-numeric: tabular-nums;
+}
+.wp-next-none,
+.wp-position {
+  color: var(--text-secondary);
+}
+.wp-position {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+}
+.wp-measure,
+.trail-explorer .waypoint-show-on-map {
+  padding: 0.4rem 0.8rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--link);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.wp-measure[aria-pressed='true'] {
+  color: #ffffff;
+  background: var(--measure);
+  border-color: var(--measure);
+}
+
+/* === On the profile === */
+.profile-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.profile-band {
+  position: absolute;
+  box-sizing: border-box;
+}
+.profile-in-view {
+  background: rgba(100, 116, 139, 0.18);
+  border: solid rgba(100, 116, 139, 0.6);
+  border-width: 0 1px;
+}
+.profile-stretch {
+  background: rgba(37, 99, 235, 0.3);
+}
+.profile-ticks {
+  position: absolute;
+  left: 0;
+}
+.profile-ticks i {
+  position: absolute;
+  width: 2px;
+  height: 7px;
+  margin-left: -1px;
+  background: var(--wp-accent, var(--wp-neutral));
+}
+
+/* === On the map === */
+.waypoint-stretch-line {
+  stroke: #2563eb;
+}
+.leaflet-marker-icon.is-dimmed {
+  opacity: 0.25 !important;
+}
+/* Leaflet positions a marker with `transform`, so it grows by its ring. */
+.leaflet-marker-icon.is-pointed {
+  z-index: 10000 !important;
+  opacity: 1 !important;
+  box-shadow:
+    0 0 0 4px #ffffff,
+    0 0 0 8px #2563eb;
+}
+@media print {
+  .elevation-profile,
+  .list-controls {
+    position: static !important;
+  }
+}
