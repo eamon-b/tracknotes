@@ -65,6 +65,17 @@ const REPORT_LABELS: Record<CommunityReportReason, string> = {
 const DETAIL_DEADLINE_MS = 15_000;
 const TRACK_DEADLINE_MS = 90_000;
 
+/**
+ * A signal that aborts after `ms`. Not `AbortSignal.timeout`: the site supports
+ * browsers without it (Safari before 16; `build.target` in `vite.config.ts`),
+ * where calling it would make every route read as unreachable.
+ */
+function deadlineSignal(ms: number): AbortSignal {
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), ms);
+  return controller.signal;
+}
+
 type PanelId = 'loading-panel' | 'missing-panel' | 'trail-panel';
 
 /**
@@ -420,7 +431,7 @@ function initOwnerTools(page: RoutePage): void {
 
 /** The detail, retried without the token when a stale one is refused. */
 async function loadDetail(id: string, session: WebSession | null): Promise<RoutePage> {
-  const deps = { signal: AbortSignal.timeout(DETAIL_DEADLINE_MS) };
+  const deps = { signal: deadlineSignal(DETAIL_DEADLINE_MS) };
   try {
     return { detail: await getCommunityRoute(id, session, deps), session };
   } catch (err) {
@@ -486,7 +497,7 @@ async function init(): Promise<void> {
 
   let trail: ProcessedTrail;
   try {
-    trail = await fetchCommunityTrail(detail, { signal: AbortSignal.timeout(TRACK_DEADLINE_MS) });
+    trail = await fetchCommunityTrail(detail, { signal: deadlineSignal(TRACK_DEADLINE_MS) });
   } catch (err) {
     if (detail.trailUrl) console.error('Could not download the community route', err);
     showWithoutTrack(

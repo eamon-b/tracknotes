@@ -12,7 +12,7 @@
 import type { ProcessedTrail, TrailWaypoint } from '@lib/trail-types';
 
 /** Every list a waypoint can be filed under (one id may be in several). */
-function waypointLists(trail: ProcessedTrail): Array<Array<Pick<TrailWaypoint, 'id' | 'type'>>> {
+function waypointLists(trail: ProcessedTrail): Array<ReadonlyArray<Pick<TrailWaypoint, 'id' | 'type'>>> {
   return [
     trail.waypoints ?? [],
     trail.offTrailWaypoints ?? [],
@@ -21,7 +21,9 @@ function waypointLists(trail: ProcessedTrail): Array<Array<Pick<TrailWaypoint, '
 }
 
 /**
- * `fresh` with `stored`'s additions. Neither argument is changed.
+ * `fresh` with `stored`'s additions. Neither argument is changed; what is the
+ * same in the result is shared with them rather than copied (`structuredClone`
+ * is newer than the oldest browsers the site supports, Safari 14 among them).
  *
  * - Fetched elevation, when the fresh copy has none: the stored trail is kept
  *   whole (its totals and waypoint climbs all follow from that elevation).
@@ -32,20 +34,23 @@ function waypointLists(trail: ProcessedTrail): Array<Array<Pick<TrailWaypoint, '
 export function keepStoredEdits(fresh: ProcessedTrail, stored: ProcessedTrail): ProcessedTrail {
   if (fresh.config.elevationSource === 'none' && stored.config.elevationSource === 'backfilled') {
     const { name, shortName } = fresh.config;
-    const kept = structuredClone(stored);
-    kept.config = { ...kept.config, name, shortName };
-    return kept;
+    return { ...stored, config: { ...stored.config, name, shortName } };
   }
 
-  const next = structuredClone(fresh);
   const types = new Map<string, string>();
   for (const wp of waypointLists(stored).flat()) {
     if (wp.id && wp.type && wp.type !== 'waypoint') types.set(wp.id, wp.type);
   }
-  for (const wp of waypointLists(next).flat()) {
-    const type = wp.id ? types.get(wp.id) : undefined;
-    if (type) wp.type = type;
-  }
-  if (!next.pois && stored.pois) next.pois = structuredClone(stored.pois);
+  const retype = <W extends { id?: string; type: string }>(waypoints: W[]): W[] =>
+    waypoints.map(wp => ({ ...wp, type: (wp.id && types.get(wp.id)) || wp.type }));
+  const retypeVariant = <V extends { waypoints?: TrailWaypoint[] }>(variant: V): V =>
+    variant.waypoints ? { ...variant, waypoints: retype(variant.waypoints) } : variant;
+
+  const next: ProcessedTrail = { ...fresh, config: { ...fresh.config } };
+  if (fresh.waypoints) next.waypoints = retype(fresh.waypoints);
+  if (fresh.offTrailWaypoints) next.offTrailWaypoints = retype(fresh.offTrailWaypoints);
+  if (fresh.alternates) next.alternates = fresh.alternates.map(retypeVariant);
+  if (fresh.sideTrips) next.sideTrips = fresh.sideTrips.map(retypeVariant);
+  if (!fresh.pois && stored.pois) next.pois = stored.pois;
   return next;
 }

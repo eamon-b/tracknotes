@@ -238,6 +238,39 @@ describe('importing a file that is already saved', () => {
     expect(after.trail.pois).toHaveLength(1);
   });
 
+  it('keeps elevation that arrives while the trail is being saved', async () => {
+    const replies: Array<() => void> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise(resolve => {
+            const { locations } = JSON.parse(String(init.body)) as { locations: unknown[] };
+            const results = locations.map((_l, i) => ({ elevation: 100 + i }));
+            replies.push(() => resolve({ ok: true, status: 200, json: async () => ({ results }) }));
+          })
+      )
+    );
+    try {
+      loadPage('upload.html');
+      await import('./upload');
+      const flat = '<gpx><trk><trkseg><trkpt lat="-34" lon="115"/><trkpt lat="-34.01" lon="115"/></trkseg></trk></gpx>';
+      chooseFile('flat.gpx', flat);
+      await flush();
+      ($('fetch-elevation-btn') as HTMLButtonElement).click();
+      await flush();
+      expect(replies).toHaveLength(1);
+      ($('save-btn') as HTMLButtonElement).click();
+      replies[0]();
+      await flush();
+      await save();
+      const [{ id }] = await listTrailSummaries();
+      expect((await getTrail(id))!.trail.config.elevationSource).toBe('backfilled');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('renames a saved trail from its own page', async () => {
     loadPage('upload.html');
     await import('./upload');
