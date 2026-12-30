@@ -870,22 +870,25 @@ export interface OvernightOptions {
 }
 
 /**
- * The waypoints worth offering as overnight stops, in km order.
+ * Whether a waypoint of this type is a place to spend a night.
  *
- * A turn-off is never a candidate however it is typed: `hut-access` is a
- * roadside with a hut somewhere off the route, and you cannot sleep at a
- * roadside. That check comes before the type match, so a turn-off cannot slip
- * through via `baseWaypointType`.
+ * A turn-off never is, however it is typed: `hut-access` is a roadside with a
+ * hut somewhere off the route, and you cannot sleep at a roadside. That check
+ * comes before the type match, so a turn-off cannot slip through via
+ * `baseWaypointType`.
+ */
+export function isOvernightWaypoint(waypointType: string | undefined, opts?: OvernightOptions): boolean {
+  if (isAccessWaypoint(waypointType)) return false;
+  const type = baseWaypointType(waypointType);
+  return OVERNIGHT_TYPES.has(type) || ((opts?.includeTowns ?? true) && type === 'town');
+}
+
+/**
+ * The waypoints worth offering as overnight stops ({@link isOvernightWaypoint}), in km order.
  */
 export function overnightCandidates<W extends PlanWaypoint>(waypoints: readonly W[], opts?: OvernightOptions): W[] {
-  const includeTowns = opts?.includeTowns ?? true;
   return waypoints
-    .filter(wp => {
-      if (isAccessWaypoint(wp.type)) return false;
-      const type = baseWaypointType(wp.type);
-      if (OVERNIGHT_TYPES.has(type)) return true;
-      return includeTowns && type === 'town';
-    })
+    .filter(wp => isOvernightWaypoint(wp.type, opts))
     .slice()
     .sort((a, b) => (a.totalDistance ?? 0) - (b.totalDistance ?? 0));
 }

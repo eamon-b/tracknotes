@@ -85,7 +85,7 @@ Shared processing modules (used by both web and mobile):
 - `waypoint-taxonomy.ts` - The waypoint type vocabulary (`WAYPOINT_TYPES`, `WAYPOINT_TYPE_LABELS`, `waypointTypeLabel`) and the water/resupply family predicates (`isWaterWaypoint`, `isResupplyWaypoint`, `matchesWaypointFamily`).
   These predicates are the single home of rules that used to be duplicated across `water-carry-calculator`, `day-calculator` and `resupply-calculator`;
   they also accept the type aliases real-world GPX uses (`spring`, `supermarket`, …), which our own classifier never emits.
-  `teahouse` (a lodge on a teahouse trek: bed, meals and water) is the one type in both families and is an overnight type (`plan-editor` `OVERNIGHT_TYPES`);
+  `teahouse` (a lodge on a teahouse trek: bed, meals and water) is the one type in both families and is an overnight type (`plan-editor` `isOvernightWaypoint`);
   its turn-off `teahouse-access` is resupply but never water.
   It has its own glyph (a steaming cup, shelter family), is a dedup match for OSM `camping` and `restaurant` POIs, and the phone's next-of-type strip counts it as the next shelter, town and water at once
 - `trail-types.ts` - Shared `ProcessedTrail` / `TrackData` / `EnrichedWaypoint` / `RouteVariant` / `TrailConfig` — the shape of `public/data/generated/{id}.json`.
@@ -239,6 +239,8 @@ Shared processing modules (used by both web and mobile):
   `tilesForLeg` / `tilesAround` say which tiles to load (z15, or z14 for a long leg; none when it is too far); the caller fetches them and tries each wider area in turn.
 - `vector-tile-lines.ts` - `decodeTileLines`: the line features of one layer of a Mapbox Vector Tile, dependency-free and RN-safe
 - `decision-points.ts` - `nextDecisionPoint`: the next junction, ford or hazard waypoint (`DECISION_POINT_TYPES`, exact types: a gate shares the junction glyph but asks nothing) or alternate/side-trip junction ahead of a km on a direction-applied trail; termini and variants hanging off another alternate (`parent`) are left out
+- `waypoint-legs.ts` - What the web's waypoint list and the phone's List pane say about the ground between their rows: `sectionBetween` (km and climb between two waypoints, in walking order, off the cumulative figures), `nextPlaces` (the first water, food and overnight place after a waypoint, by the planner's own predicates, so a turn-off is never water or a bed) and `stretchShape` (a stretch's elevation shape, thinned by each bin's low and high point and cut at route breaks).
+  It measures and never judges: whether a stretch is long is the hiker's call
 - `transverse-mercator.ts` - Transverse Mercator (Krüger series to n^6, Karney 2011) and the grids the phone shows: `toUtm` (WGS84, zone exceptions, band letter), `toMga2020` (GRS80, zone from longitude) and `toNztm2000`.
   GPS positions are used as-is for GDA2020/NZGD2000 (a metre or two, below GPS accuracy).
   Tested against the GDA2020 Technical Manual's Flinders Peak, LINZ's NZTM2000 example points, GeographicLib's GeoConvert example and PROJ 9.6 values
