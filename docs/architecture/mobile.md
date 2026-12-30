@@ -400,6 +400,7 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
   a pulled plan of another id is stored beside the others, and a 409 `plan_exists` (an API not yet migrated) is adopted (`plansRepo.rekey`) only while the phone holds no other plan for the trail.
   `plans-store` keeps the shown plan in `byTrail` and the list in `plansByTrail`, with `switchPlan`, `createPlan`, `duplicatePlan`, `addPlan` and `deletePlan` (the per-trail cap is checked before a write).
   `apply` edits the row in SQLite when it is newer than the cached plan, since a pull writes the row before it refreshes the cache.
+  Its write checks that the row is still the copy the edit was made on (`plansRepo.upsertLocal` `madeFrom`), and the edit is made again on the new one when a pull's write landed in between.
   A comment pull applies its rows and its high-water mark in one transaction, and skips a comment with a `delete` still queued (`outboxRepo.queuedCommentDeletes`), so a pull cannot undo an unsent delete;
   curated descriptions are written in one transaction too.
   `submitComment` (row, outbox write, photo row) and each branch of `deleteOwnComment` are one transaction each.

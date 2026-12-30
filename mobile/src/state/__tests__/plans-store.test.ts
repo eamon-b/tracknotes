@@ -456,6 +456,26 @@ describe('an edit made before the screen has caught up with a sync', () => {
     expect((await plansRepo.getByTrail(db, TRAIL))?.stops).toHaveLength(2);
   });
 
+  it('keeps both when the synced copy lands while the edit is being made', async () => {
+    const created = await store().apply(TRAIL, (p) => toggleStop(p, CAMP), { name: 'Larapinta' });
+    const fromWeb: PlanDocument = {
+      ...toggleStop(created!, HUT),
+      startDate: '2026-10-01',
+      updatedAt: new Date(Date.parse(created!.updatedAt) + 60_000).toISOString(),
+    };
+
+    // The pull's write is already queued when the edit reads the plan.
+    const pulled = plansRepo.upsertServer(db, fromWeb);
+    const edited = await store().apply(TRAIL, (p) => setPlanName(p, 'Week one'));
+    expect(await pulled).toBe(true);
+
+    expect(edited?.name).toBe('Week one');
+    const stored = await plansRepo.getByTrail(db, TRAIL);
+    expect(stored?.startDate).toBe('2026-10-01');
+    expect(stored?.stops).toHaveLength(2);
+    expect(stored?.name).toBe('Week one');
+  });
+
   it('still edits the plan shown when it was deleted on another device', async () => {
     const created = await store().apply(TRAIL, (p) => toggleStop(p, CAMP), { name: 'Larapinta' });
     await plansRepo.tombstone(db, created!.id);

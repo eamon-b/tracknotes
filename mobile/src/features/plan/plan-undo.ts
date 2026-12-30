@@ -84,12 +84,14 @@ export async function applyUndoable(
   edit: (plan: PlanDocument) => PlanDocument,
   opts?: { ifHeld?: boolean },
 ): Promise<PlanUndo | null | undefined> {
+  // The store runs the edit again when a sync changed the plan under it, so the
+  // last plan it was given is the one that was edited.
   const seen: PlanDocument[] = [];
   const after = await apply((plan) => {
     seen.push(plan);
     return edit(plan);
   });
-  const before = seen[0];
+  const before = seen[seen.length - 1];
   return !before || !after || after === before ? undefined : undoFor(before, after, opts);
 }
 

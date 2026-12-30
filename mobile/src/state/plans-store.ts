@@ -254,7 +254,10 @@ export const usePlansStore = create<PlansState>((set, get) => {
           : trailDataUpdatedAt(trailId);
       const next = stampPlanData(edited, dataUpdatedAt);
       assertPlanDocumentWithinLimits(next);
-      await plansRepo.upsertLocal(db, next);
+      // A pull stored another device's copy since it was read: edit that one.
+      if (!(await plansRepo.upsertLocal(db, next, current?.updatedAt))) {
+        return applyNow(trailId, edit, defaults);
+      }
       // A plan minted by this edit (or an editor that re-keyed it) is the one
       // the hiker is working on.
       if (!current || current.id !== next.id) await plansRepo.setActive(db, trailId, next.id);
