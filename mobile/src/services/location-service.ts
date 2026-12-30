@@ -244,9 +244,10 @@ export async function startLocationTracking(callback: ForegroundLocationCallback
     return;
   }
   if (!subscription && !subscriptionStarting) {
-    // Observed through `subscriptionStarting` below; this handle would only
-    // report the same rejection a second time, unhandled.
-    startWatch().catch(() => undefined);
+    // The failure is this caller's to hear, through `subscriptionStarting`
+    // below. Earlier subscribers' retry may have come round and stood aside for
+    // this start, so it is booked again (cancelled below if nobody is left).
+    startWatch().catch(retryWatchLater);
   }
   try {
     await subscriptionStarting;
