@@ -10,7 +10,10 @@
  *   - `delayMs` after the last keystroke — one SQLite write (and later one
  *     `PUT`) per pause rather than per character;
  *   - on blur, straight away;
- *   - on unmount, if anything is still waiting.
+ *   - on unmount, if anything is still waiting;
+ *   - when the screen calls `flushDraftFields`, before it changes which plan is
+ *     shown: a commit is an edit of the plan shown when it is made, so one left
+ *     waiting would be lost or land on the other plan.
  *
  * A change to `value` that did not come from this field (another screen, a
  * sync) replaces the draft; this field's own commit coming back does not, so
@@ -22,6 +25,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** Pause after the last keystroke before the draft is committed. */
 export const DRAFT_COMMIT_DELAY_MS = 500;
+
+/** The `flush` of every field on screen. */
+const mounted = new Set<() => void>();
+
+/** Commit every draft still waiting, now, in whatever field it is. */
+export function flushDraftFields(): void {
+  for (const flush of [...mounted]) flush();
+}
 
 export interface DraftField {
   draft: string;
@@ -88,7 +99,13 @@ export function useDraftField(
   }, [value]);
 
   // Leaving the screen is the commit a blur would have been.
-  useEffect(() => flush, [flush]);
+  useEffect(() => {
+    mounted.add(flush);
+    return () => {
+      mounted.delete(flush);
+      flush();
+    };
+  }, [flush]);
 
   return { draft, setDraft, flush };
 }
