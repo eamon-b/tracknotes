@@ -206,6 +206,7 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
   The Stops list always has the plan's own stops, at whatever waypoint, and keeps a place unticked there for the visit (`plan-stops` `stopRowKeys`, `withStopRows`).
   The settings sheet opens on the trail's named plans (#400, `features/plan/PlanSwitcherCard.tsx` over `@lib/plan-list`): the plan shown, a tap to open another (`plans-store.switchPlan`), New, Duplicate and Delete (asks first);
   the name field below it renames the plan shown.
+  A name or stop note still being typed is saved to the plan it was typed in before any of the four changes the plan shown (`use-draft-field.ts` `flushDraftFields`).
   A `StopIssuesCard` under the summary row lists the stops a data update left without a place (`@lib/plan-stop-issues`, judged after the guide's `refreshStopKms`; rows and the day-card warning from `features/plan/stop-issues.ts`), each with a Remove button and the shared hint (ticking an unplaced stop's own place in Stops moves it there);
   the shared-plan screen shows it read-only.
   Then: summary stats,

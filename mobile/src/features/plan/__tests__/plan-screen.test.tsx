@@ -1,21 +1,24 @@
 /**
  * The Plan screen over the real plans store and an in-memory database: what it
  * does with a stop taken out by mistake, a stop at a place that is not
- * somewhere to sleep, and a suggestion while GPS fixes keep arriving.
+ * somewhere to sleep, a suggestion while GPS fixes keep arriving, and a name or
+ * note still being typed when another plan is opened.
  */
 
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
-import { setNights, setStopBooked, setStopNote, toggleStop } from '@lib/plan-editor';
+import { Alert, Text } from 'react-native';
+import { newPlan, setNights, setStopBooked, setStopNote, toggleStop } from '@lib/plan-editor';
 import { createMigratedTestDb } from '../../../db/__tests__/test-helpers';
 import { getDatabase } from '../../../db/database';
 import { usePlansStore } from '../../../state/plans-store';
 import type { TrailJson } from '../../../services/trail-assets';
+import { DRAFT_COMMIT_DELAY_MS } from '../use-draft-field';
 import PlanScreen from '../../../../app/guide/[trailId]/plan';
 
 jest.mock('../../../db/database', () => ({ getDatabase: jest.fn() }));
-jest.mock('../../../api/uuid', () => ({ uuidv4: () => 'plan-1' }));
+let mockIds = 0;
+jest.mock('../../../api/uuid', () => ({ uuidv4: () => `plan-${++mockIds}` }));
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ trailId: 'syn' }),
   useRouter: () => ({ push: jest.fn() }),
@@ -213,5 +216,105 @@ describe('suggested days', () => {
     act(() => tree.update(<PlanScreen />));
     expect(find('Use option 1')).not.toHaveLength(0);
     expect(texts()).toContain('Worked out from 1.0 km along the route.');
+  });
+});
+
+describe('text still being typed when the plan shown changes', () => {
+  const type = (label: string, text: string) =>
+    act(() => {
+      const [field] = tree.root.findAll(
+        (n) => n.props.accessibilityLabel === label && typeof n.props.onChangeText === 'function',
+      );
+      (field.props.onChangeText as (t: string) => void)(text);
+    });
+  /** Long enough for a commit still waiting to have run. */
+  const pause = () =>
+    act(async () => void (await new Promise((r) => setTimeout(r, DRAFT_COMMIT_DELAY_MS + 50))));
+  /** Every plan's name by id, as stored. */
+  const names = () =>
+    Object.fromEntries((store().plansByTrail.syn ?? []).map((p) => [p.id, p.name]));
+  const add = (id: string, name: string) =>
+    store().addPlan('syn', newPlan('syn', name, 'NOBO', { idFactory: () => id }));
+
+  /** Two plans, `a` shown, with the settings sheet open. */
+  async function open(nameA: string, nameB: string) {
+    await add('b', nameB);
+    await add('a', nameA);
+    await render();
+    const summary = tree.root.findAll(
+      (n) =>
+        String(n.props.accessibilityLabel).startsWith('Plan settings: ') &&
+        typeof n.props.onPress === 'function',
+    );
+    act(() => (summary[0].props.onPress as () => void)());
+    await settle();
+  }
+
+  it('a rename is kept by the plan it was typed in when another is opened', async () => {
+    await open('Alpha', 'Beta');
+    type('Plan name', 'Winter');
+    await press('Open Beta');
+    await pause();
+    expect(store().byTrail.syn?.id).toBe('b');
+    expect(names()).toEqual({ a: 'Winter', b: 'Beta' });
+  });
+
+  it('a rename does not go to a plan of the same name', async () => {
+    await open('Alpha', 'Alpha');
+    type('Plan name', 'Winter');
+    await press('Open Alpha');
+    await pause();
+    expect(store().byTrail.syn?.id).toBe('b');
+    expect(names()).toEqual({ a: 'Winter', b: 'Alpha' });
+    // The field shows the plan opened, not what was typed for the other.
+    const field = tree.root.findAll(
+      (n) => n.props.accessibilityLabel === 'Plan name' && 'value' in n.props,
+    )[0];
+    expect(field.props.value).toBe('Alpha');
+  });
+
+  it('a rename is kept when a new plan is made', async () => {
+    await open('Alpha', 'Beta');
+    type('Plan name', 'Winter');
+    await press('New plan');
+    await pause();
+    expect(names()).toMatchObject({ a: 'Winter', b: 'Beta' });
+    expect(store().byTrail.syn?.name).toBe('Syn');
+  });
+
+  it('a rename is kept by the plan duplicated, and the copy is named after it', async () => {
+    await open('Alpha', 'Beta');
+    type('Plan name', 'Winter');
+    await press('Duplicate');
+    await pause();
+    expect(names()).toMatchObject({ a: 'Winter', b: 'Beta' });
+    expect(store().byTrail.syn?.name).toBe('Winter (copy)');
+  });
+
+  it('a rename does not go to the plan shown after a delete', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {
+      buttons?.find((b) => b.text === 'Delete')?.onPress?.();
+    });
+    await open('Alpha', 'Alpha');
+    type('Plan name', 'Winter');
+    await press('Delete');
+    await pause();
+    alert.mockRestore();
+    expect(names()).toEqual({ b: 'Alpha' });
+  });
+
+  it('a stop’s note is kept by the plan it was typed in', async () => {
+    await open('Alpha', 'Beta');
+    await act(async () => {
+      await store().switchPlan('syn', 'b');
+      await store().apply('syn', (p) => toggleStop(p, CAMP_A));
+      await store().switchPlan('syn', 'a');
+      await store().apply('syn', (p) => toggleStop(p, CAMP_A));
+    });
+    type('Stop note', 'Ask Jo');
+    await press('Open Beta');
+    await pause();
+    const notes = (store().plansByTrail.syn ?? []).map((p) => [p.id, p.stops[0].note]);
+    expect(Object.fromEntries(notes)).toEqual({ a: 'Ask Jo', b: undefined });
   });
 });

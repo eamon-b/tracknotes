@@ -150,6 +150,7 @@ import { WaterCarryCard } from '../../../src/features/plan/WaterCarryCard';
 import { PlanThresholdsCard } from '../../../src/features/plan/PlanThresholdsCard';
 import { StopIssuesCard } from '../../../src/features/plan/StopIssuesCard';
 import { dayEndWarning, stopIssueRows } from '../../../src/features/plan/stop-issues';
+import { flushDraftFields } from '../../../src/features/plan/use-draft-field';
 import { PlanUndoBar } from '../../../src/features/plan/PlanUndoBar';
 import {
   applyUndoable,
@@ -580,6 +581,17 @@ export default function PlanScreen() {
     },
     [applyEdit, trailId, baseTrail, planDefaults],
   );
+  // What changes the plan shown first saves text still being typed (the plan's
+  // name, a stop's note) to the plan it was typed in: the store runs a trail's
+  // writes in order, so the edit lands before the change. The settings fields
+  // then start again from the new plan (not keyed on its id: a first edit mints
+  // a plan, and must not take the field away mid-word).
+  const [planChanges, setPlanChanges] = useState(0);
+  const changePlan = async (change: () => Promise<unknown>) => {
+    flushDraftFields();
+    await change();
+    setPlanChanges((n) => n + 1);
+  };
   // The edits that can take a stop out, with its nights, note and booking, go
   // through here so they can be taken back (`plan-undo.ts`).
   const [lastUndo, setLastUndo] = useState<PlanUndo | null>(null);
@@ -782,14 +794,15 @@ export default function PlanScreen() {
               activeId={plan?.id ?? null}
               canAdd={canAddPlan(storedPlans?.length ?? 0)}
               localOnly={!isServerKnown(trailId)}
-              onSwitch={(id) => void switchPlan(trailId, id)}
-              onNew={() => void createPlan(trailId, planDefaults)}
-              onDuplicate={() => void duplicateStoredPlan(trailId, trailName)}
+              onSwitch={(id) => void changePlan(() => switchPlan(trailId, id))}
+              onNew={() => void changePlan(() => createPlan(trailId, planDefaults))}
+              onDuplicate={() => void changePlan(() => duplicateStoredPlan(trailId, trailName))}
               onDelete={() => {
-                if (plan) void deleteStoredPlan(trailId, plan.id);
+                if (plan) void changePlan(() => deleteStoredPlan(trailId, plan.id));
               }}
             />
             <PlanHeaderCard
+              key={planChanges}
               name={displayPlan.name}
               namePlaceholder={trail.config.name}
               startDate={displayPlan.startDate}
