@@ -239,13 +239,24 @@ export async function putTrail<T = ImportedTrailData>(record: ImportedTrailRecor
  * Store a trail made afresh from its source, keeping what the hiker added to
  * the copy already here (`keepStoredEdits`), read in the same transaction.
  * Resolves to the trail as stored.
+ *
+ * @param options.keepName keep the name of the copy already here too, rather
+ *   than take `record`'s (a rename on the trail page is one of the edits).
  */
-export async function putTrailKeepingEdits(record: ImportedTrailRecord): Promise<ImportedTrailData> {
+export async function putTrailKeepingEdits(
+  record: ImportedTrailRecord,
+  options: { keepName?: boolean } = {}
+): Promise<ImportedTrailData> {
   return runTransaction('readwrite', async store => {
     const stored = await requestToPromise(store.get(record.id) as IDBRequest<ImportedTrailRecord | undefined>);
     const trail = stored ? keepStoredEdits(record.trail, stored.trail) : record.trail;
-    await requestToPromise(store.put({ ...record, trail }));
-    return trail;
+    const next = { ...record, trail };
+    if (stored && options.keepName) {
+      next.name = stored.name;
+      next.trail = { ...trail, config: { ...trail.config, name: stored.name, shortName: stored.name } };
+    }
+    await requestToPromise(store.put(next));
+    return next.trail;
   });
 }
 

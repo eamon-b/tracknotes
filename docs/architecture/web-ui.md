@@ -208,6 +208,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   A file picked while an earlier one is still being read makes the earlier one stale (`handleFile`'s token, checked after each await), so its report or error never lands over the newer file's, as the elevation fetch already did.
   `gpx-file.ts` turns the bytes into text (UTF-8 when valid, so ids stay as they were; else the declared encoding) and words a refused file (`explainImportError`, run only after `importGpx` threw).
   A file already saved is previewed and saved with what the hiker added to the stored copy (`imported-trail-edits.ts` `keepStoredEdits`: categories, POIs, fetched elevation), re-read in the save's own transaction (`putTrailKeepingEdits`); the community page's "Save to my trails" uses the same call, and the share step never sends those POIs.
+  Saving a community route again also keeps the name of the copy already here (`keepName`), so a rename survives; the route's owner gets the route's current name instead, so an edited route name reaches their copy.
   The file input is visually hidden, not `hidden`, so the keyboard reaches it, and progress goes to an always-present live region (`#import-announce`)
 - `how-import-works.html` - "How your file is processed" page;
   the article body is `docs/gpx-import.md`, rendered at build time by the `gpx-import-doc` Vite plugin (GitHub-style heading ids, so `#anchors` against the doc keep working)
