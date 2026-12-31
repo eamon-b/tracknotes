@@ -37,9 +37,17 @@ grid cuts that to 20–25%, for slightly less detail.
   and about 3% miss by more than 5. The live `oceania` shard is shifted by up
   to half a DEM pixel east or west. Rebuilding it on the 1 arc-second grid closes most of
   that.
-- The bundled offline packs still carry GLO-30 contours, so lines change when a
-  phone goes offline on these trails. Packs built on the phone fetch from the
-  Worker and get LiDAR.
+- `build-tiles.ts` still builds from GLO-30 alone. After it, for any New Zealand
+  trail, run `scripts/overlay-nz-lidar.ts`, or the pack's lines will not match
+  the online map's.
+
+## Offline packs
+
+The 39 New Zealand packs were given these tiles on 2026-12-31 with
+`scripts/overlay-nz-lidar.ts`, which swaps the covered z12–15 tiles in each
+published `contours.mbtiles` and leaves everything else in the pack as it was
+(2.5 GB of contours became 3.0 GB). Packs built on the phone fetch from the
+Worker and get LiDAR without this.
 
 ## Uploading and rolling back
 
