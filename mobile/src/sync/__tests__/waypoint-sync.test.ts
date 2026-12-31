@@ -7,6 +7,7 @@ import type { Session } from '../../api/auth';
 import { drainOutbox, pullTrail, resetSyncStateForTests, submitComment } from '../comment-sync';
 import * as commentsRepo from '../../db/comments-repo';
 import { deleteUserWaypoint, reportUserWaypoint, saveUserWaypoint } from '../waypoint-sync';
+import { useFavoritesStore } from '../../state/favorites-store';
 import { useIdentityStore } from '../../state/identity-store';
 import { onSyncChange, type SyncChange } from '../sync-events';
 
@@ -299,6 +300,100 @@ describe('deleteUserWaypoint', () => {
         { db: d },
       ),
     ).rejects.toThrow();
+  });
+});
+
+describe('a save or delete cut off before its server write is queued', () => {
+  /** `d`, except that queuing an outbox row throws: the app dying at that write. */
+  function dyingAtEnqueue(d: SqlDatabase): SqlDatabase {
+    return new Proxy(d, {
+      get(target, prop) {
+        const value: unknown = Reflect.get(target, prop, target);
+        if (typeof value !== 'function') return value;
+        return (...args: unknown[]) => {
+          if (prop === 'runAsync' && String(args[0]).includes('INSERT INTO outbox')) {
+            return Promise.reject(new Error('app died'));
+          }
+          return value.apply(target, args);
+        };
+      },
+    });
+  }
+
+  /** A waypoint already on the server, and a fetch that accepts everything. */
+  async function sharedWaypoint() {
+    const d = await db();
+    const { fetchImpl, calls } = routedFetch((call) =>
+      call.method === 'PUT'
+        ? { status: 201, body: serverCopy(call.url.split('/').pop()!) }
+        : { status: 204 },
+    );
+    const deps = { db: d, baseUrl: BASE, fetchImpl, getSessionFn };
+    const saved = await saveUserWaypoint(
+      { trailId: 'heysen', input: INPUT, visibility: 'shared' },
+      deps,
+    );
+    await saved.drain;
+    calls.length = 0;
+    const stored = (await userWaypointsRepo.getById(d, saved.waypoint.id))!;
+    return { d, deps, calls, stored };
+  }
+
+  it('leaves the waypoint shared, so making it private again takes the server copy down', async () => {
+    const { d, deps, calls, stored } = await sharedWaypoint();
+    const edit = { trailId: 'heysen', input: INPUT, visibility: 'private' as const };
+    await expect(
+      saveUserWaypoint({ ...edit, existing: stored }, { ...deps, db: dyingAtEnqueue(d) }),
+    ).rejects.toThrow('app died');
+
+    // Private here with nothing queued would hide that everyone can still see it.
+    const after = (await userWaypointsRepo.getById(d, stored.id))!;
+    expect(after).toEqual(stored);
+
+    const { drain } = await saveUserWaypoint({ ...edit, existing: after }, deps);
+    await drain;
+    expect(calls.map((c) => c.method)).toEqual(['DELETE']);
+  });
+
+  it('keeps a deleted waypoint and its star, so it can be deleted again', async () => {
+    const { d, deps, calls, stored } = await sharedWaypoint();
+    await favoritesRepo.toggle(d, 'heysen', stored.id);
+    useFavoritesStore.setState({ byTrail: { heysen: [stored.id] } });
+    await expect(deleteUserWaypoint(stored, { ...deps, db: dyingAtEnqueue(d) })).rejects.toThrow(
+      'app died',
+    );
+    expect(await userWaypointsRepo.getById(d, stored.id)).toEqual(stored);
+    expect(await favoritesRepo.list(d, 'heysen')).toEqual([stored.id]);
+    expect(useFavoritesStore.getState().byTrail.heysen).toEqual([stored.id]);
+
+    const { drain } = await deleteUserWaypoint(stored, deps);
+    await drain;
+    expect(calls.map((c) => c.method)).toEqual(['DELETE']);
+  });
+
+  it('keeps the earlier unsent share when a newer edit of it is cut off', async () => {
+    const d = await db();
+    const { fetchImpl } = routedFetch(() => 'offline');
+    const deps = { db: d, baseUrl: BASE, fetchImpl, getSessionFn };
+    const first = await saveUserWaypoint(
+      { trailId: 'heysen', input: INPUT, visibility: 'shared' },
+      deps,
+    );
+    await first.drain;
+    await expect(
+      saveUserWaypoint(
+        {
+          trailId: 'heysen',
+          existing: first.waypoint,
+          input: { ...INPUT, name: 'Creek (flowing)' },
+          visibility: 'shared',
+        },
+        { ...deps, db: dyingAtEnqueue(d) },
+      ),
+    ).rejects.toThrow('app died');
+    expect((await userWaypointsRepo.getById(d, first.waypoint.id))?.name).toBe('Creek');
+    const queued = await outboxRepo.listPending(d);
+    expect(queued.map((q) => JSON.parse(q.payloadJson).request.name)).toEqual(['Creek']);
   });
 });
 

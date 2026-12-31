@@ -94,6 +94,7 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
   `GuideProvider` places them into the trail (`placeUserWaypoints`) before direction is applied, so `trail` and `baseTrail` carry them and the map, list, profile, detail screen and planner need no special case.
   Writes go through `sync/waypoint-sync.ts` (`saveUserWaypoint`, `deleteUserWaypoint`, `reportUserWaypoint`): SQLite first, then for a shared one an outbox row (`waypoint` — a full replace, newest only — `waypoint-delete`, `waypoint-report`) that `comment-sync`'s drain sends;
   a shared → private edit deletes the server copy.
+  The local change and its outbox row are one transaction in both `saveUserWaypoint` and `deleteUserWaypoint`, so a crash cannot leave a waypoint private or gone on the phone with its public copy still up.
   A 410 on the `waypoint` PUT, or a tombstone pulled for one of this account's own, keeps the hiker's copy as a private waypoint (`keepAsPrivate`) rather than deleting the only record of the place.
   `pullTrail` pulls shared waypoints as a third channel (`sync_state.waypoints_synced_at`, every page), skipping any with a write still queued (one outbox read, the rows applied in one transaction).
   The waypoint detail screen says who added one, offers Edit (own) or Report (another hiker's shared one), and has no comments on a private one.
