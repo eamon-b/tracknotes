@@ -117,6 +117,9 @@ keep this file in step with the code it describes.
   Composited by a custom MapLibre style.
   Ready-made providers were rejected (Feb 2026): OpenFreeMap/Protomaps have no contours, OpenTopoMap is raster-only, MapTiler On-Prem and Thunderforest's offline tier are too expensive for a non-commercial project, and Mapbox Outdoors would mean leaving MapLibre.
   Hillshade was prototyped and dropped: little gain on a phone screen, nearly double the pack size (~60 MB more for Bibbulmun) and Android raster compositing bugs
+- `overlay-nz-lidar.ts` - `npx tsx scripts/overlay-nz-lidar.ts --lidar <nz-lidar.mbtiles> <trail-id>...`: swaps the z12–15 contour tiles LINZ LiDAR covers into a New Zealand pack (the published one, or one `build-tiles.ts` left in `public/data/tiles/`) and rewrites its manifest, so the pack draws the online map's lines;
+  run it after every `build-tiles.ts` of a New Zealand trail, which builds from GLO-30 alone (`contours/docs/nz-lidar-contours.md`);
+  `overlay-nz-lidar.test.ts` runs the swap on small files and checks the manifest edit.
 - `build-topo50.ts` - `npm run build:topo50 -- --source <dir> [--trail te_araroa] [--section north|south]`: the NZ Topo50 offline packs (#414), raster MBTiles the app offers as optional downloads beside a New Zealand trail's vector pack, never in its place (runbook: `docs/topo50-packs.md`).
   The source is the LINZ Data Service GeoTIFF export of layer 50767 (445 sheets, EPSG:2193, 4.23 m/px, CC BY 4.0), exported by the maintainer;
   never LINZ's tile service, which is rate limited and keyed by the one public key the website uses.
