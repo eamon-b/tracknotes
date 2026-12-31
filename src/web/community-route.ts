@@ -199,8 +199,13 @@ function initSave(page: RoutePage, pristine: ProcessedTrail): void {
     const lengthKm = Math.round(pristine.track.totalDistance * 10) / 10;
     const copy = namedCopy(pristine, name);
     copy.config = { ...copy.config, id: localId, lengthKm, source: 'community' };
-    // Saved before: the categories and POIs the hiker added to that copy stay.
-    void putTrailKeepingEdits({ id: localId, name, lengthKm, createdAt: Date.now(), trail: copy })
+    // Saved before: the categories and POIs the hiker added to that copy stay,
+    // and so does its name. The owner's copy takes the route's name instead, so
+    // renaming the route here reaches it.
+    void putTrailKeepingEdits(
+      { id: localId, name, lengthKm, createdAt: Date.now(), trail: copy },
+      { keepName: page.detail.isOwner !== true }
+    )
       .then(() => {
         note.innerHTML = savedHtml('Saved in My trails on this browser.');
       })

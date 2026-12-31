@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { importGpx } from '@lib/gpx-import';
-import { closeImportedTrailsDb, getTrail } from './imported-trails-db';
+import { closeImportedTrailsDb, getTrail, renameTrail } from './imported-trails-db';
 import { localCopyId } from './community-ui';
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -117,6 +117,31 @@ describe('community-route.html', () => {
     const saved = await getTrail(localCopyId(ID));
     expect(saved?.trail.config.id).toBe(localCopyId(ID));
     expect(saved?.name).toBe('Cape <b>to</b> Cape');
+  });
+
+  it.each([
+    ['keeps the name a hiker gave their copy', false, 'My winter walk'],
+    ["puts the route's name back on the owner's copy", true, 'Cape <b>to</b> Cape'],
+  ])('saving again %s', async (_what, isOwner, expected) => {
+    stubFetch(200, { ...detail, isOwner });
+    loadPage(`?id=${ID}`);
+    await import('./community-route');
+    await waitFor(() => !$('trail-panel').hidden);
+    const save = async (): Promise<void> => {
+      $('save-note').hidden = true;
+      $('save-btn').click();
+      await waitFor(() => !$('save-note').hidden);
+      expect($('save-note').textContent).toContain('Saved');
+    };
+
+    await save();
+    expect(await renameTrail(localCopyId(ID), 'My winter walk')).toBe(true);
+    await save();
+
+    const saved = await getTrail(localCopyId(ID));
+    expect(saved?.name).toBe(expected);
+    expect(saved?.trail.config.name).toBe(expected);
+    expect(saved?.trail.config.shortName).toBe(expected);
   });
 
   it('shows a hidden route to its owner as details only, with no track to fetch', async () => {
