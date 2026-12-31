@@ -8,6 +8,8 @@
  * Worker, whose `[env.app]` vars replace them. See `resolveSourceConfig`.
  */
 
+import type { Overlay } from './overlay';
+
 /**
  * The dataset's tilesets, keyed by the `{source}` path segment. Adding one is
  * an entry here plus uploading the archive to R2 — nothing else in the Worker
@@ -26,11 +28,27 @@ export const SOURCES: Readonly<Record<string, string>> = {
 /** The dataset source whose health decides the top-level `ok` of /health. */
 export const DEFAULT_SOURCE = 'world';
 
+/**
+ * LiDAR contours for the New Zealand trails (LINZ 1 m elevation, CC BY 4.0),
+ * from z12 within about 2 km of each trail. Built once by hand from the scripts
+ * in contours/docs/nz-lidar-contours.md; the lines meet the world archive's.
+ */
+export const OVERLAYS: readonly Overlay[] = [
+  {
+    key: 'contours/nz-lidar.pmtiles',
+    sources: ['world', 'contours'],
+    coverZoom: 12,
+    range: { minX: 3950, maxX: 4063, minY: 2465, maxY: 2653 },
+  },
+];
+
 /** What one deployment serves. */
 export interface SourceConfig {
   sources: Readonly<Record<string, string>>;
   /** The source whose health decides the top-level `ok` of /health. */
   defaultSource: string;
+  /** Archives that answer for part of a source (the dataset's only). */
+  overlays: readonly Overlay[];
 }
 
 /** The wrangler vars that replace the dataset's defaults for a deployment. */
@@ -59,7 +77,7 @@ function isSourceMap(value: unknown): value is Record<string, string> {
 export function resolveSourceConfig(vars: SourceVars): SourceConfig {
   const { SOURCES: sources, DEFAULT_SOURCE: defaultSource } = vars;
   if (sources === undefined && defaultSource === undefined) {
-    return { sources: SOURCES, defaultSource: DEFAULT_SOURCE };
+    return { sources: SOURCES, defaultSource: DEFAULT_SOURCE, overlays: OVERLAYS };
   }
   if (!isSourceMap(sources)) {
     throw new Error('SOURCES must be a non-empty table of source name to R2 key');
@@ -67,7 +85,7 @@ export function resolveSourceConfig(vars: SourceVars): SourceConfig {
   if (typeof defaultSource !== 'string' || !hasOwn(sources, defaultSource)) {
     throw new Error(`DEFAULT_SOURCE must name one of SOURCES (got ${JSON.stringify(defaultSource)})`);
   }
-  return { sources, defaultSource };
+  return { sources, defaultSource, overlays: [] };
 }
 
 /** Own keys only, so `constructor`, `__proto__` and the like are never sources. */

@@ -100,7 +100,8 @@ export const CONTOURS_LINE: CreditLine = {
   label: 'Contours',
   text:
     'Copernicus GLO-30 DEM (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, ' +
-    'provided under COPERNICUS by the European Union and ESA).',
+    'provided under COPERNICUS by the European Union and ESA). Near New Zealand trails the online map ' +
+    'uses LiDAR elevation sourced from the LINZ Data Service (CC BY 4.0).',
 };
 
 export const CLIMATE_LINE: CreditLine = {

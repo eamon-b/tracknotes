@@ -288,7 +288,9 @@ for its elevation. Lines appear from zoom&nbsp;9; zoom in for full 10&nbsp;m det
   edge-cached on Cloudflare's network:</p>
 <pre><code>https://tiles.contour-map-tiles.net/world/{z}/{x}/{y}.pbf</code></pre>
   <p><code>/contours/{z}/{x}/{y}.pbf</code> is an alias of <code>/world/</code>, kept for older
-  clients: it returns the same tiles, so carry the Copernicus notice. Empty
+  clients: it returns the same tiles, so carry the Copernicus notice. Near New Zealand walking
+  tracks, z12–15 on this endpoint (not in the archive) come from LINZ LiDAR instead: add the LINZ notice
+  <a href="#license">below</a>. Empty
   tiles (ocean, the ice sheets) answer <code>204</code> rather than <code>404</code>;
   <code>GET /health</code> reports the archive. Prefer the <code>pmtiles://</code> URL where you
   can — it's served straight from storage with no request limits in front of it.</p>
@@ -355,8 +357,11 @@ pmtiles extract https://data.contour-map-tiles.net/contours/world.pmtiles \
   provided free of charge under the Copernicus DEM licence. The licence requires this notice on
   any product derived from it, so carry it through to your map attribution:</p>
 <pre><code>Contours produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved</code></pre>
-  <p>The contour geometry itself is free for any use, including commercial, as long as that notice
-  stays attached.</p>
+  <p>The z/x/y endpoint also serves contours derived from LINZ LiDAR near New Zealand walking tracks.
+  If your map uses it there, add:</p>
+<pre><code>Sourced from the LINZ Data Service and licensed for reuse under CC BY 4.0</code></pre>
+  <p>The contour geometry itself is free for any use, including commercial, as long as those notices
+  stay attached.</p>
   <p>The tiles are provided as-is, with no uptime guarantee — for production use, please
   <code>pmtiles extract</code> your region and host it yourself (any static bucket works).</p>
 </section>

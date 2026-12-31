@@ -12,6 +12,7 @@ tiers (below), not because the app owns it.
 | `scripts/remote/` | running that build on a rented machine, and uploading the result |
 | `scripts/contour-experiment.ts` | side-by-side quality experiments on the build settings |
 | `docs/world-contours-remote-build.md` | the runbook for a world build |
+| `docs/nz-lidar-contours.md` | the LiDAR contours served over the world's near New Zealand trails |
 | `worker/` | the `contour-tiles` Worker: `/{source}/{z}/{x}/{y}.pbf` and `/health` |
 | `site/` | the public page and live demo (Cloudflare Pages, direct upload) |
 
@@ -50,7 +51,8 @@ tiers and the app's basemap):
 The tiers are the one piece of code both sides share: `CONTOUR_TIERS` and the
 tippecanoe settings in `scripts/tile-pipeline.ts`, which the world build here
 and every offline pack the app ships (`scripts/build-tiles.ts`) both use, so a
-pack draws the same lines as the online tiles. Change them in one PR that
+pack draws the same lines as the online tiles (near New Zealand trails the
+online tiles are LiDAR and the packs are not yet: `docs/nz-lidar-contours.md`). Change them in one PR that
 rebuilds both, or the lines visibly change when a phone goes offline.
 
 The `contours` source (an alias of `world`) and the top-level `ok` in `/health`
