@@ -436,6 +436,8 @@ Cloudflare Worker serving contour vector tiles from PMTiles on R2.
 URL pattern: `/{source}/{z}/{x}/{y}.pbf`.
 Uses R2 bucket `aus-map-data`: source `world` serves `contours/world.pmtiles` (Copernicus GLO-30), and `contours` is an alias of it, kept because shipped Tracknotes builds request `/contours/…` for Australian trails and read `/health`'s top-level `ok` (which follows `DEFAULT_SOURCE`, `world`).
 PMTiles instances are cached per R2 key, so the two names share one.
+Near New Zealand trails both names answer z12–15 from `contours/nz-lidar.pmtiles`, LINZ LiDAR contours (`OVERLAYS` in `src/sources.ts`, rules in `src/overlay.ts`, tested in `src/lib/contour-worker-overlay.test.ts`; how it was built: `contours/docs/nz-lidar-contours.md`).
+A covered z12 tile makes the deeper tiles missing under it empty rather than the world's, and an unreadable overlay falls back to the world's tiles.
 Until #228 `contours` served `contours/australia.pmtiles` (Geoscience Australia DEM-S);
 that archive stays in R2 as a frozen public download (last built 2026-10-23) but is no longer served or rebuilt.
 Repointing a source needs a purge of its edge-cached URLs (`tiles.contour-map-tiles.net/contours/*` after this one).

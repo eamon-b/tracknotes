@@ -779,7 +779,7 @@ export function basemapAttribution(sources: BasemapSources): string[] {
   ];
   if (sources.contour)
     out.push(
-      'Contours: Copernicus GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA'
+      'Contours: Copernicus GLO-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; near New Zealand trails, LiDAR elevation sourced from the LINZ Data Service, CC BY 4.0'
     );
   if (sources.canopy) out.push('Tree canopy: Hansen/UMD/Google/USGS/NASA Global Forest Change (CC BY 4.0)');
   if (sources.dem) out.push('Relief: <a href="https://mapterhorn.com/attribution">© Mapterhorn</a>');

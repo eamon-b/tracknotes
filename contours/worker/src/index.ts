@@ -9,6 +9,7 @@
  */
 
 import { EtagMismatch, PMTiles, RangeResponse, ResolvedValueCache, Source } from 'pmtiles';
+import { overlayFor, readOverlay } from './overlay';
 import { healthSummary, isKnownSource, resolveSourceConfig, type SourceConfig, type SourceVars } from './sources';
 import { matchesEtag, tileEtag } from './etag';
 import { parseTilePath } from './tile-path';
@@ -20,6 +21,9 @@ interface Env extends SourceVars {
 
 /** How long a browser may reuse a CORS preflight result. */
 const PREFLIGHT_MAX_AGE = 86400;
+
+/** For a source's tile served because the overlay over it could not be read; never edge-cached. */
+const STAND_IN_CACHE_CONTROL = 'public, max-age=300';
 
 function corsHeaders(env: Env): Record<string, string> {
   return {
@@ -245,8 +249,14 @@ async function healthResponse(env: Env, config: SourceConfig): Promise<Response>
     sources[name] = healthByKey.get(key)!;
   }
 
+  // An overlay never decides the status: without it the source still answers.
+  const overlays: Record<string, SourceHealth> = {};
+  for (const { key, sources: names } of config.overlays) {
+    overlays[key] = await archiveHealth(env, key, [...names]);
+  }
+
   const { status, body } = healthSummary(config, sources);
-  return new Response(JSON.stringify(body), { status, headers });
+  return new Response(JSON.stringify(config.overlays.length > 0 ? { ...body, overlays } : body), { status, headers });
 }
 
 /**
@@ -341,7 +351,26 @@ export default {
     // Builds the full-bodied, CORS-free response. Full-bodied even for HEAD, so
     // a HEAD miss stores a usable entry rather than poisoning the cache with an
     // empty body; finalize() strips the body on the way out.
-    const serveTile = async (): Promise<Response> => {
+    const tileResponse = async (data: ArrayBuffer | null | undefined): Promise<Response> => {
+      if (!data || data.byteLength === 0) {
+        // Empty tile (ocean, no data for this area)
+        return new Response(null, { status: 204, headers: emptyTileHeaders() });
+      }
+      return new Response(data, {
+        status: 200,
+        // PMTiles.getZxy() has already decompressed the tile payload, so do not
+        // attach the archive's Content-Encoding to these response bytes.
+        headers: {
+          'Content-Type': 'application/x-protobuf',
+          'Cache-Control': 'public, max-age=86400',
+          // Lets a client whose copy has aged out revalidate it instead of
+          // downloading the same bytes again.
+          ETag: await tileEtag(data),
+        },
+      });
+    };
+
+    const serveSource = async (): Promise<Response> => {
       const pmtiles = getPMTiles(env.TILES_BUCKET, archiveKey);
 
       // Check metadata for zoom range
@@ -350,27 +379,32 @@ export default {
         return new Response(null, { status: 204, headers: emptyTileHeaders() });
       }
 
-      const tileData = await pmtiles.getZxy(tile.z, tile.x, tile.y);
+      return tileResponse((await pmtiles.getZxy(tile.z, tile.x, tile.y))?.data);
+    };
 
-      if (!tileData || !tileData.data || tileData.data.byteLength === 0) {
-        // Empty tile (ocean, no data for this area)
-        return new Response(null, { status: 204, headers: emptyTileHeaders() });
+    const overlay = overlayFor(config.overlays, tile);
+
+    const serveTile = async (): Promise<Response> => {
+      if (!overlay) return serveSource();
+      try {
+        const pmtiles = getPMTiles(env.TILES_BUCKET, overlay.key);
+        const answer = await readOverlay(
+          overlay,
+          tile,
+          async (z, x, y) => (await pmtiles.getZxy(z, x, y))?.data ?? null
+        );
+        if (answer !== null) return tileResponse(answer === 'empty' ? null : answer);
+      } catch (error) {
+        // The retry below reads a re-uploaded archive afresh.
+        if (isEtagMismatch(error)) throw error;
+        // A missing or unreadable overlay must not take the source's tiles with
+        // it. Its stand-in is kept briefly, so the overlay is back in minutes.
+        console.error(`Overlay ${overlay.key} failed: ${error instanceof Error ? error.message : String(error)}`);
+        const response = await serveSource();
+        response.headers.set('Cache-Control', STAND_IN_CACHE_CONTROL);
+        return response;
       }
-
-      const responseHeaders: Record<string, string> = {
-        'Content-Type': 'application/x-protobuf',
-        'Cache-Control': 'public, max-age=86400',
-        // Lets a client whose copy has aged out revalidate it instead of
-        // downloading the same bytes again.
-        ETag: await tileEtag(tileData.data),
-      };
-
-      // PMTiles.getZxy() has already decompressed the tile payload, so do not
-      // attach the archive's Content-Encoding to these response bytes.
-      return new Response(tileData.data, {
-        status: 200,
-        headers: responseHeaders,
-      });
+      return serveSource();
     };
 
     /**
@@ -387,7 +421,8 @@ export default {
      * usually answers with no R2 read at all.
      */
     const cacheAndFinalize = (response: Response): Response => {
-      if (response.status === 200) {
+      const isStandIn = response.headers.get('Cache-Control') === STAND_IN_CACHE_CONTROL;
+      if (response.status === 200 && !isStandIn) {
         ctx.waitUntil(
           cache
             .put(cacheKey, response.clone())
@@ -417,6 +452,7 @@ export default {
         if (!isEtagMismatch(firstError)) throw firstError;
 
         pmtilesInstances.delete(archiveKey);
+        if (overlay) pmtilesInstances.delete(overlay.key);
         console.warn(
           `Tile ${tile.source}/${tile.z}/${tile.x}/${tile.y}: retrying with fresh PMTiles instance after etag mismatch: ` +
             (firstError instanceof Error ? firstError.message : String(firstError))

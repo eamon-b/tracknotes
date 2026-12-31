@@ -113,6 +113,12 @@ is the `SOURCES` record in `src/sources.ts`:
 | `world` | `contours/world.pmtiles` |
 | `contours` | `contours/world.pmtiles` (alias) |
 
+Over both names, `OVERLAYS` lays `contours/nz-lidar.pmtiles` (z12–15, New
+Zealand trails: `../docs/nz-lidar-contours.md`): a tile it covers comes from it,
+and every other tile from the world archive. `/health` reports it under
+`overlays`, without its state affecting `ok` or the status. If it cannot be
+read, the world's tile is served with a 5-minute `max-age` and not edge-cached.
+
 The app's Worker has two:
 
 | Source | R2 key |
