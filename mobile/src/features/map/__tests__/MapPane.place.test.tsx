@@ -74,12 +74,14 @@ interface MapProps {
   onUserPan: () => void;
   onVisibleBoundsChange: (bounds: ViewportBounds) => void;
 }
-let mockMap: MapProps;
+/** Given the map's props each time it renders. */
+const mockMapRender = jest.fn<void, [MapProps]>();
+const map = () => mockMapRender.mock.lastCall![0];
 jest.mock('../GuideMap', () => {
   const { forwardRef, useImperativeHandle } = jest.requireActual<typeof React>('react');
   return {
     GuideMap: forwardRef((props: MapProps, ref) => {
-      mockMap = props;
+      mockMapRender(props);
       useImperativeHandle(ref, () => ({
         showPoint: () => {},
         fitBounds: () => {},
@@ -105,7 +107,7 @@ function List() {
 
 /** The camera at rest on a stretch of the trail. */
 const restOn = (startKm: number, endKm: number) =>
-  act(() => mockMap.onVisibleBoundsChange({ sw: [startKm / 100, -0.1], ne: [endKm / 100, 0.1] }));
+  act(() => map().onVisibleBoundsChange({ sw: [startKm / 100, -0.1], ne: [endKm / 100, 0.1] }));
 
 let tree: ReactTestRenderer;
 beforeEach(() => {
@@ -137,7 +139,7 @@ describe('going back to the list from a place on the map', () => {
   });
 
   it('takes the list along once the map has been panned', () => {
-    act(() => mockMap.onUserPan());
+    act(() => map().onUserPan());
     restOn(60, 70);
     act(() => focus.switchPane('list'));
     expect(applyToList).toHaveBeenCalledTimes(1);
