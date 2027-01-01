@@ -455,7 +455,12 @@ describe('the profile strip', () => {
     mockGuideTrail = {
       ...trail,
       track: { ...trail.track, displayPoints: displayPoints.map((p) => ({ ...p, ele: 0 })) },
-      waypoints: trail.waypoints.map((wp) => ({ ...wp, totalAscent: 0, totalDescent: 0 })),
+      waypoints: trail.waypoints.map((wp) => ({
+        ...wp,
+        elevation: 0,
+        totalAscent: 0,
+        totalDescent: 0,
+      })),
     };
     const tree = open();
     expect(texts(tree)).toContain('10.0 km from Kennedy Creek');
@@ -464,7 +469,8 @@ describe('the profile strip', () => {
     press(tree, 'More about Ridge Camp');
     press(tree, 'Measure from Ridge Camp');
     expect(texts(tree)).toContain('8.0 km on');
-    expect(texts(tree)).not.toMatch(/↑| 0 m/);
+    expect(texts(tree)).not.toMatch(/↑|\b0 m/);
+    expect(rows(tree).join(' ')).not.toContain('elevation');
   });
 
   it('is left out for a trail with no display track', () => {

@@ -592,6 +592,10 @@ describe('ElevationPane shown one place', () => {
     const tree = showKm(100.3);
     expect(lastProps().readout).toEqual({ km: 100, ele: 200 });
     act(() => tree.unmount());
+    // The same place walking the other way sits just before the start.
+    const reversed = showKm(-0.1);
+    expect(lastProps().readout).toEqual({ km: 0, ele: 100 });
+    act(() => reversed.unmount());
   });
 
   it('finds a place at its km along the route as planned', () => {
