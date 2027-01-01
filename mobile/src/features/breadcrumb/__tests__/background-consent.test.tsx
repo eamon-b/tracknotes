@@ -9,7 +9,7 @@ import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { Alert, AppState, Linking, Platform, Text } from 'react-native';
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
-import { useBackgroundConsent } from '../BackgroundLocationExplainer';
+import { OFF_ROUTE_ALERT_NOTE, useBackgroundConsent } from '../BackgroundLocationExplainer';
 import { RecordingBanner } from '../RecordingBanner';
 import { useBreadcrumbStore } from '../breadcrumb-recorder';
 import { useBreadcrumbSettingsStore } from '../../../state/breadcrumb-settings-store';
@@ -92,6 +92,10 @@ describe('useBackgroundConsent', () => {
     await act(async () => {
       done = ensure();
     });
+    // Every use of background location is listed before the system asks.
+    expect(
+      root.root.findAllByType(Text).some((n) => n.props.children === OFF_ROUTE_ALERT_NOTE),
+    ).toBe(true);
     const allow = root.root.findAll(
       (n) => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function',
     );
