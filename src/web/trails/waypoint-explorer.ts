@@ -21,11 +21,14 @@ import { findNearestByDistance, type ElevationPoint } from '@lib/track-geometry'
 import { nameMatches, nameQuery } from '@lib/name-filter';
 import { sliceAcrossRouteBreaks } from '@lib/route-breaks';
 import {
+  BEHIND_NEED_LABELS,
   NEXT_NEED_LABELS,
   nextPlaces,
   sectionBetween,
   stretchShape,
   type LegWaypoint,
+  type NextNeed,
+  type PlaceAt,
   type Section,
 } from '@lib/waypoint-legs';
 import { waypointFamily } from '@lib/waypoint-glyphs';
@@ -104,6 +107,12 @@ export function fromAnchorLabel(anchorKm: number, km: number): string {
   return `${Math.abs(d).toFixed(1)} km ${d > 0 ? 'on' : 'back'}`;
 }
 
+/** "14.4 km", in metres where a tenth of a km says too little; level places share a km. */
+function shortDistance(km: number): string {
+  if (km < 0.0005) return 'at the same km';
+  return km < 0.1 ? `${Math.max(1, Math.round(km * 1000))} m` : `${km.toFixed(1)} km`;
+}
+
 /**
  * The little profile beside a leg: the ground from the previous row to this
  * one, filling its box from the leg's low point to its high one. A leg with
@@ -142,12 +151,20 @@ export function waypointFactsHtml(
 ): string {
   const wp = waypoints[index];
   if (wp?.totalDistance == null) return '';
+  const line = (need: NextNeed, label: string, value: string) =>
+    `<li class="wp-next wp-next-${need}"><span class="wp-next-label">${label}</span> <span>${value}</span></li>`;
+  const link = ({ waypoint, index: at }: PlaceAt<ExplorerWaypoint>, away: string) =>
+    `<button type="button" class="wp-goto" data-goto-index="${at}">${escapeHtml(waypoint.name || 'Unnamed')}</button> <span class="wp-next-km">${away}</span>`;
   const next = nextPlaces(waypoints, index)
-    .map(({ need, waypoint, index: at, km }) => {
-      const value = waypoint
-        ? `<button type="button" class="wp-goto" data-goto-index="${at}">${escapeHtml(waypoint.name || 'Unnamed')}</button> <span class="wp-next-km">${km!.toFixed(1)} km</span>`
+    .map(({ need, next: ahead, behind }) => {
+      const onward = ahead
+        ? link(ahead, shortDistance(ahead.km))
         : '<span class="wp-next-none">no trail waypoint further on</span>';
-      return `<li class="wp-next wp-next-${need}"><span class="wp-next-label">${NEXT_NEED_LABELS[need]}</span> <span>${value}</span></li>`;
+      return (
+        // First, as the nearer of the two.
+        (behind ? line(need, BEHIND_NEED_LABELS[need], link(behind, `${shortDistance(behind.km)} back`)) : '') +
+        line(need, NEXT_NEED_LABELS[need], onward)
+      );
     })
     .join('');
   const fromStart = sectionFigures(
@@ -167,6 +184,8 @@ export function waypointFactsHtml(
 export interface WaypointExplorer {
   /** The table was rendered again. */
   rowsChanged(): void;
+  /** Markers were drawn again, without the rows changing. */
+  markersChanged(): void;
   /** The profile was drawn again (its size, scale or trail changed). */
   profileChanged(): void;
   /** The trail was flipped: carry the pinned place over to the new km. */
@@ -454,6 +473,14 @@ export function initWaypointExplorer(host: ExplorerHost): WaypointExplorer {
     return [family, onMap?.checked ? 'on this part of the map' : ''].filter(Boolean).join(' ') || 'here';
   }
 
+  /** Fade the markers of places the list is not showing. */
+  function dimMarkers(): void {
+    const listed = new Set(
+      rows.filter(r => !r.el.classList.contains('is-filtered-out')).map(r => r.el.id || r.el.dataset.poiKey)
+    );
+    for (const { marker, row } of host.markers()) marker.getElement()?.classList.toggle('is-dimmed', !listed.has(row));
+  }
+
   function applyVisibility(): void {
     const query = nameQuery(search?.value ?? '');
     const bounds = onMap?.checked ? host.map()?.getBounds() : undefined;
@@ -487,10 +514,18 @@ export function initWaypointExplorer(host: ExplorerHost): WaypointExplorer {
         : 'Nothing listed is on this part of the map.';
     }
 
-    const listed = new Set(
-      rows.filter(r => !r.el.classList.contains('is-filtered-out')).map(r => r.el.id || r.el.dataset.poiKey)
-    );
-    for (const { marker, row } of host.markers()) marker.getElement()?.classList.toggle('is-dimmed', !listed.has(row));
+    // The off-trail places have a heading of their own, which counts them.
+    const heading = container.querySelector<HTMLElement>('.off-trail-header-row');
+    if (heading) {
+      const offTrail = rows.filter(r => r.el.dataset.offTrailIndex != null);
+      const left = offTrail.filter(r => !r.el.classList.contains('is-filtered-out')).length;
+      heading.classList.toggle('is-filtered-out', left === 0);
+      heading.querySelector('.off-trail-count')!.textContent = narrowed
+        ? `(${left} of ${offTrail.length})`
+        : `(${offTrail.length})`;
+    }
+
+    dimMarkers();
 
     onRoute = rows.filter(r => r.km != null && !r.el.classList.contains('is-filtered-out'));
     drawTicks();
@@ -578,6 +613,7 @@ export function initWaypointExplorer(host: ExplorerHost): WaypointExplorer {
       drawMeasure();
       applyVisibility();
     },
+    markersChanged: dimMarkers,
     profileChanged() {
       drawTicks();
       drawInView();

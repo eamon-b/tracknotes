@@ -163,6 +163,17 @@ describe('narrowing the list', () => {
     expect(document.getElementById('waypoint-no-match')!.hidden).toBe(true);
   });
 
+  it('takes the off-trail heading away with its last row, and counts what is left', () => {
+    const heading = () => document.querySelector<HTMLElement>('.off-trail-header-row')!;
+    find('melrose');
+    expect(heading().classList.contains('is-filtered-out')).toBe(true);
+    find('tank');
+    expect(heading().classList.contains('is-filtered-out')).toBe(false);
+    expect(text(heading())).toBe('Off-trail waypoints (1 of 1)');
+    find('');
+    expect(text(heading())).toBe('Off-trail waypoints (1)');
+  });
+
   it('names the filter a search found nothing under', () => {
     document.querySelector<HTMLElement>('[data-filter="water"]')!.click();
     find('old hut');
@@ -235,6 +246,23 @@ describe('the figures', () => {
     row(3).click();
     expect(text(bar())).toContain('28.0 km');
     expect(text(bar())).not.toContain('↑');
+  });
+
+  it('names water level with a place, and water nearer behind it with its distance', async () => {
+    const trail = makeTrail();
+    trail.waypoints.push(
+      wp('Dam tank', 'water-tank', 40, 7),
+      wp('Dam camp', 'campsite', 40, 0),
+      wp('Gap tank', 'water-tank', 59.98, 19.98),
+      wp('Gap camp', 'campsite', 60, 0.02)
+    );
+    await boot(trail);
+    const facts = (i: number) => {
+      row(i).click();
+      return [...document.querySelectorAll(`#waypoint-detail-${i} .wp-next-water`)].map(text);
+    };
+    expect(facts(5)).toEqual(['Next water Dam tank at the same km']);
+    expect(facts(7)).toEqual(['Water behind Gap tank 20 m back', 'Next water no trail waypoint further on']);
   });
 
   it('calls a place at the same km level, not 0.0 km on', () => {
