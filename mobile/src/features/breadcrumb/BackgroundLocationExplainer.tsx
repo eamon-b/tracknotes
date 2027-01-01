@@ -4,7 +4,8 @@
  * system prompt.
  *
  * It says exactly when the app records in the background (the three ways a
- * breadcrumb is armed, and nothing else), that the track never leaves the
+ * breadcrumb is armed, and nothing else), that the off-route alert reads the
+ * same location (Google Play wants every use listed), that the track never leaves the
  * phone unless the hiker exports or shares it, and how to stop. Declining
  * still records, only while the app is open, and the hiker is told so.
  *
@@ -53,6 +54,10 @@ export const BACKGROUND_TRIGGERS: readonly string[] = [
 export const PER_TRAIL_NOTE =
   'Both automatic switches are off on every trail until you turn them on for that trail. On any other trail nothing runs in the background.';
 
+/** The off-route alert has no background location of its own: it reads the recording's. */
+export const OFF_ROUTE_ALERT_NOTE =
+  'If you have turned on the alert for being off the trail, it also uses your location in the background, but only while a breadcrumb is recording.';
+
 export const FOREGROUND_ONLY_NOTE =
   'Without background location, a breadcrumb records only while Tracknotes is open on screen. It stops adding points when the screen locks or you switch apps, and carries on when you come back.';
 
@@ -96,6 +101,7 @@ export function BackgroundLocationExplainer({ visible, onAllow, onForegroundOnly
                 : 'a notification says what is being recorded'}
               .
             </Text>
+            <Text style={[styles.body, { color: colors.textPrimary }]}>{OFF_ROUTE_ALERT_NOTE}</Text>
             <Text style={[styles.body, { color: colors.textPrimary }]}>
               The track is stored on this phone only. It never leaves it unless you export or share
               it yourself.

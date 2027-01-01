@@ -30,6 +30,7 @@ import {
   ALWAYS_PERMISSION_NAME,
   BACKGROUND_TRIGGERS,
   FOREGROUND_ONLY_NOTE,
+  OFF_ROUTE_ALERT_NOTE,
   PER_TRAIL_NOTE,
 } from './BackgroundLocationExplainer';
 import { requestOffRouteAlertPermission } from './off-route-alert';
@@ -184,7 +185,8 @@ export function BreadcrumbSettingsSection({ trail }: { trail?: BreadcrumbSetting
           </View>
         ))}
         <Text style={[styles.small, { color: colors.textSecondary }]}>
-          {PER_TRAIL_NOTE} Tracks stay on this phone unless you export or share one.
+          {PER_TRAIL_NOTE} {OFF_ROUTE_ALERT_NOTE} Tracks stay on this phone unless you export or
+          share one.
         </Text>
         <Pressable
           onPress={() => void Linking.openSettings()}
