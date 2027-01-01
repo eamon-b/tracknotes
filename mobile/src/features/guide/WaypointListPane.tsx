@@ -149,6 +149,7 @@ function rowA11yLabel(
     distance: string;
     leg: string | null;
     offTrailM: number | null | undefined;
+    elevation: number | null;
     favorite: boolean;
     planned: boolean;
     water: WaterAggregate | null;
@@ -164,8 +165,8 @@ function rowA11yLabel(
   }
   if (row.planned) label += ', planned resupply stop';
   if (row.favorite) label += ', favorite';
-  if (waypoint.elevation != null) {
-    label += `, elevation ${formatElevation(waypoint.elevation, units)}`;
+  if (row.elevation != null) {
+    label += `, elevation ${formatElevation(row.elevation, units)}`;
   }
   return label + reportedA11y(waypoint);
 }
@@ -525,6 +526,7 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
     const shown = {
       units,
       offTrailM,
+      elevation: hasElevation ? (waypoint.elevation ?? null) : null,
       favorite: favoriteSet.has(row.key),
       planned: plannedIds?.has(row.key) ?? false,
       water:

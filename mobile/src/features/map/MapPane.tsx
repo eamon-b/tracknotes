@@ -322,15 +322,27 @@ export function MapPane() {
   const nav = useMapNavigation();
   const heading = nav.heading;
   const [navOpen, setNavOpen] = useState(false);
+  // "Show on map" from a list row: whether the map has been moved since, by a
+  // finger or by one of the buttons that move the camera.
+  const [placeView] = useState(createPlaceView);
   const onLocateButton = useCallback(() => {
     if (!position) {
       void start();
       return;
     }
+    placeView.move();
     // Free → follow → heading-up → free, turned back to north up.
     if (nav.mapMode === 'heading-up') mapRef.current?.northUp();
     nav.cycleMapMode();
-  }, [position, start, nav]);
+  }, [position, start, nav, placeView]);
+  const onCentreOnMe = useCallback(() => {
+    placeView.move();
+    mapRef.current?.centerOnMe();
+  }, [placeView]);
+  const onRecenter = useCallback(() => {
+    placeView.move();
+    mapRef.current?.recenter();
+  }, [placeView]);
 
   // The breadcrumb being recorded, if any: drawn dotted, and it hides the
   // record button (the banner over the panes has Stop).
@@ -695,8 +707,6 @@ export function MapPane() {
     [displayPoints, totalKm],
   );
 
-  // "Show on map" from a list row: whether the map has been moved since.
-  const [placeView] = useState(createPlaceView);
   const { onUserPan: navOnUserPan } = nav;
   const onUserPan = useCallback(() => {
     placeView.move();
@@ -1018,7 +1028,7 @@ export function MapPane() {
               jumps), greyed and inert until there is a fix, like ⦿'s grey. */}
           <CentreOnMeButton
             hasFix={position !== null}
-            onPress={() => mapRef.current?.centerOnMe()}
+            onPress={onCentreOnMe}
             bottom={fabBottom(slots.centreOnMe)}
           />
 
@@ -1063,7 +1073,7 @@ export function MapPane() {
 
           {/* Recenter: re-fit the camera to the trail bounds */}
           <Pressable
-            onPress={() => mapRef.current?.recenter()}
+            onPress={onRecenter}
             accessibilityRole="button"
             accessibilityLabel="Recenter map on the trail"
             style={({ pressed }) => [

@@ -43,6 +43,8 @@ export interface WaypointRowProps {
   spokenLabel: string;
   /** How far the place is from the trail line; badged when it is a walk off it. */
   offTrailM: number | null | undefined;
+  /** The place's height; null where the route has none (`trailHasElevation`). */
+  elevation: number | null;
   favorite: boolean;
   /** A ticked resupply stop — only ever true once a plan exists. */
   planned: boolean;
@@ -64,6 +66,7 @@ export const WaypointRow = React.memo(function WaypointRow({
   leg,
   spokenLabel,
   offTrailM,
+  elevation,
   favorite,
   planned,
   reportedBy,
@@ -100,10 +103,8 @@ export const WaypointRow = React.memo(function WaypointRow({
           </View>
           <View style={styles.facts}>
             <Text style={[styles.quiet, quiet]}>{waypointTypeLabel(waypoint.type)}</Text>
-            {waypoint.elevation != null && (
-              <Text style={[styles.quiet, quiet]}>
-                {formatElevation(waypoint.elevation, units)}
-              </Text>
+            {elevation != null && (
+              <Text style={[styles.quiet, quiet]}>{formatElevation(elevation, units)}</Text>
             )}
             {favorite && (
               <Text
