@@ -159,10 +159,10 @@ function render(): ReactTestRenderer {
     tree = TestRenderer.create(<Guide />);
   });
   flush();
-  // The strip draws, and can be scrubbed, once it knows its width: 16 px of
-  // padding each side of 300 px, so 10 px a km.
+  // The strip draws, and can be scrubbed, once it knows its width: 40 px of
+  // clearance each side of 300 px, so 10 px a km.
   act(() => {
-    strip(tree).props.onLayout!({ nativeEvent: { layout: { width: 332, height: 68 } } });
+    strip(tree).props.onLayout!({ nativeEvent: { layout: { width: 380, height: 68 } } });
   });
   return tree;
 }
@@ -256,8 +256,8 @@ describe('the profile strip', () => {
   it('scrolls the list where a drag pauses or lifts, once a row, and reads it off', () => {
     const tree = open();
     // Moving, only the readout follows the finger.
-    gesture('pan', 'onActivate', 16 + 150);
-    gesture('pan', 'onUpdate', 16 + 98);
+    gesture('pan', 'onActivate', 40 + 150);
+    gesture('pan', 'onUpdate', 40 + 98);
     expect(scrollToIndex).not.toHaveBeenCalled();
     expect(texts(tree)).toContain('9.8 km');
     pause();
@@ -265,13 +265,13 @@ describe('the profile strip', () => {
     expect(scrollToIndex).toHaveBeenLastCalledWith({ index: 1, viewPosition: 0, animated: false });
     expect(texts(tree)).toContain('Kennedy Creek');
     expect(texts(tree)).toContain('9.8 km');
-    expect(texts(tree)).toContain(' · 198 m');
+    expect(texts(tree)).toContain('198 m');
 
-    gesture('pan', 'onUpdate', 16 + 101);
+    gesture('pan', 'onUpdate', 40 + 101);
     pause();
     expect(scrollToIndex).toHaveBeenCalledTimes(1);
-    gesture('pan', 'onUpdate', 16 + 199);
-    gesture('pan', 'onDeactivate', 16 + 199);
+    gesture('pan', 'onUpdate', 40 + 199);
+    gesture('pan', 'onDeactivate', 40 + 199);
     expect(scrollToIndex).toHaveBeenCalledTimes(2);
     expect(scrollToIndex).toHaveBeenLastCalledWith({ index: 2, viewPosition: 0, animated: false });
 
@@ -284,7 +284,7 @@ describe('the profile strip', () => {
 
   it('scrolls nothing once the pane has gone mid-drag', () => {
     const tree = open();
-    gesture('pan', 'onActivate', 16 + 98);
+    gesture('pan', 'onActivate', 40 + 98);
     act(() => tree.unmount());
     mounted = null;
     expect(jest.getTimerCount()).toBe(0);
@@ -297,7 +297,7 @@ describe('the profile strip', () => {
 
   it('scrolls on a tap', () => {
     open();
-    gesture('tap', 'onDeactivate', 16 + 280);
+    gesture('tap', 'onDeactivate', 40 + 280);
     expect(scrollToIndex).toHaveBeenLastCalledWith({ index: 5, viewPosition: 0, animated: false });
   });
 
@@ -305,7 +305,7 @@ describe('the profile strip', () => {
     mockPosition = { currentKm: 21, status: 'fix' };
     const tree = open();
     expect(rowNames(tree)).not.toContain('Kennedy Creek');
-    gesture('pan', 'onActivate', 16 + 100);
+    gesture('pan', 'onActivate', 40 + 100);
     flush();
     expect(rowNames(tree)).toContain('Kennedy Creek');
     expect(scrollToIndex).toHaveBeenLastCalledWith({ index: 1, viewPosition: 0, animated: false });
@@ -314,7 +314,7 @@ describe('the profile strip', () => {
   it('counts from the first unfolded row while the passed ones stay folded', () => {
     mockPosition = { currentKm: 21, status: 'fix' };
     const tree = open();
-    gesture('tap', 'onDeactivate', 16 + 240);
+    gesture('tap', 'onDeactivate', 40 + 240);
     expect(scrollToIndex).toHaveBeenLastCalledWith({ index: 1, viewPosition: 0, animated: false });
     expect(rowNames(tree)).not.toContain('Kennedy Creek');
   });
@@ -328,7 +328,7 @@ describe('the profile strip', () => {
     act(() => show({ viewableItems: data.slice(1, 3).map((item) => ({ item })) }));
 
     const band = tree.root.findAll((n) => n.props.testID === 'list-strip-band')[0];
-    expect(StyleSheet.flatten(band.props.style as object)).toMatchObject({ left: 116, width: 100 });
+    expect(StyleSheet.flatten(band.props.style as object)).toMatchObject({ left: 140, width: 100 });
     expect(strip(tree).props.accessibilityValue).toEqual({
       text: 'Showing 10.0 km to 20.0 km of 30.0 km',
     });
@@ -397,22 +397,37 @@ describe('the profile strip', () => {
         highestMeasuredFrameIndex: 9,
       }),
     );
-    gesture('tap', 'onDeactivate', 16 + 250);
+    gesture('tap', 'onDeactivate', 40 + 250);
     flush();
     // The list starts again from Post 250, with nothing rendered on the way.
     expect(keys()[0]).toBe('w250');
     expect(rowNames(tree)[0]).toBe('Post 250');
 
+    // No padding on top, or the position held would be the spacer's.
+    expect(StyleSheet.flatten(list().props.contentContainerStyle as object)).toMatchObject({
+      paddingTop: 0,
+    });
+    scrollToIndex.mockClear().mockImplementation(() => {});
     act(() => (list().props.onStartReached as () => void)());
     expect(keys()[0]).toBe('w210');
+    // Once they are laid out, the row jumped to is put back on top.
+    act(() => jest.advanceTimersByTime(1000));
+    expect(scrollToIndex.mock.calls).toEqual([[{ index: 40, viewPosition: 0, animated: false }]]);
+    scrollToIndex.mockImplementation((request: { index: number }) =>
+      (list().props.onScrollToIndexFailed as (info: unknown) => void)({
+        index: request.index,
+        averageItemLength: 80,
+        highestMeasuredFrameIndex: 9,
+      }),
+    );
     expect(list().props.maintainVisibleContentPosition).toEqual({ minIndexForVisible: 0 });
 
     // Back before the rows it holds is a jump too; near ones are scrolled to.
-    gesture('tap', 'onDeactivate', 16 + 50);
+    gesture('tap', 'onDeactivate', 40 + 50);
     flush();
     expect(keys()[0]).toBe('w50');
     scrollToIndex.mockClear().mockImplementation(() => {});
-    gesture('tap', 'onDeactivate', 16 + 51);
+    gesture('tap', 'onDeactivate', 40 + 51);
     expect(scrollToIndex).toHaveBeenCalledWith({ index: 1, viewPosition: 0, animated: false });
 
     // Rows put back above while a scroll waits for layout do not misplace it.
@@ -423,7 +438,7 @@ describe('the profile strip', () => {
         highestMeasuredFrameIndex: 9,
       }),
     );
-    gesture('tap', 'onDeactivate', 16 + 70);
+    gesture('tap', 'onDeactivate', 40 + 70);
     act(() => (list().props.onStartReached as () => void)());
     expect(keys()[0]).toBe('w10');
     act(() => jest.advanceTimersByTime(200));
@@ -431,7 +446,7 @@ describe('the profile strip', () => {
 
     // Rows above have moved the indexes, so a landing is asked for once more.
     scrollToIndex.mockClear().mockImplementation(() => {});
-    gesture('tap', 'onDeactivate', 16 + 80);
+    gesture('tap', 'onDeactivate', 40 + 80);
     act(() => jest.advanceTimersByTime(1000));
     expect(scrollToIndex.mock.calls).toEqual([
       [{ index: 70, viewPosition: 0, animated: false }],
@@ -439,7 +454,7 @@ describe('the profile strip', () => {
     ]);
     // Unless the hiker has taken hold of the list by then.
     scrollToIndex.mockClear();
-    gesture('tap', 'onDeactivate', 16 + 90);
+    gesture('tap', 'onDeactivate', 40 + 90);
     act(() => (list().props.onScrollBeginDrag as () => void)());
     act(() => jest.advanceTimersByTime(1000));
     expect(scrollToIndex).toHaveBeenCalledTimes(1);
@@ -464,7 +479,7 @@ describe('the profile strip', () => {
     };
     const tree = open();
     expect(texts(tree)).toContain('10.0 km from Kennedy Creek');
-    gesture('tap', 'onDeactivate', 16 + 100);
+    gesture('tap', 'onDeactivate', 40 + 100);
     expect(texts(tree)).toContain('Kennedy Creek');
     press(tree, 'More about Ridge Camp');
     press(tree, 'Measure from Ridge Camp');
@@ -514,7 +529,7 @@ describe('the list itself', () => {
     );
     expectNew();
     // The new one still reports its rows, and scrolls.
-    gesture('tap', 'onDeactivate', 16 + 240);
+    gesture('tap', 'onDeactivate', 40 + 240);
     expect(scrollToIndex.mock.contexts.at(-1)).toBe(listInstance(tree));
   });
 
@@ -765,6 +780,32 @@ describe('searching by name', () => {
     expect(tree.root.findAllByType(TextInput)).toHaveLength(0);
     expect(rowNames(tree)).toHaveLength(6);
     expect(texts(tree)).toContain('km from ');
+  });
+
+  it('goes back to where the list was when it ends, closed or cleared', () => {
+    const tree = open();
+    const show = (from: number, to: number) => {
+      const list = tree.root.findAllByType(FlatList)[0];
+      const items = (list.props.data as unknown[]).slice(from, to).map((item) => ({ item }));
+      act(() =>
+        (list.props.onViewableItemsChanged as (e: unknown) => void)({ viewableItems: items }),
+      );
+    };
+    show(2, 4);
+    press(tree, 'Search by name');
+    search(tree, 'tank');
+    show(0, 2);
+    search(tree, 'tank t');
+    press(tree, 'Close search');
+    expect(scrollToIndex).toHaveBeenLastCalledWith({ index: 2, viewPosition: 0, animated: false });
+
+    // From the top there is nothing to go back to.
+    scrollToIndex.mockClear();
+    show(0, 3);
+    press(tree, 'Search by name');
+    search(tree, 'hut');
+    search(tree, '');
+    expect(scrollToIndex).not.toHaveBeenCalled();
   });
 
   it('finds a place already passed without unfolding the rest', () => {
