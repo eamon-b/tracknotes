@@ -560,6 +560,8 @@ body.map-expanded {
   margin-right: 0.25rem;
 }
 #direction-label {
+  /* On a narrow phone the button gives way, not the word beside it. */
+  flex: none;
   font-weight: 600;
   min-width: 4em;
 }
