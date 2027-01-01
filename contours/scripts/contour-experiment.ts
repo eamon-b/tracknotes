@@ -51,7 +51,7 @@ import {
   type ContourTier,
 } from '../../scripts/tile-pipeline.js';
 import { CELL_BUFFER_DEG } from '../../scripts/lib/world-grid.js';
-import { DEM_MOSAIC_ARGS } from './build-contours-world.js';
+import { demMosaicArgs } from './build-contours-world.js';
 
 // --- Constants ---
 
@@ -496,7 +496,7 @@ function buildVariant(variant: Variant, args: CliArgs, runDir: string): VariantR
   const [, mosaicMs] = timed(() => {
     const listPath = path.join(workDir, 'dem_files.txt');
     fs.writeFileSync(listPath, demFiles.map(f => path.join(demDir, f)).join('\n'));
-    run(`gdalbuildvrt ${DEM_MOSAIC_ARGS.join(' ')} -input_file_list "${listPath}" "${vrtPath}"`, {
+    run(`gdalbuildvrt ${demMosaicArgs(demFiles).join(' ')} -input_file_list "${listPath}" "${vrtPath}"`, {
       verbose: args.verbose,
     });
     fs.unlinkSync(listPath);

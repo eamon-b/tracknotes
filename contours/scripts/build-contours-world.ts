@@ -610,10 +610,51 @@ function fetchDemForCells(cells: WorldCell[], args: CliArgs): void {
  * default (`average`), gdalbuildvrt picks a width between the two for a shard
  * that holds both, and copies pixels into it by nearest neighbour: heights then
  * slide up to half a pixel east or west and jump back, over and over along each
- * parallel. `highest` keeps the 1 arc-second tiles exact and `bilinear` places
- * the wider ones properly.
+ * parallel. `highest` keeps 1 arc-second pixels and `bilinear` places the wider
+ * ones properly. Use `demMosaicArgs`, which also lines the grid up.
  */
-export const DEM_MOSAIC_ARGS = ['-resolution', 'highest', '-r', 'bilinear', '-vrtnodata', '-9999'] as const;
+const DEM_MOSAIC_ARGS = ['-resolution', 'highest', '-r', 'bilinear', '-vrtnodata', '-9999'] as const;
+
+const ARC_SECOND = 1 / 3600;
+
+/** Whole pixels added to the west, to hold half of GLO-30's widest (10 arc-second) pixel. */
+const MOSAIC_WEST_PAD_PX = 10;
+
+/**
+ * The gdalbuildvrt flags for these DEM files, with the extent pinned to the
+ * 1 arc-second tiles' grid.
+ *
+ * A GLO-30 tile starts half its own pixel west of its degree line, and
+ * gdalbuildvrt starts its grid at the westernmost tile. Where that is a wide
+ * tile past 50°, every 1 arc-second tile would sit a fraction of a pixel off
+ * the grid and `bilinear` would blur it, so the west edge is given here instead.
+ * Files not named like GLO-30 tiles (`N46E006.tif`) get no extent: their grid
+ * is not known.
+ */
+export function demMosaicArgs(files: readonly string[]): string[] {
+  const corners = files.map(f => /^([NS])(\d{2})([EW])(\d{3})\.tif$/i.exec(path.basename(f)));
+  if (files.length === 0 || corners.some(c => c === null)) return [...DEM_MOSAIC_ARGS];
+
+  let west = Infinity;
+  let south = Infinity;
+  let east = -Infinity;
+  let north = -Infinity;
+  for (const c of corners) {
+    const lat = Number(c![2]) * (c![1].toUpperCase() === 'S' ? -1 : 1);
+    const lon = Number(c![4]) * (c![3].toUpperCase() === 'W' ? -1 : 1);
+    west = Math.min(west, lon);
+    south = Math.min(south, lat);
+    east = Math.max(east, lon + 1);
+    north = Math.max(north, lat + 1);
+  }
+  const extent = [
+    west - (MOSAIC_WEST_PAD_PX + 0.5) * ARC_SECOND,
+    south + 0.5 * ARC_SECOND,
+    east - 0.5 * ARC_SECOND,
+    north + 0.5 * ARC_SECOND,
+  ];
+  return [...DEM_MOSAIC_ARGS, '-te', ...extent.map(v => v.toFixed(12))];
+}
 
 /**
  * Build a VRT mosaic of ALL DEM tiles in the GLO-30 dir.
@@ -638,7 +679,7 @@ function buildDemMosaic(demDir: string, vrtPath: string, verbose: boolean): void
   // command-line length limits — world-wide this is ~26,000 tiles.
   const listPath = vrtPath.replace(/\.vrt$/, '_files.txt');
   fs.writeFileSync(listPath, demFiles.map(f => path.join(demDir, f)).join('\n'));
-  run(`gdalbuildvrt ${DEM_MOSAIC_ARGS.join(' ')} -input_file_list "${listPath}" "${vrtPath}"`, { verbose });
+  run(`gdalbuildvrt ${demMosaicArgs(demFiles).join(' ')} -input_file_list "${listPath}" "${vrtPath}"`, { verbose });
   fs.unlinkSync(listPath);
 
   console.log(`  ✓ VRT mosaic: ${vrtPath}`);

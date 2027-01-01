@@ -1,7 +1,6 @@
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 import {
-  DEM_MOSAIC_ARGS,
   batchCellsByBytes,
   batchCellsLabel,
   batchDoneLabel,
@@ -13,6 +12,7 @@ import {
   batchTempPath,
   canReuseBatch,
   canReuseConversion,
+  demMosaicArgs,
   isWorldShardFile,
   joinShardNames,
   joinBatchesProblems,
@@ -27,10 +27,36 @@ import {
 // Only the pure helpers are exercised here. Nothing below spawns gdal,
 // tippecanoe, tile-join or pmtiles, or touches the DEM / work dirs.
 
-describe('DEM_MOSAIC_ARGS', () => {
+describe('demMosaicArgs', () => {
+  const extent = (files: string[]): number[] => {
+    const args = demMosaicArgs(files);
+    return args.slice(args.indexOf('-te') + 1).map(Number);
+  };
+
   it('pins the mosaic to the finest pixels, so tiles past 50° cannot shift the rest', () => {
-    expect(DEM_MOSAIC_ARGS.join(' ')).toContain('-resolution highest');
-    expect(DEM_MOSAIC_ARGS.join(' ')).toContain('-r bilinear');
+    expect(demMosaicArgs(['N46E006.tif']).join(' ')).toContain('-resolution highest -r bilinear');
+  });
+
+  it('starts on the 1 arc-second grid and covers a wide tile furthest west', () => {
+    const [west, south, east, north] = extent(['N52W174.tif', 'N49W170.tif']);
+    // Half a pixel west of a degree line, less whole pixels: where 1 arc-second tiles start.
+    const pixels = (-174 - west) * 3600 - 0.5;
+    expect(pixels).toBeCloseTo(Math.round(pixels), 4);
+    expect(west).toBeLessThan(-174.000208);
+    expect(south).toBeCloseTo(49 + 0.5 / 3600, 9);
+    expect(east).toBeCloseTo(-169 - 0.5 / 3600, 9);
+    expect(north).toBeCloseTo(53 + 0.5 / 3600, 9);
+  });
+
+  it('reads southern and eastern tiles', () => {
+    const [west, south] = extent(['S55E158.tif', 'S44E168.tif']);
+    expect(west).toBeCloseTo(158, 2);
+    expect(south).toBeCloseTo(-55, 2);
+  });
+
+  it('gives no extent for files that are not GLO-30 tiles', () => {
+    expect(demMosaicArgs(['S24E132.hgt'])).not.toContain('-te');
+    expect(demMosaicArgs(['N46E006.tif', 'other.tif'])).not.toContain('-te');
   });
 });
 
