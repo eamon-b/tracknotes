@@ -54,7 +54,7 @@ import { filterByName, nameQuery } from '@lib/name-filter';
 import { OSM_ATTRIBUTION, poiDisplayName, poiRouteKey } from '@lib/poi-display';
 import { routeBreakStarts } from '@lib/route-breaks';
 import type { TrailPOI } from '@lib/trail-types';
-import { NEXT_NEED_LABELS, nextPlaces } from '@lib/waypoint-legs';
+import { BEHIND_NEED_LABELS, NEXT_NEED_LABELS, nextPlaces, type PlaceAt } from '@lib/waypoint-legs';
 import { useTheme } from '../../theme';
 import { glyphSizes, radii, spacing, touchTarget, typography } from '../../tokens';
 import { useSettingsStore } from '../../state/settings-store';
@@ -69,7 +69,14 @@ import { useGuidePaneFocus, useOptionalGuideFocus } from './GuideFocusContext';
 import { firstIndexInFocus, focusFromItems, type FocusWindow } from './guide-focus';
 import { orderedWaypoints } from './guide-trail';
 import { ScreenFlatList } from '../../navigation/ScreenScrollView';
-import { anchorDelta, kmFromAnchor, legLine, legsByRow, type RowLine } from './list-legs';
+import {
+  anchorDelta,
+  kmFromAnchor,
+  legLine,
+  legsByRow,
+  shortDistance,
+  type RowLine,
+} from './list-legs';
 import {
   interleaveListRows,
   PASSED_TOLERANCE_KM,
@@ -436,16 +443,23 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
       orderedRows.map((row) => row.waypoint),
       index,
     );
-    return places.map(({ need, waypoint, index: at, km }) => ({
-      need,
-      label: NEXT_NEED_LABELS[need],
+    const line = ({ waypoint, index: at, km }: PlaceAt<Waypoint>, suffix = '') => ({
       text:
-        waypoint == null || km == null
-          ? 'no trail waypoint further on'
-          : `${waypoint.name}, ${formatDistance(km, units)}` +
-            offTrailA11y(placeOffTrailM.get(waypoint), units),
-      key: waypoint == null ? null : orderedRows[at].key,
-    }));
+        `${waypoint.name}, ${shortDistance(km, units)}${suffix}` +
+        offTrailA11y(placeOffTrailM.get(waypoint), units),
+      key: orderedRows[at].key,
+    });
+    return places.flatMap(({ need, next, behind }) => [
+      // First, as the nearer of the two.
+      ...(behind
+        ? [{ need: `${need}-behind`, label: BEHIND_NEED_LABELS[need], ...line(behind, ' back') }]
+        : []),
+      {
+        need,
+        label: NEXT_NEED_LABELS[need],
+        ...(next ? line(next) : { text: 'no trail waypoint further on', key: null }),
+      },
+    ]);
   }, [orderedRows, expandedKey, units, placeOffTrailM]);
 
   // With a fix: signed distance from me. Without: the plain cumulative km.

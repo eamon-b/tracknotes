@@ -573,6 +573,26 @@ describe('an open row', () => {
     expect(texts(tree)).toContain('no trail waypoint further on');
   });
 
+  it('names water level with the place, and water nearer behind it', () => {
+    mockGuideTrail = {
+      ...trail,
+      waypoints: [
+        place('w_tank1', 'Dam Tank', 'water-tank', 10),
+        place('w_camp1', 'Dam Camp', 'campsite', 10),
+        place('w_tank2', 'Gap Tank', 'water-tank', 19.98),
+        place('w_camp2', 'Gap Camp', 'campsite', 20),
+      ],
+    };
+    const tree = open();
+    press(tree, 'More about Dam Camp');
+    expect(byLabel(tree, 'Next water: Dam Tank, at the same km')).not.toHaveLength(0);
+    expect(byLabel(tree, /^Water behind/)).toHaveLength(0);
+    press(tree, 'More about Gap Camp');
+    expect(texts(tree)).toContain('no trail waypoint further on');
+    press(tree, 'Water behind: Gap Tank, 20 m back');
+    expect(scrollToIndex).toHaveBeenLastCalledWith({ index: 2, viewPosition: 0.3, animated: true });
+  });
+
   it('scrolls to the next place when it is listed', () => {
     const tree = open();
     press(tree, 'More about Ridge Camp');
@@ -708,7 +728,9 @@ describe('measuring from a place', () => {
     mockTrailId = 'aawt';
     act(() => tree.update(<Guide />));
     flush();
-    expect(texts(tree)).not.toContain('8.0 km back');
+    // The open row has an "8.0 km back" of its own, so look at the bar and a row.
+    expect(byLabel(tree, 'Stop measuring from Ridge Camp')).toHaveLength(0);
+    expect(rows(tree).join(' ')).not.toMatch(/(on|back) from Ridge Camp/);
   });
 });
 
