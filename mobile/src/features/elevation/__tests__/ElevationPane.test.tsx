@@ -92,16 +92,15 @@ function poi(overrides: Partial<TrailPOI> = {}): TrailPOI {
   };
 }
 
+const mockPoints = Array.from({ length: 101 }, (_, i) => ({
+  lat: 0,
+  lon: 0,
+  dist: i,
+  ele: 100 + i,
+}));
+
 const mockTrail = {
-  track: {
-    totalDistance: 100,
-    displayPoints: Array.from({ length: 101 }, (_, i) => ({
-      lat: 0,
-      lon: 0,
-      dist: i,
-      ele: 100 + i,
-    })),
-  },
+  track: { totalDistance: 100, points: mockPoints, displayPoints: mockPoints },
   waypoints: [{ id: 'w_camp', name: 'Ridge Camp', type: 'campsite', totalDistance: 12 }],
 } as unknown as TrailJson;
 
@@ -582,9 +581,16 @@ describe('ElevationPane shown one place', () => {
   it('zooms to the ground around it and marks it', () => {
     const tree = showKm(40.2);
     expect(lastProps().window).toEqual({ startKm: 35.2, endKm: 45.2 });
-    // Snapped to the nearest track point, as a tap on the trace is.
-    expect(lastProps().readout).toEqual({ km: 40, ele: 140 });
+    // Read off between track points, as a tap on the trace is.
+    expect(lastProps().readout?.km).toBe(40.2);
+    expect(lastProps().readout?.ele).toBeCloseTo(140.2, 6);
     expect(hintShown(tree)).toBe(false);
+    act(() => tree.unmount());
+  });
+
+  it('marks the end of the track for a place just past it', () => {
+    const tree = showKm(100.3);
+    expect(lastProps().readout).toEqual({ km: 100, ele: 200 });
     act(() => tree.unmount());
   });
 

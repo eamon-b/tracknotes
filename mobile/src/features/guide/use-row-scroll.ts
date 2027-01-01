@@ -36,6 +36,8 @@ export const JUMP_ROWS = 40;
 export const ROWS_ABOVE = 40;
 /** Lets the rows an estimated scroll uncovered lay out before the retry. */
 const RETRY_MS = 120;
+/** The same for an animated scroll, which has to get there first. */
+const LANDED_MS = 600;
 
 /** A scroll as it was asked for. */
 interface ScrollRequest {
@@ -69,6 +71,7 @@ export interface RowScroll {
       averageItemLength: number;
       highestMeasuredFrameIndex: number;
     }) => void;
+    onScrollBeginDrag: () => void;
     onStartReached?: () => void;
     maintainVisibleContentPosition?: { minIndexForVisible: number };
   };
@@ -89,9 +92,12 @@ export function useRowScroll(rows: readonly ListRow[], scope: string): RowScroll
 
   // Read by callbacks that outlive a render: the retry runs against the rows on
   // screen when it runs, not those of the render that scheduled it.
-  const latestRef = useRef({ rows, head, scope });
+  const jumpId = jump?.id ?? 0;
+  /** Rows put back on top since the jump have moved every index. */
+  const shifted = (jump?.above ?? 0) > 0;
+  const latestRef = useRef({ rows, head, scope, jumpId, shifted });
   useLayoutEffect(() => {
-    latestRef.current = { rows, head, scope };
+    latestRef.current = { rows, head, scope, jumpId, shifted };
   });
 
   const requestRef = useRef<ScrollRequest>(null);
@@ -114,11 +120,12 @@ export function useRowScroll(rows: readonly ListRow[], scope: string): RowScroll
     [],
   );
 
+  const issueRef = useRef<(request: ScrollRequest, checking: boolean) => void>(() => {});
   const issue = useCallback(
-    (request: ScrollRequest) => {
+    (request: ScrollRequest, checking = false) => {
       // A newer request: the last one's retry must not drag the list back.
       cancelRetry();
-      const { rows: now, head: from } = latestRef.current;
+      const { rows: now, head: from, jumpId: list, shifted: estimated } = latestRef.current;
       const index = now.findIndex((row) => row.key === request.key);
       if (index < 0) return;
       if (index < from) {
@@ -128,9 +135,24 @@ export function useRowScroll(rows: readonly ListRow[], scope: string): RowScroll
       requestRef.current = request;
       const { viewPosition, animated } = request;
       listRef.current?.scrollToIndex({ index: index - from, viewPosition, animated });
+      // With its indexes moved, the list places a row it has unmounted by the
+      // average height and reports no failure. By now the row is laid out, so
+      // asking once more lands on it exactly, and moves nothing if it was right.
+      if (checking || !estimated || retryRef.current) return;
+      retryRef.current = setTimeout(
+        () => {
+          retryRef.current = null;
+          if (latestRef.current.jumpId === list) issueRef.current(request, true);
+        },
+        animated ? LANDED_MS : RETRY_MS,
+      );
     },
     [jumpTo, cancelRetry],
   );
+
+  useLayoutEffect(() => {
+    issueRef.current = issue;
+  });
 
   const scrollToRow = useCallback(
     (index: number, viewPosition: number, animated: boolean) => {
@@ -169,9 +191,11 @@ export function useRowScroll(rows: readonly ListRow[], scope: string): RowScroll
     data,
     atTop: head === 0,
     scrollToRow,
-    listKey: `${scope}#${jump?.id ?? 0}`,
+    listKey: `${scope}#${jumpId}`,
     listProps: {
       onScrollToIndexFailed,
+      // The hiker's own scroll is never pulled back to an earlier request.
+      onScrollBeginDrag: cancelRetry,
       // Rows put back on top must not push the ones being read down the screen.
       ...(jump && { maintainVisibleContentPosition: KEEP_POSITION }),
       ...(head > 0 && { onStartReached: putBackAbove }),

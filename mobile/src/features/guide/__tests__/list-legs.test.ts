@@ -23,23 +23,28 @@ const town = wp('Town', 12.4, 440, 230);
 describe('legsByRow', () => {
   it('measures each row from the one above it, and the first from nothing', () => {
     const rows = toWaypointRows([start, creek, tank]);
-    const legs = legsByRow(rows);
+    const legs = legsByRow(rows, true);
     expect(legs.has('Start')).toBe(false);
     expect(legs.get('Tank Hill')).toMatchObject({ from: creek, ascent: 340, descent: 210 });
   });
 
   it('measures across the rows a filter drops, not from them', () => {
     const rows = toWaypointRows([start, creek, tank]).filter((row) => row.key !== 'Creek');
-    expect(legsByRow(rows).get('Tank Hill')).toMatchObject({ from: start, km: 12.4, ascent: 440 });
+    expect(legsByRow(rows, true).get('Tank Hill')).toMatchObject({
+      from: start,
+      km: 12.4,
+      ascent: 440,
+    });
   });
 
   it('has none for a place with no km', () => {
-    expect(legsByRow(toWaypointRows([start, wp('Lost', undefined)])).size).toBe(0);
+    expect(legsByRow(toWaypointRows([start, wp('Lost', undefined)]), true).size).toBe(0);
   });
 });
 
 describe('legLine', () => {
-  const leg = (from: Waypoint, to: Waypoint) => legsByRow(toWaypointRows([from, to])).get(to.name)!;
+  const leg = (from: Waypoint, to: Waypoint) =>
+    legsByRow(toWaypointRows([from, to]), true).get(to.name)!;
 
   it('says how far and how much climb, in the hiker’s units', () => {
     expect(legLine(leg(creek, tank), 'km')).toEqual({
@@ -60,7 +65,7 @@ describe('legLine', () => {
 
 describe('measuring from a place', () => {
   it('counts on from it, with the climb of the walk there', () => {
-    expect(anchorDelta(creek, tank, 'km')).toEqual({
+    expect(anchorDelta(creek, tank, 'km', true)).toEqual({
       distance: { text: '7.4 km on', spoken: '7.4 km on from Creek' },
       climb: {
         text: 'From Creek: ↑ 340 m ↓ 210 m',
@@ -71,7 +76,7 @@ describe('measuring from a place', () => {
   });
 
   it('counts back to a place before it, climbing the way the trail is walked', () => {
-    expect(anchorDelta(tank, creek, 'km')).toMatchObject({
+    expect(anchorDelta(tank, creek, 'km', true)).toMatchObject({
       distance: { text: '7.4 km back' },
       climb: { text: 'To Tank Hill: ↑ 340 m ↓ 210 m' },
       back: true,
@@ -79,11 +84,11 @@ describe('measuring from a place', () => {
   });
 
   it('has nothing for a place with no km', () => {
-    expect(anchorDelta(creek, wp('Lost', undefined), 'km')).toBeNull();
+    expect(anchorDelta(creek, wp('Lost', undefined), 'km', true)).toBeNull();
   });
 
   it('gives a place level with it no climb', () => {
-    expect(anchorDelta(tank, town, 'km')).toMatchObject({
+    expect(anchorDelta(tank, town, 'km', true)).toMatchObject({
       distance: { text: 'Level', spoken: 'level with Tank Hill' },
       climb: null,
     });

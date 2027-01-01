@@ -47,7 +47,7 @@ import { poiDisplayName } from '@lib/poi-display';
 import { stretchShape } from '@lib/waypoint-legs';
 import { useTheme } from '../../theme';
 import { radii, spacing, typography } from '../../tokens';
-import { defaultEleWindow, eleBounds, eleToY, nearestPointByKm } from '../elevation/geometry';
+import { defaultEleWindow, eleBounds, eleToY, pointAtKmOrEnd } from '../elevation/geometry';
 import type { WaypointColorToken } from '../elevation/waypoint-category';
 import type { ListRow } from './list-rows';
 import { nearestRowIndex, stripKmAt, stripTicks, stripXAt } from './list-strip';
@@ -86,6 +86,8 @@ export interface ListProfileStripProps {
   /** `routeBreakStarts` for those same points. */
   breakStarts: ReadonlySet<number>;
   totalKm: number;
+  /** False where the file had no heights: every one is stored as 0, which is not one to show. */
+  hasElevation: boolean;
   /** Every row the list can show, folded ones included, in km order. */
   rows: readonly ListRow[];
   units: DistanceUnit;
@@ -121,6 +123,7 @@ function Strip({
   points,
   breakStarts,
   totalKm,
+  hasElevation,
   rows,
   units,
   currentKm,
@@ -147,9 +150,9 @@ function Strip({
   // The gesture configs must keep one identity (a new one cancels a drag in
   // flight), so the handlers read the latest props through a ref, refreshed on
   // commit as the full profile does.
-  const latestRef = useRef({ points, totalKm, rows, plot, onGoToRow });
+  const latestRef = useRef({ points, totalKm, hasElevation, rows, plot, onGoToRow });
   useLayoutEffect(() => {
-    latestRef.current = { points, totalKm, rows, plot, onGoToRow };
+    latestRef.current = { points, totalKm, hasElevation, rows, plot, onGoToRow };
   });
   /** The row this drag last scrolled to, so a finger moving within one row scrolls once. */
   const scrubbedRowRef = useRef(-1);
@@ -182,7 +185,7 @@ function Strip({
       setReadout({
         x: stripXAt(km, s.totalKm, s.plot),
         km,
-        ele: nearestPointByKm(s.points, km)?.ele ?? null,
+        ele: s.hasElevation ? (pointAtKmOrEnd(s.points, km)?.ele ?? null) : null,
         name: index < 0 ? null : rowName(s.rows[index]),
       });
       pendingKmRef.current = km;
@@ -245,7 +248,7 @@ function Strip({
         onLayout={onLayout}
         accessible
         accessibilityRole="adjustable"
-        accessibilityLabel="Elevation of the whole trail"
+        accessibilityLabel={hasElevation ? 'Elevation of the whole trail' : 'The whole trail'}
         accessibilityHint="Moves through the list"
         accessibilityValue={{
           text: band
@@ -277,6 +280,7 @@ function Strip({
               points={points}
               breakStarts={breakStarts}
               totalKm={totalKm}
+              hasElevation={hasElevation}
               rows={rows}
               width={width}
               plot={plot}
@@ -326,6 +330,7 @@ const StripCanvas = React.memo(function StripCanvas({
   points,
   breakStarts,
   totalKm,
+  hasElevation,
   rows,
   width,
   plot,
@@ -333,7 +338,7 @@ const StripCanvas = React.memo(function StripCanvas({
   anchorKm,
 }: Pick<
   ListProfileStripProps,
-  'points' | 'breakStarts' | 'totalKm' | 'rows' | 'currentKm' | 'anchorKm'
+  'points' | 'breakStarts' | 'totalKm' | 'hasElevation' | 'rows' | 'currentKm' | 'anchorKm'
 > & { width: number; plot: { left: number; chartWidth: number } }) {
   const { colors } = useTheme();
 
@@ -343,7 +348,8 @@ const StripCanvas = React.memo(function StripCanvas({
     const line = Skia.PathBuilder.Make();
     const fill = Skia.PathBuilder.Make();
     const base = CHART.top + CHART.chartHeight;
-    for (const stretch of stretchShape(points, 0, totalKm, bins, breakStarts)) {
+    const shape = hasElevation ? stretchShape(points, 0, totalKm, bins, breakStarts) : [];
+    for (const stretch of shape) {
       const at = stretch.map((p) => ({
         x: plot.left + p.x * plot.chartWidth,
         y: eleToY(p.ele, axis, CHART),
@@ -361,7 +367,7 @@ const StripCanvas = React.memo(function StripCanvas({
     line.dispose();
     fill.dispose();
     return paths;
-  }, [points, breakStarts, totalKm, plot]);
+  }, [points, breakStarts, totalKm, hasElevation, plot]);
 
   // One path per colour rather than a node per tick.
   const ticks = useMemo(() => {
@@ -434,6 +440,8 @@ const StripCanvas = React.memo(function StripCanvas({
 const styles = StyleSheet.create({
   strip: {
     height: STRIP_HEIGHT,
+    // The readout can outgrow the strip at a large text size, and then lies over the list.
+    zIndex: 1,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   band: {

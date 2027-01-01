@@ -77,7 +77,7 @@ import {
   defaultEleWindow,
   eleBounds,
   mirrorWindow,
-  nearestPointByKm,
+  pointAtKmOrEnd,
   scaleEleWindow,
   type EleWindow,
   type KmWindow,
@@ -294,8 +294,10 @@ export function ElevationPane() {
       placeView.settle(applyFocus(focusAroundKm(km, route.mainTotalDistance || totalKm)));
       // Marked with the crosshair, as if it had been tapped. A place on a
       // stretch the plan bypasses is not on this trace, so nothing is marked.
-      const routeKm = mainActiveKmToRoute(route, km, planDirection);
-      const point = routeKm == null ? null : nearestPointByKm(points, routeKm);
+      // Held to the trail: a last place's km is rounded, so can sit just past it.
+      const onTrail = Math.min(km, route.mainTotalDistance || totalKm);
+      const routeKm = mainActiveKmToRoute(route, onTrail, planDirection);
+      const point = routeKm == null ? null : pointAtKmOrEnd(points, routeKm);
       setReadout(point ? { km: point.dist, ele: point.ele } : null);
     },
   });
