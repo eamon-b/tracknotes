@@ -1,0 +1,7 @@
+{
+  "enabledPlugins": {
+    "vercel@claude-plugins-official": false,
+    "rust-analyzer-lsp@claude-plugins-official": false,
+    "pyright-lsp@claude-plugins-official": false
+  }
+}
