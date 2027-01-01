@@ -76,7 +76,6 @@ export function legLine(section: Section<Waypoint>, units: DistanceUnit): RowLin
  * 20 m before its camp is not "0.0 km" away.
  */
 export function shortDistance(km: number, units: DistanceUnit): string {
-  if (km < 0.0005) return 'at the same km';
   return km < 0.1 ? formatElevation(km * 1000, units) : formatDistance(km, units);
 }
 

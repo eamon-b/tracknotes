@@ -585,7 +585,8 @@ describe('an open row', () => {
     };
     const tree = open();
     press(tree, 'More about Dam Camp');
-    expect(byLabel(tree, 'Next water: Dam Tank, at the same km')).not.toHaveLength(0);
+    expect(byLabel(tree, 'Water at the same km: Dam Tank')).not.toHaveLength(0);
+    expect(byLabel(tree, 'Next water: Gap Tank, 10.0 km')).not.toHaveLength(0);
     expect(byLabel(tree, /^Water behind/)).toHaveLength(0);
     press(tree, 'More about Gap Camp');
     expect(texts(tree)).toContain('no trail waypoint further on');
