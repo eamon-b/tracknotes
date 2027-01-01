@@ -54,7 +54,13 @@ import { filterByName, nameQuery } from '@lib/name-filter';
 import { OSM_ATTRIBUTION, poiDisplayName, poiRouteKey } from '@lib/poi-display';
 import { routeBreakStarts } from '@lib/route-breaks';
 import type { TrailPOI } from '@lib/trail-types';
-import { BEHIND_NEED_LABELS, NEXT_NEED_LABELS, nextPlaces, type PlaceAt } from '@lib/waypoint-legs';
+import {
+  BEHIND_NEED_LABELS,
+  LEVEL_NEED_LABELS,
+  NEXT_NEED_LABELS,
+  nextPlaces,
+  type PlaceAt,
+} from '@lib/waypoint-legs';
 import { useTheme } from '../../theme';
 import { glyphSizes, radii, spacing, touchTarget, typography } from '../../tokens';
 import { useSettingsStore } from '../../state/settings-store';
@@ -445,12 +451,14 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
     );
     const line = ({ waypoint, index: at, km }: PlaceAt<Waypoint>, suffix = '') => ({
       text:
-        `${waypoint.name}, ${shortDistance(km, units)}${suffix}` +
+        waypoint.name +
+        (km > 0 ? `, ${shortDistance(km, units)}${suffix}` : '') +
         offTrailA11y(placeOffTrailM.get(waypoint), units),
       key: orderedRows[at].key,
     });
-    return places.flatMap(({ need, next, behind }) => [
+    return places.flatMap(({ need, level, next, behind }) => [
       // First, as the nearer of the two.
+      ...(level ? [{ need: `${need}-level`, label: LEVEL_NEED_LABELS[need], ...line(level) }] : []),
       ...(behind
         ? [{ need: `${need}-behind`, label: BEHIND_NEED_LABELS[need], ...line(behind, ' back') }]
         : []),
