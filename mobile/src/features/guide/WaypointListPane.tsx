@@ -274,15 +274,10 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
   // Every index below is into `data`; a different list (another filter, a
   // search, the passed rows unfolded, the other direction) is a new FlatList
   // from its own top. A GPS fix is not: the hiker keeps their place through one.
-  const { listRef, scrollToRow, atTop, ...list } = useRowScroll(
+  const { listRef, scrollToRow, atTop, jumped, ...list } = useRowScroll(
     data,
-    [trailId, direction, activeFamily, showPrevious, query].join('|'),
+    [trailId, direction, activeFamily, showPrevious, nameQuery(query)].join('|'),
   );
-
-  const closeSearch = () => {
-    setSearchOpen(false);
-    setQuery('');
-  };
 
   const toggleRow = useCallback(
     (key: string) => setExpandedKey((open) => (open === key ? null : key)),
@@ -384,6 +379,20 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
     scrollToFocus(data, pending.focus);
   }, [data, showPrevious, scrollToFocus, scrollToRow]);
 
+  // Where the list was when a search began, to go back to when it ends.
+  const beforeSearchRef = useRef<string | null>(null);
+  const searchFor = (text: string) => {
+    const will = nameQuery(text) !== '';
+    if (will && !searching) {
+      const first = visibleItemsRef.current[0]?.key ?? null;
+      // At the top there is nothing to go back to, and its header to keep in view.
+      beforeSearchRef.current = first === data[0]?.key ? null : first;
+    } else if (!will && searching && beforeSearchRef.current != null) {
+      pendingFocusRef.current = { key: beforeSearchRef.current };
+    }
+    setQuery(text);
+  };
+
   /** Bring a row to the top, by its index in `allRows`, unfolding it if need be. */
   const goToRow = (index: number) => {
     const folded = allRows.length - data.length;
@@ -422,7 +431,8 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
     pendingFocusRef.current = { key };
     if (!allRows.some((r) => r.key === key)) {
       setFamily('all');
-      closeSearch();
+      setSearchOpen(false);
+      setQuery('');
     }
     if (currentKm != null && row.km < currentKm - PASSED_TOLERANCE_KM) setShowPrevious(true);
   };
@@ -607,7 +617,10 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
           );
         })}
         <Pressable
-          onPress={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+          onPress={() => {
+            if (searchOpen) searchFor('');
+            setSearchOpen(!searchOpen);
+          }}
           accessibilityRole="button"
           accessibilityLabel={searchOpen ? 'Close search' : 'Search by name'}
           accessibilityState={{ expanded: searchOpen }}
@@ -626,7 +639,7 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
         <View style={styles.search}>
           <PlanFilterInput
             value={query}
-            onChange={setQuery}
+            onChange={searchFor}
             placeholder="Search by name"
             accessibilityLabel="Search the list by name"
             autoFocus
@@ -658,7 +671,7 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
         keyExtractor={(row) => row.key}
         onViewableItemsChanged={onViewableItemsChanged}
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={jumped ? styles.contentJumped : styles.content}
         // A search result opens on the first tap, and a scroll puts the keyboard away.
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -773,6 +786,11 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: spacing.lg,
+  },
+  // No padding on top: see `jumped` in `use-row-scroll`.
+  contentJumped: {
+    padding: spacing.lg,
+    paddingTop: 0,
   },
   previousButton: {
     alignSelf: 'center',

@@ -54,6 +54,11 @@ import { nearestRowIndex, stripKmAt, stripTicks, stripXAt } from './list-strip';
 import type { VisibleRange } from './visible-range';
 
 const STRIP_HEIGHT = 68;
+/**
+ * Clear of the screen's edges, where a sideways drag is the system's Back: the
+ * ends of the trail, where the marker sits on a fresh guide, can be dragged from.
+ */
+const EDGE_INSET = 40;
 /** The silhouette's box; the ticks have the space under it. */
 const CHART = { top: spacing.sm, chartHeight: 46 };
 const TICK_TOP = CHART.top + CHART.chartHeight + 3;
@@ -142,7 +147,7 @@ function Strip({
     if (e.nativeEvent.layout.width > 0) setWidth(e.nativeEvent.layout.width);
   }, []);
   const plot = useMemo(
-    () => ({ left: spacing.lg, chartWidth: Math.max(0, width - 2 * spacing.lg) }),
+    () => ({ left: EDGE_INSET, chartWidth: Math.max(0, width - 2 * EDGE_INSET) }),
     [width],
   );
 
@@ -307,10 +312,18 @@ function Strip({
               { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
             ]}
           >
-            <Text style={[styles.readoutText, { color: colors.textPrimary }]} numberOfLines={1}>
-              {formatDistance(readout.km, units)}
-              {readout.ele != null && ` · ${formatElevation(readout.ele, units)}`}
-            </Text>
+            {/* Two texts, so a height that does not fit beside the km at a large
+                text size goes under it whole: "59…" would read as 59 m. */}
+            <View style={styles.readoutFigures}>
+              <Text style={[styles.readoutText, { color: colors.textPrimary }]}>
+                {formatDistance(readout.km, units)}
+              </Text>
+              {readout.ele != null && (
+                <Text style={[styles.readoutText, { color: colors.textPrimary }]}>
+                  {formatElevation(readout.ele, units)}
+                </Text>
+              )}
+            </View>
             {readout.name != null && (
               <Text style={[styles.readoutName, { color: colors.textSecondary }]} numberOfLines={1}>
                 {readout.name}
@@ -468,6 +481,7 @@ const styles = StyleSheet.create({
   },
   readoutLeft: { left: spacing.xs },
   readoutRight: { right: spacing.xs },
+  readoutFigures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.sm },
   readoutText: { ...typography.dataSmall },
   readoutName: { ...typography.caption },
 });

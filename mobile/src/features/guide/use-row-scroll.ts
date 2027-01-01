@@ -61,6 +61,14 @@ export interface RowScroll {
   data: readonly ListRow[];
   /** Whether `data` starts at the first row, where the list's header belongs. */
   atTop: boolean;
+  /**
+   * Whether the list was started again part-way in. Such a list must have no
+   * padding on top: `maintainVisibleContentPosition` holds on to the first child
+   * with any of it on screen, and through the padding that is the spacer standing
+   * in for the rows put back above, whose own top never moves. The rows below it
+   * then shift as its estimated height turns into real rows.
+   */
+  jumped: boolean;
   scrollToRow: (index: number, viewPosition: number, animated: boolean) => void;
   /** The FlatList's `key`: a new list per scope, and per jump in it. */
   listKey: string;
@@ -100,6 +108,8 @@ export function useRowScroll(rows: readonly ListRow[], scope: string): RowScroll
     latestRef.current = { rows, head, scope, jumpId, shifted };
   });
 
+  /** Since the last jump, the hiker has taken hold of the list or asked for another row. */
+  const movedOnRef = useRef(false);
   const requestRef = useRef<ScrollRequest>(null);
   const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelRetry = useCallback(() => {
@@ -109,16 +119,15 @@ export function useRowScroll(rows: readonly ListRow[], scope: string): RowScroll
   // Nor may a retry outlive the list it was for.
   useEffect(() => cancelRetry, [cancelRetry, scope]);
 
-  const jumpTo = useCallback(
-    (key: string) =>
-      setJump((last) => ({
-        id: (last?.id ?? 0) + 1,
-        scope: latestRef.current.scope,
-        key,
-        above: 0,
-      })),
-    [],
-  );
+  const jumpTo = useCallback((key: string) => {
+    movedOnRef.current = false;
+    setJump((last) => ({
+      id: (last?.id ?? 0) + 1,
+      scope: latestRef.current.scope,
+      key,
+      above: 0,
+    }));
+  }, []);
 
   const issueRef = useRef<(request: ScrollRequest, checking: boolean) => void>(() => {});
   const issue = useCallback(
@@ -132,6 +141,7 @@ export function useRowScroll(rows: readonly ListRow[], scope: string): RowScroll
         jumpTo(request.key);
         return;
       }
+      movedOnRef.current = true;
       requestRef.current = request;
       const { viewPosition, animated } = request;
       listRef.current?.scrollToIndex({ index: index - from, viewPosition, animated });
@@ -181,21 +191,37 @@ export function useRowScroll(rows: readonly ListRow[], scope: string): RowScroll
     [jumpTo, issue],
   );
 
-  const putBackAbove = useCallback(
-    () => setJump((last) => last && { ...last, above: last.above + ROWS_ABOVE }),
-    [],
-  );
+  const jumpKey = jump?.key;
+  const putBackAbove = useCallback(() => {
+    setJump((last) => last && { ...last, above: last.above + ROWS_ABOVE });
+    // The first rows go back on their own, right after the jump. Once they are
+    // laid out, make sure the row jumped to is still the one on top.
+    if (jumpKey == null || latestRef.current.shifted || movedOnRef.current) return;
+    const list = latestRef.current.jumpId;
+    cancelRetry();
+    retryRef.current = setTimeout(() => {
+      retryRef.current = null;
+      if (latestRef.current.jumpId !== list) return;
+      issueRef.current({ key: jumpKey, viewPosition: 0, animated: false }, true);
+    }, LANDED_MS);
+  }, [jumpKey, cancelRetry]);
+
+  const onScrollBeginDrag = useCallback(() => {
+    movedOnRef.current = true;
+    cancelRetry();
+  }, [cancelRetry]);
 
   return {
     listRef,
     data,
     atTop: head === 0,
+    jumped: jump != null,
     scrollToRow,
     listKey: `${scope}#${jumpId}`,
     listProps: {
       onScrollToIndexFailed,
       // The hiker's own scroll is never pulled back to an earlier request.
-      onScrollBeginDrag: cancelRetry,
+      onScrollBeginDrag,
       // Rows put back on top must not push the ones being read down the screen.
       ...(jump && { maintainVisibleContentPosition: KEEP_POSITION }),
       ...(head > 0 && { onStartReached: putBackAbove }),
