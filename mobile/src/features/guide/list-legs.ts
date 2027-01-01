@@ -71,6 +71,15 @@ export function legLine(section: Section<Waypoint>, units: DistanceUnit): RowLin
   };
 }
 
+/**
+ * "14.4 km", in metres or feet where a tenth of one says too little: a tank
+ * 20 m before its camp is not "0.0 km" away.
+ */
+export function shortDistance(km: number, units: DistanceUnit): string {
+  if (km < 0.0005) return 'at the same km';
+  return km < 0.1 ? formatElevation(km * 1000, units) : formatDistance(km, units);
+}
+
 /** What a row shows while measuring, in place of its distance and leg. */
 export interface AnchorDelta {
   distance: RowLine;
