@@ -30,8 +30,8 @@ export const DEFAULT_SOURCE = 'world';
 
 /**
  * LiDAR contours for the New Zealand trails (LINZ 1 m elevation, CC BY 4.0),
- * from z12 within about 2 km of each trail. Built once by hand from the scripts
- * in contours/docs/nz-lidar-contours.md; the lines meet the world archive's.
+ * from z12 within about 2 km of each trail. Built once by hand, as
+ * contours/docs/nz-lidar-contours.md describes; the lines meet the world archive's.
  */
 export const OVERLAYS: readonly Overlay[] = [
   {
