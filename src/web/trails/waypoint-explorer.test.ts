@@ -261,7 +261,7 @@ describe('the figures', () => {
       row(i).click();
       return [...document.querySelectorAll(`#waypoint-detail-${i} .wp-next-water`)].map(text);
     };
-    expect(facts(5)).toEqual(['Next water Dam tank at the same km']);
+    expect(facts(5)).toEqual(['Water at the same km Dam tank', 'Next water Gap tank 20.0 km']);
     expect(facts(7)).toEqual(['Water behind Gap tank 20 m back', 'Next water no trail waypoint further on']);
   });
 

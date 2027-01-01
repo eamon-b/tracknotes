@@ -22,6 +22,7 @@ import { nameMatches, nameQuery } from '@lib/name-filter';
 import { sliceAcrossRouteBreaks } from '@lib/route-breaks';
 import {
   BEHIND_NEED_LABELS,
+  LEVEL_NEED_LABELS,
   NEXT_NEED_LABELS,
   nextPlaces,
   sectionBetween,
@@ -107,9 +108,8 @@ export function fromAnchorLabel(anchorKm: number, km: number): string {
   return `${Math.abs(d).toFixed(1)} km ${d > 0 ? 'on' : 'back'}`;
 }
 
-/** "14.4 km", in metres where a tenth of a km says too little; level places share a km. */
+/** "14.4 km", in metres where a tenth of a km says too little. */
 function shortDistance(km: number): string {
-  if (km < 0.0005) return 'at the same km';
   return km < 0.1 ? `${Math.max(1, Math.round(km * 1000))} m` : `${km.toFixed(1)} km`;
 }
 
@@ -154,14 +154,15 @@ export function waypointFactsHtml(
   const line = (need: NextNeed, label: string, value: string) =>
     `<li class="wp-next wp-next-${need}"><span class="wp-next-label">${label}</span> <span>${value}</span></li>`;
   const link = ({ waypoint, index: at }: PlaceAt<ExplorerWaypoint>, away: string) =>
-    `<button type="button" class="wp-goto" data-goto-index="${at}">${escapeHtml(waypoint.name || 'Unnamed')}</button> <span class="wp-next-km">${away}</span>`;
+    `<button type="button" class="wp-goto" data-goto-index="${at}">${escapeHtml(waypoint.name || 'Unnamed')}</button>${away && ` <span class="wp-next-km">${away}</span>`}`;
   const next = nextPlaces(waypoints, index)
-    .map(({ need, next: ahead, behind }) => {
+    .map(({ need, level, next: ahead, behind }) => {
       const onward = ahead
         ? link(ahead, shortDistance(ahead.km))
         : '<span class="wp-next-none">no trail waypoint further on</span>';
       return (
         // First, as the nearer of the two.
+        (level ? line(need, LEVEL_NEED_LABELS[need], link(level, '')) : '') +
         (behind ? line(need, BEHIND_NEED_LABELS[need], link(behind, `${shortDistance(behind.km)} back`)) : '') +
         line(need, NEXT_NEED_LABELS[need], onward)
       );
