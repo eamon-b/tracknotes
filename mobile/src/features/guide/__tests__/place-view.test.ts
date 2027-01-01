@@ -15,10 +15,20 @@ describe('createPlaceView', () => {
     expect(view.holds({ startKm: 0, endKm: 100 })).toBe(true);
     view.settle(around);
     expect(view.holds({ startKm: 20.1, endKm: 30.1 })).toBe(true);
-    // Coming to rest elsewhere is the hiker's doing, and back again undoes it.
+    // Moved elsewhere by the hiker, and back again undoes it.
+    view.move();
     view.settle({ startKm: 40, endKm: 50 });
     expect(view.holds({ startKm: 40, endKm: 50 })).toBe(false);
     expect(view.holds(around)).toBe(true);
+  });
+
+  it('takes no earlier move, reported late, for its rest', () => {
+    const view = createPlaceView();
+    view.show();
+    view.settle({ startKm: 0, endKm: 100 });
+    view.settle(around);
+    expect(view.holds(around)).toBe(true);
+    expect(view.holds({ startKm: 0, endKm: 100 })).toBe(false);
   });
 
   it('holds a place with no trail in view', () => {

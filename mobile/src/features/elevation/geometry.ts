@@ -430,6 +430,13 @@ export function pointAtKm(points: readonly DistEle[], km: number): DistEle | nul
   return { dist: km, ele: a.ele + ((b.ele - a.ele) * (km - a.dist)) / span };
 }
 
+/** The same, a km past either end of the track reading that end. Null with no track. */
+export function pointAtKmOrEnd(points: readonly DistEle[], km: number): DistEle | null {
+  if (points.length === 0) return null;
+  const end = points[points.length - 1].dist;
+  return pointAtKm(points, Math.max(points[0].dist, Math.min(end, km)));
+}
+
 /** Convert a screen x (px) to a km position within the given window/layout. */
 export function xToKm(x: number, window: KmWindow, layout: PlotLayout): number {
   const span = window.endKm - window.startKm;

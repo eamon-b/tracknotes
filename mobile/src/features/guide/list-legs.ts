@@ -28,13 +28,24 @@ export interface RowLine {
  * waypoint row the filter keeps, folded ones included, so unfolding does not
  * change a figure. The first row has none, nor does a row with no km.
  */
-export function legsByRow(rows: readonly WaypointListRow[]): Map<string, Section<Waypoint>> {
+export function legsByRow(
+  rows: readonly WaypointListRow[],
+  hasElevation: boolean,
+): Map<string, Section<Waypoint>> {
   const legs = new Map<string, Section<Waypoint>>();
   for (let i = 1; i < rows.length; i++) {
     const section = sectionBetween(rows[i - 1].waypoint, rows[i].waypoint);
-    if (section) legs.set(rows[i].key, section);
+    if (section) legs.set(rows[i].key, hasElevation ? section : withoutClimb(section));
   }
   return legs;
+}
+
+/**
+ * The leg without its climb, for a trail whose file had no heights: they are
+ * stored as 0, and "↑ 0 m ↓ 0 m" would say the ground is flat.
+ */
+function withoutClimb<W>(section: Section<W>): Section<W> {
+  return { ...section, ascent: null, descent: null };
 }
 
 /** "↑ 340 m ↓ 210 m", or null where the data carries no climb. */
@@ -92,6 +103,7 @@ export function anchorDelta(
   anchor: Waypoint,
   waypoint: Waypoint,
   units: DistanceUnit,
+  hasElevation: boolean,
 ): AnchorDelta | null {
   const section = sectionBetween(anchor, waypoint);
   if (!section) return null;
@@ -100,7 +112,7 @@ export function anchorDelta(
     { km: anchor.totalDistance!, name: anchor.name },
     units,
   );
-  const up = section.km < LEVEL_KM ? null : climb(section, units);
+  const up = section.km < LEVEL_KM || !hasElevation ? null : climb(section, units);
   return {
     distance: { text, spoken },
     climb: up && {

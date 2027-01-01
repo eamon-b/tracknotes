@@ -48,6 +48,7 @@ import { Pressable, StyleSheet, Text, View, type ListViewToken } from 'react-nat
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { trailHasElevation } from '@lib/elevation-backfill';
 import { formatDistance, formatElevation } from '@lib/format-distance';
 import { filterByName, nameQuery } from '@lib/name-filter';
 import { OSM_ATTRIBUTION, poiDisplayName, poiRouteKey } from '@lib/poi-display';
@@ -227,9 +228,19 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
     return interleaveListRows(waypointRows, filterByName(pois, query, poiDisplayName));
   }, [familyRows, query, activeFamily, visiblePois]);
 
+  const trackPoints = trail.track?.displayPoints ?? NO_POINTS;
+  // A route imported without heights stores 0 for each, and a climb of 0 m.
+  const hasElevation = useMemo(
+    () => trackPoints.length === 0 || trailHasElevation(trackPoints),
+    [trackPoints],
+  );
+
   // A search hides rows between the ones it finds, so a leg from the row above
   // would skip ground the list does not show.
-  const legs = useMemo(() => (searching ? null : legsByRow(familyRows)), [searching, familyRows]);
+  const legs = useMemo(
+    () => (searching ? null : legsByRow(familyRows, hasElevation)),
+    [searching, familyRows, hasElevation],
+  );
 
   // What the hiker has already walked past, within the active filter.
   const ahead = useMemo(() => rowsAhead(allRows, currentKm), [allRows, currentKm]);
@@ -305,7 +316,6 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
   // trail handed in without track geometry still lists fine (focusFromItems
   // falls back to the last row's distance when it has no total to clamp to).
   const totalKm = trail.track?.totalDistance || 0;
-  const trackPoints = trail.track?.displayPoints ?? NO_POINTS;
   const breaks = trail.track?.breaks;
   const breakStarts = useMemo(() => routeBreakStarts(breaks, 'displayPoints'), [breaks]);
 
@@ -431,7 +441,7 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
       label: NEXT_NEED_LABELS[need],
       text:
         waypoint == null || km == null
-          ? 'none listed further on'
+          ? 'no trail waypoint further on'
           : `${waypoint.name}, ${formatDistance(km, units)}` +
             offTrailA11y(placeOffTrailM.get(waypoint), units),
       key: waypoint == null ? null : orderedRows[at].key,
@@ -472,7 +482,9 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
     const offTrailM = placeOffTrailM.get(waypoint);
     const isAnchor = anchorRow?.key === row.key;
     const measured =
-      anchorRow && !isAnchor ? anchorDelta(anchorRow.waypoint, waypoint, units) : null;
+      anchorRow && !isAnchor
+        ? anchorDelta(anchorRow.waypoint, waypoint, units, hasElevation)
+        : null;
 
     const fromMe = fromHiker(row.km, isPlaceOffTrail(offTrailM));
     let distance: RowLine = fromMe;
@@ -602,6 +614,7 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
         points={trackPoints}
         breakStarts={breakStarts}
         totalKm={totalKm}
+        hasElevation={hasElevation}
         rows={allRows}
         units={units}
         currentKm={currentKm}
@@ -651,7 +664,7 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
         ListEmptyComponent={
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
             {searching
-              ? `No places match "${query.trim()}".`
+              ? `No places match "${query.trim()}"${activeFamily === 'all' ? '' : ` under ${chips.find((f) => f.value === activeFamily)?.label}`}.`
               : passedCount > 0
                 ? 'Nothing ahead matches this filter.'
                 : activeFamily === 'favorites'

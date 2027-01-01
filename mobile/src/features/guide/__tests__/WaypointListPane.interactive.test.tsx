@@ -265,7 +265,7 @@ describe('the profile strip', () => {
     expect(scrollToIndex).toHaveBeenLastCalledWith({ index: 1, viewPosition: 0, animated: false });
     expect(texts(tree)).toContain('Kennedy Creek');
     expect(texts(tree)).toContain('9.8 km');
-    expect(texts(tree)).toContain(' · 200 m');
+    expect(texts(tree)).toContain(' · 198 m');
 
     gesture('pan', 'onUpdate', 16 + 101);
     pause();
@@ -429,11 +429,42 @@ describe('the profile strip', () => {
     act(() => jest.advanceTimersByTime(200));
     expect(scrollToIndex).toHaveBeenLastCalledWith({ index: 60, viewPosition: 0, animated: false });
 
+    // Rows above have moved the indexes, so a landing is asked for once more.
+    scrollToIndex.mockClear().mockImplementation(() => {});
+    gesture('tap', 'onDeactivate', 16 + 80);
+    act(() => jest.advanceTimersByTime(1000));
+    expect(scrollToIndex.mock.calls).toEqual([
+      [{ index: 70, viewPosition: 0, animated: false }],
+      [{ index: 70, viewPosition: 0, animated: false }],
+    ]);
+    // Unless the hiker has taken hold of the list by then.
+    scrollToIndex.mockClear();
+    gesture('tap', 'onDeactivate', 16 + 90);
+    act(() => (list().props.onScrollBeginDrag as () => void)());
+    act(() => jest.advanceTimersByTime(1000));
+    expect(scrollToIndex).toHaveBeenCalledTimes(1);
+
     // Another filter is another list, whole again.
     pressChip(tree, 'Camp');
     pressChip(tree, 'All');
     expect(keys()).toHaveLength(300);
     expect(list().props.onStartReached).toBeUndefined();
+  });
+
+  it('says nothing of climb or height for a route imported without any', () => {
+    mockGuideTrail = {
+      ...trail,
+      track: { ...trail.track, displayPoints: displayPoints.map((p) => ({ ...p, ele: 0 })) },
+      waypoints: trail.waypoints.map((wp) => ({ ...wp, totalAscent: 0, totalDescent: 0 })),
+    };
+    const tree = open();
+    expect(texts(tree)).toContain('10.0 km from Kennedy Creek');
+    gesture('tap', 'onDeactivate', 16 + 100);
+    expect(texts(tree)).toContain('Kennedy Creek');
+    press(tree, 'More about Ridge Camp');
+    press(tree, 'Measure from Ridge Camp');
+    expect(texts(tree)).toContain('8.0 km on');
+    expect(texts(tree)).not.toMatch(/↑| 0 m/);
   });
 
   it('is left out for a trail with no display track', () => {
@@ -539,7 +570,7 @@ describe('an open row', () => {
     expect(byLabel(tree, 'Next water: Far Tank, 8.0 km')).not.toHaveLength(0);
     expect(byLabel(tree, 'Next camp, hut or town: Stone Hut, 4.0 km')).not.toHaveLength(0);
     expect(byLabel(tree, /^Next food/)).toHaveLength(0);
-    expect(texts(tree)).toContain('none listed further on');
+    expect(texts(tree)).toContain('no trail waypoint further on');
   });
 
   it('scrolls to the next place when it is listed', () => {
@@ -698,7 +729,7 @@ describe('searching by name', () => {
     search(tree, 'hut');
     pressChip(tree, 'Camp');
     expect(rowNames(tree)).toEqual([]);
-    expect(texts(tree)).toContain('No places match "hut".');
+    expect(texts(tree)).toContain('No places match "hut" under Camp.');
     pressChip(tree, 'All');
 
     press(tree, 'Close search');
