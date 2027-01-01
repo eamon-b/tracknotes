@@ -40,6 +40,7 @@ import { bundledTrailLink, initWatchExport } from './watch-export-ui';
 import { waypointFamilyClass, waypointIcon } from './waypoint-icons';
 import { accessPathLayer, hasAccessPath } from './access-path';
 import { onThemeChange, themeColor } from '../theme';
+import { trailHasElevation } from '@lib/elevation-backfill';
 import { isOvernightWaypoint } from '@lib/plan-editor';
 import {
   applyStoredView,
@@ -1683,7 +1684,7 @@ function expandWaypointDetail(waypointIndex: number, wp: Waypoint): void {
       <td colspan="${colspan}">
         <div class="waypoint-detail-panel${hasDesc ? '' : ' no-description'}">
           ${descHtml}
-          ${waypointFactsHtml(trailState.currentTrail?.waypoints ?? [], waypointIndex, trailState.currentTrail?.track.totalDistance ?? 0)}
+          ${waypointFactsHtml(trailState.currentTrail?.waypoints ?? [], waypointIndex, trailState.currentTrail?.track.totalDistance ?? 0, hasHeights())}
           <div class="waypoint-detail-actions">
             <a href="#" class="waypoint-show-on-map" data-waypoint-index="${waypointIndex}">Show on map</a>
             <button type="button" class="wp-measure" data-measure-index="${waypointIndex}" aria-pressed="false">Measure from here</button>
@@ -2457,6 +2458,7 @@ function renderWaypoints(
 
   const track = trailState.currentTrail?.track;
   const breakStarts = routeBreakStarts(track?.breaks, 'points');
+  const withHeights = hasHeights();
   const heights = getMinMax((track?.points ?? []).map(p => p.ele));
 
   /** What the explorer reads off a row: its name, and where it is. */
@@ -2467,7 +2469,7 @@ function renderWaypoints(
     `<td class="wp-place"><span class="expand-chevron">&#9654;</span> <span class="wp-icon">${waypointIcon(type)}</span><span class="wp-name">${escapeHtml(name || 'Unnamed')}</span>${after}</td>`;
 
   const legShape = (wp: Waypoint, leg: WaypointLeg): string =>
-    track && leg.legKm != null && wp.totalDistance != null
+    track && withHeights && leg.legKm != null && wp.totalDistance != null
       ? legShapeSvg(track.points, wp.totalDistance - leg.legKm, wp.totalDistance, heights, breakStarts)
       : '';
 
@@ -2644,6 +2646,7 @@ function renderWaypoints(
   `;
 
   container.innerHTML = tableHtml;
+  container.classList.toggle('no-heights', !withHeights);
 
   updateFilterChrome(
     legs.length,
@@ -2668,6 +2671,7 @@ function startExplorer(): void {
       return { points: track?.[which] ?? [], breakStarts: routeBreakStarts(track?.breaks, which) };
     },
     totalKm: () => trailState.currentTrail?.track.totalDistance ?? 0,
+    hasElevation: hasHeights,
     plot: () => {
       const rect = document.getElementById('elevation-canvas')!.getBoundingClientRect();
       return {
@@ -2700,6 +2704,11 @@ function redrawForSize(): void {
   if (trail) drawElevationProfile(trail.track.points, readOffTrackSections(trail.offTrackSections));
   if (map) map.invalidateSize();
   explorer?.profileChanged();
+}
+
+/** Whether the route was recorded with heights; without them every one is stored as 0. */
+function hasHeights(): boolean {
+  return trailHasElevation(trailState.currentTrail?.track.points ?? []);
 }
 
 /**

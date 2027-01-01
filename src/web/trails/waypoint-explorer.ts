@@ -52,6 +52,8 @@ export interface ExplorerHost {
   /** The map's copy of the route, thinned on a long trail, and where it breaks. */
   line(): { points: ExplorerPoint[]; breakStarts: ReadonlySet<number> };
   totalKm(): number;
+  /** False for a route imported without heights: they are stored as 0, which is not a climb of 0 m. */
+  hasElevation(): boolean;
   /** The profile's plot area, in CSS px inside `.elevation-profile`. */
   plot(): { left: number; width: number; top: number; height: number };
   marker(row: HTMLElement): Leaflet.Marker | undefined;
@@ -87,7 +89,11 @@ const signed = (label: string, metres: number | null): string =>
   metres == null ? '' : ` · ${label} ${Math.round(metres).toLocaleString('en')} m`;
 
 /** "28.0 km · ↑ 400 m · ↓ 600 m", leaving out what the data does not carry. */
-export function sectionFigures(section: Pick<Section<unknown>, 'km' | 'ascent' | 'descent'>): string {
+export function sectionFigures(
+  section: Pick<Section<unknown>, 'km' | 'ascent' | 'descent'>,
+  hasElevation: boolean
+): string {
+  if (!hasElevation) return `${section.km.toFixed(1)} km`;
   return `${section.km.toFixed(1)} km${signed('↑', section.ascent)}${signed('↓', section.descent)}`;
 }
 
@@ -128,22 +134,30 @@ export function legShapeSvg(
 }
 
 /** The facts and actions an opened waypoint row adds: what comes next, and measuring. */
-export function waypointFactsHtml(waypoints: readonly ExplorerWaypoint[], index: number, totalKm: number): string {
+export function waypointFactsHtml(
+  waypoints: readonly ExplorerWaypoint[],
+  index: number,
+  totalKm: number,
+  hasElevation: boolean
+): string {
   const wp = waypoints[index];
   if (wp?.totalDistance == null) return '';
   const next = nextPlaces(waypoints, index)
     .map(({ need, waypoint, index: at, km }) => {
       const value = waypoint
         ? `<button type="button" class="wp-goto" data-goto-index="${at}">${escapeHtml(waypoint.name || 'Unnamed')}</button> <span class="wp-next-km">${km!.toFixed(1)} km</span>`
-        : '<span class="wp-next-none">none listed further on</span>';
+        : '<span class="wp-next-none">no trail waypoint further on</span>';
       return `<li class="wp-next wp-next-${need}"><span class="wp-next-label">${NEXT_NEED_LABELS[need]}</span> <span>${value}</span></li>`;
     })
     .join('');
-  const fromStart = sectionFigures({
-    km: wp.totalDistance,
-    ascent: wp.totalAscent ?? null,
-    descent: wp.totalDescent ?? null,
-  });
+  const fromStart = sectionFigures(
+    {
+      km: wp.totalDistance,
+      ascent: wp.totalAscent ?? null,
+      descent: wp.totalDescent ?? null,
+    },
+    hasElevation
+  );
   const toEnd = Math.max(0, totalKm - wp.totalDistance);
   return `
     <ul class="wp-next-list">${next}</ul>
@@ -332,7 +346,7 @@ export function initWaypointExplorer(host: ExplorerHost): WaypointExplorer {
       if (text && anchor) {
         const name = (wp: ExplorerWaypoint) => escapeHtml(wp.name || 'Unnamed');
         text.innerHTML = section
-          ? `<strong>${name(section.from)} → ${name(section.to)}</strong> <span>${sectionFigures(section)}</span>`
+          ? `<strong>${name(section.from)} → ${name(section.to)}</strong> <span>${sectionFigures(section, host.hasElevation())}</span>`
           : `<strong>Measuring from ${name(anchor)}</strong> <span>Pick another place.</span>`;
       }
     }
@@ -433,6 +447,13 @@ export function initWaypointExplorer(host: ExplorerHost): WaypointExplorer {
 
   // === Narrowing the rows ===
 
+  /** Where a search looked: the family filter and the map can each hide a match. */
+  function searchedIn(): string {
+    const filter = document.querySelector<HTMLElement>('#waypoint-filter [data-filter][aria-pressed="true"]');
+    const family = filter && filter.dataset.filter !== 'all' ? `under “${filter.textContent?.trim()}”` : '';
+    return [family, onMap?.checked ? 'on this part of the map' : ''].filter(Boolean).join(' ') || 'here';
+  }
+
   function applyVisibility(): void {
     const query = nameQuery(search?.value ?? '');
     const bounds = onMap?.checked ? host.map()?.getBounds() : undefined;
@@ -462,7 +483,7 @@ export function initWaypointExplorer(host: ExplorerHost): WaypointExplorer {
     if (none) {
       none.hidden = anyShown || rows.length === 0;
       none.textContent = query
-        ? `No place here is called “${search!.value.trim()}”.`
+        ? `No place ${searchedIn()} is called “${search!.value.trim()}”.`
         : 'Nothing listed is on this part of the map.';
     }
 

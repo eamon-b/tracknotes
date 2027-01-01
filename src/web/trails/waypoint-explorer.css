@@ -339,6 +339,10 @@
 .trail-explorer:not(.is-table) td.wp-loss::before {
   content: '↓ ';
 }
+/* A route imported without heights stores 0 for each, and that is not its height. */
+.trail-explorer:not(.is-table) .no-heights td.wp-elev,
+.trail-explorer:not(.is-table) .no-heights td.wp-gain,
+.trail-explorer:not(.is-table) .no-heights td.wp-loss,
 .trail-explorer:not(.is-table) .wp-row:not([data-leg-start]) > td.wp-leg,
 .trail-explorer:not(.is-table) .wp-row:not([data-leg-start]) > td.wp-gain,
 .trail-explorer:not(.is-table) .wp-row:not([data-leg-start]) > td.wp-loss,
