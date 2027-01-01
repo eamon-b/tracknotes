@@ -18,6 +18,9 @@ covered, so a deeper tile missing under it is flat ground, not a gap.
 
 ## How it was built (2026-12-31)
 
+This was a one-off run with throwaway scripts that are not in the repository.
+Rebuilding the archive means writing these steps again.
+
 1. Heights: Mapterhorn z13 terrarium tiles whose source starts `nz` (LINZ),
    read from its PMTiles, smoothed by a Gaussian of 1 grid step.
 2. The GLO-30 grid exactly as `build-contours-world.ts` warps it (cubicspline,
