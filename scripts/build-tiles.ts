@@ -252,6 +252,7 @@ function generateCorridor(gpxPath: string, corridorPath: string, epsg: number, v
 interface TrailConfig {
   id: string;
   gpxFile: string;
+  country?: string;
 }
 
 function findGpxFile(trailDir: string): string | null {
@@ -276,7 +277,7 @@ function loadTrailConfig(trailDir: string): TrailConfig {
     gpxFile = found;
   }
 
-  return { id: raw.id, gpxFile };
+  return { id: raw.id, gpxFile, country: raw.country };
 }
 
 async function processTrail(trailDir: string, args: CliArgs): Promise<void> {
@@ -521,6 +522,20 @@ async function main(): Promise<void> {
   }
 
   console.log(`\nOutput: ${TILES_OUTPUT_DIR}`);
+
+  // These contours are GLO-30 alone; the published New Zealand packs and the online map carry LiDAR.
+  const needLidar = args.skipContours
+    ? []
+    : trailDirs
+        .filter((_, i) => results[i].success)
+        .map(loadTrailConfig)
+        .filter(config => config.country === 'NZ')
+        .map(config => config.id);
+  if (needLidar.length > 0) {
+    console.warn('\n⚠ Not ready to upload: these New Zealand packs have no LiDAR contours yet. Run');
+    console.warn(`    npx tsx scripts/overlay-nz-lidar.ts --lidar <nz-lidar.mbtiles> ${needLidar.join(' ')}`);
+    console.warn('    (see contours/docs/nz-lidar-contours.md)');
+  }
 
   if (failed.length > 0) {
     process.exit(1);
