@@ -35,7 +35,8 @@ describe('nextPlaces', () => {
     wp('Shop turn-off', 'town-access', 20),
     wp('Lodge', 'teahouse', 31),
   ];
-  const summary = (index: number) => nextPlaces(waypoints, index).map(p => [p.need, p.waypoint?.name ?? null, p.km]);
+  const summary = (index: number) =>
+    nextPlaces(waypoints, index).map(p => [p.need, p.next?.waypoint.name ?? null, p.next?.km ?? null]);
 
   it('never offers a turn-off as water or as a bed, but does as food', () => {
     expect(summary(0)).toEqual([
@@ -54,10 +55,25 @@ describe('nextPlaces', () => {
     ]);
   });
 
-  it('counts a place at the same km once, from the earlier row only', () => {
-    const level = [wp('Hut', 'hut', 5), wp('Hut tank', 'water-tank', 5), wp('Creek', 'water', 9)];
-    expect(nextPlaces(level, 0)[0]).toMatchObject({ index: 1, km: 0 });
-    expect(nextPlaces(level, 1)[0]).toMatchObject({ index: 2, km: 4 });
+  it('counts a place at the same km, whichever of the two is listed first', () => {
+    const level = [wp('Tank', 'water-tank', 5), wp('Camp', 'campsite', 5), wp('Creek', 'water', 9)];
+    expect(nextPlaces(level, 1)[0]).toMatchObject({ next: { index: 0, km: 0 }, behind: null });
+    expect(nextPlaces(level, 0)[2]).toMatchObject({ next: { index: 1, km: 0 }, behind: null });
+    expect(nextPlaces(level, 0)[0]).toMatchObject({ next: { index: 2, km: 4 }, behind: null });
+  });
+
+  it('gives the place behind, with its distance, when it is the nearer one', () => {
+    const camp = [wp('Creek', 'water', 1), wp('Tank', 'water-tank', 4.98), wp('Camp', 'campsite', 5)];
+    expect(nextPlaces(camp, 2)[0]).toMatchObject({ next: null, behind: { index: 1 } });
+    expect(nextPlaces(camp, 2)[0].behind!.km).toBeCloseTo(0.02, 6);
+    const ahead = [...camp, wp('Bore', 'water', 20)];
+    expect(nextPlaces(ahead, 2)[0]).toMatchObject({ next: { index: 3, km: 15 }, behind: { index: 1 } });
+    // Nearer ahead: the one behind is not worth a line.
+    expect(nextPlaces([...camp, wp('Bore', 'water', 5.01)], 2)[0]).toMatchObject({ next: { index: 3 }, behind: null });
+  });
+
+  it('never gives a water turn-off behind as water', () => {
+    expect(nextPlaces([wp('Turn-off', 'water-access', 4.9), wp('Camp', 'campsite', 5)], 1)[0].behind).toBeNull();
   });
 });
 

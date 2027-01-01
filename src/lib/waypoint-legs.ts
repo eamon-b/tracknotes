@@ -87,39 +87,54 @@ export function meetsNeed(type: string | undefined, need: NextNeed): boolean {
   return isOvernightWaypoint(type);
 }
 
+/** The same needs, for a place that is nearer behind than ahead. */
+export const BEHIND_NEED_LABELS: Record<NextNeed, string> = {
+  water: 'Water behind',
+  resupply: 'Food & resupply behind',
+  sleep: 'Camp, hut or town behind',
+};
+
+/** A place and how far it is, either way. */
+export interface PlaceAt<W> {
+  waypoint: W;
+  /** Index into the array handed in. */
+  index: number;
+  km: number;
+}
+
 export interface NextPlace<W> {
   need: NextNeed;
-  /** Null when nothing further along the route meets the need. */
-  waypoint: W | null;
-  /** Index into the array handed in, -1 with a null waypoint. */
-  index: number;
-  /** Km from the place asked about; null with a null waypoint. */
-  km: number | null;
+  /** The first place level with the one asked about or further on; null with none. */
+  next: PlaceAt<W> | null;
+  /** The last place before it, when that is nearer than `next`; else null. */
+  behind: PlaceAt<W> | null;
 }
 
 /**
- * The first place after `index` for each need, by km rather than array order.
- * Places level with it come first (a tank at the hut is 0.0 km on), and the
- * place itself is left out: its own row already says what it is.
+ * The first place from `index` on for each need, by km rather than array order.
+ * Places level with it count whichever way the two are listed (a tank at the
+ * hut is 0 km on, in either direction), and the place itself is left out: its
+ * own row already says what it is.
+ *
+ * Trail data often has a camp's tank a few metres before the camp, so a nearer
+ * place behind is given too. It comes with its distance, so that what counts as
+ * "at the camp" is for the hiker to say.
  */
 export function nextPlaces<W extends LegWaypoint>(waypoints: readonly W[], index: number): NextPlace<W>[] {
   const here = waypoints[index]?.totalDistance;
   return NEXT_NEEDS.map(need => {
-    let best = -1;
-    let bestKm = Infinity;
+    let next: PlaceAt<W> | null = null;
+    let behind: PlaceAt<W> | null = null;
     if (here != null) {
-      waypoints.forEach((wp, i) => {
-        const km = wp.totalDistance;
-        // On a tie the array's order decides, and one listed before this place is behind it.
-        if (i === index || km == null || km < here || (km === here && i < index) || km >= bestKm) return;
-        if (!meetsNeed(wp.type, need)) return;
-        best = i;
-        bestKm = km;
-      });
+      for (const [i, waypoint] of waypoints.entries()) {
+        if (i === index || waypoint.totalDistance == null || !meetsNeed(waypoint.type, need)) continue;
+        const km = waypoint.totalDistance - here;
+        if (km >= 0) {
+          if (!next || km < next.km) next = { waypoint, index: i, km };
+        } else if (!behind || -km < behind.km) behind = { waypoint, index: i, km: -km };
+      }
     }
-    return best === -1
-      ? { need, waypoint: null, index: -1, km: null }
-      : { need, waypoint: waypoints[best], index: best, km: bestKm - here! };
+    return { need, next, behind: behind && (!next || behind.km < next.km) ? behind : null };
   });
 }
 
