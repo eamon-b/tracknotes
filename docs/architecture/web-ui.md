@@ -85,8 +85,10 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   Pointing at a row, or reaching it by keyboard, marks the place and its leg on the map and the profile, and pointing at a marker or the profile marks the row; opening a row beside the map moves the map there.
   The profile shades the stretch the rows on screen cover and ticks the places listed.
   "Measure from here" in an opened row pins a place: every row then says how far on or back it is, and the walk to the row pointed at or opened is totalled in a bar and drawn on both; the pin follows its waypoint through a direction flip and is not stored.
-  An opened row also names the next water, food and overnight place (`nextPlaces`); nothing further is "none listed", since a description can mention water the list has no waypoint for.
+  An opened row also names the next water, food and overnight place (`nextPlaces`); with none it says "no trail waypoint further on", since a description or an OSM place on the list may still have one.
+  A route imported without heights (every one stored as 0, `trailHasElevation`) shows no climb, height or leg shape in the list, rather than "↑ 0 m".
   The search box (`@lib/name-filter`) and "Only what's on the map" are a view over the family filter: they hide rows, their legs and the matching markers' emphasis, and change no leg, summary or CSV figure.
+  A search that finds nothing names the family filter and the map switch it was under, since either can hide a match.
   While the list follows the map, opening a row never moves the map, since that would change the list under the click.
 - `trails/waypoint-icons.ts` - The glyph each waypoint type and POI category is drawn with (inline SVG from `@lib/map-glyphs`, the phone's shapes) and its `wp-fam-<family>` colour class, for both viewers and the POI UI
 - `trails/access-path.ts` - An off-route place's walk in from the route (`offTrailPath`) as a dotted Leaflet line, shared by both viewers; drawing only

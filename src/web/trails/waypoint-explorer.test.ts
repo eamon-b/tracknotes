@@ -66,12 +66,12 @@ function find(query: string): void {
   box.dispatchEvent(new Event('input'));
 }
 
-async function boot(): Promise<void> {
+async function boot(trail: unknown = makeTrail()): Promise<void> {
   const html = fs.readFileSync(path.join(ROOT, 'src/web/my-trail.html'), 'utf8');
   document.documentElement.innerHTML = html.replace(/<!DOCTYPE html>/i, '').replace(/<\/?html[^>]*>/gi, '');
   vi.resetModules();
   const mod = await import('./trail-viewer');
-  await mod.initTrailViewer('heysen', makeTrail() as never);
+  await mod.initTrailViewer('heysen', trail as never);
 }
 
 beforeEach(async () => {
@@ -93,7 +93,7 @@ describe('an opened row', () => {
     row(1).click();
     const facts = [...document.querySelectorAll('.wp-next')].map(text);
     expect(facts).toEqual([
-      'Next water none listed further on',
+      'Next water no trail waypoint further on',
       'Next food & resupply Melrose 28.0 km',
       'Next camp, hut or town Old Hut 7.0 km',
     ]);
@@ -163,6 +163,12 @@ describe('narrowing the list', () => {
     expect(document.getElementById('waypoint-no-match')!.hidden).toBe(true);
   });
 
+  it('names the filter a search found nothing under', () => {
+    document.querySelector<HTMLElement>('[data-filter="water"]')!.click();
+    find('old hut');
+    expect(text(document.getElementById('waypoint-no-match'))).toBe('No place under “Water” is called “old hut”.');
+  });
+
   it('counts every place again when a search is cleared after a direction flip', () => {
     find('creek');
     document.getElementById('reverse-direction-btn')!.click();
@@ -212,7 +218,23 @@ describe('list or table', () => {
 
 describe('the figures', () => {
   it('leaves out a climb the data does not carry', () => {
-    expect(sectionFigures({ km: 4, ascent: null, descent: 1200 })).toBe('4.0 km · ↓ 1,200 m');
+    expect(sectionFigures({ km: 4, ascent: null, descent: 1200 }, true)).toBe('4.0 km · ↓ 1,200 m');
+  });
+
+  it('says nothing of climb for a route imported without heights', async () => {
+    const trail = makeTrail();
+    trail.track.points.forEach(p => (p.ele = 0));
+    trail.waypoints.forEach(w =>
+      Object.assign(w, { elevation: 0, ascent: 0, totalAscent: 0, descent: 0, totalDescent: 0 })
+    );
+    await boot(trail);
+    expect(document.getElementById('waypoints-container')!.classList.contains('no-heights')).toBe(true);
+    expect(document.querySelector('.wp-leg-shape')).toBeNull();
+    measureFrom(1);
+    expect(text(document.querySelector('.wp-position'))).toBe('From the start: 5.0 km. To the end: 65.0 km.');
+    row(3).click();
+    expect(text(bar())).toContain('28.0 km');
+    expect(text(bar())).not.toContain('↑');
   });
 
   it('calls a place at the same km level, not 0.0 km on', () => {
