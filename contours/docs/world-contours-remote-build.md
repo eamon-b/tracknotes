@@ -188,7 +188,8 @@ of longitude. The shard includes islands south of 50°S, whose GLO-30 pixels are
 wider, and `gdalbuildvrt`'s default `-resolution average` stretched the whole
 mosaic to a width between the two. Spot checks on the CDT, Nepal and Shikoku
 showed no shift; other shards that cross 50° were not checked. The build now
-passes `-resolution highest -r bilinear` (`DEM_MOSAIC_ARGS`). Live tiles keep the
+passes `-resolution highest -r bilinear`, and an extent on the 1 arc-second grid
+so a wider tile furthest west cannot blur the rest (`demMosaicArgs`). Live tiles keep the
 shift until `oceania` is rebuilt from the DEM and the world is rejoined.
 
 **Found 2026-10-12: the zoom tiers were never applied.** tippecanoe's
