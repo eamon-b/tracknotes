@@ -754,6 +754,8 @@ function refreshMarkersForWaypoint(waypointId: string): void {
   if (offTrail.some(wp => wp.id === waypointId)) {
     drawOffTrailWaypointMarkers(offTrail);
   }
+  // New icons come at full strength, whatever a search had faded.
+  explorer?.markersChanged();
 }
 
 /** Find the (possibly re-rendered) select for a waypoint id. */
@@ -1164,7 +1166,7 @@ function drawMainRoute(trail: Trail): void {
   trackPoints = trail.track.points;
 
   mainRoutePolyline.on('mousemove', handleMapHover);
-  mainRoutePolyline.on('mouseout', hideElevationHover);
+  mainRoutePolyline.on('mouseout', clearProfileReading);
 }
 
 /** The main route as one coordinate list per walkable stretch. */
@@ -1231,7 +1233,7 @@ function drawOffTrackSections(trail: Trail): void {
         .bindPopup(popup);
       // The dashes sit on the route line, so they carry its hover readout too.
       line.on('mousemove', handleMapHover);
-      line.on('mouseout', hideElevationHover);
+      line.on('mouseout', clearProfileReading);
       offTrackPolylines.push(line);
     }
   }
@@ -2219,7 +2221,7 @@ function setupElevationHover(): void {
   canvas.setAttribute('role', 'slider');
   canvas.setAttribute(
     'aria-label',
-    'Elevation profile. Arrow keys move along the trail, Enter shows the point on the map'
+    'Elevation profile. Arrow keys move along the trail, Enter goes to the point on the map or in the list'
   );
   resetProfileSlider();
   canvas.addEventListener('keydown', e => {
