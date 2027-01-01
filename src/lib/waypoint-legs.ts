@@ -87,6 +87,13 @@ export function meetsNeed(type: string | undefined, need: NextNeed): boolean {
   return isOvernightWaypoint(type);
 }
 
+/** The same needs, for a place level with the one asked about. */
+export const LEVEL_NEED_LABELS: Record<NextNeed, string> = {
+  water: 'Water at the same km',
+  resupply: 'Food & resupply at the same km',
+  sleep: 'Camp, hut or town at the same km',
+};
+
 /** The same needs, for a place that is nearer behind than ahead. */
 export const BEHIND_NEED_LABELS: Record<NextNeed, string> = {
   water: 'Water behind',
@@ -104,17 +111,19 @@ export interface PlaceAt<W> {
 
 export interface NextPlace<W> {
   need: NextNeed;
-  /** The first place level with the one asked about or further on; null with none. */
+  /** A place at the same km, its `km` 0; null with none. */
+  level: PlaceAt<W> | null;
+  /** The first place further on; null with none. */
   next: PlaceAt<W> | null;
-  /** The last place before it, when that is nearer than `next`; else null. */
+  /** The last place before it, when that is nearer than `next` and nothing is level; else null. */
   behind: PlaceAt<W> | null;
 }
 
 /**
- * The first place from `index` on for each need, by km rather than array order.
- * Places level with it count whichever way the two are listed (a tank at the
- * hut is 0 km on, in either direction), and the place itself is left out: its
- * own row already says what it is.
+ * The first place past `index` for each need, by km rather than array order,
+ * and one level with it, whichever way the two are listed (a tank at the hut).
+ * Both, since someone filling up at the tank wants to know how far the next one
+ * is. The place itself is left out: its own row already says what it is.
  *
  * Trail data often has a camp's tank a few metres before the camp, so a nearer
  * place behind is given too. It comes with its distance, so that what counts as
@@ -123,18 +132,20 @@ export interface NextPlace<W> {
 export function nextPlaces<W extends LegWaypoint>(waypoints: readonly W[], index: number): NextPlace<W>[] {
   const here = waypoints[index]?.totalDistance;
   return NEXT_NEEDS.map(need => {
+    let level: PlaceAt<W> | null = null;
     let next: PlaceAt<W> | null = null;
     let behind: PlaceAt<W> | null = null;
     if (here != null) {
       for (const [i, waypoint] of waypoints.entries()) {
         if (i === index || waypoint.totalDistance == null || !meetsNeed(waypoint.type, need)) continue;
         const km = waypoint.totalDistance - here;
-        if (km >= 0) {
+        if (km === 0) level ??= { waypoint, index: i, km };
+        else if (km > 0) {
           if (!next || km < next.km) next = { waypoint, index: i, km };
         } else if (!behind || -km < behind.km) behind = { waypoint, index: i, km: -km };
       }
     }
-    return { need, next, behind: behind && (!next || behind.km < next.km) ? behind : null };
+    return { need, next, level, behind: behind && !level && (!next || behind.km < next.km) ? behind : null };
   });
 }
 

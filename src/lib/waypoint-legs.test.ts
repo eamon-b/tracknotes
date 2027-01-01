@@ -57,9 +57,13 @@ describe('nextPlaces', () => {
 
   it('counts a place at the same km, whichever of the two is listed first', () => {
     const level = [wp('Tank', 'water-tank', 5), wp('Camp', 'campsite', 5), wp('Creek', 'water', 9)];
-    expect(nextPlaces(level, 1)[0]).toMatchObject({ next: { index: 0, km: 0 }, behind: null });
-    expect(nextPlaces(level, 0)[2]).toMatchObject({ next: { index: 1, km: 0 }, behind: null });
-    expect(nextPlaces(level, 0)[0]).toMatchObject({ next: { index: 2, km: 4 }, behind: null });
+    expect(nextPlaces(level, 1)[0]).toMatchObject({
+      level: { index: 0, km: 0 },
+      next: { index: 2, km: 4 },
+      behind: null,
+    });
+    expect(nextPlaces(level, 0)[2]).toMatchObject({ level: { index: 1, km: 0 }, next: null, behind: null });
+    expect(nextPlaces(level, 0)[0]).toMatchObject({ level: null, next: { index: 2, km: 4 }, behind: null });
   });
 
   it('gives the place behind, with its distance, when it is the nearer one', () => {
