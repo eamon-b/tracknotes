@@ -98,6 +98,18 @@ reinstall the dev build (`eas build --profile development --platform android`) w
 to Metro work. App data (SQLite plans, comments outbox, downloaded tiles) survives the swap
 because the package name and signing key are the same.
 
+### Check a photo keeps its location
+
+Needs a phone whose picker can be asked: Android 13 or later where `adb shell getprop build.version.extensions.t` prints 23 or more.
+Posting is to the API the build uses: on production, delete the comment afterwards.
+
+- Attach a library photo that has a location (the gallery's details show a map) to a comment.
+  The app itself must not ask for access to your photos; the picker may offer to include the location.
+  Include it, post, save the posted photo on a computer and run `exiftool <file>`: the position, hemisphere and capture time match the gallery, and the photo is the right way up.
+- Attach it again, choosing not to include the location: the photo still posts, with no position in it.
+- Attach a third: note whether the picker asks again or remembers the last answer.
+- On an older phone the picker asks nothing and the photo posts without a position, as before.
+
 ## iOS: TestFlight
 
 iPhones get test builds through TestFlight, not ad hoc installs: testers are invited by email instead of having their device registered and the app rebuilt, the TestFlight app installs and updates the build, and the build is the same `production` build an App Store release uses.

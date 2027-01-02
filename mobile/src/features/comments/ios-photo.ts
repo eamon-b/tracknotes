@@ -5,7 +5,7 @@
  * The iOS picker re-encodes at our quality without any metadata, leaves a PNG
  * as a PNG, and never shrinks, so a 48-megapixel photo can pass the limit.
  * Android's picker copies what metadata it is given (its system photo picker
- * removes the location first) and does not come through here.
+ * lets the person leave the location out) and does not come through here.
  */
 
 import { File } from 'expo-file-system';
