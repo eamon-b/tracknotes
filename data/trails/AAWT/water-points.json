@@ -344,7 +344,8 @@
     },
     "w_edb1e5c8": {
       "name": "Snowy River 1",
-      "status": "unmarked",
+      "status": "doubtful",
+      "note": "Snowmelt drives it, so it is at its strongest in spring.",
       "descriptionHash": "68afebb79a08"
     },
     "w_6cb5818f": {
@@ -653,7 +654,8 @@
     },
     "w_2f7bc0b0": {
       "name": "Snowy River 2",
-      "status": "unmarked",
+      "status": "doubtful",
+      "note": "Snowmelt-driven, strongest early in the season",
       "descriptionHash": "e01fcf5313ba"
     },
     "w_8d5c13c2": {
@@ -710,7 +712,7 @@
     },
     "w_7916d161": {
       "name": "Macalister Springs",
-      "status": "unmarked",
+      "status": "doubtful",
       "note": "Being spring-fed it tends to hold on when surface creeks thin, though it too drops in a dry season.",
       "descriptionHash": "313126495f06"
     },

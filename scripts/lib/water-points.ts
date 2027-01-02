@@ -27,8 +27,9 @@
  * - `not-drinkable`: the record says so; `note` has its words. The planner does
  *   not count it as water.
  *
- * `noteFrom` is the waypoint the words were said of, when another point on the
- * same water is the one that says so. `descriptionHash` is of the description
+ * `noteFrom` is the waypoint the words were said of, when it is another one: a
+ * point on the same water, or one whose words take in this place too ("tanks in
+ * this dry ridge country are sometimes empty"). `descriptionHash` is of the description
  * that was read: when that changes, the build drops the reading and falls back
  * to the wordings in `@lib/recorded-water` until somebody reads it again
  * (`npm run review:camp-water`).
