@@ -927,13 +927,8 @@
     },
     "w_971efc3a": {
       "name": "Boielles Campsite",
-      "status": "water",
-      "supply": "supply",
-      "recordedIn": "description",
-      "evidence": [
-        "Facilities: 15 non powered sites, Toilets (flush), water, cooking shelter"
-      ],
-      "descriptionHash": "332d3386a87f"
+      "status": "unclear",
+      "descriptionHash": "0300a0e3454e"
     },
     "w_9be88682": {
       "name": "Magdalen Hut",
@@ -1030,7 +1025,7 @@
     "w_a7f34a3a": {
       "name": "Pylon Campsite",
       "status": "unclear",
-      "descriptionHash": "e3b0c44298fc"
+      "descriptionHash": "f200ee4f41c2"
     },
     "w_a8b9e21c": {
       "name": "Speargrass Hut",
@@ -1435,7 +1430,7 @@
       "evidence": [
         "Water from tap - not treated, boil before use"
       ],
-      "descriptionHash": "4b281667de60"
+      "descriptionHash": "2e987472efd9"
     },
     "w_f858d5d7": {
       "name": "Waihohonu Hut",
