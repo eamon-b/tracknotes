@@ -1,0 +1,108 @@
+name: Bush map section
+
+# Builds one section of a trail's LiDAR bush map (docs/architecture/build-scripts.md, "LiDAR bush map"), so gigabytes of
+# point clouds never cross a home connection. Publishes nothing: the tiles are this run's artifact, to look at, join to
+# the trail's other sections (scripts/lidar/join-bush-areas.sh) and then upload (npm run upload:bush).
+#
+# The download link ELVIS emails goes in the repository secret BUSH_DATA_URL first: this repository's logs and inputs are
+# public, and the link is personal to an order.
+
+on:
+  workflow_dispatch:
+    inputs:
+      section:
+        description: Name for this section (lower case, digits, hyphens)
+        required: true
+      trail:
+        description: Trail id, as in mobile/assets/trails/
+        required: true
+      epsg:
+        description: Map zone of the order (7856 eastern NSW; 7855 Victoria, Tasmania, western NSW; 7854 SA)
+        required: true
+        default: '7856'
+      coast:
+        description: The trail meets the sea or tidal water
+        type: boolean
+        default: true
+      undeclared:
+        description: EPSG code of files that do not state theirs (28355 for Tasmania's)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency: bush-map
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    # GDAL 3.11 or later, for `gdal raster`; Ubuntu's own is older.
+    container: ghcr.io/osgeo/gdal:ubuntu-small-3.11.5
+    defaults:
+      run:
+        shell: bash
+    env:
+      SECTION: ${{ inputs.section }}
+      TRAIL: ${{ inputs.trail }}
+      EPSG: ${{ inputs.epsg }}
+      COAST: ${{ inputs.coast }}
+      UNDECLARED: ${{ inputs.undeclared }}
+      TIPPECANOE: 2.79.0
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the inputs
+        run: |
+          [[ $SECTION =~ ^[a-z0-9-]+$ && $TRAIL =~ ^[a-z0-9_]+$ && $EPSG =~ ^[0-9]{4,5}$ && $UNDECLARED =~ ^[0-9]*$ ]]
+          test -f "mobile/assets/trails/$TRAIL.json"
+      - name: Install tools
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends \
+            build-essential ca-certificates curl git libarchive-tools libsqlite3-dev python3-venv zlib1g-dev >/dev/null
+          python3 -m venv /opt/lidar
+          /opt/lidar/bin/pip install -q -r scripts/lidar/requirements.txt
+      - uses: actions/cache@v6
+        id: tippecanoe
+        with:
+          path: /opt/tippecanoe
+          key: tippecanoe-${{ env.TIPPECANOE }}-ubuntu-small-3.11.5
+      - name: Build tippecanoe
+        if: steps.tippecanoe.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --depth 1 --branch "$TIPPECANOE" https://github.com/felt/tippecanoe /tmp/tippecanoe
+          make -C /tmp/tippecanoe -j"$(nproc)" >/dev/null 2>&1
+          make -C /tmp/tippecanoe install PREFIX=/opt/tippecanoe >/dev/null
+      - name: Download the point clouds
+        env:
+          BUSH_DATA_URL: ${{ secrets.BUSH_DATA_URL }}
+        # Unpacked as it arrives: the disk need not hold the zip as well.
+        run: |
+          if [ -z "$BUSH_DATA_URL" ]; then echo "::error::Put the order's link in the secret BUSH_DATA_URL first."; exit 1; fi
+          df -h . | tail -1
+          mkdir clouds
+          curl --fail --silent --show-error --location --proto '=https' "$BUSH_DATA_URL" | bsdtar -x -f - -C clouds
+          find clouds -type f | sed 's/.*\.//' | sort | uniq -c
+          du -sh clouds
+          df -h . | tail -1
+      - name: Check licence, density and datum
+        run: |
+          grep -rhoiE 'Creative Commons Attribution[A-Za-z0-9. ]*' clouds --include='*.html' | sort | uniq -c || echo "::warning::No licence stated in the metadata: check it by hand."
+          find clouds -name '*.laz' -print0 | xargs -0 /opt/lidar/bin/python -I scripts/lidar/cloud_info.py \
+            --epsg "$EPSG" ${UNDECLARED:+--undeclared "$UNDECLARED"} > files.txt
+      - name: Build the map
+        env:
+          PYTHON: /opt/lidar/bin/python
+        run: |
+          export PATH="/opt/tippecanoe/bin:$PATH"
+          mapfile -t files < files.txt
+          options=(--no-boulders --route "mobile/assets/trails/$TRAIL.json")
+          if [ "$COAST" = true ]; then options+=(--coast); fi
+          scripts/lidar/build-bush-area.sh "$SECTION" "$EPSG" "${options[@]}" "${files[@]}" | tee build.txt
+          { echo '```'; tail -3 build.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.SECTION }}
+          path: data/bush/${{ env.SECTION }}
+          if-no-files-found: error
+          retention-days: 30

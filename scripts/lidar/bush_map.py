@@ -3,7 +3,7 @@
 
     python3 scripts/lidar/bush_map.py --out DIR --epsg 2193 tile1.laz tile2.laz ...
 
-Writes GeoJSON (WGS84) to DIR: vegetation.geojson (polygons, `c` 0..4),
+Writes GeoJSON (WGS84) to DIR: vegetation.geojson (polygons, `c` 0..5, 5 drawn as 4),
 cliffs.geojson (polygons, `h` = drop in metres), boulders.geojson (points, `h`)
 and contours.geojson (lines, `elevation`). Needs numpy, scipy, laspy[lazrs] and GDAL's command
 line tools. See docs/architecture/build-scripts.md for how to read the output.
@@ -458,7 +458,7 @@ def main():
     print()
     for name in ("vegetation", "cliffs", "contours"):
         (o.out / f"{name}.geojson").write_text("")
-    rocks_kept, area, classes, wall_count = [], 0, np.zeros(5, int), 0
+    rocks_kept, area, classes, wall_count = [], 0, np.zeros(6, int), 0
     for r0 in range(0, g.shape[0], BLOCK):
         for c0 in range(0, g.shape[1], BLOCK):
             r1, c1 = min(r0 + BLOCK, g.shape[0]), min(c0 + BLOCK, g.shape[1])
@@ -490,7 +490,7 @@ def main():
             core = np.s_[r0 - a0 : r1 - a0, c0 - b0 : c1 - b0]
             area += edge[core].sum() * CELL**2
             wall_count += ndi.label(walls[core], np.ones((3, 3)))[1]
-            classes += np.bincount(v[(r0 - a0) // k : -(-(r1 - a0) // k), (c0 - b0) // k : -(-(c1 - b0) // k)].ravel(), minlength=256)[:5]
+            classes += np.bincount(v[(r0 - a0) // k : -(-(r1 - a0) // k), (c0 - b0) // k : -(-(c1 - b0) // k)].ravel(), minlength=256)[:6]
     points = [({"type": "Point", "coordinates": [x, y]}, {"h": round(h, 1)}) for x, y, h in rocks_kept]
     write(o.out / "boulders.geojson", o.epsg, points)
     for f in o.out.glob("*.grid"):
