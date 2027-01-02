@@ -350,11 +350,11 @@ describe('the leg summary', () => {
     // between two water sources, so it is not averaged in: (28 + 37) / 2 = 32.5.
     expect($('waypoint-filter-summary').hidden).toBe(false);
     expect($('waypoint-filter-summary').textContent).toBe(
-      '3 places with water recorded · 2 legs · longest stretch with no water recorded 37.0 km (Tank Hill → Spring Gully) · average 32.5 km'
+      '3 places with water recorded · 2 legs · longest between places with water recorded: 37.0 km (Tank Hill, km 33.0 → Spring Gully, km 70.0) · average 32.5 km'
     );
   });
 
-  it('lists a hut with water recorded, and measures the longest stretch past an unreliable source', async () => {
+  it('lists a hut with water recorded, and gives both longest figures', async () => {
     const trail = makeTrail();
     trail.waypoints = trail.waypoints.map(w => {
       if (w.name === 'Bluff Lookout') return { ...w, type: 'hut', recordedWater: { supply: 'tap' } };
@@ -366,8 +366,8 @@ describe('the leg summary', () => {
     expect(rowText().some(row => row.includes('Bluff Lookout'))).toBe(true);
     expect($('waypoint-filter-summary').textContent).toBe(
       '4 places with water recorded · 3 legs · ' +
-        'longest stretch 50.0 km (Bluff Lookout → Spring Gully) with only water recorded as seasonal or unreliable in between · ' +
-        'longest stretch with no water recorded 37.0 km (Tank Hill → Spring Gully) · average 21.7 km'
+        'longest between places with water recorded: 37.0 km (Tank Hill, km 33.0 → Spring Gully, km 70.0) · ' +
+        'longest if the one place recorded as seasonal, variable or unreliable is empty: 50.0 km (Bluff Lookout, km 20.0 → Spring Gully, km 70.0) · average 21.7 km'
     );
   });
 
@@ -392,7 +392,7 @@ describe('the leg summary', () => {
     clickFilter('water');
 
     expect($('waypoint-filter-summary').textContent).toBe(
-      '2 places with water recorded · 1 leg · longest stretch with no water recorded 37.0 km (Tank Hill → trail end) · average 28.0 km'
+      '2 places with water recorded · 1 leg · longest between places with water recorded: 37.0 km (Tank Hill, km 33.0 → end) · average 28.0 km'
     );
   });
 
@@ -407,7 +407,7 @@ describe('the leg summary', () => {
     clickFilter('water');
 
     expect($('waypoint-filter-summary').textContent).toBe(
-      '1 place with water recorded · longest stretch with no water recorded 37.0 km (Tank Hill → trail end)'
+      '1 place with water recorded · longest between places with water recorded: 37.0 km (Tank Hill, km 33.0 → end)'
     );
   });
 

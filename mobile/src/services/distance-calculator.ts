@@ -19,7 +19,7 @@ import {
   type ElevationPoint,
 } from '@lib/track-geometry';
 import { estimateHikingTime } from '@lib/day-calculator';
-import { recordedWaterAt, type RecordedWater } from '@lib/recorded-water';
+import { isWaterPlace, type RecordedWater, type WaterPointRecord } from '@lib/recorded-water';
 
 /** Minimal waypoint shape needed to rank the next-of-type cards. */
 export interface DistanceWaypoint {
@@ -27,6 +27,7 @@ export interface DistanceWaypoint {
   name: string;
   type: string;
   recordedWater?: RecordedWater;
+  waterRecord?: WaterPointRecord;
   /** The walk in to a place off the route, in km. */
   offTrailKm?: number;
   /** Cumulative distance along the trail in km. */
@@ -226,7 +227,11 @@ export function getNextWaypointsByType<W extends DistanceWaypoint>(
       ? TYPE_MAPPING[wd.waypoint.type]
       : [];
     const own: readonly NextWaypointKey[] = typeof mapped === 'string' ? [mapped] : mapped;
-    const keys = recordedWaterAt(wd.waypoint) ? [...own, 'water' as const] : own;
+    // Water by its record, which may be a hut's own or say a tap is not drinkable.
+    const keys = [
+      ...own.filter((key) => key !== 'water'),
+      ...(isWaterPlace(wd.waypoint) ? ['water' as const] : []),
+    ];
     for (const key of keys) {
       if (result[key]) continue;
       if (key === 'town' && plannedIds && !(wd.waypoint.id && plannedIds.has(wd.waypoint.id))) {

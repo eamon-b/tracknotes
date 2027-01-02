@@ -1,0 +1,251 @@
+{
+  "trailId": "three_passes",
+  "places": {
+    "w_a57b62fa": {
+      "name": "Shivalaya",
+      "status": "unmarked",
+      "descriptionHash": "aa9a16645a87"
+    },
+    "w_bebc1feb": {
+      "name": "Deurali",
+      "status": "unmarked",
+      "descriptionHash": "2403db0bb5c4"
+    },
+    "w_c2416674": {
+      "name": "Bhandar",
+      "status": "unmarked",
+      "descriptionHash": "435d6a7c4e18"
+    },
+    "w_1fe77d2c": {
+      "name": "Kinja",
+      "status": "unmarked",
+      "descriptionHash": "c8a830e55285"
+    },
+    "w_173b5c31": {
+      "name": "Sete",
+      "status": "doubtful",
+      "note": "Water can be short late in the dry season.",
+      "descriptionHash": "7a349897f828"
+    },
+    "w_b756b9dc": {
+      "name": "Dakchu",
+      "status": "unmarked",
+      "descriptionHash": "48fcb614041a"
+    },
+    "w_25253fdd": {
+      "name": "Junbesi",
+      "status": "unmarked",
+      "descriptionHash": "f71f657e8bde"
+    },
+    "w_3dc8c6a8": {
+      "name": "Ringmu",
+      "status": "unmarked",
+      "descriptionHash": "fcfcee057ef3"
+    },
+    "w_78c25dad": {
+      "name": "Taksindu",
+      "status": "unmarked",
+      "descriptionHash": "02a2d11b4aaf"
+    },
+    "w_6764b995": {
+      "name": "Nunthala",
+      "status": "unmarked",
+      "descriptionHash": "d925f842a697"
+    },
+    "w_733f8033": {
+      "name": "Jubing",
+      "status": "unmarked",
+      "descriptionHash": "d1b45a410a8f"
+    },
+    "w_109f9498": {
+      "name": "Kharikhola",
+      "status": "unmarked",
+      "descriptionHash": "d17b7459123e"
+    },
+    "w_47f55f98": {
+      "name": "Bupsa",
+      "status": "unmarked",
+      "descriptionHash": "f18da8c21a6e"
+    },
+    "w_3fd02fc6": {
+      "name": "Kharte",
+      "status": "unmarked",
+      "descriptionHash": "84178915c0de"
+    },
+    "w_5879674b": {
+      "name": "Puiya",
+      "status": "unmarked",
+      "descriptionHash": "7503efd8dcbb"
+    },
+    "w_f874a490": {
+      "name": "Surke",
+      "status": "unmarked",
+      "descriptionHash": "e3f9885de47b"
+    },
+    "w_a7ab2aa7": {
+      "name": "Chaurikharka",
+      "status": "unmarked",
+      "descriptionHash": "b9b7da4c409c"
+    },
+    "w_5a9b1492": {
+      "name": "Chheplung",
+      "status": "unmarked",
+      "descriptionHash": "86b232a6e215"
+    },
+    "w_a81db744": {
+      "name": "Ghat",
+      "status": "unmarked",
+      "descriptionHash": "c8ee98d91b84"
+    },
+    "w_597dae88": {
+      "name": "Phakding",
+      "status": "unmarked",
+      "descriptionHash": "502ee4baf9c7"
+    },
+    "w_4c17e543": {
+      "name": "Monjo",
+      "status": "unmarked",
+      "descriptionHash": "19feafc28e0b"
+    },
+    "w_873ea3a9": {
+      "name": "Jorsalle",
+      "status": "unmarked",
+      "descriptionHash": "37ad77063c5a"
+    },
+    "w_13e3ee48": {
+      "name": "Thamo",
+      "status": "unmarked",
+      "descriptionHash": "29ac89b5bb9e"
+    },
+    "w_a1bc1feb": {
+      "name": "Thame",
+      "status": "unmarked",
+      "descriptionHash": "0491168598b5"
+    },
+    "w_90c9e5e6": {
+      "name": "Marulung",
+      "status": "unmarked",
+      "descriptionHash": "ef1d2d8bd7e6"
+    },
+    "w_6b94ef59": {
+      "name": "Lungden",
+      "status": "unmarked",
+      "descriptionHash": "80aa63db6f01"
+    },
+    "w_d5484bd1": {
+      "name": "Gokyo",
+      "status": "unmarked",
+      "descriptionHash": "9e4613935373"
+    },
+    "w_a7b20c9d": {
+      "name": "Thagnak",
+      "status": "unmarked",
+      "descriptionHash": "d850202b8605"
+    },
+    "w_5a0cc864": {
+      "name": "Dzongla",
+      "status": "unmarked",
+      "descriptionHash": "41a12382c25b"
+    },
+    "w_07233ee1": {
+      "name": "Lobuche",
+      "status": "unmarked",
+      "descriptionHash": "8f5ea1b0afac"
+    },
+    "w_0340f3cc": {
+      "name": "Gorak Shep",
+      "status": "unmarked",
+      "descriptionHash": "9836dcd84dec"
+    },
+    "w_56348a78": {
+      "name": "Chhukhung",
+      "status": "unmarked",
+      "descriptionHash": "1d7b39533750"
+    },
+    "w_bf3f71f2": {
+      "name": "Dingboche",
+      "status": "unmarked",
+      "descriptionHash": "ea98e0ba11e5"
+    },
+    "w_e4b7bd37": {
+      "name": "Shomare",
+      "status": "unmarked",
+      "descriptionHash": "dcd1bfa7aeab"
+    },
+    "w_5accf51a": {
+      "name": "Pangboche",
+      "status": "unmarked",
+      "descriptionHash": "289d59e0d67a"
+    },
+    "w_7ea1eefb": {
+      "name": "Deboche",
+      "status": "unmarked",
+      "descriptionHash": "38284de3647c"
+    },
+    "w_4354a86d": {
+      "name": "Tengboche",
+      "status": "unmarked",
+      "descriptionHash": "d1cab7ba8715"
+    },
+    "w_6cdf08cd": {
+      "name": "Phunki Thanga",
+      "status": "unmarked",
+      "descriptionHash": "16cd7f0f71d9"
+    },
+    "w_05442034": {
+      "name": "Kyangjuma",
+      "status": "unmarked",
+      "descriptionHash": "9d31855f03f9"
+    },
+    "w_0d801c5a": {
+      "name": "Khumjung",
+      "status": "unmarked",
+      "descriptionHash": "42839b813473"
+    },
+    "w_a251dfc2": {
+      "name": "Dughla",
+      "status": "unmarked",
+      "descriptionHash": "9cb5edd28d5b"
+    },
+    "w_6e221949": {
+      "name": "Pheriche",
+      "status": "unmarked",
+      "descriptionHash": "4dfbb753882c"
+    },
+    "w_d9b1508f": {
+      "name": "Mong La",
+      "status": "unmarked",
+      "descriptionHash": "8cbef5f018a4"
+    },
+    "w_17b83ad2": {
+      "name": "Phortse Tenga",
+      "status": "unmarked",
+      "descriptionHash": "824451cb2092"
+    },
+    "w_a1067d06": {
+      "name": "Phortse",
+      "status": "unmarked",
+      "descriptionHash": "7ab7b212247d"
+    },
+    "w_b54cdac0": {
+      "name": "Dole",
+      "status": "unmarked",
+      "descriptionHash": "53a72694a8b6"
+    },
+    "w_aa091c4f": {
+      "name": "Luza",
+      "status": "unmarked",
+      "descriptionHash": "3c8df63535b7"
+    },
+    "w_7b01c2d0": {
+      "name": "Machhermo",
+      "status": "unmarked",
+      "descriptionHash": "7a75861b57fe"
+    },
+    "w_47485be7": {
+      "name": "Khunde",
+      "status": "unmarked",
+      "descriptionHash": "7d546a052dd1"
+    }
+  }
+}

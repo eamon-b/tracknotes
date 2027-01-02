@@ -12,7 +12,7 @@
 
 import { isOvernightWaypoint } from './plan-editor';
 import { NO_BREAK_STARTS } from './track-geometry';
-import { isWaterPlace, type RecordedWater } from './recorded-water';
+import { isWaterPlace, type RecordedWater, type WaterPointRecord } from './recorded-water';
 import { isResupplyWaypoint } from './waypoint-taxonomy';
 
 /** The waypoint fields read here (structural, so any platform's shape fits). */
@@ -20,6 +20,7 @@ export interface LegWaypoint {
   name?: string;
   type?: string;
   recordedWater?: RecordedWater;
+  waterRecord?: WaterPointRecord;
   /** Cumulative km, climb and descent from the start, in the direction shown. */
   totalDistance?: number;
   totalAscent?: number;
@@ -83,7 +84,7 @@ export const NEXT_NEED_LABELS: Record<NextNeed, string> = {
  * Whether a place meets a need, by the planner's own predicates. So a
  * `water-access` turn-off is never water and a turn-off is never a bed.
  */
-export function meetsNeed(place: Pick<LegWaypoint, 'type' | 'recordedWater'>, need: NextNeed): boolean {
+export function meetsNeed(place: Pick<LegWaypoint, 'type' | 'recordedWater' | 'waterRecord'>, need: NextNeed): boolean {
   if (need === 'water') return isWaterPlace(place);
   if (need === 'resupply') return isResupplyWaypoint(place.type);
   return isOvernightWaypoint(place.type);

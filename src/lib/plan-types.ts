@@ -7,7 +7,7 @@
  */
 
 import type { PlanDirection } from './plan-direction';
-import type { RecordedWater } from './recorded-water';
+import type { RecordedWater, WaterPointRecord } from './recorded-water';
 import type { WaypointAccess } from './types';
 
 /** Pace preset. Maps to a flat-ground walking speed (km/h). */
@@ -385,8 +385,8 @@ export interface ResupplyGap {
   distanceKm: number;
 }
 
-/** Gap between consecutive water sources. */
-export interface WaterGap {
+/** A carry from one place with water recorded to another, or to an end of the range. */
+export interface WaterSpan {
   fromName: string;
   toName: string;
   fromKm: number;
@@ -397,40 +397,25 @@ export interface WaterGap {
    * the route.
    */
   distanceKm: number;
-  /**
-   * This gap alone reaches the hiker's threshold; not a claim that the ground
-   * is dry. A short one can still be part of a flagged `WaterStretch`, which is
-   * what to warn by.
-   */
+}
+
+/** Gap between consecutive places with water recorded. */
+export interface WaterGap extends WaterSpan {
+  /** At least the hiker's threshold with no water recorded; not a claim that the ground is dry. */
   isDryStretch: boolean;
-  /** Our data records the source it starts or ends at as seasonal or unreliable. */
-  fromUnreliable?: true;
-  toUnreliable?: true;
+  /**
+   * For a shorter gap: the carry it is part of, at least the threshold, when
+   * these neighbours recorded as seasonal, variable or unreliable are empty.
+   */
+  ifEmpty?: WaterSpan & { names: string[] };
   /** Of `distanceKm`, the walk back to the route from the source it starts at. */
   fromOffTrailKm?: number;
   /** Of `distanceKm`, the walk off the route to the source it ends at. */
   toOffTrailKm?: number;
-  /** What is recorded at either end when it is a hut or campsite, not a water waypoint. */
-  fromRecorded?: RecordedWater;
-  toRecorded?: RecordedWater;
-}
-
-/**
- * From one source not marked seasonal or unreliable to the next, or to an end
- * of the range. An unmarked source is not a guaranteed one: the record only
- * says nothing against it.
- */
-export interface WaterStretch {
-  fromName: string;
-  toName: string;
-  fromKm: number;
-  toKm: number;
-  /** As walked, without the detours to the unreliable sources between. */
-  distanceKm: number;
-  /** At least the hiker's threshold with no water recorded, or only water recorded as unreliable. */
-  isDryStretch: boolean;
-  /** The gaps it is made of: more than one when it passes sources marked unreliable. */
-  gaps: WaterGap[];
+  /** What the record says of the source it ends at, beyond its name. */
+  toNote?: string;
+  /** The source it ends at is on the list of doubtful ones, which quotes it. */
+  toDoubtful?: true;
 }
 
 /** Minimal track point shape required by plan calculators. */
@@ -453,4 +438,5 @@ export interface PlanWaypoint extends WaypointAccess {
   description?: string;
   /** Water recorded at a hut or campsite (`recorded-water.ts`); absent when none is recorded. */
   recordedWater?: RecordedWater;
+  waterRecord?: WaterPointRecord;
 }

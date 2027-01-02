@@ -95,7 +95,10 @@ Shared processing modules (used by both web and mobile):
   The wording (`recordedWaterText`, `recordedWaterPhrase`) says what is on record, never that the water is there, and an unreliable source always carries the record's own words.
   A gap between two sources is "no water recorded", never "dry": `WATER_CARRY_CAVEAT` is shown with every list of carries, because creeks between huts are mostly unrecorded.
   The type, glyph, map colour and watch symbol of such a place stay a hut's or a camp's.
-  `saysUnreliable(text)` reads a water waypoint's own name and description for a seasonal or unreliable source, by fixed wordings; it errs towards marking one, which only lengthens the figure below.
+  A `water`, `water-tank` or `teahouse` waypoint of a bundled trail carries `waterRecord` (`unmarked`, `doubtful` or `not-drinkable`, with the record's words), put there from the reviewed `water-points.json`.
+  `waterDoubt(place)` is the one answer to "does the record call this seasonal, variable or unreliable?", with the words to quote: the review where there is one, and otherwise (an imported trail, or a reading gone stale) the fixed wordings of `doubtfulSentence`.
+  `DOUBT_LABEL` is how that is said everywhere, always beside the quote: "the level varies" is never called unreliable.
+  Water recorded as not drinkable is not a water place: it ends no carry, is not "next water" and is not under the water filter; `placeKindLabel` names it in lists and popups, `undrinkableNote` has its words, and a watch course gets it as "Not drinkable" with no water symbol.
   `away` is the record's own distance from the camp to the water ("about 600 m"); it is shown beside the water and not added to a carry.
   A supply this build has never heard of prints as "source not stated".
   `readRecordedWater` checks one read from a file we did not write (`trail-handoff`).
@@ -438,11 +441,14 @@ Shared processing modules (used by both web and mobile):
   days and the long-carry flag are worked out per leg in `resupply-plan.ts`;
   which waypoints count comes from `isResupplyWaypoint` in `waypoint-taxonomy.ts`
 - `water-carry-calculator.ts` - Water carry distance calculations (the dry-stretch km is the hiker's and required);
-  which waypoints count comes from `isWaterPlace` in `recorded-water.ts`, and a gap names what is recorded at a hut or camp it starts or ends at (`fromRecorded`/`toRecorded`).
-  A source recorded as seasonal or unreliable ends a gap but never a **stretch** (`computeWaterStretches`, `analysis.stretches`, each holding its `gaps`): the flag, the sort order and the longest all go by the stretch, from one source not marked unreliable to the next or to the end of the range, and both figures are shown where they differ.
-  An unmarked source is never called reliable, and an unreliable one never makes an unmarked one redundant when sources are de-duplicated.
-  A camp's record and a water waypoint within 250 m of it count as one supply, so a doubt recorded about either holds for both.
+  which waypoints count comes from `isWaterPlace` in `recorded-water.ts`.
+  A hut or camp and the water within 250 m of it are one place (`extractWaterSources`), doubtful when every water waypoint there is; the camp's own record is asked only where there is none.
+  Two figures, neither called the right one: `longest` between any two places with water recorded, and `longestIfEmpty` when every doubtful place is empty.
+  `isDryStretch` (the red flag, `dryStretchCount`) and the phone's order go by gaps between any two places; a shorter gap that reaches the hiker's threshold only once doubtful neighbours are empty carries `ifEmpty`, naming the fewest that it takes.
+  `doubtful` lists those places, the longest carry past one first, each with its quotes and the carry if it alone is empty; `undrinkable` lists the water not counted.
+  An unmarked source is never called reliable, and a doubtful one never makes an unmarked one redundant when sources are de-duplicated.
   A carry is measured as walked: the route km between sources plus the walk back out of the source it starts at and in to the one it ends at (`placeWalk`; the gap's `fromOffTrailKm`/`toOffTrailKm`), and a source another one beats for walking (at the same km nearer the route, or on the route a short way along from a tap down a side valley) is dropped rather than listed as a carry nobody walks
+- `water-carry-text.ts` - How the carries read on the web plan page, the trail page and the phone: the two headlines (`waterHeadlines`), the two marks (`waterGapMark`, never worded alike), a doubtful place's line and a not-drinkable one's.
 - `resupply-plan.ts` - Resupply *planning*: `resupplyCandidates` (the main route's waypoints plus every town a **side trip** leads to — on the side trip, or an off-route town within 1 km of its far end — offered at the junction with the side trip's length as `offTrailKm`, `accessMode: 'foot'` and its climb in `accessRoute`; call sites pass `resupplyCandidates(trail)`, never `trail.waypoints`) → `listResupplyOptions` (every resupply-family waypoint, grouped by the turn-off you leave the route at) → `resolveResupplyStops` (the ticked ids → stops; `undefined` = every option) → `computeResupplyLegs` (real ascent, Naismith hours, days, food per leg; **requires** `dailyHours` and `baseKmh` and throws rather than defaulting them).
   Each stop carries its `access` (`StopAccess`: the longest *walk* among its ticked places, else the longest ride), and the walk to a stop **and back** is one side trip counted whole on the leg that *arrives* there (as the hiker's planning spreadsheet does): `sideTripKm` (twice the one-way walk), `sideTripAscentM`/`sideTripDescentM` (the climb in plus the climb back out), so a UI can say "incl. 2.8 km to Salida and back" (`legSideTripText`);
   the leg out of the stop then starts at the turn-off.

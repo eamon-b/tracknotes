@@ -1,0 +1,35 @@
+{
+  "trailId": "heysen",
+  "places": {
+    "w_96e1d8a9": {
+      "name": "Mt Cone Tank (Water Location Only)",
+      "status": "unmarked",
+      "descriptionHash": "984a294a727f"
+    },
+    "w_e1e73ddc": {
+      "name": "White Park Tank",
+      "status": "unmarked",
+      "descriptionHash": "d5bc29981218"
+    },
+    "w_025c6ba9": {
+      "name": "Hawks Nest Tank",
+      "status": "unmarked",
+      "descriptionHash": "9878a5afc8b9"
+    },
+    "w_b04b3186": {
+      "name": "Arkaba Stockyard tank",
+      "status": "unmarked",
+      "descriptionHash": "4da02b72ddde"
+    },
+    "w_b3b79b9f": {
+      "name": "Aroona Hut",
+      "status": "unmarked",
+      "descriptionHash": "96c7f3aef789"
+    },
+    "w_70950a93": {
+      "name": "Pigeon Bore",
+      "status": "unmarked",
+      "descriptionHash": "9a0b603e432d"
+    }
+  }
+}

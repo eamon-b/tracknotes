@@ -25,7 +25,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { formatDistance, type DistanceUnit } from '@lib/format-distance';
 import { filterByName } from '@lib/name-filter';
 import { poiCategoryLabel, poiDisplayName } from '@lib/poi-display';
-import { waypointTypeLabel } from '@lib/waypoint-taxonomy';
+import { placeKindLabel } from '@lib/recorded-water';
 import type { TrailPOI } from '@lib/trail-types';
 import { useTheme } from '../../theme';
 import { glyphSizes, radii, spacing, touchTarget, typography } from '../../tokens';
@@ -70,7 +70,7 @@ export function goToOptions(
       lat: wp.lat,
       lon: wp.lon,
       elevation: typeof wp.elevation === 'number' ? wp.elevation : null,
-      detail: `${waypointTypeLabel(wp.type)} · ${formatDistance(km, units)}`,
+      detail: `${placeKindLabel(wp)} · ${formatDistance(km, units)}`,
       km,
     });
   });

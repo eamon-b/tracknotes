@@ -1,0 +1,294 @@
+{
+  "trailId": "great_north_walk",
+  "places": {
+    "w_905bbceb": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_7d28cfbb": {
+      "name": "Drinking water",
+      "status": "not-drinkable",
+      "note": "Tagged in OpenStreetMap as not drinkable.",
+      "descriptionHash": "05ec505c82fe"
+    },
+    "w_113bdc34": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_d818c4d7": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_d21e16b7": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_58ec6adb": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_33751288": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_bf094fea": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_906c692e": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_7688f47c": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_8fc006c7": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_ec7b08f1": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_58164391": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_07508692": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_d798b25e": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_5d7db7ad": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_06d9d8c1": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_cbecb339": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_90196beb": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_99d958d8": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_61a302e5": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_94f3433d": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_0b67516f": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_4689731c": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_f92a28ae": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_8a7ec302": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_2679f612": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_532ea1f6": {
+      "name": "Tap",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_09ed1e08": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_a4c554e0": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_500fcf5e": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_44b9f922": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_2e198d2f": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_cb23c782": {
+      "name": "Spring",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_2190a384": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_a240c883": {
+      "name": "Drinking water",
+      "status": "not-drinkable",
+      "note": "Tagged in OpenStreetMap as not drinkable.",
+      "descriptionHash": "58cf7da2f88d"
+    },
+    "w_f2a7c108": {
+      "name": "Drinking water",
+      "status": "not-drinkable",
+      "note": "Tagged in OpenStreetMap as not drinkable.",
+      "descriptionHash": "58cf7da2f88d"
+    },
+    "w_c64e633d": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_46088629": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_8df878f9": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_54383c5b": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_e3ded842": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_b3f88b9e": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_cf864ffd": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_41b90b92": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_91d8e537": {
+      "name": "Drinking water",
+      "status": "not-drinkable",
+      "note": "Tagged in OpenStreetMap as not drinkable.",
+      "descriptionHash": "58cf7da2f88d"
+    },
+    "w_66997867": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_1aa885e4": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_bca55fe7": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_0ec73627": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_f6e3bcd8": {
+      "name": "King Edward Park Fountain",
+      "status": "unmarked",
+      "descriptionHash": "8418321709b0"
+    },
+    "w_e50102e5": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_90e82365": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_370bfb58": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_3580aa19": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_903ba84f": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_68a9709f": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    }
+  }
+}

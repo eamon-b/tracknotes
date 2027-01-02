@@ -1,32 +1,40 @@
 /**
- * What the phone says beside a "next water" that is a hut's or campsite's own
- * (`@lib/recorded-water`) rather than a water waypoint: that the water is on
- * record there, never that it is there today.
+ * What the phone says beside a "next water": what is on record of a hut's or
+ * campsite's own (`@lib/recorded-water`), and what the record says against a
+ * water waypoint. Never that the water is there today.
  */
 
 import { formatDistance, type DistanceUnit } from '@lib/format-distance';
-import { recordedWaterAt, recordedWaterPhrase, type WaterPlace } from '@lib/recorded-water';
+import {
+  DOUBT_LABEL,
+  recordedWaterAt,
+  waterDoubt,
+  waterPlaceNote,
+  type WaterPlace,
+} from '@lib/recorded-water';
 import type { NextNeed } from '@lib/waypoint-legs';
 import type { DistanceWaypoint } from '../../services/distance-calculator';
 
 /**
- * For the distance strip's chip: where it is recorded, whether the record calls
- * it seasonal or unreliable, how far from the place it is, and the walk in, which the chip's distance along
- * the trail leaves out.
+ * For the distance strip's chip: whether the record calls the water seasonal,
+ * variable or unreliable and, for a hut's own, where it is recorded, how far
+ * from the place it is, and the walk in, which the chip's distance along the
+ * trail leaves out.
  */
 export function waterChipNote(waypoint: DistanceWaypoint | undefined, units: DistanceUnit): string {
-  const water = waypoint && recordedWaterAt(waypoint);
-  if (!water) return '';
+  if (!waypoint) return '';
+  const doubt = waterDoubt(waypoint) ? DOUBT_LABEL : '';
+  const water = recordedWaterAt(waypoint);
+  if (!water) return doubt && ` · recorded as ${doubt}`;
   const walk = waypoint.offTrailKm
     ? ` + ${formatDistance(waypoint.offTrailKm, units)} off trail`
     : '';
-  const unreliable = water.unreliable ? ', seasonal or unreliable' : '';
   const away = water.away ? `, ${water.away} away` : '';
-  return `${walk} · recorded at ${waypoint.name}${away}${unreliable}`;
+  return `${walk} · recorded at ${waypoint.name}${away}${doubt && `, ${doubt}`}`;
 }
 
 /** For a list row's "Next water" line: " – water recorded here (tap, treated)". */
 export function recordedWaterSuffix(need: NextNeed, waypoint: WaterPlace): string {
-  const water = need === 'water' ? recordedWaterAt(waypoint) : null;
-  return water ? ` – ${recordedWaterPhrase(water)}` : '';
+  const note = need === 'water' ? waterPlaceNote(waypoint) : null;
+  return note ? ` – ${note}` : '';
 }

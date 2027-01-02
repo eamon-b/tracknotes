@@ -11,7 +11,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { formatElevation, type DistanceUnit } from '@lib/format-distance';
-import { waypointTypeLabel } from '@lib/waypoint-taxonomy';
+import { placeKindLabel } from '@lib/recorded-water';
 import { useTheme } from '../../theme';
 import { glyphSizes, radii, spacing, touchTarget, typography } from '../../tokens';
 import type { TrailJson } from '../../services/trail-loader';
@@ -102,7 +102,7 @@ export const WaypointRow = React.memo(function WaypointRow({
             </Text>
           </View>
           <View style={styles.facts}>
-            <Text style={[styles.quiet, quiet]}>{waypointTypeLabel(waypoint.type)}</Text>
+            <Text style={[styles.quiet, quiet]}>{placeKindLabel(waypoint)}</Text>
             {elevation != null && (
               <Text style={[styles.quiet, quiet]}>{formatElevation(elevation, units)}</Text>
             )}

@@ -366,8 +366,13 @@ button.day-card-number {
 .gap-recorded,
 .water-caveat { color: var(--text-secondary); font-size: 0.85em; }
 .water-caveat { margin: 0 0 0.5rem; }
-/* The short carries inside a stretch that passes unreliable sources. */
-.water-stretch { margin-left: 1rem; border-bottom: 1px solid var(--border-color); }
+.water-headline { margin: 0 0 0.35rem; font-size: 0.85rem; }
+/* A gap long enough only once a doubtful source is empty: not the red of one that is long anyway. */
+.water-mark-if-empty { font-weight: 600; color: var(--text-secondary); }
+.water-doubtful { margin-top: 0.75rem; font-size: 0.78rem; }
+.water-doubtful summary { cursor: pointer; font-weight: 600; }
+.water-doubtful ul { margin: 0.35rem 0; padding-left: 1.1rem; }
+.water-doubtful li { margin-bottom: 0.35rem; }
 /* The hiker's planning thresholds, beside the carries they judge. */
 .plan-thresholds {
   display: flex;

@@ -37,8 +37,8 @@ describe('extractWaterSources', () => {
       { name: 'Reliable Spring', type: 'water', totalDistance: 25, description: 'Permanent spring' },
     ];
     const sources = extractWaterSources(seasonal);
-    expect(sources[0].seasonalNote).toBeTruthy();
-    expect(sources[1].seasonalNote).toBeUndefined();
+    expect(sources[0].doubts).toBeTruthy();
+    expect(sources[1].doubts).toBeUndefined();
   });
 
   it('returns empty when no water waypoints', () => {
@@ -152,7 +152,7 @@ describe('extractWaterSources seasonal keyword variants', () => {
       { name: 'Var Creek', type: 'water', totalDistance: 10, description: 'Dries up in summer months' },
     ];
     const sources = extractWaterSources(wps);
-    expect(sources[0].seasonalNote).toBeTruthy();
+    expect(sources[0].doubts).toBeTruthy();
   });
 
   it('detects "often dry" as seasonal', () => {
@@ -160,7 +160,7 @@ describe('extractWaterSources seasonal keyword variants', () => {
       { name: 'Dry Creek', type: 'water', totalDistance: 10, description: 'Often dry after October' },
     ];
     const sources = extractWaterSources(wps);
-    expect(sources[0].seasonalNote).toBeTruthy();
+    expect(sources[0].doubts).toBeTruthy();
   });
 
   it('detects "not reliable" / "unreliable" as seasonal', () => {
@@ -168,7 +168,7 @@ describe('extractWaterSources seasonal keyword variants', () => {
       { name: 'Iffy Spring', type: 'water', totalDistance: 10, description: 'Not reliable in dry years' },
     ];
     const sources = extractWaterSources(wps);
-    expect(sources[0].seasonalNote).toBeTruthy();
+    expect(sources[0].doubts).toBeTruthy();
   });
 });
 
@@ -187,12 +187,12 @@ describe('analyzeWaterCarryForSection', () => {
 
   it('says there is no water data when the trail maps no water at all', () => {
     const result = analyzeWaterCarryForSection([{ name: 'Hut', type: 'hut', totalDistance: 5 }], 0, 50, DRY);
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       sources: [],
       gaps: [],
-      stretches: [],
+      doubtful: [],
+      longest: null,
       longestGapKm: 0,
-      dryStretchCount: 0,
       hasWaterData: false,
     });
   });

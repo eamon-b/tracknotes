@@ -54,7 +54,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { formatDistance, formatElevation } from '@lib/format-distance';
 import { accessSummary } from '@lib/resupply-display';
 import { isAccessMode } from '@lib/types';
-import { waypointTypeLabel } from '@lib/waypoint-taxonomy';
+import { placeKindLabel } from '@lib/recorded-water';
 import { userWaypointInfo } from '@lib/user-waypoints';
 import { OSM_ATTRIBUTION, poiOsmUrl, summarisePoiTags } from '@lib/poi-display';
 import type { TrailPOI } from '@lib/trail-types';
@@ -447,7 +447,7 @@ export default function WaypointDetailScreen() {
           <View style={styles.heroTop}>
             <View style={[styles.typeChip, { backgroundColor: marker }]}>
               <Text style={[styles.typeChipText, { color: colors.textInverse }]} numberOfLines={1}>
-                {waypointTypeLabel(waypoint.type)}
+                {placeKindLabel(waypoint)}
               </Text>
             </View>
             <View style={styles.heroActions}>

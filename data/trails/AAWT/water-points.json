@@ -1,0 +1,742 @@
+{
+  "trailId": "aawt",
+  "places": {
+    "w_59a5dc47": {
+      "name": "Tyers River East",
+      "status": "unmarked",
+      "descriptionHash": "4d6559f9b6f9"
+    },
+    "w_744e1c0a": {
+      "name": "Talbot Hut Site",
+      "status": "doubtful",
+      "note": "Plateau water runs with the season, and it is untreated.",
+      "descriptionHash": "3c98ded7f926"
+    },
+    "w_2328b1c7": {
+      "name": "Rock Shelter",
+      "status": "doubtful",
+      "note": "Plateau water runs with the season, and it is untreated.",
+      "descriptionHash": "881a4160bc44"
+    },
+    "w_e4ee0516": {
+      "name": "Whitelaw Hut Site",
+      "status": "doubtful",
+      "note": "Seasonal and untreated.",
+      "descriptionHash": "02e6a3e785bc"
+    },
+    "w_90877460": {
+      "name": "Thomson River",
+      "status": "unmarked",
+      "descriptionHash": "645961e64c3c"
+    },
+    "w_6252a410": {
+      "name": "Thomson River",
+      "status": "unmarked",
+      "descriptionHash": "bbdce113a462"
+    },
+    "w_cc1e80df": {
+      "name": "Thomson River",
+      "status": "unmarked",
+      "descriptionHash": "3d78ac616f75"
+    },
+    "w_e6c9658d": {
+      "name": "Jordan River",
+      "status": "unmarked",
+      "descriptionHash": "c183094b7010"
+    },
+    "w_c6ee8493": {
+      "name": "Jordan River",
+      "status": "unmarked",
+      "descriptionHash": "c7592a4bb68f"
+    },
+    "w_1563456f": {
+      "name": "Bob's Hut",
+      "status": "doubtful",
+      "note": "Like most creeks at this height it runs with the season",
+      "descriptionHash": "d48650eeddd9"
+    },
+    "w_6fb2b724": {
+      "name": "Black River",
+      "status": "unmarked",
+      "descriptionHash": "14ba6d22cd61"
+    },
+    "w_c04801c8": {
+      "name": "Middle Ridge Rd 1",
+      "status": "doubtful",
+      "note": "It runs after rain and is unreliable in a dry late summer",
+      "descriptionHash": "0808698890da"
+    },
+    "w_94f45afe": {
+      "name": "Middle Ridge Rd 2",
+      "status": "doubtful",
+      "note": "drying at much the same time",
+      "descriptionHash": "d34eb8ca242b"
+    },
+    "w_b010e191": {
+      "name": "Low Saddle Rd",
+      "status": "doubtful",
+      "note": "it runs after rain, dries in a hot spell",
+      "descriptionHash": "b91e50939c31"
+    },
+    "w_cd77f64a": {
+      "name": "Chesters Yard",
+      "status": "doubtful",
+      "note": "Seasonal and untreated.",
+      "descriptionHash": "1ea3dbde6432"
+    },
+    "w_87007c41": {
+      "name": "Hellfire Creek",
+      "status": "doubtful",
+      "note": "Snowmelt keeps it going into early summer and it fades later in the season.",
+      "descriptionHash": "67faaa2cebb7"
+    },
+    "w_00176641": {
+      "name": "Howitt Creek",
+      "status": "doubtful",
+      "note": "It runs hard with snowmelt, weakens through summer and can be dry late in the season.",
+      "descriptionHash": "d83b4a1c0fed"
+    },
+    "w_47d92b0c": {
+      "name": "Camp Creek",
+      "status": "doubtful",
+      "note": "Seasonal like everything at this height, untreated, and often little more than a trickle late in summer.",
+      "descriptionHash": "2d0c544192a0"
+    },
+    "w_22a67673": {
+      "name": "Speculation Rd",
+      "status": "doubtful",
+      "note": "Small, seasonal and untreated, and it can be dry in late summer.",
+      "descriptionHash": "9053f9fba7cd"
+    },
+    "w_e96c2d61": {
+      "name": "Viking Saddle",
+      "status": "doubtful",
+      "note": "A small seasonal source",
+      "descriptionHash": "a65d10acd127"
+    },
+    "w_6ae71876": {
+      "name": "Barry Saddle",
+      "status": "doubtful",
+      "note": "the level depends on recent rain and on other walkers",
+      "descriptionHash": "46b02ce15514"
+    },
+    "w_399de7a7": {
+      "name": "East Riley Rd",
+      "status": "doubtful",
+      "note": "tanks in this dry ridge country are sometimes empty",
+      "descriptionHash": "6d7205ff5fdd"
+    },
+    "w_2771b2db": {
+      "name": "South Selwyn",
+      "status": "doubtful",
+      "note": "tanks in this dry ridge country are sometimes empty",
+      "noteFrom": "w_399de7a7",
+      "descriptionHash": "61317a8ad2fd"
+    },
+    "w_9aba3a4e": {
+      "name": "Mt Selwyn Creek",
+      "status": "doubtful",
+      "note": "it can stop running in a dry late summer",
+      "descriptionHash": "e720a2fd2c13"
+    },
+    "w_4bf2fa0b": {
+      "name": "The Twins",
+      "status": "doubtful",
+      "note": "the level varies with recent rain and use",
+      "descriptionHash": "a06dfa0c81f4"
+    },
+    "w_1fac6e47": {
+      "name": "Twins Track",
+      "status": "doubtful",
+      "note": "the flow is driven by snowmelt and does not last into the drier months",
+      "descriptionHash": "73f81133f148"
+    },
+    "w_a58b8962": {
+      "name": "Pretty Valley Ck Trib",
+      "status": "doubtful",
+      "note": "The flow falls away through summer",
+      "descriptionHash": "749ece39d43e"
+    },
+    "w_4fa3636a": {
+      "name": "Langford West Aqueduct 2",
+      "status": "doubtful",
+      "note": "It sometimes holds water when the surface creeks are thin",
+      "descriptionHash": "00ee32a0f965"
+    },
+    "w_243f2dde": {
+      "name": "Langford Gap",
+      "status": "doubtful",
+      "note": "Alpine water here is seasonal, often shallow, and untreated.",
+      "descriptionHash": "c31744d79c65"
+    },
+    "w_9477c1b5": {
+      "name": "Langford East Aqueduct",
+      "status": "doubtful",
+      "note": "it can be low or stagnant depending on the season",
+      "descriptionHash": "a6c7e6436295"
+    },
+    "w_95f930c0": {
+      "name": "Duane Creek",
+      "status": "doubtful",
+      "note": "seasonal like everything up here",
+      "descriptionHash": "987f457c6857"
+    },
+    "w_8ac1d596": {
+      "name": "Big River",
+      "status": "unmarked",
+      "descriptionHash": "aac3d255c6af"
+    },
+    "w_79a1d5a6": {
+      "name": "T Spur",
+      "status": "doubtful",
+      "note": "It is a small alpine source that can fail late in the season.",
+      "descriptionHash": "d0f9670f0db7"
+    },
+    "w_babf4ec7": {
+      "name": "Big River Rd",
+      "status": "doubtful",
+      "note": "Small and seasonal like the rest of the ridge water",
+      "descriptionHash": "46db07eed20e"
+    },
+    "w_7ff46a9e": {
+      "name": "Gill Creek",
+      "status": "doubtful",
+      "note": "still seasonal",
+      "descriptionHash": "0167f7704bea"
+    },
+    "w_f187fb42": {
+      "name": "Four Mile Ck",
+      "status": "doubtful",
+      "note": "It thins out in a dry spell",
+      "descriptionHash": "5e9f051e6366"
+    },
+    "w_dbbb750e": {
+      "name": "Mitta Mitta River",
+      "status": "unmarked",
+      "descriptionHash": "ba4b2a9073b6"
+    },
+    "w_26c04569": {
+      "name": "Morass Ck (Treat - Farmland)",
+      "status": "doubtful",
+      "note": "the flow varies with the season",
+      "descriptionHash": "55066f0ae5cb"
+    },
+    "w_16abb09e": {
+      "name": "Johnnies Top",
+      "status": "doubtful",
+      "note": "the tank level varies",
+      "descriptionHash": "5b169cda1fbf"
+    },
+    "w_d06306a3": {
+      "name": "Corner Creek",
+      "status": "doubtful",
+      "note": "good after rain, thin in a dry late summer",
+      "descriptionHash": "1b6aef4da330"
+    },
+    "w_72246685": {
+      "name": "Buenba Creek",
+      "status": "doubtful",
+      "note": "the flow drops as summer wears on",
+      "descriptionHash": "d9128e33d649"
+    },
+    "w_dabc7c8b": {
+      "name": "Buckwong Track",
+      "status": "doubtful",
+      "note": "Small, seasonal and untreated",
+      "descriptionHash": "275c68f4ea19"
+    },
+    "w_b1b29731": {
+      "name": "Buckwong Creek",
+      "status": "doubtful",
+      "note": "Rain and snowmelt drive it, so it can be low late in the season",
+      "descriptionHash": "343ea2f757f2"
+    },
+    "w_159ea872": {
+      "name": "Dead Horse Ck",
+      "status": "doubtful",
+      "note": "A small stream that runs with the season and can be dry in a dry spell.",
+      "descriptionHash": "f994e10cb3ea"
+    },
+    "w_255458b4": {
+      "name": "Limestone Creek",
+      "status": "doubtful",
+      "note": "Larger than most creeks on this section though still seasonal",
+      "descriptionHash": "78fe6ce4c036"
+    },
+    "w_be8f685d": {
+      "name": "Claire Creek",
+      "status": "doubtful",
+      "note": "A modest flow that varies with the season",
+      "descriptionHash": "a691646e7c1e"
+    },
+    "w_926fb2a7": {
+      "name": "Cowombat Flat Tk 1",
+      "status": "doubtful",
+      "note": "High, small, seasonal and untreated.",
+      "descriptionHash": "29abf0857b84"
+    },
+    "w_e6505f12": {
+      "name": "Bulley Creek",
+      "status": "doubtful",
+      "note": "the flow is modest at best and can disappear altogether in a dry summer",
+      "descriptionHash": "7b31de48b9d1"
+    },
+    "w_63f905fa": {
+      "name": "Cowombat Flat Tk 2",
+      "status": "doubtful",
+      "note": "drying at much the same time",
+      "descriptionHash": "0adcf8f85318"
+    },
+    "w_f3cd5b68": {
+      "name": "Murray River",
+      "status": "unmarked",
+      "descriptionHash": "1f26883d13cf"
+    },
+    "w_8e7404ad": {
+      "name": "Pilot Creek",
+      "status": "doubtful",
+      "note": "the flow is seasonal",
+      "descriptionHash": "83713ffbb3fc"
+    },
+    "w_7a2fa81b": {
+      "name": "Tin Mine Creek",
+      "status": "doubtful",
+      "note": "A small mountain stream that varies a lot with the season",
+      "descriptionHash": "77b442d98f10"
+    },
+    "w_b510b8ae": {
+      "name": "Ingeegoodbee River",
+      "status": "doubtful",
+      "note": "A small upland river whose level varies with the season",
+      "descriptionHash": "66eb84bc0a07"
+    },
+    "w_c365c405": {
+      "name": "Cascade Trail",
+      "status": "doubtful",
+      "note": "Snowmelt-fed and seasonal like the rest of the water up here",
+      "descriptionHash": "b57c0a9258f6"
+    },
+    "w_36687f96": {
+      "name": "Cascade Creek 1",
+      "status": "doubtful",
+      "note": "seasonal like all of them",
+      "descriptionHash": "97de43f2c155"
+    },
+    "w_c2dad473": {
+      "name": "Cascade Creek 2",
+      "status": "doubtful",
+      "note": "seasonal like all of them",
+      "noteFrom": "w_36687f96",
+      "descriptionHash": "013f88859155"
+    },
+    "w_a4ba20b2": {
+      "name": "Thredbo River 1",
+      "status": "doubtful",
+      "note": "still snow-fed and thinner late in summer",
+      "descriptionHash": "4cfe51802368"
+    },
+    "w_9fdf6d99": {
+      "name": "Thredbo River 2",
+      "status": "doubtful",
+      "note": "still snow-fed and thinner late in summer",
+      "noteFrom": "w_a4ba20b2",
+      "descriptionHash": "14964a51439d"
+    },
+    "w_edb1e5c8": {
+      "name": "Snowy River 1",
+      "status": "unmarked",
+      "descriptionHash": "68afebb79a08"
+    },
+    "w_6cb5818f": {
+      "name": "Pounds Creek Trib",
+      "status": "doubtful",
+      "note": "It runs best early in the season",
+      "descriptionHash": "b1d731e5597d"
+    },
+    "w_50f15165": {
+      "name": "Munyang River",
+      "status": "doubtful",
+      "note": "flows that drop away through summer",
+      "descriptionHash": "5620914dcb30"
+    },
+    "w_fd245dde": {
+      "name": "Dickie Cooper Creek 1",
+      "status": "doubtful",
+      "note": "small, seasonal and untreated",
+      "descriptionHash": "88d6aba068e9"
+    },
+    "w_a916cd47": {
+      "name": "Dickie Cooper Creek 2",
+      "status": "doubtful",
+      "note": "small, seasonal and untreated",
+      "noteFrom": "w_fd245dde",
+      "descriptionHash": "d95fea18308f"
+    },
+    "w_d495c839": {
+      "name": "Dickie Cooper Creek 3",
+      "status": "doubtful",
+      "note": "small, seasonal and untreated",
+      "noteFrom": "w_fd245dde",
+      "descriptionHash": "aacd8ab5d52a"
+    },
+    "w_511fa42f": {
+      "name": "Back Flat Creek",
+      "status": "unmarked",
+      "descriptionHash": "4702eac73bab"
+    },
+    "w_4ef31bcc": {
+      "name": "Grey Mare Hut",
+      "status": "doubtful",
+      "note": "Alpine creek water, seasonal and untreated.",
+      "descriptionHash": "00d49f2d7df5"
+    },
+    "w_b902046f": {
+      "name": "Tooma River",
+      "status": "doubtful",
+      "note": "a flow that weakens late in summer",
+      "descriptionHash": "b034aa880d81"
+    },
+    "w_4d8bfc63": {
+      "name": "Tumut River",
+      "status": "doubtful",
+      "note": "fuller early in the season, thinner later",
+      "descriptionHash": "e0e0e6e78478"
+    },
+    "w_f20e91c6": {
+      "name": "Tumut River Trib",
+      "status": "doubtful",
+      "note": "Seasonal, easily reduced to a damp line in dry years",
+      "descriptionHash": "4548ca74ce96"
+    },
+    "w_f70a4978": {
+      "name": "Hut Creek",
+      "status": "doubtful",
+      "note": "the flow is seasonal",
+      "descriptionHash": "8008b98b65bb"
+    },
+    "w_8189a28c": {
+      "name": "Bogong Creek",
+      "status": "doubtful",
+      "note": "Small, seasonal and untreated.",
+      "descriptionHash": "ca77f8211bde"
+    },
+    "w_a2dd4430": {
+      "name": "Doubtful Creek",
+      "status": "doubtful",
+      "note": "the name holds in late summer, when the bed can be dry",
+      "descriptionHash": "31e68fc25999"
+    },
+    "w_333db8a4": {
+      "name": "Diggers Creek",
+      "status": "doubtful",
+      "note": "A modest flow that falls away through summer",
+      "descriptionHash": "55c75a30da70"
+    },
+    "w_dfd0a81d": {
+      "name": "Tibeaudo Creek",
+      "status": "doubtful",
+      "note": "slow or low in a dry season",
+      "descriptionHash": "6f1902cd3efa"
+    },
+    "w_2271e3d2": {
+      "name": "McKeahnies Creek",
+      "status": "doubtful",
+      "note": "Seasonal and untreated.",
+      "descriptionHash": "75afdf50dd1f"
+    },
+    "w_65a1b65c": {
+      "name": "Barneys Creek",
+      "status": "doubtful",
+      "note": "unreliable in late summer",
+      "descriptionHash": "8c10ebb0c37b"
+    },
+    "w_0552367d": {
+      "name": "Nine Mile Creek",
+      "status": "doubtful",
+      "note": "Small, seasonal and untreated.",
+      "descriptionHash": "b2079c74b6af"
+    },
+    "w_641dfbfa": {
+      "name": "Eucumbene River",
+      "status": "unmarked",
+      "descriptionHash": "94fd6f038ab3"
+    },
+    "w_1290a628": {
+      "name": "Chance Creek",
+      "status": "doubtful",
+      "note": "As the name suggests it is an uncertain source",
+      "descriptionHash": "38dcaf4212c0"
+    },
+    "w_13909982": {
+      "name": "Tantangara Creek",
+      "status": "doubtful",
+      "note": "still seasonal and untreated",
+      "noteFrom": "w_479fb77e",
+      "descriptionHash": "e0ca20c88646"
+    },
+    "w_ffe2ac93": {
+      "name": "Witzes Hut",
+      "status": "doubtful",
+      "note": "Seasonal and untreated.",
+      "descriptionHash": "42fc1fb02fb2"
+    },
+    "w_febc680c": {
+      "name": "Bullocks Hill Trail",
+      "status": "doubtful",
+      "note": "the flow low in a dry summer",
+      "descriptionHash": "eb46211c6878"
+    },
+    "w_479fb77e": {
+      "name": "Tantangara Creek",
+      "status": "doubtful",
+      "note": "still seasonal and untreated",
+      "descriptionHash": "8b93ce26a6c3"
+    },
+    "w_31cbbe82": {
+      "name": "Murrumbidgee River",
+      "status": "unmarked",
+      "descriptionHash": "89f8ad57ead9"
+    },
+    "w_7aecad8d": {
+      "name": "Dairymans Creek",
+      "status": "doubtful",
+      "note": "A modest source that thins through summer",
+      "descriptionHash": "0b85ea310608"
+    },
+    "w_d970cf4e": {
+      "name": "Bally Creek 2",
+      "status": "doubtful",
+      "note": "Small, seasonal and untreated.",
+      "descriptionHash": "7de20a54629e"
+    },
+    "w_5201f2f1": {
+      "name": "Boundary Creek",
+      "status": "doubtful",
+      "note": "the flow low in a dry spell",
+      "descriptionHash": "b129c644b94b"
+    },
+    "w_ead9cfca": {
+      "name": "Dip Creek 1",
+      "status": "doubtful",
+      "note": "Small upland water that runs with the season",
+      "descriptionHash": "72f8b8567ff8"
+    },
+    "w_911ac820": {
+      "name": "Dip Creek 2",
+      "status": "doubtful",
+      "note": "The same seasonal, untreated creek water.",
+      "descriptionHash": "b33274aa7a8d"
+    },
+    "w_2a331f75": {
+      "name": "Morris Creek",
+      "status": "doubtful",
+      "note": "Seasonal and untreated.",
+      "descriptionHash": "340e515a7eec"
+    },
+    "w_ee81cc0f": {
+      "name": "Seventeen Flat Creek",
+      "status": "unmarked",
+      "descriptionHash": "b28e3912dfdc"
+    },
+    "w_a606f3a6": {
+      "name": "Pocket Ck",
+      "status": "doubtful",
+      "note": "A modest seasonal flow",
+      "descriptionHash": "a3508f0c970c"
+    },
+    "w_128a877d": {
+      "name": "Goodradigbee River",
+      "status": "unmarked",
+      "descriptionHash": "2be746d6089e"
+    },
+    "w_e69be09b": {
+      "name": "Dunns Flat Creek 1",
+      "status": "doubtful",
+      "note": "Small, seasonal and untreated",
+      "descriptionHash": "1619b14f220e"
+    },
+    "w_95a2b35d": {
+      "name": "Dunns Flat Creek 2",
+      "status": "doubtful",
+      "note": "Small, seasonal and untreated",
+      "noteFrom": "w_e69be09b",
+      "descriptionHash": "8d13246e181b"
+    },
+    "w_409951ea": {
+      "name": "Murray Gap Trail",
+      "status": "doubtful",
+      "note": "High, small, seasonal and untreated.",
+      "descriptionHash": "9281ab76d288"
+    },
+    "w_16b2a783": {
+      "name": "Little Bimberi Creek",
+      "status": "doubtful",
+      "note": "small, seasonal and untreated",
+      "descriptionHash": "dbaaec574e96"
+    },
+    "w_43fa9f06": {
+      "name": "Bimberi Creek",
+      "status": "doubtful",
+      "note": "still seasonal",
+      "descriptionHash": "9cb26e67fe33"
+    },
+    "w_c377feac": {
+      "name": "Cotter River",
+      "status": "unmarked",
+      "descriptionHash": "89c7ba788842"
+    },
+    "w_acd5a313": {
+      "name": "Pond Creek 1",
+      "status": "doubtful",
+      "note": "Small, seasonal and untreated",
+      "descriptionHash": "89348d10bc22"
+    },
+    "w_23f5a73a": {
+      "name": "Pond Creek 2",
+      "status": "doubtful",
+      "note": "Higher in the catchment means less water",
+      "descriptionHash": "c37a1b1b08a7"
+    },
+    "w_c5ed487e": {
+      "name": "Sawpit Creek",
+      "status": "doubtful",
+      "note": "Seasonal like the rest of the water through here",
+      "descriptionHash": "bb078159c9f3"
+    },
+    "w_2121963c": {
+      "name": "Orroral River",
+      "status": "doubtful",
+      "note": "the flow drops away through summer",
+      "descriptionHash": "c11fd6b454dd"
+    },
+    "w_5d8570cf": {
+      "name": "Booroomba Creek 1",
+      "status": "doubtful",
+      "note": "Small, seasonal and untreated.",
+      "descriptionHash": "01e701f31b29"
+    },
+    "w_9094a9d6": {
+      "name": "Booroomba Creek 2",
+      "status": "doubtful",
+      "note": "Small, seasonal and untreated.",
+      "noteFrom": "w_5d8570cf",
+      "descriptionHash": "ee8555308e0c"
+    },
+    "w_c5ee11fd": {
+      "name": "Georges Creek",
+      "status": "unmarked",
+      "descriptionHash": "952f2916a932"
+    },
+    "w_bb6df7a5": {
+      "name": "Nobs Track",
+      "status": "doubtful",
+      "note": "Like everything at this height it runs with the season",
+      "descriptionHash": "cb5d3fee610f"
+    },
+    "w_19d06a12": {
+      "name": "Langford West Aqueduct 1",
+      "status": "doubtful",
+      "note": "Whether it is running depends on the season",
+      "descriptionHash": "7d0db1cd0260"
+    },
+    "w_3e3fb00d": {
+      "name": "Bogong Creek Saddle",
+      "status": "doubtful",
+      "note": "Seasonal and untreated",
+      "descriptionHash": "748bf60cd261"
+    },
+    "w_68963ecd": {
+      "name": "Bogong Creek Trib",
+      "status": "doubtful",
+      "note": "A minor source that runs with the season",
+      "descriptionHash": "823ab6586357"
+    },
+    "w_2f7bc0b0": {
+      "name": "Snowy River 2",
+      "status": "unmarked",
+      "descriptionHash": "e01fcf5313ba"
+    },
+    "w_8d5c13c2": {
+      "name": "Bally Creek 1",
+      "status": "doubtful",
+      "note": "Seasonal plains-country water",
+      "descriptionHash": "c3bf3a2e93e4"
+    },
+    "w_c3fefd3f": {
+      "name": "Big River",
+      "status": "unmarked",
+      "descriptionHash": "effa3274f48a"
+    },
+    "w_d9c03630": {
+      "name": "Broken Dam Creek",
+      "status": "doubtful",
+      "note": "Small upland water that varies with the season",
+      "descriptionHash": "c2c62d7e545c"
+    },
+    "w_3072c4bb": {
+      "name": "Camp Creek",
+      "status": "doubtful",
+      "note": "High alpine water: seasonal and untreated.",
+      "descriptionHash": "f597b50b2f5c"
+    },
+    "w_0bb1e0d4": {
+      "name": "Cave Creek",
+      "status": "unmarked",
+      "descriptionHash": "ad0fb1d4a8c2"
+    },
+    "w_912169cb": {
+      "name": "Four Mile Creek",
+      "status": "doubtful",
+      "note": "Seasonal water, untreated.",
+      "descriptionHash": "6aa42d1f9775"
+    },
+    "w_7a238df6": {
+      "name": "Gurrangorambla Creek",
+      "status": "doubtful",
+      "note": "low in a dry summer",
+      "descriptionHash": "998be80993a5"
+    },
+    "w_014e6a06": {
+      "name": "Happy Jacks Creek",
+      "status": "doubtful",
+      "note": "Seasonal upland water",
+      "descriptionHash": "c3978839ab7a"
+    },
+    "w_00191a0a": {
+      "name": "High Plains Creek",
+      "status": "doubtful",
+      "note": "it fades through summer",
+      "descriptionHash": "8ea3bb27e645"
+    },
+    "w_7916d161": {
+      "name": "Macalister Springs",
+      "status": "unmarked",
+      "note": "Being spring-fed it tends to hold on when surface creeks thin, though it too drops in a dry season.",
+      "descriptionHash": "313126495f06"
+    },
+    "w_7fa86e17": {
+      "name": "Munyang River",
+      "status": "doubtful",
+      "note": "flows falling off through summer",
+      "descriptionHash": "ed8ce8c106f1"
+    },
+    "w_972a26a3": {
+      "name": "Wilkinsons Creek",
+      "status": "doubtful",
+      "note": "It runs hardest in spring and thins later in the season",
+      "descriptionHash": "bf825ee41672"
+    },
+    "w_f38d0c89": {
+      "name": "Yorkies Creek",
+      "status": "doubtful",
+      "note": "lower late in summer",
+      "descriptionHash": "2a711d17ccca"
+    },
+    "w_f674898b": {
+      "name": "Low Saddle Rd 2",
+      "status": "doubtful",
+      "note": "seasonal and untreated",
+      "descriptionHash": "0a948b6faf42"
+    }
+  }
+}

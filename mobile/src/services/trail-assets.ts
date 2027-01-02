@@ -8,7 +8,7 @@
 
 import type { TrackData, TrailPOI } from '@lib/trail-types';
 import type { OffTrackSection } from '@lib/off-track';
-import type { RecordedWater } from '@lib/recorded-water';
+import type { RecordedWater, WaterPointRecord } from '@lib/recorded-water';
 import type { WaypointAccess } from '@lib/types';
 
 /**
@@ -26,6 +26,7 @@ export interface TrailJsonWaypoint extends WaypointAccess {
   description?: string;
   /** Water recorded at a hut or campsite (`@lib/recorded-water`). */
   recordedWater?: RecordedWater;
+  waterRecord?: WaterPointRecord;
   elevation?: number;
   distance?: number;
   totalDistance?: number;
