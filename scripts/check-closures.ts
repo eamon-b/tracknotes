@@ -254,7 +254,7 @@ export async function readSources(
       }
       const located = new Set(apiTracks.filter(t => t.lines.length > 0).map(t => t.assetId));
       const places = Object.fromEntries([...watched].sort().map(([id, on]) => [id, on.join(', ')]));
-      const found = alertEntries(rows, watched, located);
+      const found = alertEntries(rows, watched, located, new Set(apiTracks.map(t => t.assetId)));
       return { ...found, places, note: `${watched.size} API tracks on our routes` };
     }),
     'hut-alerts': await placeAlerts('hut'),
