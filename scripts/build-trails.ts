@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { haversineDistance as haversineDistanceMeters } from '../src/lib/distance.js';
+import { markDoubtBeside } from '../src/lib/water-places.js';
 import { buildTrail, type ParsedGpxResult } from '../src/lib/trail-ingest.js';
 import { escapeHtml, escapeJsString } from '../src/lib/escape.js';
 import type { GpxPoint } from '../src/lib/types.js';
@@ -362,16 +363,19 @@ function applyTrailCampWater(trailDir: string, config: TrailConfig, waypoints: W
  * water waypoints. On the finished trail, unlike the two above: a near-duplicate
  * merged into another adds to its description, and it is the text the hiker gets
  * that was read. `water-points.test.ts` fails on what this warns of.
+ *
+ * Then each hut and campsite takes the doubt of the water beside it
+ * (`markDoubtBeside`), so no list shows its water without it.
  */
 function applyTrailWaterPoints(trailDir: string, trail: Omit<ProcessedTrail, 'climate'>): void {
-  const waypoints = [
-    ...trail.waypoints,
-    ...trail.offTrailWaypoints,
-    ...[...trail.alternates, ...trail.sideTrips].flatMap(variant => variant.waypoints ?? []),
-  ];
-  const { applied, problems } = applyWaterPoints(waypoints, readWaterPointsFile(trailDir, trail.config.id));
+  const variants = [...trail.alternates, ...trail.sideTrips].map(variant => variant.waypoints ?? []);
+  const lists = [trail.waypoints, trail.offTrailWaypoints, ...variants];
+  const { applied, problems } = applyWaterPoints(lists.flat(), readWaterPointsFile(trailDir, trail.config.id));
   if (applied > 0) console.log(`  ✓ Read ${applied} water waypoint(s) (${WATER_POINTS_FILENAME})`);
   for (const problem of problems) console.warn(`  ⚠ ${WATER_POINTS_FILENAME}: ${problem}`);
+  // A list at a time, as the planner reads them: km on a side trip are its own.
+  const marked = lists.reduce((sum, list) => sum + markDoubtBeside(list), 0);
+  if (marked > 0) console.log(`  ✓ ${marked} hut(s) and campsite(s) take the doubt of the water beside them`);
 }
 
 /**

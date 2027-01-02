@@ -103,6 +103,9 @@ Shared processing modules (used by both web and mobile):
   `away` is the record's own distance from the camp to the water ("about 600 m"); it is shown beside the water and not added to a carry.
   A supply this build has never heard of prints as "source not stated".
   `readRecordedWater` checks one read from a file we did not write (`trail-handoff`).
+- `water-places.ts` - Which huts, camps and water waypoints are one place, and the one rule for when its water is doubtful (`waterPlaces`): when every drinkable water waypoint there is doubtful; a hut's or camp's own record is asked only where there is none.
+  The planner (`extractWaterSources`) goes by it, and the build puts its answer on each hut or camp whose own record has no doubt (`markDoubtBeside`, `recordedWater.doubtBeside`, naming the waypoint each quote was said of), so lists and screens show what the planner counts.
+  Places off the route with no km are grouped in a straight line.
 - `waypoint-taxonomy.ts` - The waypoint type vocabulary (`WAYPOINT_TYPES`, `WAYPOINT_TYPE_LABELS`, `waypointTypeLabel`) and the water/resupply family predicates (`isWaterWaypoint`, `isResupplyWaypoint`, `matchesWaypointFamily`).
   These predicates are the single home of rules that used to be duplicated across `water-carry-calculator`, `day-calculator` and `resupply-calculator`;
   they also accept the type aliases real-world GPX uses (`spring`, `supermarket`, …), which our own classifier never emits.

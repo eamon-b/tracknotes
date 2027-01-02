@@ -43,6 +43,23 @@ it('says what the record says against a water waypoint', () => {
   );
 });
 
+it('says it of a hut whose own record does not, when the water beside it is doubtful', () => {
+  const gorge = {
+    name: 'Hugh Gorge',
+    type: 'campsite',
+    recordedWater: {
+      supply: 'tank' as const,
+      doubtBeside: [{ text: 'can run out', from: 'Hugh Gorge' }],
+    },
+  };
+  expect(waterChipNote(gorge, 'km')).toBe(
+    'recorded at Hugh Gorge, seasonal, variable or unreliable',
+  );
+  expect(recordedWaterSuffix('water', gorge)).toBe(
+    ' – water recorded here (tank); recorded as seasonal, variable or unreliable: “can run out” (said of the water point Hugh Gorge)',
+  );
+});
+
 describe('recordedWaterSuffix', () => {
   it('is for the water line only', () => {
     expect(recordedWaterSuffix('water', hut)).toBe(

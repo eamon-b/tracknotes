@@ -74,6 +74,13 @@ const trail = {
       recordedWater: { supply: 'tap', treatment: 'boil' },
     },
     {
+      id: 'w_flat',
+      name: 'Buenba Flat',
+      type: 'campsite',
+      totalDistance: 13.5,
+      recordedWater: { supply: 'creek', doubtBeside: [{ text: 'drops', from: 'Buenba Creek' }] },
+    },
+    {
       id: 'w_doubt',
       name: 'South Selwyn',
       type: 'water-tank',
@@ -187,6 +194,10 @@ describe('WaypointListPane water chip', () => {
     [
       'South Selwyn',
       'Recorded as seasonal, variable or unreliable: “sometimes empty” (said of East Riley Rd)',
+    ],
+    [
+      'Buenba Flat',
+      'Water recorded here (creek). Recorded as seasonal, variable or unreliable: “drops” (said of Buenba Creek)',
     ],
   ])("says in the opened row what is recorded of %s's own water", (name, line) => {
     const tree = render();

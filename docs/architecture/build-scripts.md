@@ -11,6 +11,7 @@ keep this file in step with the code it describes.
   `build-mobile-trails.ts` copies `offTrackSections` through unchanged.
   Water recorded at huts and campsites is put on them by `lib/camp-water.ts` after the curated descriptions, from each trail's `camp-water.json` (`trail-data.md`): an entry whose description has since changed claims nothing and is warned about.
   The reading of each water waypoint (`water-points.json`, `lib/water-points.ts`) goes on last, over the finished trail.
+  Then `markDoubtBeside` (`@lib/water-places`) puts the doubt of the water beside a hut or campsite on it, one waypoint list at a time.
   Where its waypoints come from is `lib/trail-waypoint-sources.ts` (`readTrailGpx`, `findGpxFile`, `findGeojsonFile`, `parseCaltopoGeojson`, `resolveTrailWaypoints`: the GPX's `<wpt>`s, typed and described from the nearest same-named CalTopo marker, with the CSV fallback), kept apart from the script because importing the script runs a build:
   what `resolveTrailWaypoints` returns is, in order, what `assignWaypointIds` is handed, and `lib/waypoint-editor/build-parity.test.ts` holds the waypoint editor's own prediction of that list to it
 - `build-app.ts` - `npm run build:app`: a production Vite build of the web pages into `dist-app/` (gitignored) for the Playwright smoke suite (`web-ui.md`, "Testing").

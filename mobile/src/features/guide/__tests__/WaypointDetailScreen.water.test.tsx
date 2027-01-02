@@ -41,6 +41,15 @@ const mockTrail = {
       recordedWater: { supply: 'tap', treatment: 'boil' },
     },
     {
+      id: 'w_flat',
+      name: 'Buenba Flat',
+      type: 'campsite',
+      lat: 0,
+      lon: 0.27,
+      totalDistance: 29,
+      recordedWater: { supply: 'creek', doubtBeside: [{ text: 'drops', from: 'Buenba Creek' }] },
+    },
+    {
       id: 'w_tank',
       name: 'South Selwyn',
       type: 'water-tank',
@@ -108,4 +117,10 @@ it("says what is recorded of the place's own water, and whose record it is", () 
     ),
   ).toEqual([null]);
   expect(printed('w_tap', hut)).toEqual([]);
+  expect(
+    printed(
+      'w_flat',
+      'Water recorded here (creek). Recorded as seasonal, variable or unreliable: “drops” (said of Buenba Creek)',
+    ),
+  ).toEqual([null]);
 });

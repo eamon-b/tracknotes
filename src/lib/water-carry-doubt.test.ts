@@ -115,7 +115,7 @@ describe('a camp and the water beside it', () => {
     expect(sources[0]).toMatchObject({
       name: 'Camp',
       doubts: [{ text: 'often dry' }],
-      note: 'water recorded here (tank); recorded as seasonal, variable or unreliable: “often dry”',
+      note: 'water recorded here (tank); recorded as seasonal, variable or unreliable: “often dry” (said of Tank)',
     });
     expect(at(11, creek('Tank', 10)).sources).toHaveLength(2);
   });
