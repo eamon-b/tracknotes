@@ -62,6 +62,33 @@ it('writes no location at all when its hemisphere is missing or it makes no sens
   }
 });
 
+it.each([
+  ['0,0 with N and E', 0, 0],
+  ['0/0, should it arrive as NaN', NaN, NaN],
+  ['a latitude of 0/0', NaN, 155.5],
+  ['a longitude of 0/0', 40.5, NaN],
+])('writes no location for a photo saved without a fix: %s', (_, lat, lon) => {
+  const exif = {
+    ...pickerExif(bytes(SOUTH_EAST)),
+    ...{ GPSLatitude: lat, GPSLatitudeRef: 'N', GPSLongitude: lon, GPSLongitudeRef: 'E' },
+  };
+  const { gps, photo } = readExif(withExif(bytes(STRIPPED), exif))!;
+  expect(gps).toBeNull();
+  expect(photo[0x9003]).toEqual(['2026:10:02 07:30:05']);
+});
+
+it.each([
+  ['the equator', 0, 155.5, [0, 0, 0], [155, 30, 0]],
+  ['the Greenwich meridian', 51.5, 0, [51, 30, 0], [0, 0, 0]],
+])('keeps a position with one zero, on %s', (_, lat, lon, latOut, lonOut) => {
+  const exif = {
+    ...pickerExif(bytes(SOUTH_EAST)),
+    ...{ GPSLatitude: lat, GPSLatitudeRef: 'N', GPSLongitude: lon, GPSLongitudeRef: 'E' },
+  };
+  const gps = readExif(withExif(bytes(STRIPPED), exif))!.gps!;
+  expect([gps[1], gps[2], gps[3], gps[4]]).toEqual([['N'], latOut, ['E'], lonOut]);
+});
+
 it('keeps a true position on or beside the equator and the meridian', () => {
   const exif = pickerExif(bytes(SOUTH_EAST));
   const near = { ...exif, GPSLatitude: 0.0001, GPSLongitude: 0, GPSLongitudeRef: 'W' };
