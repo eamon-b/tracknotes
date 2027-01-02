@@ -8,19 +8,24 @@ cliffs.geojson (polygons, `h` = drop in metres), boulders.geojson (points, `h`)
 and contours.geojson (lines, `elevation`). Needs numpy, scipy, laspy[lazrs] and GDAL's command
 line tools. See docs/architecture/build-scripts.md for how to read the output.
 
-Reads every point, so memory is about 100 bytes a point: run it over a few
-square kilometres at a time.
+Works in sections of SECTION metres, so a whole trail fits in memory: about 100
+bytes a point of one section, and 22 for each point kept ready for the next.
+`--route trail.json --within 500` keeps to a strip along a trail.
 """
 import argparse
 import json
 import os
 import subprocess
+from collections import OrderedDict
 from pathlib import Path
 
 import laspy
 import numpy as np
 from scipy import ndimage as ndi
 
+SECTION = 1000  # metres
+MARGIN = 80  # metres read round each section, wider than any filter reaches: no seams
+KEEP_POINTS = 120e6  # read and kept for the neighbouring sections
 CELL = 1.0  # ground and rock grid, metres
 VEG_CELL = 2.0  # vegetation grid, metres
 
@@ -50,24 +55,82 @@ GROUND_AROUND = 0.4  # share of cells round a boulder with a ground return
 
 CONTOUR_INTERVAL = 5  # metres
 
+SEA_LEVEL = 1.0  # metres: ground lower than this, over SEA_AREA or more, is sea or lagoon
+SEA_AREA = 10000  # m2
+
 GROUND, BUILDING, WATER, NOISE = 2, 6, 9, (7, 18)
 
 
-def read(paths, clip=None):
-    parts = {k: [] for k in ("x", "y", "z", "c", "last")}
-    for p in paths:
-        las = laspy.read(p)
-        c = np.asarray(las.classification)
-        ok = ~np.isin(c, NOISE) & ~np.asarray(getattr(las, "withheld", np.zeros(len(c), bool))).astype(bool)
-        if clip:
-            x, y = np.asarray(las.x), np.asarray(las.y)
-            ok &= (x >= clip[0]) & (y >= clip[1]) & (x < clip[2]) & (y < clip[3])
-        parts["x"].append(np.asarray(las.x)[ok])
-        parts["y"].append(np.asarray(las.y)[ok])
-        parts["z"].append(np.asarray(las.z)[ok].astype("f4"))
-        parts["c"].append(c[ok])
-        parts["last"].append((np.asarray(las.return_number) >= np.asarray(las.number_of_returns))[ok])
-    return {k: np.concatenate(v) for k, v in parts.items()}
+def transform(points, source, target):
+    """x y pairs from one EPSG code to another, by GDAL."""
+    text = "\n".join(f"{x:.9f} {y:.9f}" for x, y in points)
+    args = ["gdaltransform", "-s_srs", f"EPSG:{source}", "-t_srs", f"EPSG:{target}", "-output_xy"]
+    out = subprocess.run(args, input=text, capture_output=True, text=True, check=True).stdout
+    return np.array([line.split() for line in out.strip().split("\n")], float)
+
+
+class Cloud:
+    """The point files, read as sections ask for them.
+
+    A file may be in another datum of the same zone ("path@28356"): it is moved by
+    the shift at its middle, which over one tile is the same to a centimetre.
+    """
+
+    def __init__(self, files, epsg, wanted):
+        self.wanted, self.cache, self.files = wanted, OrderedDict(), []
+        for f in files:
+            path, _, source = f.partition("@")
+            with laspy.open(path) as r:
+                lo, hi = r.header.mins[:2], r.header.maxs[:2]
+            shift = np.zeros(2)
+            if source and int(source) != epsg:
+                mid = (lo + hi) / 2
+                shift = transform([mid], source, epsg)[0] - mid
+            self.files.append((path, lo + shift, hi + shift, shift))
+        self.lo = np.min([f[1] for f in self.files], 0)
+        self.hi = np.max([f[2] for f in self.files], 0)
+
+    def load(self, path, shift):
+        if path in self.cache:
+            self.cache.move_to_end(path)
+            return self.cache[path]
+        parts = []
+        with laspy.open(path) as r:
+            for las in r.chunk_iterator(5_000_000):
+                c = np.asarray(las.classification)
+                x, y = np.asarray(las.x) + shift[0], np.asarray(las.y) + shift[1]
+                withheld = np.asarray(getattr(las, "withheld", np.zeros(len(c), bool))).astype(bool)
+                ok = ~np.isin(c, NOISE) & ~withheld & self.wanted(x, y)
+                last = np.asarray(las.return_number) >= np.asarray(las.number_of_returns)
+                parts.append((x[ok], y[ok], np.asarray(las.z)[ok].astype("f4"), c[ok], last[ok]))
+        self.cache[path] = [np.concatenate(v) for v in zip(*parts)]
+        while len(self.cache) > 1 and sum(len(v[0]) for v in self.cache.values()) > KEEP_POINTS:
+            self.cache.popitem(last=False)
+        return self.cache[path]
+
+    def read(self, x0, y0, x1, y1):
+        """Every point in a box, or None. Tiles may overlap: a point is counted once."""
+        parts, boxes = [], []
+        for path, lo, hi, shift in self.files:
+            if lo[0] >= x1 or hi[0] < x0 or lo[1] >= y1 or hi[1] < y0:
+                continue
+            v = self.load(path, shift)
+            ok = (v[0] >= x0) & (v[0] < x1) & (v[1] >= y0) & (v[1] < y1)
+            parts.append([a[ok] for a in v])
+            boxes.append((lo, hi))
+        if not parts:
+            return None
+        v = [np.concatenate(a) for a in zip(*parts)]
+        if any(
+            (np.minimum(a[1], b[1]) - np.maximum(a[0], b[0]) > 1).all()
+            for i, a in enumerate(boxes)
+            for b in boxes[:i]
+        ):
+            o = np.lexsort((v[2], v[1], v[0]))
+            same = np.zeros(len(o), bool)
+            same[1:] = (np.diff(v[0][o]) == 0) & (np.diff(v[1][o]) == 0) & (np.diff(v[2][o]) == 0)
+            v = [a[o[~same]] for a in v]
+        return dict(zip(("x", "y", "z", "c", "last"), v)) if len(v[0]) else None
 
 
 class Grid:
@@ -278,40 +341,129 @@ def write_shapes(dst, epsg, a, g, name, where, *sieve):
         f.unlink(missing_ok=True)
 
 
-def main():
-    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("laz", nargs="+")
-    a.add_argument("--out", required=True, type=Path)
-    a.add_argument("--epsg", required=True, type=int, help="the point clouds' projected CRS (NSW 28356 or 7856, NZ 2193)")
-    a.add_argument("--no-boulders", action="store_true", help="leave boulders out, where they turn out to be trees")
-    a.add_argument("--clip", type=float, nargs=4, metavar=("W", "S", "E", "N"), help="use only this box, in the projected CRS")
-    o = a.parse_args()
-    o.out = o.out.resolve()
-    o.out.mkdir(parents=True, exist_ok=True)
-    p = read(o.laz, o.clip)
-    x0, y0 = np.floor(p["x"].min()), np.floor(p["y"].min())
-    w, h = np.ceil(p["x"].max()) - x0, np.ceil(p["y"].max()) - y0
-    g, vg = Grid(x0, y0 + h, w, h, CELL), Grid(x0, y0 + h, w, h, VEG_CELL)
+def route_points(path, epsg):
+    """Points every few metres along a built trail (public/data/generated), its side trips and alternates."""
+    d = json.loads(Path(path).read_text())
+    lines = [d["track"]["points"], *(r["points"] for k in ("sideTrips", "alternates") for r in d.get(k) or [] if r.get("points"))]
+    out = []
+    for line in lines:
+        xy = transform([(p["lon"], p["lat"]) for p in line], 4326, epsg)
+        for p, q in zip(xy, xy[1:]):
+            out.append(p + (q - p) * np.linspace(0, 1, int(np.hypot(*(q - p)) / 20) + 1, endpoint=False)[:, None])
+        out.append(xy[-1:])
+    return np.concatenate(out)
+
+
+def strip(points, within, lo, hi):
+    """A test for being near the route, on a 10 m grid."""
+    cell = 10.0
+    shape = (int((hi[1] - lo[1]) / cell) + 2, int((hi[0] - lo[0]) / cell) + 2)
+    away = np.ones(shape, bool)
+    col, row = ((points - lo) / cell).astype(int).T
+    ok = (col >= 0) & (row >= 0) & (col < shape[1]) & (row < shape[0])
+    away[row[ok], col[ok]] = False
+    far = ndi.distance_transform_edt(away) * cell
+
+    def near(x, y, extra=0.0):
+        c = np.clip(((x - lo[0]) / cell).astype(int), 0, shape[1] - 1)
+        r = np.clip(((y - lo[1]) / cell).astype(int), 0, shape[0] - 1)
+        return far[r, c] <= within + extra
+
+    return near
+
+
+def sea(dtm, inside):
+    """Waves the survey took for ground: wide low areas, whatever they are classed as."""
+    low = inside & (ndi.uniform_filter(dtm, 15) < SEA_LEVEL)
+    lab, n = ndi.label(low)
+    return (np.bincount(lab.ravel(), minlength=n + 1) * CELL**2 >= SEA_AREA)[lab] & low
+
+
+def section(p, g, vg, with_boulders):
     dtm, seen = ground_model(p, g)
     inside = surveyed(p, g)
-    # Off the edge the ground is made up: keep clear of it.
-    edge = ndi.binary_erosion(inside, iterations=4, border_value=0)
     veg = vegetation(p, dtm, g, vg)
     steep, drop = cliffs(dtm, g)
     # A wall is only a cliff where the laser saw it, not where a gap was bridged.
-    steep &= edge & (ndi.uniform_filter(seen.astype("f4"), 5) > 0.3)
+    steep &= ndi.uniform_filter(seen.astype("f4"), 5) > 0.3
+    rocks = boulders(p, dtm, seen, veg, g, vg, steep) if with_boulders else []
+    return dtm, inside, veg, steep, drop, rocks
+
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("laz", nargs="+", help='point files; "file.laz@28356" for one in another datum of the same zone')
+    a.add_argument("--out", required=True, type=Path)
+    a.add_argument("--epsg", required=True, type=int, help="projected CRS to work in (NSW 28356 or 7856, NZ 2193)")
+    a.add_argument("--no-boulders", action="store_true", help="leave boulders out, where they turn out to be trees")
+    a.add_argument("--clip", type=float, nargs=4, metavar=("W", "S", "E", "N"), help="use only this box, in the projected CRS")
+    a.add_argument("--coast", action="store_true", help="heights are above sea level: leave the sea out")
+    a.add_argument("--route", help="a built trail's JSON: keep to a strip along it")
+    a.add_argument("--within", type=float, default=500, help="half the strip's width, metres")
+    o = a.parse_args()
+    o.out = o.out.resolve()
+    o.out.mkdir(parents=True, exist_ok=True)
+
+    near = lambda x, y, extra=0.0: np.ones(np.broadcast(x, y).shape, bool)
+    cloud = Cloud(o.laz, o.epsg, lambda x, y: near(x, y, 2 * MARGIN))
+    lo, hi = cloud.lo, cloud.hi
+    if o.route:
+        points = route_points(o.route, o.epsg)
+        lo, hi = np.maximum(lo, points.min(0) - o.within - 20), np.minimum(hi, points.max(0) + o.within + 20)
+        near = strip(points, o.within, lo - 300, hi + 300)
+    if o.clip:
+        lo, hi = np.maximum(lo, o.clip[:2]), np.minimum(hi, o.clip[2:])
+    # Even metres, so the two grids and every section line up.
+    x0, y0 = (np.floor(lo / VEG_CELL) * VEG_CELL).tolist()
+    w, h = (np.ceil((hi - (x0, y0)) / VEG_CELL) * VEG_CELL).tolist()
+    y1 = y0 + h
+    g, vg = Grid(x0, y1, w, h, CELL), Grid(x0, y1, w, h, VEG_CELL)
+    dtm, drop = np.zeros(g.shape, "f4"), np.zeros(g.shape, "f4")
+    inside, steep = np.zeros(g.shape, bool), np.zeros(g.shape, bool)
+    veg, rocks = np.full(vg.shape, 255, "u1"), []
+    k, m = int(VEG_CELL / CELL), int(MARGIN / CELL)
+    for r0 in range(0, g.shape[0], SECTION):
+        for c0 in range(0, g.shape[1], SECTION):
+            r1, c1 = min(r0 + SECTION, g.shape[0]), min(c0 + SECTION, g.shape[1])
+            gx, gy = np.meshgrid(x0 + np.arange(c0, c1 + 10, 10.0), y1 - np.arange(r0, r1 + 10, 10.0))
+            if not near(gx, gy).any():
+                continue
+            a0, a1, b0, b1 = max(r0 - m, 0), min(r1 + m, g.shape[0]), max(c0 - m, 0), min(c1 + m, g.shape[1])
+            p = cloud.read(x0 + b0, y1 - a1, x0 + b1, y1 - a0)
+            if p is None or not (p["c"] == GROUND).any():
+                continue
+            sg = Grid(x0 + b0, y1 - a0, b1 - b0, a1 - a0, CELL)
+            svg = Grid(x0 + b0, y1 - a0, b1 - b0, a1 - a0, VEG_CELL)
+            d, i, v, s, f, b = section(p, sg, svg, not o.no_boulders)
+            here, core = np.s_[r0:r1, c0:c1], np.s_[r0 - a0 : r1 - a0, c0 - b0 : c1 - b0]
+            for whole, part in ((dtm, d), (inside, i), (steep, s), (drop, f)):
+                whole[here] = part[core]
+            veg[r0 // k : -(-r1 // k), c0 // k : -(-c1 // k)] = v[(r0 - a0) // k : -(-(r1 - a0) // k), (c0 - b0) // k : -(-(c1 - b0) // k)]
+            rocks += [q for q in b if x0 + c0 <= q[0] < x0 + c1 and y1 - r1 < q[1] <= y1 - r0]
+            print(".", end="", flush=True)
+    print()
+    # Off the edge the ground is made up: keep clear of it.
+    edge = ndi.binary_erosion(inside, iterations=4, border_value=0)
+    if o.coast:
+        edge &= ~sea(dtm, inside)
+        veg[~edge[::k, ::k]] = 255
+    if o.route:
+        xs, ys = x0 + np.arange(g.shape[1]) + 0.5, y1 - np.arange(g.shape[0]) - 0.5
+        for r in range(0, g.shape[0], 500):  # a full-size pair of coordinate grids would not fit
+            edge[r : r + 500] &= near(*np.meshgrid(xs, ys[r : r + 500]))
+        veg[~edge[::k, ::k]] = 255
+    steep &= edge
     walls, wall_count = cliff_shapes(steep, drop, g)
-    found = [] if o.no_boulders else boulders(p, dtm, seen, veg, g, vg, steep)
-    rocks = [b for b in found if edge.ravel()[g.index(*(np.array([v]) for v in b[:2]))[0]]]
+    rocks = [b for b in rocks if edge.ravel()[g.index(*(np.array([v]) for v in b[:2]))[0]]]
 
     patch = int(MIN_PATCH / VEG_CELL**2)
     write_shapes(o.out / "vegetation.geojson", o.epsg, veg, vg, "c", "c < 255", patch)
     write_shapes(o.out / "cliffs.geojson", o.epsg, walls, g, "h", "h > 0")
     write_contours(o.out, o.epsg, dtm, edge, g)
     write(o.out / "boulders.geojson", o.epsg, [({"type": "Point", "coordinates": [x, y]}, {"h": round(h, 1)}) for x, y, h in rocks])
-    np.savez_compressed(o.out / "grids.npz", dtm=dtm, veg=veg, steep=steep, rocks=np.array(rocks).reshape(-1, 3), x0=x0, y1=y0 + h)
+    np.savez_compressed(o.out / "grids.npz", dtm=dtm, veg=veg, steep=steep, rocks=np.array(rocks).reshape(-1, 3), x0=x0, y1=y1)
     n = np.bincount(veg.ravel(), minlength=256)
-    print(f"{inside.sum() * CELL**2 / 1e6:.2f} km2, vegetation classes {n[:5].tolist()} unknown {n[255]}, {wall_count} cliffs, {len(rocks)} boulders")
+    print(f"{edge.sum() * CELL**2 / 1e6:.2f} km2, vegetation classes {n[:5].tolist()}, {wall_count} cliffs, {len(rocks)} boulders")
 
 
 if __name__ == "__main__":

@@ -57,6 +57,35 @@ export const BUSH_AREAS: readonly BushArea[] = [
       licenceUrl: 'https://creativecommons.org/licenses/by/3.0/au/',
     },
   },
+  {
+    // 500 m either side; the southern 5 tiles were flown in 2021.
+    id: 'royal-coast-track',
+    trails: ['royal_coast_track'],
+    bounds: [151.005342, -34.215848, 151.167081, -34.087108],
+    surveyed: 2020,
+    boulders: false,
+    credit: {
+      text: 'LiDAR: © Department of Customer Service (NSW Spatial Services), extracted 2 January 2027',
+      url: 'https://elevation.fsdf.org.au/',
+      licence: 'CC BY 3.0 AU and 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by/3.0/au/',
+    },
+  },
+  {
+    // 500 m either side, with Cape Pillar and Cape Hauy. A 1 km square on the way to Cape Pillar was not among the files.
+    id: 'three-capes',
+    trails: ['three_capes'],
+    bounds: [147.888102, -43.22765, 148.00825, -43.13389],
+    surveyed: 2011,
+    boulders: false,
+    credit: {
+      text: 'LiDAR: © State of Tasmania, extracted 2 January 2027',
+      url: 'https://elevation.fsdf.org.au/',
+      // ELVIS names no version.
+      licence: 'CC BY',
+      licenceUrl: 'https://creativecommons.org/share-your-work/cclicenses/',
+    },
+  },
 ];
 
 /** The area on a trail, if one has been built. */

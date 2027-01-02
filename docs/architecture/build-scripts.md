@@ -315,10 +315,12 @@ keep this file in step with the code it describes.
 
 ## LiDAR bush map (`scripts/lidar/`)
 
-- `build-bush-area.sh <id> <epsg> <file.laz>...` - Turns point clouds into one bush map area under `public/data/bush/<id>/` (plain vector tiles, z12-16); then add or update its entry in `@lib/bush-map` `BUSH_AREAS`, with the printed bounds.
+- `build-bush-area.sh <id> <epsg> [options] <file.laz>...` - Turns point clouds into one bush map area under `public/data/bush/<id>/` (plain vector tiles, z12-16); then add or update its entry in `@lib/bush-map` `BUSH_AREAS`, with the printed bounds.
   Needs GDAL 3.11 or later, tippecanoe and a Python with numpy, scipy and `laspy[lazrs]` (`PYTHON=` picks it); not run by CI or any deploy.
-  The clouds must be in a projected CRS in metres (NSW MGA zone 56 is EPSG:28356 in GDA94, as the 2018-19 surveys are, or 7856 in GDA2020; New Zealand 2193), classified for ground.
-  `CLIP="W S E N"` uses only that box of them, in their own metres, to keep memory down; `BOULDERS=no` leaves boulders out (and `boulders: false` in the entry).
+  The clouds must be classified for ground and in a projected CRS in metres, `<epsg>` (MGA zone 56 is EPSG:28356 in GDA94 or 7856 in GDA2020, zone 55 28355 or 7855; New Zealand 2193).
+  A file in the other datum is given as `file.laz@28356`: the two are 1.8 m apart, and one NSW order can hold both.
+  Options go to `bush_map.py`: `--route public/data/generated/<trail>.json` keeps to 500 m (`--within`) either side of the trail, its side trips and alternates; `--coast` leaves out the sea, whose waves the surveys class as ground; `--no-boulders` leaves boulders out (and `boulders: false` in the entry); `--clip W S E N` uses one box.
+  It works in 1 km sections with a margin wider than any filter, so a trail has no seams of ours and fits in about 8 GB.
 - `bush_map.py` - The measuring, tuned by the constants at its top.
   Vegetation thickness is, of the pulses that got within 2.5 m of the ground, the share stopped between 0.4 and 2.5 m; where too few got that low the ground is left unshaded, since the laser says nothing about it.
   Cliffs are slopes over 55° that drop 3 m or more within 2 m either side, where the ground was seen.
@@ -327,8 +329,9 @@ keep this file in step with the code it describes.
 - NSW point clouds are ordered from ELVIS (elevation.fsdf.org.au), which emails a download link; New Zealand's download openly from OpenTopography.
   Check each cloud's licence before committing tiles made from it.
   Look at the points per square metre too: the NSW "LID2" surveys have about 0.7, too few for this, and the "LID1" ones 12 or more.
-- `six-foot-nellies-glen` is `CLIP="247400 6265400 249300 6268000" BOULDERS=no build-bush-area.sh six-foot-nellies-glen 28356` over the ELVIS tiles `Katoomba201904-LID1-C3-AHD_2466266`, `_2486266` and `_2486264`, extracted 2 January 2027.
-  Boulders are left out: nearly all the candidates there were tree and shrub returns, with no ground return under them.
+- `six-foot-nellies-glen` is `build-bush-area.sh six-foot-nellies-glen 28356 --no-boulders --clip 247400 6265400 249300 6268000` over the ELVIS tiles `Katoomba201904-LID1-C3-AHD_2466266`, `_2486266` and `_2486264`, extracted 2 January 2027.
+  `royal-coast-track` (7856, the `PortHacking202106` tiles and the `PortHacking202004` ones `@28356`) and `three-capes` (7855, `SouthEast2011` `@28355`) used `--no-boulders --coast --route`.
+  Boulders are left out of all three: at Nellies Glen nearly all the candidates there were tree and shrub returns, with no ground return under them.
 
 ## npm scripts with no script of their own
 
