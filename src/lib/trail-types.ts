@@ -93,7 +93,10 @@ export interface TrailPoiConfig {
 export interface ClimbCountConfig {
   /** Metres of track each height is averaged over before counting (0: none). */
   smoothingMetres: number;
-  /** Rises and falls smaller than this many metres are not counted (0: count all). */
+  /**
+   * Swings between a low point and the next high point smaller than this many
+   * metres are not counted; a larger one is counted whole (0: count all).
+   */
   thresholdMetres: number;
 }
 

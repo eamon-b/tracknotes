@@ -456,6 +456,7 @@ describe("buildTrail with a trail's climb setting", () => {
       waypoints: [
         { name: 'Top', lat: -34 + 150 * 0.00018, lon: 138, type: 'waypoint' },
         { name: 'End', lat: -34 + 300 * 0.00018, lon: 138, type: 'waypoint' },
+        { name: 'Ridge', lat: -34 + 150 * 0.00018, lon: 138.0005, type: 'waypoint' },
       ],
       name: null,
     };
@@ -467,7 +468,7 @@ describe("buildTrail with a trail's climb setting", () => {
     });
   const plain = buildTrail(noisyRoute(), { config: noisyConfig() });
   const counted = buildTrail(noisyRoute(), {
-    config: noisyConfig({ smoothingMetres: 150, thresholdMetres: 3 }),
+    config: noisyConfig({ smoothingMetres: 150, thresholdMetres: 2 }),
   });
 
   it('sums every step of a trail without one, and carries no climb on its points', () => {
@@ -484,6 +485,10 @@ describe("buildTrail with a trail's climb setting", () => {
     expect(counted.waypoints.at(-1)!.totalAscent).toBe(Math.round(counted.track.totalAscent));
     expect(plain.alternates[0].elevation.ascent).toBeGreaterThan(500);
     expect(counted.alternates[0].elevation.ascent).toBeLessThan(95);
+    // The alternate tops out at its middle waypoint, so that has all its climb.
+    const ridge = counted.alternates[0].waypoints!.find(wp => wp.name === 'Ridge')!;
+    expect(Math.abs(ridge.totalAscent - counted.alternates[0].elevation.ascent)).toBeLessThanOrEqual(1);
+    expect(ridge.totalDescent).toBeLessThan(5);
   });
 
   it('moves no height, distance or position', () => {
@@ -559,6 +564,14 @@ describe('buildTrail with route breaks', () => {
     expect(trail.track.totalDistance).toBeCloseTo(4.45, 1);
     expect(Math.round(trail.track.totalAscent)).toBe(40);
     expect(Math.round(trail.track.totalDescent)).toBe(0);
+  });
+
+  it("leaves the crossing out of a trail's own climb setting too", () => {
+    const climb = { smoothingMetres: 150, thresholdMetres: 2 };
+    const trail = buildTrail(brokenRoute(), { config: { ...brokenConfig(true), climb } });
+    expect(Math.round(trail.track.totalAscent)).toBe(40);
+    expect(trail.track.points.map(p => p.cumAscent)).toEqual([0, 10, 20, 20, 30, 40]);
+    expect(trail.waypoints.map(wp => wp.totalAscent)).toEqual([20, 20, 40]);
   });
 
   it('counts the crossing when the trail has not declared its stretches', () => {

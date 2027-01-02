@@ -431,26 +431,97 @@ function smoothHeightsByDistance(
 }
 
 /**
+ * The running climb of a line, counting the whole height of every swing of at
+ * least `threshold` metres between a low point and the next high point, and
+ * nothing for a smaller one.
+ *
+ * {@link cumulativeElevationChange} also ignores small swings, but it counts a
+ * large one only up to the last time its anchor moved, so it drops up to the
+ * threshold again at every summit and dip: a third or more of the climb on
+ * gentle ground. Imports keep that count; built trails use this one.
+ *
+ * Inside a climb the count follows the highest point so far, so it never falls
+ * and a dip too small to count adds nothing.
+ */
+export function wholeSwingClimb(
+  heights: readonly number[],
+  threshold: number
+): { ascent: number[]; descent: number[] } {
+  if (threshold <= 0) {
+    return cumulativeElevationChange(
+      heights.map(ele => ({ ele })),
+      0
+    );
+  }
+
+  // The turning points: each low and high that a swing of `threshold` confirms.
+  const turns: number[] = [];
+  let low = 0;
+  let high = 0;
+  let direction = 0;
+  for (let i = 1; i < heights.length; i++) {
+    if (direction >= 0 && heights[i] > heights[high]) high = i;
+    if (direction <= 0 && heights[i] < heights[low]) low = i;
+    if (direction <= 0 && heights[i] - heights[low] >= threshold) {
+      turns.push(low);
+      direction = 1;
+      high = i;
+    } else if (direction >= 0 && heights[high] - heights[i] >= threshold) {
+      turns.push(high);
+      direction = -1;
+      low = i;
+    }
+  }
+  if (direction !== 0) turns.push(direction > 0 ? high : low);
+
+  const ascent = new Array<number>(heights.length).fill(0);
+  const descent = new Array<number>(heights.length).fill(0);
+  let gain = 0;
+  let loss = 0;
+  for (let t = 1; t < turns.length; t++) {
+    const start = heights[turns[t - 1]];
+    const rising = heights[turns[t]] > start;
+    let reached = 0;
+    for (let i = turns[t - 1] + 1; i <= turns[t]; i++) {
+      reached = Math.max(reached, rising ? heights[i] - start : start - heights[i]);
+      ascent[i] = rising ? gain + reached : gain;
+      descent[i] = rising ? loss : loss + reached;
+    }
+    if (rising) gain += reached;
+    else loss += reached;
+  }
+  // Past the last turning point there is only a swing too small to count.
+  for (let i = (turns.at(-1) ?? heights.length) + 1; i < heights.length; i++) {
+    ascent[i] = gain;
+    descent[i] = loss;
+  }
+  return { ascent, descent };
+}
+
+/**
  * The running climb of a trail whose `trail.json` has a `climb` setting: its
- * heights averaged over `smoothingMetres` of track, then counted with a
- * `thresholdMetres` hysteresis band ({@link cumulativeElevationChange}).
+ * heights averaged over `smoothingMetres` of track, then every swing of at
+ * least `thresholdMetres` counted whole ({@link wholeSwingClimb}).
  *
  * Only the count is smoothed. The points keep their recorded heights, so the
  * elevation profile, the summits and the waypoints' elevations do not move.
- * Each stretch between route breaks is averaged on its own.
+ * Each stretch between route breaks is averaged and counted on its own.
  */
 export function distanceSmoothedClimb(
   points: readonly { lat: number; lon: number; ele: number }[],
   { smoothingMetres, thresholdMetres }: ClimbCountConfig,
   breakStarts?: ReadonlySet<number>
 ): { ascent: number[]; descent: number[] } {
+  const ascent: number[] = [];
+  const descent: number[] = [];
   const bounds = [0, ...[...(breakStarts ?? [])].sort((a, b) => a - b), points.length];
-  const heights = bounds
-    .slice(0, -1)
-    .flatMap((start, i) => smoothHeightsByDistance(points.slice(start, bounds[i + 1]), smoothingMetres));
-  return cumulativeElevationChange(
-    heights.map(ele => ({ ele })),
-    thresholdMetres,
-    breakStarts
-  );
+  for (let i = 1; i < bounds.length; i++) {
+    const stretch = points.slice(bounds[i - 1], bounds[i]);
+    const climb = wholeSwingClimb(smoothHeightsByDistance(stretch, smoothingMetres), thresholdMetres);
+    const gain = ascent.at(-1) ?? 0;
+    const loss = descent.at(-1) ?? 0;
+    for (const metres of climb.ascent) ascent.push(gain + metres);
+    for (const metres of climb.descent) descent.push(loss + metres);
+  }
+  return { ascent, descent };
 }
