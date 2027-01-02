@@ -1,0 +1,65 @@
+{
+  "trailId": "tararua_southern_crossing",
+  "places": {
+    "w_45d58dfc": {
+      "name": "Field Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "76fa72bd9a34"
+    },
+    "w_4b2aa46c": {
+      "name": "Parawai Lodge",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "eed420c047c8"
+    },
+    "w_4b993bec": {
+      "name": "Kime Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "8231627ada7c"
+    },
+    "w_7554de1b": {
+      "name": "Boielles Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "8a812141f29f"
+    },
+    "w_957f12c0": {
+      "name": "Alpha Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "935ecf5e4247"
+    }
+  }
+}

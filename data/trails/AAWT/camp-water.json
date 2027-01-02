@@ -1,0 +1,818 @@
+{
+  "trailId": "aawt",
+  "places": {
+    "w_018874da": {
+      "name": "Wilkinsons Creek Campsite",
+      "status": "unclear",
+      "evidence": [
+        "Camp beside Wilkinsons Creek in the high country below the Main Range."
+      ],
+      "descriptionHash": "91e7a8883ae8"
+    },
+    "w_0247ab67": {
+      "name": "Whites River Hut",
+      "status": "water",
+      "supply": "river",
+      "recordedIn": "description",
+      "evidence": [
+        "There is camping outside it, and the river close by for water."
+      ],
+      "descriptionHash": "46733618a3de"
+    },
+    "w_052b0278": {
+      "name": "Ghost Gully Camping Area",
+      "status": "unclear",
+      "descriptionHash": "3d4b80e4e51f"
+    },
+    "w_056dc132": {
+      "name": "Cope Hut",
+      "status": "unclear",
+      "evidence": [
+        "There is camping around it, and any water nearby is untreated alpine seepage."
+      ],
+      "descriptionHash": "2c2fd85ae191"
+    },
+    "w_06812cbf": {
+      "name": "Thomson Bridge Campground",
+      "status": "unclear",
+      "evidence": [
+        "Vehicle-accessible campground by the Thomson River bridge, close to the southern end of the trail."
+      ],
+      "descriptionHash": "8a821c4403bd"
+    },
+    "w_0b7beb2d": {
+      "name": "Mackays Hut",
+      "status": "water",
+      "supply": "creek",
+      "recordedIn": "description",
+      "evidence": [
+        "The creek nearby is the water, and there is camping outside the hut."
+      ],
+      "descriptionHash": "ed6c2ac206b9"
+    },
+    "w_0bdcbf10": {
+      "name": "Opera House",
+      "status": "unclear",
+      "descriptionHash": "e56436f2e53e"
+    },
+    "w_0d5727ee": {
+      "name": "Spargos Hut",
+      "status": "unclear",
+      "descriptionHash": "47288ba25cf9"
+    },
+    "w_0fecf167": {
+      "name": "Four Mile Hut",
+      "status": "unclear",
+      "descriptionHash": "d0f5b030dd40"
+    },
+    "w_100e5e3e": {
+      "name": "Happys Hut",
+      "status": "water",
+      "supply": "creek",
+      "recordedIn": "description",
+      "evidence": [
+        "The creek nearby is the water, and camping is outside the hut."
+      ],
+      "descriptionHash": "ce76716a811e"
+    },
+    "w_10a02b66": {
+      "name": "Langford Gap Hut",
+      "status": "unclear",
+      "descriptionHash": "5a70e04f445e"
+    },
+    "w_10e581c2": {
+      "name": "Mt Wills Hut",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "No water is marked up on the ridge."
+      ],
+      "descriptionHash": "3032e1fc451a"
+    },
+    "w_15a792cc": {
+      "name": "Rock Shelter",
+      "status": "unclear",
+      "evidence": [
+        "Cramped rather than comfortable; water is marked a couple of hundred metres away."
+      ],
+      "descriptionHash": "c7493a5dbeec"
+    },
+    "w_1645d5d1": {
+      "name": "Bogong Creek Saddle",
+      "status": "unclear",
+      "evidence": [
+        "Camp in the saddle above Big River, at the foot of the climb onto Mt Bogong on the alternate route.",
+        "Exposed ground; water is marked a couple of hundred metres from the camp."
+      ],
+      "descriptionHash": "ba006e07bf67"
+    },
+    "w_1a8229dd": {
+      "name": "Cootapatamba Hut",
+      "status": "unclear",
+      "evidence": [
+        "Tiny emergency hut high on the Main Range near Lake Cootapatamba."
+      ],
+      "descriptionHash": "d82befdfe400"
+    },
+    "w_1bd54e79": {
+      "name": "Johnston Hut",
+      "status": "unclear",
+      "descriptionHash": "2ae3fb20e5d7"
+    },
+    "w_1e2f836d": {
+      "name": "Tantangara Creek",
+      "status": "unreliable",
+      "supply": "creek",
+      "treatment": "untreated",
+      "note": "The creek is the water: seasonal and untreated.",
+      "recordedIn": "description",
+      "evidence": [
+        "The creek is the water: seasonal and untreated."
+      ],
+      "descriptionHash": "79d581c6bb98"
+    },
+    "w_21693fed": {
+      "name": "Cascade Hut",
+      "status": "unclear",
+      "descriptionHash": "4c1d745c672c"
+    },
+    "w_21799a69": {
+      "name": "Oldfields Hut",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "The hut has a water tank, and the Goodradigbee is close by."
+      ],
+      "descriptionHash": "0e553044cc54"
+    },
+    "w_22444fe9": {
+      "name": "Near Mt Speculation",
+      "status": "unclear",
+      "descriptionHash": "c48f86f4696e"
+    },
+    "w_2b8b4dba": {
+      "name": "O'Sheas Mill Site",
+      "status": "water",
+      "supply": "river",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "The water is the river beside it rather than a tank, and it is untreated."
+      ],
+      "descriptionHash": "9c74e1f62f75"
+    },
+    "w_2c119080": {
+      "name": "Selwyn Track",
+      "status": "unclear",
+      "evidence": [
+        "Roadside camp on the Selwyn Track in the Barry Mountains — dry ridge country where the marked water is tanks rather than creeks."
+      ],
+      "descriptionHash": "582a8c20073a"
+    },
+    "w_2eb3fd64": {
+      "name": "Mountain Monarchs",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "No water is marked at the site; the nearest is the river down at the foot of the climb."
+      ],
+      "descriptionHash": "5ae2f7f3dde8"
+    },
+    "w_2f90197e": {
+      "name": "Buckwong Hut",
+      "status": "water",
+      "supply": "creek",
+      "recordedIn": "description",
+      "evidence": [
+        "Camping on the flat ground by Buckwong Hut, with the creek alongside for water."
+      ],
+      "descriptionHash": "9862e75a824f"
+    },
+    "w_31a45293": {
+      "name": "Valentines Hut",
+      "status": "unclear",
+      "descriptionHash": "50c81c6e6c9c"
+    },
+    "w_3231517e": {
+      "name": "Big River 1",
+      "status": "unclear",
+      "evidence": [
+        "A second marked pitch on the Big River flats, with the river alongside."
+      ],
+      "descriptionHash": "13afac89fa8a"
+    },
+    "w_38fbcc63": {
+      "name": "Limestone Caves and Hut",
+      "status": "unclear",
+      "evidence": [
+        "Limestone Hut and its stockyards, in the limestone country around Limestone Creek."
+      ],
+      "descriptionHash": "dc83cf2fddaa"
+    },
+    "w_39285cdd": {
+      "name": "Cope Saddle Hut",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "It is a refuge rather than an overnight hut, and there is no water marked at it."
+      ],
+      "descriptionHash": "e6a3bc6618bc"
+    },
+    "w_3c99a282": {
+      "name": "Chesters Yard",
+      "status": "water",
+      "supply": "supply",
+      "recordedIn": "description",
+      "evidence": [
+        "Exposed when the weather turns; water is marked beside the yard."
+      ],
+      "descriptionHash": "3ab33c7b1057"
+    },
+    "w_3ed1c0c3": {
+      "name": "Nobs Track",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "The nearest marked water is a few kilometres away on the same track; it is small, seasonal and untreated."
+      ],
+      "descriptionHash": "2b7f8998fb4a"
+    },
+    "w_40722ae5": {
+      "name": "Brocks Rd",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "Cold and open to the wind, with no marked water."
+      ],
+      "descriptionHash": "fe157aaefd7f"
+    },
+    "w_42a846ec": {
+      "name": "Selwyn Creek Road",
+      "status": "unclear",
+      "evidence": [
+        "Camp on Selwyn Creek Road towards the northern end of the Barry Mountains.",
+        "The creek that gives the road its name is the nearest marked water."
+      ],
+      "descriptionHash": "304209893258"
+    },
+    "w_44d4a5fd": {
+      "name": "Derrick Hut",
+      "status": "unclear",
+      "descriptionHash": "180bf989ef77"
+    },
+    "w_460c8b0c": {
+      "name": "Whitelaw Hut Site",
+      "status": "unclear",
+      "evidence": [
+        "The hut is long gone; the clearing is still used as a camp, with water marked a short way from it."
+      ],
+      "descriptionHash": "bb0cfa195ea4"
+    },
+    "w_466f1382": {
+      "name": "Blue Jacket Campsite",
+      "status": "unclear",
+      "evidence": [
+        "Camp near the Jordan River at Blue Jacket, in old goldfields country.",
+        "River water is close by and untreated, and nights here are warmer than up on the plateau behind."
+      ],
+      "descriptionHash": "8f4d737fb7ce"
+    },
+    "w_4e42de30": {
+      "name": "Taylors Crossing Campsite",
+      "status": "water",
+      "supply": "river",
+      "recordedIn": "description",
+      "evidence": [
+        "Hot in summer, with river water alongside."
+      ],
+      "descriptionHash": "91d54b89b4eb"
+    },
+    "w_53bd0a46": {
+      "name": "Buenba Flat South #1",
+      "status": "water",
+      "supply": "creek",
+      "recordedIn": "description",
+      "evidence": [
+        "Creek water alongside, and flats like this hold cold air overnight."
+      ],
+      "descriptionHash": "b0b066ae4719"
+    },
+    "w_5445ab41": {
+      "name": "Stronachs Campsite",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "It sits high above the river, with no water at the site."
+      ],
+      "descriptionHash": "5dece3063ee7"
+    },
+    "w_56397749": {
+      "name": "Youngs Hut",
+      "status": "unclear",
+      "descriptionHash": "37bea1d4f630"
+    },
+    "w_5690f0a9": {
+      "name": "Disappointment Spur Hut",
+      "status": "unclear",
+      "descriptionHash": "b34c19c2f186"
+    },
+    "w_5a16e979": {
+      "name": "Macalister Springs",
+      "status": "water",
+      "supply": "spring",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "The spring is the water, and it is untreated."
+      ],
+      "descriptionHash": "c66af1c9a272"
+    },
+    "w_5b29deff": {
+      "name": "Cleve Cole Hut",
+      "status": "unclear",
+      "descriptionHash": "2dbb8d5b8b5c"
+    },
+    "w_5dde2c99": {
+      "name": "Fiddlers Green",
+      "status": "unclear",
+      "evidence": [
+        "The hut's creek is the marked water, and it can be low late in summer."
+      ],
+      "descriptionHash": "9500a2557f56"
+    },
+    "w_61282266": {
+      "name": "Millers Hut",
+      "status": "unclear",
+      "evidence": [
+        "Small hut on the plains of northern Kosciuszko, reached on a side trip, with a creek alongside."
+      ],
+      "descriptionHash": "ffd1c970b568"
+    },
+    "w_64766767": {
+      "name": "Schlink Hut",
+      "status": "unclear",
+      "evidence": [
+        "High and exposed, with creek water close by."
+      ],
+      "descriptionHash": "4c6f0aacce41"
+    },
+    "w_64ace111": {
+      "name": "South Selwyn",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Camp at South Selwyn in the Barry Mountains, beside the tank of the same name."
+      ],
+      "descriptionHash": "e1887179ea0f"
+    },
+    "w_64c3cb5a": {
+      "name": "Low Saddle",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "No water at the saddle — the nearest marked source is a couple of kilometres further on."
+      ],
+      "descriptionHash": "48e59f945775"
+    },
+    "w_6569e958": {
+      "name": "Twins Track 2",
+      "status": "unclear",
+      "evidence": [
+        "The water here is the tank back at the first camp or the creek further along the track."
+      ],
+      "descriptionHash": "8dd5e3aab6e5"
+    },
+    "w_69ba7f83": {
+      "name": "O'Keefes Hut",
+      "status": "unclear",
+      "evidence": [
+        "There is creek water nearby and camping outside the hut, which is kept as a shelter."
+      ],
+      "descriptionHash": "b23a3048ff02"
+    },
+    "w_6bcdd5a3": {
+      "name": "Barry Saddle Campsite",
+      "status": "unreliable",
+      "supply": "tank",
+      "note": "The tank is the only water, and its level varies.",
+      "recordedIn": "description",
+      "evidence": [
+        "Camp at Barry Saddle beside the tank, the usual break after the Viking.",
+        "The tank is the only water, and its level varies."
+      ],
+      "descriptionHash": "d999a0a00ded"
+    },
+    "w_6d75df8f": {
+      "name": "Middle Ridge Rd",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "Flat ground with vehicle access; the nearest marked water is at the creek crossings back down the road."
+      ],
+      "descriptionHash": "aae1374e06c4"
+    },
+    "w_6eb22ab8": {
+      "name": "Near Mt Whitelaw",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "No marked water here."
+      ],
+      "descriptionHash": "21cb1094e609"
+    },
+    "w_6fbc75bf": {
+      "name": "Broken Dam Hut",
+      "status": "unclear",
+      "evidence": [
+        "A simple grazing-era shelter with a creek nearby, and camping outside."
+      ],
+      "descriptionHash": "960ef6788a99"
+    },
+    "w_72c22192": {
+      "name": "Bob's Hut",
+      "status": "unclear",
+      "evidence": [
+        "Hut site in the ranges north of the Jordan River."
+      ],
+      "descriptionHash": "ab58fb5376e6"
+    },
+    "w_72d65596": {
+      "name": "Hellfire Creek Campsite",
+      "status": "unreliable",
+      "supply": "creek",
+      "treatment": "untreated",
+      "note": "The creek is seasonal and the water untreated.",
+      "recordedIn": "description",
+      "evidence": [
+        "The creek is seasonal and the water untreated."
+      ],
+      "descriptionHash": "d248e3d2d267"
+    },
+    "w_7628cc94": {
+      "name": "Orroral Homestead",
+      "status": "unclear",
+      "descriptionHash": "6ee1b7b599f7"
+    },
+    "w_76602783": {
+      "name": "Wallaces Hut",
+      "status": "unclear",
+      "descriptionHash": "2a8f0e498c2c"
+    },
+    "w_76d23735": {
+      "name": "Consett Stephen Pass",
+      "status": "unclear",
+      "descriptionHash": "b4469990769c"
+    },
+    "w_7def2e75": {
+      "name": "Witzes Hut",
+      "status": "unclear",
+      "descriptionHash": "485207540426"
+    },
+    "w_89010617": {
+      "name": "Sawpit Creek",
+      "status": "unreliable",
+      "supply": "creek",
+      "treatment": "untreated",
+      "note": "The creek is the water: seasonal and untreated.",
+      "recordedIn": "description",
+      "evidence": [
+        "The creek is the water: seasonal and untreated."
+      ],
+      "descriptionHash": "70cfb1887330"
+    },
+    "w_935a025a": {
+      "name": "Anton Anderson Saddle",
+      "status": "unclear",
+      "descriptionHash": "0d9ad2606d0e"
+    },
+    "w_9fba7475": {
+      "name": "Camp Creek",
+      "status": "unreliable",
+      "supply": "creek",
+      "treatment": "untreated",
+      "note": "seasonal, untreated, and often little more than a trickle late in summer",
+      "recordedIn": "description",
+      "evidence": [
+        "The creek is the water: seasonal, untreated, and often little more than a trickle late in summer."
+      ],
+      "descriptionHash": "c68b2236e65c"
+    },
+    "w_a4d33f40": {
+      "name": "Cotter Gap Campsite",
+      "status": "unclear",
+      "evidence": [
+        "Pond Creek nearby is the marked water for the site."
+      ],
+      "descriptionHash": "dcfb74b0213f"
+    },
+    "w_ad459021": {
+      "name": "Tin Hut",
+      "status": "unclear",
+      "descriptionHash": "3b86791b2ff7"
+    },
+    "w_ae9e919d": {
+      "name": "Dibbins Hut",
+      "status": "water",
+      "supply": "river",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Camping on the grassy Cobungra flats by Dibbins Hut, with untreated river water alongside."
+      ],
+      "descriptionHash": "ff9947e255b6"
+    },
+    "w_aea3ff7d": {
+      "name": "Mawsons Hut",
+      "status": "unclear",
+      "descriptionHash": "470118df1d7a"
+    },
+    "w_afd602f5": {
+      "name": "Buckwong Hut",
+      "status": "water",
+      "supply": "creek",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "The creek close by is the water, untreated."
+      ],
+      "descriptionHash": "1372df5f9ea7"
+    },
+    "w_b05ccf04": {
+      "name": "Derschkos Hut",
+      "status": "unclear",
+      "descriptionHash": "4f968dcabf0c"
+    },
+    "w_b26df4e5": {
+      "name": "Ropers Hut",
+      "status": "unclear",
+      "evidence": [
+        "Hut on the northern edge of the Bogong High Plains, at the head of the long descent to Big River, and rebuilt after fire went through this country.",
+        "A creek runs nearby, and its water is untreated."
+      ],
+      "descriptionHash": "464667f31044"
+    },
+    "w_b3bffe54": {
+      "name": "Mt Murray Campsite",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "High, open ground, with no water marked at the site."
+      ],
+      "descriptionHash": "88f569ce8a11"
+    },
+    "w_b403445f": {
+      "name": "Diamantina Hut",
+      "status": "unclear",
+      "descriptionHash": "79d883296ca0"
+    },
+    "w_b4bf950e": {
+      "name": "Black River",
+      "status": "water",
+      "supply": "river",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "The river is alongside, and its water is untreated."
+      ],
+      "descriptionHash": "400be9ff7aff"
+    },
+    "w_b52df981": {
+      "name": "Big River 2",
+      "status": "unclear",
+      "evidence": [
+        "Camping on the Big River flats, the traditional break between the descent off the high plains and the climb up T Spur.",
+        "Low, shaded ground with the river alongside."
+      ],
+      "descriptionHash": "b448538f83af"
+    },
+    "w_b56a1e68": {
+      "name": "Long Plain Homestead",
+      "status": "unclear",
+      "descriptionHash": "8309159aed74"
+    },
+    "w_b607deef": {
+      "name": "Fitzgerald Hut",
+      "status": "unclear",
+      "descriptionHash": "267d8fd736fa"
+    },
+    "w_b6411721": {
+      "name": "Twins Track 1",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "A tank stands close by, and there is no natural water at the site."
+      ],
+      "descriptionHash": "5332fbedfa82"
+    },
+    "w_b6d0a029": {
+      "name": "Kelly Hut",
+      "status": "unclear",
+      "descriptionHash": "8d3276219675"
+    },
+    "w_ba94e335": {
+      "name": "Cowombat Flat",
+      "status": "unclear",
+      "descriptionHash": "608c321330b4"
+    },
+    "w_baa71afa": {
+      "name": "Viking Saddle",
+      "status": "unclear",
+      "evidence": [
+        "Water is marked a few hundred metres away in the saddle."
+      ],
+      "descriptionHash": "c0a1fc28a2ca"
+    },
+    "w_bd9f9e69": {
+      "name": "Honeysuckle Campground",
+      "status": "unclear",
+      "evidence": [
+        "Formal campground at Honeysuckle Creek, on the site of the tracking station that carried the Apollo 11 moonwalk pictures."
+      ],
+      "descriptionHash": "ccc2700ebd5f"
+    },
+    "w_be558f86": {
+      "name": "Dibbins Hut",
+      "status": "water",
+      "supply": "river",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "The river runs alongside and the water is untreated."
+      ],
+      "descriptionHash": "4c4151013141"
+    },
+    "w_c0412b2e": {
+      "name": "Mushroom Rocks",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "Exposed to wind, and no water is marked here."
+      ],
+      "descriptionHash": "e1e0fc7b0d3e"
+    },
+    "w_c0755009": {
+      "name": "Cairn Creek Hut",
+      "status": "unclear",
+      "evidence": [
+        "Small hut in the Big River country below Mt Bogong, away from the main line."
+      ],
+      "descriptionHash": "9044acb7212a"
+    },
+    "w_c21445c6": {
+      "name": "Pockets Hut",
+      "status": "unclear",
+      "descriptionHash": "e119f037f75b"
+    },
+    "w_c28efa5b": {
+      "name": "Catherine Saddle",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "No water is marked at the saddle."
+      ],
+      "descriptionHash": "e5f5452d8eab"
+    },
+    "w_c3e9517c": {
+      "name": "Talbot Hut Site",
+      "status": "unclear",
+      "evidence": [
+        "Snow gums and open plateau country, with water marked a short way from the camp."
+      ],
+      "descriptionHash": "0e4c010b8a70"
+    },
+    "w_c4a62291": {
+      "name": "Horse Camp Hut",
+      "status": "unclear",
+      "descriptionHash": "5335761dd929"
+    },
+    "w_c674312f": {
+      "name": "Bill Jones Hut",
+      "status": "unclear",
+      "descriptionHash": "1d29c0f19d8b"
+    },
+    "w_c976732e": {
+      "name": "Thomson River Campsite",
+      "status": "water",
+      "supply": "river",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Shaded, with untreated river water alongside."
+      ],
+      "descriptionHash": "69e3bd764204"
+    },
+    "w_cb2e8628": {
+      "name": "Magpie Flat Campground",
+      "status": "water",
+      "supply": "creek",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Camping area in the Blue Waterholes country on Cooleman Plain, with vehicle access.",
+        "Open and popular ground; the creek nearby is the water, untreated."
+      ],
+      "descriptionHash": "5cbfa73b1a3c"
+    },
+    "w_d32594f1": {
+      "name": "Murrays Hut Site",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "The hut is gone; the site is still used as a camp and has no marked water."
+      ],
+      "descriptionHash": "9725b7511649"
+    },
+    "w_d52acf87": {
+      "name": "Ryders Huts",
+      "status": "unclear",
+      "descriptionHash": "cfc7d0bef347"
+    },
+    "w_dd25d452": {
+      "name": "Brooks Hut",
+      "status": "unclear",
+      "descriptionHash": "f05b9c73084f"
+    },
+    "w_dda5e4ef": {
+      "name": "Rumpff Saddle",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "Open, exposed, and with no water marked at the saddle itself."
+      ],
+      "descriptionHash": "6b6ddadcc6e6"
+    },
+    "w_df6636cf": {
+      "name": "Cope Hut",
+      "status": "unclear",
+      "evidence": [
+        "Any water nearby is untreated alpine seepage."
+      ],
+      "descriptionHash": "84b3179fe83f"
+    },
+    "w_e5cbc0d2": {
+      "name": "Hainsworth Hut",
+      "status": "water",
+      "supply": "creek",
+      "recordedIn": "description",
+      "evidence": [
+        "The creek beside it is the water, and there is camping outside."
+      ],
+      "descriptionHash": "3ce6e4c4791c"
+    },
+    "w_e749a67a": {
+      "name": "Vallejo Gantner Hut",
+      "status": "unclear",
+      "evidence": [
+        "Distinctive memorial hut at Macalister Springs, one of the best-known huts in the Victorian Alps and a popular side trip."
+      ],
+      "descriptionHash": "1339ba329dd3"
+    },
+    "w_ef93114e": {
+      "name": "Edmondson Hut",
+      "status": "unclear",
+      "descriptionHash": "b7fe7ad62cda"
+    },
+    "w_f09437eb": {
+      "name": "Blowhard Hut",
+      "status": "unclear",
+      "descriptionHash": "d114ef9f2cf7"
+    },
+    "w_f874b459": {
+      "name": "Grey Mare Hut",
+      "status": "unclear",
+      "evidence": [
+        "Water is marked close by."
+      ],
+      "descriptionHash": "b81634922772"
+    },
+    "w_f929176a": {
+      "name": "Seamans Hut",
+      "status": "unclear",
+      "descriptionHash": "86c640817555"
+    },
+    "w_fb477287": {
+      "name": "Old Currango Homestead",
+      "status": "unclear",
+      "descriptionHash": "98ab819424df"
+    },
+    "w_fbeed8e6": {
+      "name": "Tin Mine Huts",
+      "status": "unclear",
+      "descriptionHash": "ca9338e49c2b"
+    },
+    "w_fd92107b": {
+      "name": "Kennedys Hut",
+      "status": "water",
+      "supply": "river",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "The river close by is the water, untreated."
+      ],
+      "descriptionHash": "7fd4e889d11b"
+    }
+  }
+}

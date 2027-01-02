@@ -1,0 +1,172 @@
+{
+  "trailId": "grampians_peaks",
+  "places": {
+    "w_17bbe834": {
+      "name": "Durd Durd Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Like all eleven hike-in campgrounds it has non-flushing toilets, an untreated water tank, a communal shelter or open gathering area and a solar USB charging point; sites are booked and camping fees apply."
+      ],
+      "descriptionHash": "7aa48882ecbf"
+    },
+    "w_4b4022c9": {
+      "name": "Mud-Dadjug Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Like all eleven hike-in campgrounds it has non-flushing toilets, an untreated water tank, a communal shelter or open gathering area and a solar USB charging point; sites are booked and camping fees apply."
+      ],
+      "descriptionHash": "4a723fb1749b"
+    },
+    "w_537c722a": {
+      "name": "Yarram Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Like all eleven hike-in campgrounds: non-flushing toilets, an untreated water tank, a communal shelter or gathering area and USB charging; sites are booked."
+      ],
+      "descriptionHash": "19ed6b8ca692"
+    },
+    "w_57cb3bb0": {
+      "name": "Jimmy Creek Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Parks Victoria campground beside the Wannon River, on a side trip from the trail and next to one of its trailheads, with serviced water tanks at the campground and at the nearby Jimmy Creek Road crossing (untreated)."
+      ],
+      "descriptionHash": "a4c9a2f46008"
+    },
+    "w_5d3f6875": {
+      "name": "Bugiga Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Like all eleven hike-in campgrounds it has non-flushing toilets, an untreated water tank, a communal shelter or open gathering area and a solar USB charging point; sites are booked and camping fees apply."
+      ],
+      "descriptionHash": "3715db3b086d"
+    },
+    "w_6044413a": {
+      "name": "Borough Huts Campground",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "The only water is seasonal rainwater, which is not meant for drinking.",
+        "Workers who maintained Stawell's water supply lived here in the late 1800s."
+      ],
+      "descriptionHash": "5bf6d0523bc7"
+    },
+    "w_7509345a": {
+      "name": "Barigar Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Like all eleven hike-in campgrounds it has non-flushing toilets, an untreated water tank, a communal shelter or open gathering area and a solar USB charging point; sites are booked and camping fees apply."
+      ],
+      "descriptionHash": "53dd6c9dfc9b"
+    },
+    "w_7ed920ea": {
+      "name": "Boundary Gap",
+      "status": "unclear",
+      "descriptionHash": "70367916a77d"
+    },
+    "w_8f72dec2": {
+      "name": "Barri Yalug Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Like all eleven hike-in campgrounds it has non-flushing toilets, an untreated water tank, a communal shelter or open gathering area and a solar USB charging point; sites are booked and camping fees apply."
+      ],
+      "descriptionHash": "b393bf55d097"
+    },
+    "w_8ff5b5e7": {
+      "name": "Halls Gap Caravan Park",
+      "status": "unclear",
+      "descriptionHash": "99ce186c528f"
+    },
+    "w_917b8a2c": {
+      "name": "Werdug Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Like all eleven hike-in campgrounds: non-flushing toilets, an untreated water tank, a communal shelter or gathering area; sites are booked."
+      ],
+      "descriptionHash": "a5b34173bc05"
+    },
+    "w_944fc0e7": {
+      "name": "Wannon Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Like all eleven hike-in campgrounds: non-flushing toilets, an untreated water tank, a communal shelter or gathering area and USB charging; sites are booked."
+      ],
+      "descriptionHash": "7acaef80330c"
+    },
+    "w_9b5865e5": {
+      "name": "Duwul Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Like all eleven hike-in campgrounds it has non-flushing toilets, an untreated water tank, a communal shelter or open gathering area and a solar USB charging point; sites are booked and camping fees apply."
+      ],
+      "descriptionHash": "fe7be6670eb2"
+    },
+    "w_adc054a4": {
+      "name": "Mud Creek bush campsite",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_b305399f": {
+      "name": "Djardji-djawara Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Like all eleven hike-in campgrounds it has non-flushing toilets, an untreated water tank, a communal shelter or open gathering area and a solar USB charging point; sites are booked and camping fees apply."
+      ],
+      "descriptionHash": "57f2e4d7454f"
+    },
+    "w_b33808a7": {
+      "name": "Gar Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Like all eleven hike-in campgrounds: non-flushing toilets, an untreated water tank, a communal shelter or gathering area and USB charging; sites are booked."
+      ],
+      "descriptionHash": "327c5d847546"
+    },
+    "w_dc8e8669": {
+      "name": "Troopers Creek Campground",
+      "status": "unclear",
+      "descriptionHash": "e35744e1664f"
+    },
+    "w_fc015979": {
+      "name": "First Wannon Camp",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    }
+  }
+}

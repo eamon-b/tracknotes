@@ -1616,6 +1616,7 @@ export function enrichVariantWaypoints(
         totalDescent: Math.round(runningDescent),
         variantTrackIndex: visit.trackIndex,
         description: visit.waypoint.description,
+        ...(visit.waypoint.recordedWater ? { recordedWater: visit.waypoint.recordedWater } : {}),
         ...waypointAccess(visit.waypoint),
       });
 

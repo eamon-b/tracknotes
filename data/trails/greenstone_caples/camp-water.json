@@ -1,0 +1,94 @@
+{
+  "trailId": "greenstone_caples",
+  "places": {
+    "w_323f04ab": {
+      "name": "Greenstone Saddle Campsite",
+      "status": "unclear",
+      "descriptionHash": "60719e4f8a16"
+    },
+    "w_6219bbfe": {
+      "name": "McKellar Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "105f5f902d23"
+    },
+    "w_88a5c235": {
+      "name": "McKellar Campsite",
+      "status": "water",
+      "supply": "supply",
+      "note": "campers may use the hut's water and toilets",
+      "recordedIn": "description",
+      "evidence": [
+        "DOC backcountry campsite on the lawn beside the hut, booked year-round; campers may use the hut's water and toilets."
+      ],
+      "descriptionHash": "591f45a97bd5"
+    },
+    "w_9dd8b478": {
+      "name": "Greenstone Campsite",
+      "status": "water",
+      "supply": "supply",
+      "note": "campers may use the hut's water and toilets",
+      "recordedIn": "description",
+      "evidence": [
+        "DOC backcountry campsite on the lawn beside the hut, booked year-round; campers may use the hut's water and toilets."
+      ],
+      "descriptionHash": "591f45a97bd5"
+    },
+    "w_c077abf0": {
+      "name": "Mid Caples Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "97d6fa25ac80"
+    },
+    "w_c14bfb61": {
+      "name": "Upper Caples Hut",
+      "status": "unclear",
+      "descriptionHash": "2c310728cf99"
+    },
+    "w_e066a958": {
+      "name": "Slip Flat Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "2c137433a5fb"
+    },
+    "w_e9c86036": {
+      "name": "Mid Caples Campsite",
+      "status": "water",
+      "supply": "supply",
+      "note": "campers may use the hut's water and toilets",
+      "recordedIn": "description",
+      "evidence": [
+        "DOC backcountry campsite on the lawn beside the hut, booked year-round; campers may use the hut's water and toilets."
+      ],
+      "descriptionHash": "591f45a97bd5"
+    },
+    "w_ea137560": {
+      "name": "Greenstone Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "7c91cfbbbcc8"
+    }
+  }
+}

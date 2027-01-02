@@ -1,0 +1,16 @@
+{
+  "trailId": "royal_coast_track",
+  "places": {
+    "w_abef035e": {
+      "name": "Garie Beach campground",
+      "status": "water",
+      "supply": "supply",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "The shared amenities are at the Garie Beach picnic area, where this point is placed: untreated water, cold beach showers and flush toilets."
+      ],
+      "descriptionHash": "c78f3fe59016"
+    }
+  }
+}

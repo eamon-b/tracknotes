@@ -1,0 +1,22 @@
+{
+  "trailId": "pouakai",
+  "places": {
+    "w_0e42a0da": {
+      "name": "Pouākai Hut",
+      "status": "unclear",
+      "descriptionHash": "9245674dd7f4"
+    },
+    "w_309293cd": {
+      "name": "Holly Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "d66aec0da223"
+    }
+  }
+}

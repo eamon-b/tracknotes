@@ -7,6 +7,7 @@
  */
 
 import type { PlanDirection } from './plan-direction';
+import type { RecordedWater } from './recorded-water';
 import type { WaypointAccess } from './types';
 
 /** Pace preset. Maps to a flat-ground walking speed (km/h). */
@@ -396,11 +397,15 @@ export interface WaterGap {
    * the route.
    */
   distanceKm: number;
-  isDryStretch: boolean; // >= dryStretchThreshold km
+  /** At least the hiker's threshold with no water recorded; not a claim that the ground is dry. */
+  isDryStretch: boolean;
   /** Of `distanceKm`, the walk back to the route from the source it starts at. */
   fromOffTrailKm?: number;
   /** Of `distanceKm`, the walk off the route to the source it ends at. */
   toOffTrailKm?: number;
+  /** What is recorded at either end when it is a hut or campsite, not a water waypoint. */
+  fromRecorded?: RecordedWater;
+  toRecorded?: RecordedWater;
 }
 
 /** Minimal track point shape required by plan calculators. */
@@ -421,4 +426,6 @@ export interface PlanWaypoint extends WaypointAccess {
   lon?: number;
   totalDistance?: number; // cumulative km along trail
   description?: string;
+  /** Water recorded at a hut or campsite (`recorded-water.ts`); absent when none is recorded. */
+  recordedWater?: RecordedWater;
 }

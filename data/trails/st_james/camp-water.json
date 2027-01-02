@@ -1,0 +1,109 @@
+{
+  "trailId": "st_james",
+  "places": {
+    "w_00ab102d": {
+      "name": "Cannibal Gorge Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "2d41340901ea"
+    },
+    "w_1b15a306": {
+      "name": "Magdalen Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "367a01471769"
+    },
+    "w_1f02a668": {
+      "name": "Boyle Flat Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "6356bca19f7c"
+    },
+    "w_4329b042": {
+      "name": "Anne Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "da4bb2062cea"
+    },
+    "w_77b19938": {
+      "name": "Boyle Village Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "254721087af4"
+    },
+    "w_7e47d991": {
+      "name": "Christopher Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "ea66d76fe0d5"
+    },
+    "w_a7b7dcde": {
+      "name": "Christopher (Ada) Cullers Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "3dc35d7267ee"
+    },
+    "w_e8947025": {
+      "name": "Ada Pass Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "e3175f30ecd7"
+    },
+    "w_f0ecb85b": {
+      "name": "Rokeby Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "e800335454ea"
+    }
+  }
+}

@@ -65,6 +65,14 @@ Each trail has its own directory containing:
   The local waypoint editor (`docs/waypoint-editor.md`) edits these entries, and waypoint names, types and positions, from a map, and adds and deletes waypoints;
   the deployed live description editor (`src/web/admin-descriptions.html`) writes the synced text directly, for urgency, and exports it back into this file, which stays the source of truth: an upload overwrites synced text the file does not have.
   a move there carries the waypoint's registry entry with it, so the id survives a move of any distance.
+- `camp-water.json` - What each hut's and campsite's own description says about water, read and classified by hand, keyed by waypoint id (`scripts/lib/camp-water.ts` has the shape).
+  Every hut and campsite of every trail has an entry, on the route or off it: `water`, `unreliable` (seasonal, variable, limited or not guaranteed), `none`, or `unclear`.
+  Only the first two put a `recordedWater` on the waypoint (`@lib/recorded-water`); its type and id never change.
+  Claim water only when the record gives it at the place, or names the water its campers use: a creek or river merely nearby, water marked a short way off, a closed hut or a leaking tank is `unclear`, because a false claim is dangerous and a miss is only inconvenient.
+  A facility list (DOC's, or the one in Te Araroa's upstream descriptions) is better evidence than prose, and OpenStreetMap is never evidence.
+  `evidence` and `note` are verbatim from the description, and `descriptionHash` is of the text that was read: when a description changes (an edit, a DOC refresh, a new `te-araroa-data`), the build warns and claims no water there, and `camp-water.test.ts` fails until somebody reads it again.
+  `npm run review:camp-water` lists what needs reading, and `-- --accept <id>` keeps a verdict when the change was not about water.
+  A live description edit on the comments API does not touch it until the text is committed here.
 - `off-track.json` - Optional, hand-written: the stretches of the main route that are not a formed or marked track (`scripts/lib/trail-off-track-file.ts`, `@lib/off-track`), published as the trail JSON's `offTrackSections`.
   Shape: `{ note?, sections: [{ from, to, kind, note?, source? }] }`, where `kind` is one of `unmarked`, `cross-country`, `river`, `snow`, `glacier`, `scree`, `beach` and `rock-hop`, `note` is the text the apps show (factual, never addressed to the hiker) and `source` says where the tag comes from.
   Each end is a main-route waypoint's stable id (`{ "waypoint": "w_…", "offsetKm"?: n }`, a later pass as `w_…_2`), a coordinate snapped to the main route within 250 m (`{ "lat", "lon" }`, an end only ever after its start), or a km as built (`{ "km" }`);

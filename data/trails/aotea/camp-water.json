@@ -1,0 +1,41 @@
+{
+  "trailId": "aotea",
+  "places": {
+    "w_3de6d081": {
+      "name": "Kaiaraara Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "aeb28f6cc80a"
+    },
+    "w_e6df2f30": {
+      "name": "Mt Heale Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "3ee77b38ce26"
+    },
+    "w_e94aed88": {
+      "name": "The Green Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "475be71176b3"
+    }
+  }
+}

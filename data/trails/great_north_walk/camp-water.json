@@ -1,0 +1,108 @@
+{
+  "trailId": "great_north_walk",
+  "places": {
+    "w_05c28d99": {
+      "name": "Berowra Creek camp",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_062bec0d": {
+      "name": "Crosslands Reserve",
+      "status": "unclear",
+      "descriptionHash": "38e2a6fa1e00"
+    },
+    "w_17b52022": {
+      "name": "Ridge Top Campground",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_1918bd1e": {
+      "name": "Mt Warrawolong Campsite",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_2157c49f": {
+      "name": "Crawford Hut",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_249cb533": {
+      "name": "Walkers Rest Campsite",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_2a5c9800": {
+      "name": "Mooney Mooney (Upper)",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_3715cb03": {
+      "name": "Watagan Headquarters Camping Area",
+      "status": "unclear",
+      "descriptionHash": "2ecb8edcdbe8"
+    },
+    "w_5d2a11ef": {
+      "name": "Stringy Bark Point Campsite",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_602f5fd8": {
+      "name": "Campsite",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_84b62fac": {
+      "name": "Brooklyn Dam Campsite",
+      "status": "unclear",
+      "descriptionHash": "ecff972022d3"
+    },
+    "w_88752b13": {
+      "name": "The Jungo",
+      "status": "unclear",
+      "descriptionHash": "6bcf63fac698"
+    },
+    "w_8f544acc": {
+      "name": "Campsite",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_98e2e6e1": {
+      "name": "Patonga Rest Area",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_af0f77ae": {
+      "name": "Tunks Ridge Campground",
+      "status": "unclear",
+      "evidence": [
+        "Campground on Tunks Ridge in Berowra Valley, on the Benowie walking track, the 27 km of the Great North Walk that follows Berowra Creek from Pennant Hills to Berowra Waters."
+      ],
+      "descriptionHash": "98bd5df8fbae"
+    },
+    "w_afe5e9ce": {
+      "name": "Barraba Campsite",
+      "status": "unclear",
+      "descriptionHash": "00a12e1a5c6a"
+    },
+    "w_dd6c02f8": {
+      "name": "Campsite",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_de32becf": {
+      "name": "Mt Wondabyne Campsite",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "Remote bush campground below Mount Wondabyne in Brisbane Water National Park, on the 23 km Wondabyne to Patonga section.",
+        "Drinking and cooking water is limited or unavailable in this area, and campfires and solid-fuel burners are banned in the park."
+      ],
+      "descriptionHash": "7c4f4c9e3a43"
+    },
+    "w_fda5bda7": {
+      "name": "Palm Grove camping area",
+      "status": "unclear",
+      "descriptionHash": "a83083e4d7cf"
+    }
+  }
+}

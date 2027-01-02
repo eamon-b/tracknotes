@@ -31,16 +31,16 @@ describe('plan-format', () => {
 
 describe('dryStretchBadge', () => {
   it("names the threshold in the hiker's unit", () => {
-    expect(dryStretchBadge(15, 'km')).toBe('Dry ≥ 15 km');
-    expect(dryStretchBadge(15, 'mi')).toBe('Dry ≥ 9.3 mi');
+    expect(dryStretchBadge(15, 'km')).toBe('No water recorded, ≥ 15 km');
+    expect(dryStretchBadge(15, 'mi')).toBe('No water recorded, ≥ 9.3 mi');
   });
 
   it("names the hiker's own threshold, not a fixed one", () => {
-    expect(dryStretchBadge(25, 'km')).toBe('Dry ≥ 25 km');
+    expect(dryStretchBadge(25, 'km')).toBe('No water recorded, ≥ 25 km');
   });
 
   it('keeps the decimal of a threshold set in miles, so it names the figure flagged against', () => {
-    expect(dryStretchBadge(16.1, 'km')).toBe('Dry ≥ 16.1 km');
+    expect(dryStretchBadge(16.1, 'km')).toBe('No water recorded, ≥ 16.1 km');
   });
 });
 

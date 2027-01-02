@@ -69,6 +69,7 @@ import { useGuide } from './GuideContext';
 import { orderedWaypoints } from './guide-trail';
 import { useGuidePositionContext } from './GuidePositionContext';
 import { OffTrackChip } from './OffTrackChip';
+import { waterChipNote } from './water-chip';
 import { formatShortDistance } from './waypoint-filters';
 import { useNavStripChips } from '../navigation/nav-strip';
 
@@ -110,15 +111,15 @@ export function DistanceStrip() {
     const byType = getNextWaypointsByType(currentKm, waypoints, trackPoints, distances, baseKmh);
 
     const items: { key: string; label: string; value: string }[] = [];
-    const push = (key: string, label: string, wd?: WaypointDistance) => {
+    const push = (key: string, label: string, wd?: WaypointDistance, note = '') => {
       if (!wd) return;
       items.push({
         key,
         label,
-        value: `${formatDistance(wd.trailDistanceKm, units)} · ${formatEtaMinutes(wd.etaMinutes)}`,
+        value: `${formatDistance(wd.trailDistanceKm, units)} · ${formatEtaMinutes(wd.etaMinutes)}${note}`,
       });
     };
-    push('water', 'Next water', byType.water);
+    push('water', 'Next water', byType.water, waterChipNote(byType.water?.waypoint, units));
     push('camp', 'Next camp', byType.campsite);
     if (plannedStops) {
       const stop = routeKm == null ? null : nextResupplyStop(plannedStops, routeKm);

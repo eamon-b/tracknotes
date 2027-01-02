@@ -1,0 +1,190 @@
+{
+  "trailId": "hume-and-hovell",
+  "places": {
+    "w_0ea9676b": {
+      "name": "Billy Grace Reserve",
+      "status": "water",
+      "supply": "river",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Open ground close to the Fitzpatrick trackhead; the water is untreated river water."
+      ],
+      "descriptionHash": "a570f9ae295b"
+    },
+    "w_34b4e2f1": {
+      "name": "Munderoo Campsite",
+      "status": "unclear",
+      "evidence": [
+        "creek, toilets"
+      ],
+      "descriptionHash": "5fff47f8e162"
+    },
+    "w_35fe2997": {
+      "name": "Tin Mines Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "tank water, covered picnic area"
+      ],
+      "descriptionHash": "582fe599195b"
+    },
+    "w_3668bb18": {
+      "name": "Table Top Park",
+      "status": "water",
+      "supply": "supply",
+      "recordedIn": "description",
+      "evidence": [
+        "water, toilets"
+      ],
+      "descriptionHash": "46d98d09948a"
+    },
+    "w_3908730d": {
+      "name": "Windy Point",
+      "status": "unclear",
+      "descriptionHash": "cf4298d7e25d"
+    },
+    "w_4cf83e0b": {
+      "name": "C? Bowna rest area",
+      "status": "unclear",
+      "evidence": [
+        "Rest area near Bowna on the Lake Hume side of the track."
+      ],
+      "descriptionHash": "ede8fc4bb511"
+    },
+    "w_4f55061e": {
+      "name": "Barrois Campsite",
+      "status": "unclear",
+      "descriptionHash": "b6648b03222d"
+    },
+    "w_55db99d3": {
+      "name": "Micalong Creek Campsite",
+      "status": "unclear",
+      "descriptionHash": "b6648b03222d"
+    },
+    "w_62879a43": {
+      "name": "Ben Smith Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "It has a hut with a raised sleeping platform, a water tank, a barbecue and a pit toilet; camping is free with no booking."
+      ],
+      "descriptionHash": "975ace747122"
+    },
+    "w_66f41d32": {
+      "name": "Browns Creek Campsite",
+      "status": "unreliable",
+      "supply": "creek",
+      "treatment": "untreated",
+      "note": "untreated, and low late in a dry season",
+      "recordedIn": "description",
+      "evidence": [
+        "Basic bush camping, with the creek as the water source — untreated, and low late in a dry season."
+      ],
+      "descriptionHash": "e79635260d60"
+    },
+    "w_76fbcba2": {
+      "name": "Log Bridge Creek Campsite",
+      "status": "unclear",
+      "descriptionHash": "b6648b03222d"
+    },
+    "w_8a843bdc": {
+      "name": "Captain Campsite",
+      "status": "unclear",
+      "descriptionHash": "281d5f4e886d"
+    },
+    "w_8b042405": {
+      "name": "Yellowin Forest Park",
+      "status": "unclear",
+      "descriptionHash": "a6525ccd7a07"
+    },
+    "w_bbb3637c": {
+      "name": "The Hole",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "small lean to, no toilets or water"
+      ],
+      "descriptionHash": "17a13ce3f4dd"
+    },
+    "w_c18b2dee": {
+      "name": "Lankeys Creek Campsite",
+      "status": "unclear",
+      "evidence": [
+        "creek, shelter, campsites, toilet"
+      ],
+      "descriptionHash": "e23a9e10d112"
+    },
+    "w_c393582e": {
+      "name": "Buddong Falls",
+      "status": "unclear",
+      "descriptionHash": "3cddbd3ecd3e"
+    },
+    "w_cc5807a7": {
+      "name": "Buddong Hut",
+      "status": "unclear",
+      "evidence": [
+        "hut, creek, no toilets"
+      ],
+      "descriptionHash": "d1246884f1df"
+    },
+    "w_d7f3dcf9": {
+      "name": "Blowering Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "tank, dam water, toilet, covered picnic area"
+      ],
+      "descriptionHash": "c486d758c191"
+    },
+    "w_e8b9bf53": {
+      "name": "Mannus Campsite",
+      "status": "unclear",
+      "evidence": [
+        "creek, toilets, covered picnic, BBQ"
+      ],
+      "descriptionHash": "09909c8142c3"
+    },
+    "w_f1d70ad9": {
+      "name": "Junction Campsite",
+      "status": "unclear",
+      "evidence": [
+        "creek, toilets, covered picnic table"
+      ],
+      "descriptionHash": "181903d9affc"
+    },
+    "w_f65adcad": {
+      "name": "Samuel Bollard Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "tank water, toilets, covered picnic area"
+      ],
+      "descriptionHash": "2e78486173c7"
+    },
+    "w_fadc709c": {
+      "name": "Mannus Lake Campsite",
+      "status": "unclear",
+      "evidence": [
+        "Campsite beside Mannus Lake with toilets; the lake is the water source.",
+        "The lake has recurring blue-green algae blooms (Snowy Valleys Council declared red alerts in March 2023 and November 2025), during which the water is toxic to people and animals."
+      ],
+      "descriptionHash": "92ec8e97ebc0"
+    },
+    "w_fe7d1507": {
+      "name": "Paddys River Dam Campsite",
+      "status": "water",
+      "supply": "dam",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "The water comes from the dam and is untreated."
+      ],
+      "descriptionHash": "314762995cc8"
+    }
+  }
+}

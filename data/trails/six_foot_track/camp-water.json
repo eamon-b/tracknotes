@@ -1,0 +1,49 @@
+{
+  "trailId": "six_foot_track",
+  "places": {
+    "w_760a564c": {
+      "name": "Old Ford Reserve",
+      "status": "unclear",
+      "evidence": [
+        "Campground just north of the Megalong Road bridge over Megalong Creek, about 500 m from where the track crosses the road.",
+        "It has a wheelchair-accessible toilet, plenty of level ground for tents and access to the creek."
+      ],
+      "descriptionHash": "79c27ff0864e"
+    },
+    "w_7a3dec9e": {
+      "name": "Coxs River Camp Area",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Water is from a rainwater tank or the river, both untreated."
+      ],
+      "descriptionHash": "b52cabc2a2c9"
+    },
+    "w_9f949f0b": {
+      "name": "Black Range Camp Ground",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "untreated",
+      "note": "Its rainwater tank usually holds water, though long dry spells and vandalism have emptied it",
+      "recordedIn": "description",
+      "evidence": [
+        "Its rainwater tank usually holds water, though long dry spells and vandalism have emptied it, and the water is untreated."
+      ],
+      "descriptionHash": "30d5a299352a"
+    },
+    "w_d38267f2": {
+      "name": "Alum Creek Campground",
+      "status": "unreliable",
+      "supply": "creek",
+      "note": "Water is normally in Alum Creek and in Little River, which the road fords about 750 m on, except in long dry spells.",
+      "recordedIn": "description",
+      "evidence": [
+        "Water is normally in Alum Creek and in Little River, which the road fords about 750 m on, except in long dry spells.",
+        "Past Little River the road climbs the Black Range with no water until the Black Range tank."
+      ],
+      "descriptionHash": "4ad7c7db5f0a"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "trailId": "holdsworth_jumbo",
+  "places": {
+    "w_0a3aa67c": {
+      "name": "Holdsworth Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "d4663b6714c0"
+    },
+    "w_12691358": {
+      "name": "Atiwhakatu Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "b185c7230fdc"
+    },
+    "w_4eb8ae76": {
+      "name": "Jumbo Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "053011019f29"
+    },
+    "w_b5b6f547": {
+      "name": "Powell Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "7f0369da09e1"
+    }
+  }
+}

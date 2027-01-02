@@ -1,0 +1,65 @@
+{
+  "trailId": "kepler",
+  "places": {
+    "w_79a3658e": {
+      "name": "Brod Bay Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "ba8b3ea8bc61"
+    },
+    "w_88c960e7": {
+      "name": "Luxmore Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "f149a0d08c79"
+    },
+    "w_a1610c21": {
+      "name": "Iris Burn Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "be35b6665567"
+    },
+    "w_a4a52dde": {
+      "name": "Moturau Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "4941f794aa9e"
+    },
+    "w_d472a738": {
+      "name": "Iris Burn Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "d20e912e526e"
+    }
+  }
+}

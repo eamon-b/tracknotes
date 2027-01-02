@@ -1,0 +1,136 @@
+{
+  "trailId": "great_ocean_walk",
+  "places": {
+    "w_05ba9e18": {
+      "name": "Parker Hill Campground",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "Bring your own drinking water as there is none provided."
+      ],
+      "descriptionHash": "535d774290e8"
+    },
+    "w_126350b0": {
+      "name": "Elliot Ridge Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Facilities include: two untreated rainwater tanks, two composting toilets, a three-sided shelter with camp table and seating, 8 individual hike-in campsites with a limit of 3 people per site."
+      ],
+      "descriptionHash": "5bc92c60a0c7"
+    },
+    "w_36031f7b": {
+      "name": "Johanna Beach Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Facilities include: two untreated rainwater tanks, composting toilet, a three-sided shelter with camp table and seating."
+      ],
+      "descriptionHash": "91154f903149"
+    },
+    "w_440abb96": {
+      "name": "Aire River East Campground",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "Be self-sufficient with drinking water as there is none provided."
+      ],
+      "descriptionHash": "f99d3b81b78c"
+    },
+    "w_59e0e02c": {
+      "name": "Princetown Campground",
+      "status": "unclear",
+      "descriptionHash": "ed637725aeeb"
+    },
+    "w_6415b3da": {
+      "name": "Aire River West Campground",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "Be self-sufficient with drinking water as there is none provided."
+      ],
+      "descriptionHash": "cb10608936e8"
+    },
+    "w_6e7b530d": {
+      "name": "Blanket Bay Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "note": "taps providing limited tank rainwater",
+      "recordedIn": "description",
+      "evidence": [
+        "Facilities include: communal fireplaces with hotplates and picnic tables, pit toilets and a taps providing limited tank rainwater."
+      ],
+      "descriptionHash": "8cca83f98941"
+    },
+    "w_845c9017": {
+      "name": "Ryans Den Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Facilities include: two untreated rainwater tanks, a composting toilet, a three-sided shelter with camp table and seating."
+      ],
+      "descriptionHash": "21d850b6a4d2"
+    },
+    "w_ad70bcac": {
+      "name": "Cape Otway Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Facilities include: two untreated rainwater tanks, two composting toilets, a three-sided shelter with camp table and seating."
+      ],
+      "descriptionHash": "0e2ea61fe72c"
+    },
+    "w_b69047f7": {
+      "name": "Aire River Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Facilities include: an untreated rainwater tanks, a three-sided shelter with camp table and seating."
+      ],
+      "descriptionHash": "9ecc7b59a91b"
+    },
+    "w_d7a29ffc": {
+      "name": "Johanna Beach Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "note": "taps providing limited tank rainwater",
+      "recordedIn": "description",
+      "evidence": [
+        "Facilities include: composting toilets and a taps providing limited tank rainwater."
+      ],
+      "descriptionHash": "977a530fc9bf"
+    },
+    "w_f6271d4d": {
+      "name": "Devils Kitchen Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Facilities include: two untreated rainwater tanks, a composting toilet with a view, a three-sided shelter with camp table and seating."
+      ],
+      "descriptionHash": "bd9b7fc19a04"
+    },
+    "w_fb886c34": {
+      "name": "Blanket Bay Hike-in Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Facilities include: an untreated rainwater tanks, a three-sided shelter with camp table and seating, toliets and untreated rainwater available in the nearby car-based campground."
+      ],
+      "descriptionHash": "d51990d4223a"
+    }
+  }
+}

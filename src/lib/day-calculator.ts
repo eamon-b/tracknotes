@@ -21,7 +21,8 @@ import {
 import type { ElevationPoint } from './track-geometry';
 import { routeBreakStarts } from './route-breaks';
 import type { RouteBreak } from './trail-types';
-import { isAccessWaypoint, isWaterWaypoint } from './waypoint-taxonomy';
+import { isWaterPlace } from './recorded-water';
+import { isAccessWaypoint } from './waypoint-taxonomy';
 import type { WaypointAccess } from './types';
 
 /** Trail shape accepted by computeDays (subset of the full Trail interfaces). */
@@ -317,12 +318,12 @@ export function kmAtHours(index: TimeIndex, fromKm: number, targetHours: number,
 
 /**
  * Count water sources between two km positions on the trail.
- * Membership is the water family in `waypoint-taxonomy`.
+ * Membership is `isWaterPlace`: a water waypoint, or a hut or camp with water recorded.
  */
 export function countWaterSources(startKm: number, endKm: number, waypoints: PlanWaypoint[]): number {
   return waypoints.filter(wp => {
     const km = wp.totalDistance ?? 0;
-    return isWaterWaypoint(wp.type) && km > startKm && km <= endKm;
+    return isWaterPlace(wp) && km > startKm && km <= endKm;
   }).length;
 }
 

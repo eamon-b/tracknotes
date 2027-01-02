@@ -1,0 +1,717 @@
+{
+  "trailId": "heysen",
+  "places": {
+    "w_00c67cb1": {
+      "name": "Baderloo ‘walk-in’ site",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Walk-in site with a small shelter that catches rain for a water tank, a bench, a camping platform and a toilet, 18.8 km from Spalding."
+      ],
+      "descriptionHash": "888bdbf2cfdb"
+    },
+    "w_010a2412": {
+      "name": "Hallett Railway Station",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "It has bunks, a combustion stove, a kitchen sink, a water tank and a toilet, but no electricity, and is kept locked with a combination lock."
+      ],
+      "descriptionHash": "5f6c3c0a84d4"
+    },
+    "w_01564388": {
+      "name": "Huppatz Hut",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Bunks, untreated tank water, a fireplace, a table and a toilet."
+      ],
+      "descriptionHash": "2e4eb4727463"
+    },
+    "w_0551d8a0": {
+      "name": "Tinjella Hut (adjacent to Jacks Paddock)",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "It sleeps up to ten, with an open fireplace and a toilet shared with Jacks Paddock; its rainwater is not suitable for drinking."
+      ],
+      "descriptionHash": "a0257e1ce609"
+    },
+    "w_0c0b61f1": {
+      "name": "Tourilie Gorge hut",
+      "status": "unclear",
+      "evidence": [
+        "A restored hut in Caroona Creek Conservation Park with no facilities and no overnight use.",
+        "The old rusted water tank beside it has been replaced with a new one."
+      ],
+      "descriptionHash": "7b9a84330e3c"
+    },
+    "w_0c57e230": {
+      "name": "Chalks Campground",
+      "status": "water",
+      "supply": "tap",
+      "recordedIn": "description",
+      "evidence": [
+        "ForestrySA campground in Mount Crawford Forest with a shelter, town water, fireplaces, picnic tables and a toilet."
+      ],
+      "descriptionHash": "2bba55f71d63"
+    },
+    "w_17e91abb": {
+      "name": "Stony Creek ‘walk-in’ site",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "The shelter and water tank that stood here were lost after fire in May 2025, so there is no water."
+      ],
+      "descriptionHash": "e00ba0414f89"
+    },
+    "w_18100965": {
+      "name": "Parachilna Gorge Camping",
+      "status": "unclear",
+      "evidence": [
+        "Camping spots up and down Parachilna Gorge on public land, many on the banks of Parachilna Creek.",
+        "The nearest water is the trailhead tank, often drawn down by vehicle traffic, or the walk-in site's tank 500 m south."
+      ],
+      "descriptionHash": "5e5ec0da8a40"
+    },
+    "w_19dc110d": {
+      "name": "Kurri Ngawanthi / Creek ‘walk in’ site",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Ten tent pads, a shelter with a sink, waterless toilets and rainwater tanks; the water is untreated, and rangers top up the supply."
+      ],
+      "descriptionHash": "06774bf4e53a"
+    },
+    "w_2054b331": {
+      "name": "Acraman Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "note": "National Parks cannot guarantee the water's quality or supply",
+      "recordedIn": "description",
+      "evidence": [
+        "It has four sites, a long-drop toilet and a water tank at the toilet block, but National Parks cannot guarantee the water's quality or supply."
+      ],
+      "descriptionHash": "ce62987a03d7"
+    },
+    "w_22920dd1": {
+      "name": "Youngoona Campsite",
+      "status": "unclear",
+      "evidence": [
+        "Campground in Ikara-Flinders Ranges National Park at the eastern end of Brachina Gorge Road, where Oraparinna Creek joins Enorama Creek."
+      ],
+      "descriptionHash": "322c95ee4ca6"
+    },
+    "w_273b2eb2": {
+      "name": "Aroona campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "note": "National Parks cannot guarantee the water's quality or supply",
+      "recordedIn": "description",
+      "evidence": [
+        "13 sites, a long-drop toilet and a water tank at the toilet block, but National Parks cannot guarantee the water's quality or supply."
+      ],
+      "descriptionHash": "4471a2f9991c"
+    },
+    "w_33bcba8a": {
+      "name": "Mount Brown Bush Camp",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "No water tank near the trail, and bookings are required."
+      ],
+      "descriptionHash": "1c11d3f2b61a"
+    },
+    "w_3753da0b": {
+      "name": "Inman Valley town campsite",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Campsite beside the Inman Valley Memorial Hall, across the road from the general store, with a tent pad near the toilet block and a water tank; the tank water is untreated."
+      ],
+      "descriptionHash": "e501199abb74"
+    },
+    "w_37b9b2d5": {
+      "name": "Whistling Trig Tank",
+      "status": "unclear",
+      "evidence": [
+        "A small shelter over a water tank, with a bench, on a windy, exposed site near the wind farms, 22.5 km from Hallett and 26 km from Spalding.",
+        "As of December 2026 the tank is leaking and awaiting replacement; the Friends recorded it at 4% of capacity on 28 September 2026."
+      ],
+      "descriptionHash": "9c026b1f434f"
+    },
+    "w_3a4b2997": {
+      "name": "Cobbler Hill Camp Site",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "It has a shelter, a water tank, fireplaces and a toilet, and the tank water is untreated."
+      ],
+      "descriptionHash": "b64dea37aab4"
+    },
+    "w_3af0f071": {
+      "name": "Rossiters Hut",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Walk-in hut in Mount Crawford Forest reserved for hikers, with bunks, untreated tank water, a fireplace and a toilet."
+      ],
+      "descriptionHash": "f95f0c363d99"
+    },
+    "w_3be34ab5": {
+      "name": "Webb Gap",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "A shelter with an untreated water tank and bench, and a camping platform."
+      ],
+      "descriptionHash": "2ef12e7e2803"
+    },
+    "w_3d8a9223": {
+      "name": "Curnows Hut",
+      "status": "unclear",
+      "descriptionHash": "314783fb3093"
+    },
+    "w_41f1b560": {
+      "name": "Black Jack Hut",
+      "status": "water",
+      "supply": "tank",
+      "note": "The rainwater tank and toilet are at the campsite 200 m west, by the old shelter.",
+      "recordedIn": "description",
+      "evidence": [
+        "The rainwater tank and toilet are at the campsite 200 m west, by the old shelter."
+      ],
+      "descriptionHash": "ee7cde57a6d4"
+    },
+    "w_425a6e39": {
+      "name": "Mt Arden South ‘walk-in’ site",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Walk-in campsite with a small shelter that catches rain for the Hunken Tank, named for the Friends walk leader Geoff Hunken.",
+        "A second campsite 250 m north, on Arden Vale station and a 4WD track, has a barbecue, table and chairs but no water."
+      ],
+      "descriptionHash": "f18023c31143"
+    },
+    "w_4382f414": {
+      "name": "Yanyanna Hut",
+      "status": "water",
+      "supply": "supply",
+      "recordedIn": "description",
+      "evidence": [
+        "Basic hut in Ikara-Flinders Ranges National Park with water, a fireplace and a camping platform."
+      ],
+      "descriptionHash": "a80e2a8ae70e"
+    },
+    "w_45a922a3": {
+      "name": "Rocky Paddock Campground",
+      "status": "unclear",
+      "evidence": [
+        "ForestrySA campground in Mount Crawford Forest with a shelter, water, fireplaces, picnic tables and a toilet."
+      ],
+      "descriptionHash": "56d7a756b096"
+    },
+    "w_5062515b": {
+      "name": "Calabrinda Creek ‘walk-in’ site",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Walk-in campsite with tank water, a small shelter and a toilet."
+      ],
+      "descriptionHash": "e6c05b8538bf"
+    },
+    "w_53ab3c7c": {
+      "name": "Old Mt Bryan East School",
+      "status": "water",
+      "supply": "supply",
+      "recordedIn": "description",
+      "evidence": [
+        "Two bedrooms with bunks, a lounge, a kitchen with a sink and slow-combustion stove, water and a toilet; kept locked with a combination lock."
+      ],
+      "descriptionHash": "ba36fec29647"
+    },
+    "w_54059587": {
+      "name": "Marschalls Hut",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Bunks, a platform, untreated tank water, a fireplace and a toilet."
+      ],
+      "descriptionHash": "721a6193239b"
+    },
+    "w_55a36e15": {
+      "name": "Beetaloo ‘walk-in’ site (Southern Boundary Track)",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Walk-in site with a walkers' platform and a rainwater tank, put in in October 2021 when the nearby Beetaloo Creek site closed."
+      ],
+      "descriptionHash": "3ebb8dd3e721"
+    },
+    "w_5cdf6af5": {
+      "name": "Camping at Greenock Oval",
+      "status": "water",
+      "supply": "tap",
+      "recordedIn": "description",
+      "evidence": [
+        "There are basic facilities including a toilet, and town water from several taps."
+      ],
+      "descriptionHash": "303c46d765da"
+    },
+    "w_5d96d963": {
+      "name": "Wandallah Creek ‘Walk in’ Shelter",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Walk-in shelter with a water tank, toilet and camping platform, rebuilt in 2024 by Friends volunteers with the local landholder."
+      ],
+      "descriptionHash": "e8774d49ba48"
+    },
+    "w_5dc453f8": {
+      "name": "Waitpinga camp site",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Campground in Newland Head Conservation Park with a hut, a shelter at the picnic area, a water tank and a toilet; the tank water is untreated."
+      ],
+      "descriptionHash": "88d35e56e07f"
+    },
+    "w_624896fd": {
+      "name": "The Racecourse Camp",
+      "status": "unclear",
+      "evidence": [
+        "Backpacking campsite in Mount Remarkable National Park, close to Grays Hut, where the water tanks and toilet are."
+      ],
+      "descriptionHash": "0bc30e3c9887"
+    },
+    "w_64050645": {
+      "name": "Burra Creek Gorge Reserve (Worlds End)",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "The Friends list no water here; the Worlds End walk-in site, with a tank, is about 1 km further north."
+      ],
+      "descriptionHash": "ac80461a86b9"
+    },
+    "w_647ba9c6": {
+      "name": "Waukarie Creek/Mt Brown North ‘walk-in’ site",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Walk-in campsite in Mount Brown Conservation Park with a small shelter and a water tank."
+      ],
+      "descriptionHash": "29bf427bd462"
+    },
+    "w_64909c66": {
+      "name": "Old School House",
+      "status": "unclear",
+      "evidence": [
+        "The old Mount Crawford school, which ran from 1909 to 1936, now a ForestrySA hut with bunks for ten, a fireplace, water, seating, lighting and a toilet."
+      ],
+      "descriptionHash": "1faab7b03f3f"
+    },
+    "w_663bca99": {
+      "name": "Mayo Hut",
+      "status": "water",
+      "supply": "supply",
+      "recordedIn": "description",
+      "evidence": [
+        "It has bunks, a fireplace, a table and seating, water and a toilet, with no vehicle access."
+      ],
+      "descriptionHash": "6737937ad118"
+    },
+    "w_69980790": {
+      "name": "Warren Gorge",
+      "status": "water",
+      "supply": "supply",
+      "recordedIn": "description",
+      "evidence": [
+        "Flinders Ranges Council campground in Warren Gorge, with campsites, toilets and water."
+      ],
+      "descriptionHash": "84f3db4a6d1d"
+    },
+    "w_7c9a0d0c": {
+      "name": "The Dutchman Hut",
+      "status": "unclear",
+      "evidence": [
+        "Hut in The Dutchmans Stern Conservation Park with bunks, a sink, a wood heater, lighting and water; flush toilets are in the shearing shed next door, with room to camp in front."
+      ],
+      "descriptionHash": "9e267c733755"
+    },
+    "w_82a87596": {
+      "name": "Mt Elm ‘walk-in’ site",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Walk-in campsite with a shelter, a water tank and a toilet."
+      ],
+      "descriptionHash": "608e0f11ac92"
+    },
+    "w_843382b5": {
+      "name": "Eyre Depot",
+      "status": "unreliable",
+      "supply": "tank",
+      "note": "the shelter tank's level is known only from walkers' reports",
+      "recordedIn": "description",
+      "evidence": [
+        "Walk-in site with two water tanks, a basic shelter, a toilet and a camping platform.",
+        "It lies in the rain shadow on the western side of the ranges; the toilet's tank is monitored remotely, but the shelter tank's level is known only from walkers' reports."
+      ],
+      "descriptionHash": "ae3e26fa984e"
+    },
+    "w_85eb1c33": {
+      "name": "Trig Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Campground in Deep Creek National Park with a shelter at the picnic area, a water tank, fireplaces and a toilet.",
+        "The tank water is untreated."
+      ],
+      "descriptionHash": "57888495a561"
+    },
+    "w_86032707": {
+      "name": "Smith Hill",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Small walk-in site with a shelter, a water tank, a bench and a walkers' platform, with room for two or three tents.",
+        "The tank water is untreated."
+      ],
+      "descriptionHash": "92fd4327564e"
+    },
+    "w_8a67a214": {
+      "name": "Spalding Oval",
+      "status": "unclear",
+      "descriptionHash": "a3be8d082085"
+    },
+    "w_8cdc414e": {
+      "name": "Woodhouse Activity Centre",
+      "status": "water",
+      "supply": "supply",
+      "recordedIn": "description",
+      "evidence": [
+        "Scouts campsite at 37 Spring Gully Road, Piccadilly, with toilets, showers and water, and a bunkhouse and chalet as well as tent sites."
+      ],
+      "descriptionHash": "a2188a930b51"
+    },
+    "w_90e6cbb2": {
+      "name": "Marrabel ‘Walk-in’ site",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Walk-in site at the Marrabel Rodeo Grounds, corner of Main Road 45 and Tarnma Road, set up in 2021: an untreated water tank, a walkers' platform, a picnic table and a toilet."
+      ],
+      "descriptionHash": "69a7e9281d81"
+    },
+    "w_96dafb81": {
+      "name": "Trezona Campsite",
+      "status": "unreliable",
+      "supply": "tank",
+      "note": "National Parks cannot guarantee the water's quality or supply",
+      "recordedIn": "description",
+      "evidence": [
+        "15 sites, a long-drop toilet and a water tank at the toilet block, but National Parks cannot guarantee the water's quality or supply."
+      ],
+      "descriptionHash": "fa2f359b9453"
+    },
+    "w_99b44500": {
+      "name": "Old Shed – Main Camp – Caroona Creek Conservation Park",
+      "status": "water",
+      "supply": "supply",
+      "recordedIn": "description",
+      "evidence": [
+        "Main camp in Caroona Creek Conservation Park, with a large shed, a campsite, water and a toilet."
+      ],
+      "descriptionHash": "a8dfcf8d3646"
+    },
+    "w_9bca3df9": {
+      "name": "Catninga Shed",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "The water tank beside it is open to all walkers, a joint project of the farmer, the Friends, the DEW and the CFS."
+      ],
+      "descriptionHash": "b3a53996ff94"
+    },
+    "w_9d29f990": {
+      "name": "Chookarloo Campground",
+      "status": "water",
+      "supply": "supply",
+      "recordedIn": "description",
+      "evidence": [
+        "ForestrySA campground in Kuitpo Forest with a shelter, water, fireplaces, tables, seating and a toilet."
+      ],
+      "descriptionHash": "613c21d87ece"
+    },
+    "w_9f4c59f3": {
+      "name": "Red Range ‘walk-in’ site",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "It has a small shelter that catches rain for a water tank, a camping platform and a toilet."
+      ],
+      "descriptionHash": "fb1e888c0fe2"
+    },
+    "w_9ffd4a36": {
+      "name": "Worlds End ‘walk-in’ site",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Walk-in site midway between the Burra Gorge campground on Burra Creek and Ernedale Road, with a shelter, a water tank and a bench, finished in September 2012.",
+        "The tank water is untreated."
+      ],
+      "descriptionHash": "c4073c40aa43"
+    },
+    "w_a7961ea5": {
+      "name": "Lights Hummocks Reserve",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Walk-in site on a parcel of Crown land about 1 km west of the corner of Black Joes and Bridge roads, Allendale North, with a water tank and a platform built in November 2019.",
+        "The tank water is untreated."
+      ],
+      "descriptionHash": "95874ce2e926"
+    },
+    "w_ab245cf6": {
+      "name": "Buckaringa North ‘walk-in’ site",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Walk-in campsite with a rainwater tank, a very basic small shelter that catches the rain, and a camping platform."
+      ],
+      "descriptionHash": "abb4b1db3c45"
+    },
+    "w_af3e11f1": {
+      "name": "Grays Hut",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Hut in Mount Remarkable National Park with sleeping benches, beside a large shelter, two water tanks and a toilet."
+      ],
+      "descriptionHash": "0afaa3e91510"
+    },
+    "w_b7644849": {
+      "name": "Rocky Creek Hut & ‘Walk in’ site",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "The rainwater is not suitable for drinking."
+      ],
+      "descriptionHash": "74f9c90d23ba"
+    },
+    "w_bc550aab": {
+      "name": "Centennial Drive",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "A three-sided shelter with a fireplace, picnic tables, a pit toilet and untreated rainwater."
+      ],
+      "descriptionHash": "bacaf9e4387a"
+    },
+    "w_be4d28bb": {
+      "name": "Wuldi Krikin Ngawanthi / Eagle Waterhole ‘walk-in’ site",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Ten tent pads, a shelter with seating and a sink, waterless toilets and rainwater tanks; the water is untreated, and rangers top up the supply."
+      ],
+      "descriptionHash": "7f4de0f54ab4"
+    },
+    "w_bf2c754a": {
+      "name": "Caroona Creek ‘walk-in’ site",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Walk-in site in Caroona Creek Conservation Park with a shelter, a rainwater tank and a toilet."
+      ],
+      "descriptionHash": "8b8659a3a975"
+    },
+    "w_c300cbdf": {
+      "name": "Parachilna Gorge ‘walk-in’ site",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Walk-in site about 500 m south of the Parachilna Gorge trailhead, with a basic shelter around a bench and a water tank.",
+        "It was set up in 2013 because the trailhead tank, which vehicles can reach, is often drawn down."
+      ],
+      "descriptionHash": "4a1ea89efe35"
+    },
+    "w_cbc850a9": {
+      "name": "Bowman Hut & ‘walk-in’ site",
+      "status": "water",
+      "supply": "supply",
+      "recordedIn": "description",
+      "evidence": [
+        "Hut and campsite kept by Friends volunteers and reserved for Heysen Trail walkers and Mawson Trail cyclists, with bunks, a fireplace, water and toilets."
+      ],
+      "descriptionHash": "e30cdb95f5d7"
+    },
+    "w_ce96eb39": {
+      "name": "Go-Cart Track Shelter",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, water tank and campsite in Telowie Gorge Conservation Park, part of Wapma Thura–Southern Flinders Ranges National Park."
+      ],
+      "descriptionHash": "3148f2ed2d93"
+    },
+    "w_cf5386d5": {
+      "name": "Robinson Hill ‘walk-in’ site",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "A small shelter, an untreated water tank, a toilet and a small platform."
+      ],
+      "descriptionHash": "a81d8217654c"
+    },
+    "w_d6d1bbcb": {
+      "name": "Hiskeys Hut",
+      "status": "water",
+      "supply": "supply",
+      "recordedIn": "description",
+      "evidence": [
+        "Bunks in two rooms, a table, a sink, a fireplace, water, a toilet and a camping platform."
+      ],
+      "descriptionHash": "a375d1cc16ad"
+    },
+    "w_d72b6c8c": {
+      "name": "Yapari Ngawanthi / Cliffs ‘walk-in’ site",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Ten tent pads, a shelter with seating and a sink, waterless toilets and rainwater tanks; the water is untreated, and rangers top up the supply."
+      ],
+      "descriptionHash": "d179791456c8"
+    },
+    "w_d80be5bc": {
+      "name": "Ippinitchie Campground",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Campground on the edge of the former Wirrabara Forest, near Wirrabara, with ten sites along Ippinitchie Creek, a water tank and a drop toilet."
+      ],
+      "descriptionHash": "c34ed28443cd"
+    },
+    "w_e90489ef": {
+      "name": "Murray Town campsite",
+      "status": "unclear",
+      "descriptionHash": "12c8137cc8f2"
+    },
+    "w_e9197479": {
+      "name": "Wilcolo campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "note": "National Parks cannot guarantee the water's quality or supply",
+      "recordedIn": "description",
+      "evidence": [
+        "A long-drop toilet and a rainwater tank, but National Parks cannot guarantee the water's quality or supply."
+      ],
+      "descriptionHash": "22728cd28082"
+    },
+    "w_ebe3a7cc": {
+      "name": "Scotts Shelter",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Walk-in campsite in Mount Crawford Forest reserved for hikers, with a shelter and a water tank; the tank water is untreated."
+      ],
+      "descriptionHash": "518c6db41487"
+    },
+    "w_f1db2a42": {
+      "name": "Middlesight Water Hut",
+      "status": "water",
+      "supply": "supply",
+      "recordedIn": "description",
+      "evidence": [
+        "Open hut in Ikara-Flinders Ranges National Park with basic sleeping platforms, water, a fireplace and a camping platform."
+      ],
+      "descriptionHash": "ceee0d920f95"
+    },
+    "w_f694954f": {
+      "name": "Grandad’s ‘walk-in’ site (South Cudlee Creek)",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Bush campsite in Mount Crawford Forest with a fire pit, stone table, walkers' platform, small shelter and an untreated rainwater tank."
+      ],
+      "descriptionHash": "51f17fe69bc4"
+    },
+    "w_f6a01b19": {
+      "name": "Natunyuru Ngawanthi / Sand Dunes ‘walk-in’ camp site",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Ten tent pads, a shelter with seating and a sink, waterless toilets and rainwater tanks; the water is untreated, and rangers top up the supply."
+      ],
+      "descriptionHash": "0018a40884c3"
+    },
+    "w_f6ff09a5": {
+      "name": "Tapanappa Camp Site",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Campground in Deep Creek National Park with a water tank, fireplaces and a toilet, next to the Cliffs hike-in site.",
+        "The tank water is untreated."
+      ],
+      "descriptionHash": "bdc1882b3767"
+    }
+  }
+}

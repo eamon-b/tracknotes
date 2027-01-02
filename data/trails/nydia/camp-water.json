@@ -1,0 +1,17 @@
+{
+  "trailId": "nydia",
+  "places": {
+    "w_6fa63c0f": {
+      "name": "Nydia Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "1253d9207344"
+    }
+  }
+}

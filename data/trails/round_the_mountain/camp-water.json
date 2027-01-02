@@ -1,0 +1,93 @@
+{
+  "trailId": "round_the_mountain",
+  "places": {
+    "w_4a2c86e3": {
+      "name": "Mangaehuehu Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "0ef9a9c15b38"
+    },
+    "w_4aafd809": {
+      "name": "Mangaturuturu Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "eb3505b9bbee"
+    },
+    "w_5db590c7": {
+      "name": "Whakapapa Holiday Park (WHP)",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "treated",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from tap - treated"
+      ],
+      "descriptionHash": "c7588f291696"
+    },
+    "w_65228d41": {
+      "name": "Waihohonu Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "57d9ae834b78"
+    },
+    "w_d82462d1": {
+      "name": "Blyth Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "ea18f68bec60"
+    },
+    "w_eaf2b06f": {
+      "name": "Whakapapaiti Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "91d119b53f00"
+    },
+    "w_f4d2db16": {
+      "name": "Waihohonu Campsite",
+      "status": "unclear",
+      "descriptionHash": "189e58bc2cb0"
+    },
+    "w_fe910d40": {
+      "name": "Rangipo Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "44219427fffc"
+    }
+  }
+}

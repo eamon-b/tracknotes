@@ -28,6 +28,7 @@ import {
 // in an attribute value as in a text node. That matters here: `linkifyText`
 // puts a description's links inside `href="…"`, and imported GPX supplies
 // every waypoint name, type and description on this page.
+import { isWaterPlace, type RecordedWater, type WaterPlace } from '@lib/recorded-water';
 import { escapeHtml } from '../web-utils';
 import { debounce, loadGeneratedTrail, niceAxisTicks } from './viewer-utils';
 import { linkifyText } from '../linkify-text';
@@ -102,6 +103,7 @@ interface Waypoint extends WaypointAccess {
   totalAscent?: number;
   totalDescent?: number;
   description?: string;
+  recordedWater?: RecordedWater;
   trackIndex?: number;
 }
 
@@ -172,6 +174,7 @@ interface OffTrailWaypoint {
   lon: number;
   type?: string;
   description?: string;
+  recordedWater?: RecordedWater;
   distanceFromTrail: number; // meters
 }
 
@@ -505,11 +508,13 @@ type PlaceFamily = WaypointFamily | 'sleep';
 type WaypointFilter = 'all' | PlaceFamily;
 
 /**
- * Whether a type belongs to a filter's family. "Camps & huts" is the planner's
- * overnight places without the towns, which are under food & resupply.
+ * Whether a place belongs to a filter's family. "Camps & huts" is the planner's
+ * overnight places without the towns, which are under food & resupply; water
+ * takes in a hut or camp with water recorded at it, as the planner does.
  */
-function matchesFilter(type: string | undefined, family: PlaceFamily): boolean {
-  return family === 'sleep' ? isOvernightWaypoint(type, { includeTowns: false }) : matchesWaypointFamily(type, family);
+function matchesFilter(place: WaterPlace & { type?: string }, family: PlaceFamily): boolean {
+  if (family === 'sleep') return isOvernightWaypoint(place.type, { includeTowns: false });
+  return family === 'water' ? isWaterPlace(place) : matchesWaypointFamily(place.type, family);
 }
 
 let waypointFilter: WaypointFilter = 'all';
@@ -524,7 +529,7 @@ const FILTER_LABELS: Record<WaypointFilter, string> = {
 
 /** Noun for the things a family filter shows, for the summary line. */
 const FILTER_NOUNS: Record<PlaceFamily, { one: string; many: string }> = {
-  water: { one: 'water source', many: 'water sources' },
+  water: { one: 'place with water recorded', many: 'places with water recorded' },
   resupply: { one: 'resupply point', many: 'resupply points' },
   sleep: { one: 'camp or hut', many: 'camps and huts' },
 };
@@ -887,7 +892,7 @@ function cumulativeDelta(to: number | undefined, from: number | undefined): numb
 function computeWaypointLegs(waypoints: Waypoint[], filter: WaypointFilter): WaypointLeg[] {
   const visible = waypoints
     .map((wp, waypointIndex) => ({ wp, waypointIndex }))
-    .filter(({ wp }) => filter === 'all' || matchesFilter(wp.type, filter));
+    .filter(({ wp }) => filter === 'all' || matchesFilter(wp, filter));
 
   if (filter === 'all') {
     return visible.map(({ wp, waypointIndex }) => ({
@@ -929,7 +934,7 @@ function computeWaypointLegs(waypoints: Waypoint[], filter: WaypointFilter): Way
  * average describe. The **longest** figure is deliberately wider than that: for
  * water it also considers the walk from the start to the first source and from
  * the last source to the end of the trail, because those are carries you make
- * too — reporting "longest dry stretch" while ignoring a 120 km tail after the
+ * too — reporting the longest stretch while ignoring a 120 km tail after the
  * last tank would be actively misleading. `trailLengthKm` supplies the end
  * position; pass 0 or omit it when it is unknown and the bounding stretches are
  * simply left out.
@@ -937,7 +942,7 @@ function computeWaypointLegs(waypoints: Waypoint[], filter: WaypointFilter): Way
 function summariseLegs(legs: WaypointLeg[], family: PlaceFamily, trailLengthKm = 0): string {
   const noun = FILTER_NOUNS[family];
   if (legs.length === 0) {
-    return `No ${noun.many} on this trail.`;
+    return family === 'water' ? 'No water recorded on this trail.' : `No ${noun.many} on this trail.`;
   }
   // A single resupply point really has nothing to measure. A single water
   // source still does: the dry walk in to it and the dry walk out.
@@ -987,7 +992,7 @@ function summariseLegs(legs: WaypointLeg[], family: PlaceFamily, trailLengthKm =
     null
   );
   if (longest) {
-    const label = family === 'water' ? 'longest dry stretch' : 'longest leg';
+    const label = family === 'water' ? 'longest stretch with no water recorded' : 'longest leg';
     parts.push(`${label} ${longest.km.toFixed(1)} km (${longest.from} → ${longest.to})`);
   }
   if (measured > 0) {
@@ -2556,7 +2561,7 @@ function renderWaypoints(
   // point has no position along the track, so no honest leg can be derived.
   const allOffTrail = offTrailWaypoints || [];
   const offTrail = isFiltered
-    ? allOffTrail.map((wp, index) => ({ wp, index })).filter(({ wp }) => matchesFilter(wp.type, filter))
+    ? allOffTrail.map((wp, index) => ({ wp, index })).filter(({ wp }) => matchesFilter(wp, filter))
     : allOffTrail.map((wp, index) => ({ wp, index }));
 
   function renderOffTrailRow(wp: OffTrailWaypoint, index: number): string {
@@ -2887,7 +2892,7 @@ function exportDatasheet(trail: Trail): void {
 
   // Off-trail waypoints stay visible under a filter (a spring 200 m off-trail is
   // a real water source), so they stay in the export — filtered to the family.
-  const offTrail = (trail.offTrailWaypoints || []).filter(wp => !isFiltered || matchesFilter(wp.type, filter));
+  const offTrail = (trail.offTrailWaypoints || []).filter(wp => !isFiltered || matchesFilter(wp, filter));
   if (offTrail.length > 0) {
     lines.push('');
     lines.push('# Off-Trail Waypoints');

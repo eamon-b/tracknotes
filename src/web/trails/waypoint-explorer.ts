@@ -32,6 +32,7 @@ import {
   type PlaceAt,
   type Section,
 } from '@lib/waypoint-legs';
+import { recordedWaterAt, recordedWaterPhrase } from '@lib/recorded-water';
 import { waypointFamily } from '@lib/waypoint-glyphs';
 import { escapeHtml } from '../web-utils';
 declare const L: typeof Leaflet;
@@ -153,17 +154,22 @@ export function waypointFactsHtml(
   if (wp?.totalDistance == null) return '';
   const line = (need: NextNeed, label: string, value: string) =>
     `<li class="wp-next wp-next-${need}"><span class="wp-next-label">${label}</span> <span>${value}</span></li>`;
-  const link = ({ waypoint, index: at }: PlaceAt<ExplorerWaypoint>, away: string) =>
-    `<button type="button" class="wp-goto" data-goto-index="${at}">${escapeHtml(waypoint.name || 'Unnamed')}</button>${away && ` <span class="wp-next-km">${away}</span>`}`;
+  // A hut is water only because its record says so: say what the record says.
+  const recorded = (need: NextNeed, waypoint: ExplorerWaypoint) => {
+    const water = need === 'water' ? recordedWaterAt(waypoint) : null;
+    return water ? ` <span class="wp-next-km">${escapeHtml(recordedWaterPhrase(water))}</span>` : '';
+  };
+  const link = (need: NextNeed, { waypoint, index: at }: PlaceAt<ExplorerWaypoint>, away: string) =>
+    `<button type="button" class="wp-goto" data-goto-index="${at}">${escapeHtml(waypoint.name || 'Unnamed')}</button>${away && ` <span class="wp-next-km">${away}</span>`}${recorded(need, waypoint)}`;
   const next = nextPlaces(waypoints, index)
     .map(({ need, level, next: ahead, behind }) => {
       const onward = ahead
-        ? link(ahead, shortDistance(ahead.km))
+        ? link(need, ahead, shortDistance(ahead.km))
         : '<span class="wp-next-none">no trail waypoint further on</span>';
       return (
         // First, as the nearer of the two.
-        (level ? line(need, LEVEL_NEED_LABELS[need], link(level, '')) : '') +
-        (behind ? line(need, BEHIND_NEED_LABELS[need], link(behind, `${shortDistance(behind.km)} back`)) : '') +
+        (level ? line(need, LEVEL_NEED_LABELS[need], link(need, level, '')) : '') +
+        (behind ? line(need, BEHIND_NEED_LABELS[need], link(need, behind, `${shortDistance(behind.km)} back`)) : '') +
         line(need, NEXT_NEED_LABELS[need], onward)
       );
     })

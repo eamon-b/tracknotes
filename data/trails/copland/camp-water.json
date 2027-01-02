@@ -1,0 +1,46 @@
+{
+  "trailId": "copland",
+  "places": {
+    "w_02a4dcc7": {
+      "name": "Welcome Flat Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "aad489852c72"
+    },
+    "w_1568ef53": {
+      "name": "Welcome Flat Campsite",
+      "status": "unclear",
+      "descriptionHash": "474d7f75aeb4"
+    },
+    "w_1aa88cc5": {
+      "name": "Architect Creek Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "06498e6b89f8"
+    },
+    "w_66ab5b61": {
+      "name": "Douglas Rock Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "f4b914daa490"
+    }
+  }
+}

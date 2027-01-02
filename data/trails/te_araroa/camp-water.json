@@ -1,0 +1,1510 @@
+{
+  "trailId": "te_araroa",
+  "places": {
+    "w_01793455": {
+      "name": "Wenderholm Regional Park",
+      "status": "unclear",
+      "descriptionHash": "f833696f018f"
+    },
+    "w_017d1750": {
+      "name": "Browning Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "870f0725b254"
+    },
+    "w_02a90331": {
+      "name": "Kiwi Burn Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "bb6dee064261"
+    },
+    "w_03b7d2a6": {
+      "name": "Waiopehu Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "5b2df9a2ed36"
+    },
+    "w_0512a607": {
+      "name": "Downes Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "3c2166eb0b52"
+    },
+    "w_065dceec": {
+      "name": "Twilight Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "2ed8350a4fe6"
+    },
+    "w_08084208": {
+      "name": "Rokeby Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "2b05e1dfc5d3"
+    },
+    "w_0aac13fe": {
+      "name": "Boyle Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "e277f00c28ed"
+    },
+    "w_0c6df037": {
+      "name": "Cannibal Gorge Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "46d251c02be2"
+    },
+    "w_0cbf8461": {
+      "name": "Mid Wairoa Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "870f0725b254"
+    },
+    "w_0d106d93": {
+      "name": "Blackbridge Road Campsite",
+      "status": "water",
+      "supply": "supply",
+      "recordedIn": "description",
+      "evidence": [
+        "Facilities: Water, toilet"
+      ],
+      "descriptionHash": "f438c17222c9"
+    },
+    "w_0fa11df0": {
+      "name": "Martin's Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "19e88eb4f3a2"
+    },
+    "w_136e24b9": {
+      "name": "John Tait Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "d76f9e7e4213"
+    },
+    "w_146b334e": {
+      "name": "Telford Campsite",
+      "status": "unclear",
+      "evidence": [
+        "Facilities: Many tent sites, long drop toilet, stream"
+      ],
+      "descriptionHash": "a9dcf33fcfdd"
+    },
+    "w_18049171": {
+      "name": "Lakehead Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "d76f9e7e4213"
+    },
+    "w_183ece30": {
+      "name": "Pakituhi Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "a2b58a94b870"
+    },
+    "w_186c3735": {
+      "name": "Camerons Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "018bac5babbd"
+    },
+    "w_18fb4b3d": {
+      "name": "Nichols Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "118777d35431"
+    },
+    "w_196e18b9": {
+      "name": "Ambury Regional Park",
+      "status": "unclear",
+      "descriptionHash": "f22b72e7eabc"
+    },
+    "w_1980dc12": {
+      "name": "Mangawaiiti Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "a196f991f5a0"
+    },
+    "w_199fb76d": {
+      "name": "Pāhautea Hut Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "0ae13d6c5937"
+    },
+    "w_1bdc468d": {
+      "name": "West Harper Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "48bb00e4e670"
+    },
+    "w_1c05d832": {
+      "name": "Mingha Bivvy",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "68b52a45a931"
+    },
+    "w_1daa0697": {
+      "name": "Hukatere Lodge Camp",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_1ecc4c1c": {
+      "name": "Aparima Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "74b78a7a95e7"
+    },
+    "w_20a0e831": {
+      "name": "Royal Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "e1dee59ca912"
+    },
+    "w_20b13f8a": {
+      "name": "Starveall Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "0d7e084093a7"
+    },
+    "w_2256f8ff": {
+      "name": "Waitewaewae Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "4b281667de60"
+    },
+    "w_2313983e": {
+      "name": "Whakapapaiti Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "500fc4b788bd"
+    },
+    "w_25702f1d": {
+      "name": "Blue Lake Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "d76f9e7e4213"
+    },
+    "w_25aa8e9a": {
+      "name": "Mangapurua Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "a196f991f5a0"
+    },
+    "w_297d7ffa": {
+      "name": "Red Hills Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "deace2d3a57f"
+    },
+    "w_2bf1a610": {
+      "name": "Kerr Bay Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "treated",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - treated, suitable for drinking"
+      ],
+      "descriptionHash": "91b5177634ff"
+    },
+    "w_2c2ca254": {
+      "name": "Puketī Recreation Area Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "4e0ef5eedf54"
+    },
+    "w_2dbfea50": {
+      "name": "Upper Mangatawhiri Campground",
+      "status": "unclear",
+      "descriptionHash": "17a6e7183e86"
+    },
+    "w_2e381cdc": {
+      "name": "Ongarue Campsite",
+      "status": "unclear",
+      "descriptionHash": "dae1ce597b2c"
+    },
+    "w_31b837ad": {
+      "name": "Crooked Spur Hut",
+      "status": "unclear",
+      "descriptionHash": "e078e5c70e34"
+    },
+    "w_35b0f38d": {
+      "name": "Pāhautea Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "e350af7ad5d4"
+    },
+    "w_35f0b885": {
+      "name": "Porters Creek Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "870f0725b254"
+    },
+    "w_3912fa61": {
+      "name": "Lagoon Saddle A Frame Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "e4111391213b"
+    },
+    "w_3a15d31c": {
+      "name": "Ada Pass Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "46d251c02be2"
+    },
+    "w_3a762496": {
+      "name": "Hacket Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "870f0725b254"
+    },
+    "w_3b84b234": {
+      "name": "Mangapurua Trig Campsite",
+      "status": "unclear",
+      "descriptionHash": "ca59d62eba7d"
+    },
+    "w_3e4551f2": {
+      "name": "Greenstone Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "97632f1d6c64"
+    },
+    "w_3faccf7c": {
+      "name": "Fern Burn Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "1d1a5c53d057"
+    },
+    "w_40bb4666": {
+      "name": "Manuka Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "7d93e2844d40"
+    },
+    "w_43aad799": {
+      "name": "Te Matawai Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "db294aa069b2"
+    },
+    "w_493948e8": {
+      "name": "Bealey Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "03152b6f719e"
+    },
+    "w_49dc04c4": {
+      "name": "Lake Middleton Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "def275719790"
+    },
+    "w_4b370e41": {
+      "name": "Double Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "7d93e2844d40"
+    },
+    "w_4b4de82e": {
+      "name": "Klondyke Corner Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "e54810571c20"
+    },
+    "w_4d1f3f9b": {
+      "name": "Kaniwhaniwha Campsite",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "999bd48e07bf"
+    },
+    "w_4d513899": {
+      "name": "Slaty Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "0d7e084093a7"
+    },
+    "w_51bc1557": {
+      "name": "Makene Road Campsite",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_52c23353": {
+      "name": "Boyle Flat Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "f47243d2532d"
+    },
+    "w_532b5b93": {
+      "name": "Taipo Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "98bd194708a5"
+    },
+    "w_53590e4f": {
+      "name": "Greenstone Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "0887feb1b945"
+    },
+    "w_594558f2": {
+      "name": "Tarn Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "2d1b2946a969"
+    },
+    "w_59a13d3e": {
+      "name": "Kinloch Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "20907e6f50f6"
+    },
+    "w_5a6790f7": {
+      "name": "Christopher (Ada) Cullers Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "eb7853e6a90e"
+    },
+    "w_5cb64a4d": {
+      "name": "Hope Kiwi Lodge",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "b71094291b6f"
+    },
+    "w_5ef17ecb": {
+      "name": "Tin Hut (Private)",
+      "status": "unclear",
+      "descriptionHash": "452bbbb08cee"
+    },
+    "w_636f4605": {
+      "name": "Whakahoro Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "004f5dc58749"
+    },
+    "w_63c69a27": {
+      "name": "Johnsons Campsite",
+      "status": "unclear",
+      "descriptionHash": "98738331005d"
+    },
+    "w_68ff69e9": {
+      "name": "Macetown Campsite",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "042d086b56c7"
+    },
+    "w_6ae29612": {
+      "name": "Comyns Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "7d93e2844d40"
+    },
+    "w_6bafe467": {
+      "name": "Upper Travers Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "d76f9e7e4213"
+    },
+    "w_6bfa1117": {
+      "name": "Tīeke Marae/kāinga Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "a196f991f5a0"
+    },
+    "w_6fa8c8b5": {
+      "name": "Trustpower Campsite",
+      "status": "unclear",
+      "descriptionHash": "dae1ce597b2c"
+    },
+    "w_7274a0bd": {
+      "name": "Lower Mangatawhiri Campsite",
+      "status": "unclear",
+      "descriptionHash": "17a6e7183e86"
+    },
+    "w_7473df70": {
+      "name": "Hope Halfway Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "fe5197f86509"
+    },
+    "w_7567ce0a": {
+      "name": "Hamilton Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "95005ab710c5"
+    },
+    "w_75e75ebb": {
+      "name": "Ngaporo Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "a196f991f5a0"
+    },
+    "w_76718e46": {
+      "name": "Camp Bay Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "0c116db960cb"
+    },
+    "w_77c8bfd6": {
+      "name": "Mavora Lakes Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "e69599b74c7c"
+    },
+    "w_7cf8abd2": {
+      "name": "West Sabine Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "d76f9e7e4213"
+    },
+    "w_7dc05ba4": {
+      "name": "Anne Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "f782d45585aa"
+    },
+    "w_7f6eae45": {
+      "name": "Top Tīmaru Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "139ca1c4a7c6"
+    },
+    "w_80978c31": {
+      "name": "Roses Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "1d1a5c53d057"
+    },
+    "w_80c940ed": {
+      "name": "Locke Stream Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "d102a44aacf3"
+    },
+    "w_83697cd4": {
+      "name": "Goat Pass Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "1a5a787d8a73"
+    },
+    "w_83a544c7": {
+      "name": "Cowshed Bay Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "52582e837c2a"
+    },
+    "w_85fdd964": {
+      "name": "Mangaturuturu Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "500fc4b788bd"
+    },
+    "w_860f57a7": {
+      "name": "Nikau Bay",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_86555200": {
+      "name": "East Ahuriri Hut",
+      "status": "unclear",
+      "descriptionHash": "5a6646213ba6"
+    },
+    "w_8a260f09": {
+      "name": "Moturimu Shelter",
+      "status": "unclear",
+      "descriptionHash": "30a33015107d"
+    },
+    "w_8bcdf310": {
+      "name": "Middy Creek Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "c1369da0cff3"
+    },
+    "w_8e308def": {
+      "name": "Repeater Campground",
+      "status": "unclear",
+      "descriptionHash": "17a6e7183e86"
+    },
+    "w_9190d1ee": {
+      "name": "Black Rock Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "c668dadf4134"
+    },
+    "w_91b31390": {
+      "name": "Mangaehuehu Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "500fc4b788bd"
+    },
+    "w_920d8d64": {
+      "name": "Christopher Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "f782d45585aa"
+    },
+    "w_9272bdc0": {
+      "name": "Puketī Forest Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "c3ef52f2b91c"
+    },
+    "w_932ce554": {
+      "name": "Stodys Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "e9845e2c7634"
+    },
+    "w_9425d2f8": {
+      "name": "Peel Forest Campground",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "6b407b70fee3"
+    },
+    "w_94ff0f13": {
+      "name": "Old Man Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "2d1b2946a969"
+    },
+    "w_971efc3a": {
+      "name": "Boielles Campsite",
+      "status": "water",
+      "supply": "supply",
+      "recordedIn": "description",
+      "evidence": [
+        "Facilities: 15 non powered sites, Toilets (flush), water, cooking shelter"
+      ],
+      "descriptionHash": "332d3386a87f"
+    },
+    "w_9be88682": {
+      "name": "Magdalen Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "7e32a88520dc"
+    },
+    "w_9c77d14a": {
+      "name": "Mangatepopo Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "3b85cdd42c1c"
+    },
+    "w_9d04a180": {
+      "name": "Dracophyllum Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "7e21e872a813"
+    },
+    "w_9d8e6ad0": {
+      "name": "Mangatepopo Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "0ce9e2e1ffcc"
+    },
+    "w_9fa4e7e8": {
+      "name": "John Coull Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "ffbc8eb83d6e"
+    },
+    "w_a14e70b2": {
+      "name": "Pelorus Bridge Campground",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "treated",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - treated, suitable for drinking"
+      ],
+      "descriptionHash": "6697bbe96037"
+    },
+    "w_a19b7e6c": {
+      "name": "The Bluff Campsite",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_a27b8a5d": {
+      "name": "Rocks Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "2d1b2946a969"
+    },
+    "w_a36aeba3": {
+      "name": "Upper Deception Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "a4bee1fc5cc4"
+    },
+    "w_a7f34a3a": {
+      "name": "Pylon Campsite",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_a8b9e21c": {
+      "name": "Speargrass Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "f60b02ebd1b1"
+    },
+    "w_abc0a3e9": {
+      "name": "Captains Creek Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "c1369da0cff3"
+    },
+    "w_ae84f4c9": {
+      "name": "Bog Inn Hut",
+      "status": "unclear",
+      "recordedIn": "description",
+      "evidence": [
+        "Access: DOC says Tihoi and Bog Inn Roads are closed and the hut cannot be reached on foot or by vehicle using them, and the track between Mt Pureora and Bog Inn is no longer maintained.",
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "c3021e209868"
+    },
+    "w_b3583cb1": {
+      "name": "Tīeke Marae/kāinga",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "ffbc8eb83d6e"
+    },
+    "w_b44655eb": {
+      "name": "Twelve Mile Delta Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "01c2b3c8ce33"
+    },
+    "w_b4af64b2": {
+      "name": "Mangapapa Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "a196f991f5a0"
+    },
+    "w_b872fc8c": {
+      "name": "Millblock Campsite",
+      "status": "unclear",
+      "descriptionHash": "b87df10bf0b1"
+    },
+    "w_bd7f0d6f": {
+      "name": "Piropiro Campsite",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "3635e4b5598d"
+    },
+    "w_c149f7a7": {
+      "name": "Top Wairoa Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "870f0725b254"
+    },
+    "w_c179937d": {
+      "name": "Hunters Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "0d7e084093a7"
+    },
+    "w_c3172b8e": {
+      "name": "Harper Pass Bivvy",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "fe5197f86509"
+    },
+    "w_c73076dd": {
+      "name": "Pines Campsite",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_c942676d": {
+      "name": "Hurunui Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "bcdbc03c5a21"
+    },
+    "w_c94c121f": {
+      "name": "Ngaherenga Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "8755a9ed52ef"
+    },
+    "w_c982e1f0": {
+      "name": "Waiau Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "2c86fdd75ca9"
+    },
+    "w_caecceed": {
+      "name": "A Frame Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "a3384af406a2"
+    },
+    "w_cc0bfb57": {
+      "name": "Ian and Franks Hut",
+      "status": "unclear",
+      "descriptionHash": "69b59c1c8c58"
+    },
+    "w_ccdb38ab": {
+      "name": "Camp Stream Hut",
+      "status": "unclear",
+      "descriptionHash": "5e5893754000"
+    },
+    "w_cdc7be26": {
+      "name": "Mosley's Campsite",
+      "status": "unclear",
+      "descriptionHash": "3b1cd1134d54"
+    },
+    "w_ce2377fd": {
+      "name": "Remiger Road Campsite",
+      "status": "unclear",
+      "descriptionHash": "09bed0f761d1"
+    },
+    "w_cef4a256": {
+      "name": "Mt Rintoul Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "2d1b2946a969"
+    },
+    "w_d31fb20b": {
+      "name": "Stone Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "e1dee59ca912"
+    },
+    "w_d440ef20": {
+      "name": "Coldwater Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "236e3bb89ef5"
+    },
+    "w_d79ed0fc": {
+      "name": "Blyth Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "500fc4b788bd"
+    },
+    "w_d7feac34": {
+      "name": "Waorahi Campsite",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_d811a871": {
+      "name": "Rangipo Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "500fc4b788bd"
+    },
+    "w_db2033c3": {
+      "name": "Ohauora Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "a196f991f5a0"
+    },
+    "w_dc233067": {
+      "name": "Bettjemann Campsite",
+      "status": "unclear",
+      "descriptionHash": "ca59d62eba7d"
+    },
+    "w_dd2deed1": {
+      "name": "Mangahuia Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "fc522373111f"
+    },
+    "w_de69bc33": {
+      "name": "Boundary Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "4413dac6850e"
+    },
+    "w_df63c59c": {
+      "name": "Careys Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "01c7efb0a72a"
+    },
+    "w_e1005b8e": {
+      "name": "Lower Princhester Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "056e4645457e"
+    },
+    "w_e1815ca7": {
+      "name": "Kiwi Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "85b5c659895a"
+    },
+    "w_e1953b5c": {
+      "name": "Davies Bay Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "caa87586741a"
+    },
+    "w_e2cf128e": {
+      "name": "Bay of Many Coves Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "caa87586741a"
+    },
+    "w_e331db1c": {
+      "name": "Highland Creek Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "1d1a5c53d057"
+    },
+    "w_e3ea32f8": {
+      "name": "Waihohonu Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "46fb50a0ccbb"
+    },
+    "w_e5233375": {
+      "name": "Uretiti Beach Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "treated",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - treated, suitable for drinking"
+      ],
+      "descriptionHash": "cb372c5fec97"
+    },
+    "w_e6534874": {
+      "name": "Lower Wairaki Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "8c0798ecb3ae"
+    },
+    "w_f43eb413": {
+      "name": "Slip Flat Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "42836ebeba77"
+    },
+    "w_f49110a4": {
+      "name": "Schoolhouse Bay Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "c668dadf4134"
+    },
+    "w_f4d3521e": {
+      "name": "Parawai Lodge",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "4b281667de60"
+    },
+    "w_f858d5d7": {
+      "name": "Waihohonu Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "16158cd02684"
+    },
+    "w_f9732c80": {
+      "name": "Lagoon Saddle Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from stream"
+      ],
+      "descriptionHash": "aa9b0ff43fe5"
+    },
+    "w_fb98fbab": {
+      "name": "Mangawhai Heads Holiday Park",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_fc2fd9c6": {
+      "name": "John Coull Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "a196f991f5a0"
+    },
+    "w_fd83eed4": {
+      "name": "Mangatangi Trig Campground",
+      "status": "unclear",
+      "descriptionHash": "17a6e7183e86"
+    },
+    "w_fe18de79": {
+      "name": "Sabine Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "f60b02ebd1b1"
+    },
+    "w_fe1f4947": {
+      "name": "Hurunui No. 3 Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "Water from tap - not treated, boil before use"
+      ],
+      "descriptionHash": "bcdbc03c5a21"
+    },
+    "w_fe806009": {
+      "name": "Turnbull's (Big Dam) Hut",
+      "status": "unclear",
+      "descriptionHash": "95713a04e8a0"
+    }
+  }
+}

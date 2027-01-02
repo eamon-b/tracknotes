@@ -12,6 +12,7 @@ import {
   DESCRIPTIONS_FILENAME,
   loadCuratedDescriptions,
 } from './lib/waypoint-descriptions.js';
+import { applyCampWater, CAMP_WATER_FILENAME, readCampWaterFile } from './lib/camp-water.js';
 import { countDuplicatePois, countSelfDuplicatePois, markSelfDuplicatePois } from '../src/lib/poi-dedup.js';
 import { countNoiseByReason } from '../src/lib/poi-noise.js';
 import { findDenseStretches, thinUrbanPois } from '../src/lib/poi-urban.js';
@@ -310,8 +311,12 @@ async function processTrail(
     // or km (data/trails/<dir>/off-track.json), resolved on the route built here.
     offTrackSections: readTrailOffTrackFile(trailDir),
 
-    // Curated descriptions are keyed by the ids just assigned.
-    afterWaypointIds: (waypoints, resolvedConfig) => applyTrailDescriptions(trailDir, resolvedConfig, waypoints),
+    // Curated descriptions are keyed by the ids just assigned, and the water
+    // recorded at huts and camps was read from the descriptions they leave.
+    afterWaypointIds: (waypoints, resolvedConfig) => {
+      applyTrailDescriptions(trailDir, resolvedConfig, waypoints);
+      applyTrailCampWater(trailDir, resolvedConfig, waypoints);
+    },
   });
 
   return { ...trail, climate };
@@ -337,6 +342,17 @@ function applyTrailDescriptions(trailDir: string, config: TrailConfig, waypoints
     // enough to mint a new id. Loud, because the prose silently disappears.
     console.warn(`  ⚠ ${unmatchedIds.length} curated description(s) matched no waypoint: ${unmatchedIds.join(', ')}`);
   }
+}
+
+/**
+ * Put the reviewed water of data/trails/<trail>/camp-water.json on the huts and
+ * campsites. A place whose description has changed since it was read, or that
+ * nobody has read, gets none and is named: `camp-water.test.ts` fails on it.
+ */
+function applyTrailCampWater(trailDir: string, config: TrailConfig, waypoints: Waypoint[]): void {
+  const { applied, problems } = applyCampWater(waypoints, readCampWaterFile(trailDir, config.id));
+  if (applied > 0) console.log(`  ✓ Water recorded at ${applied} hut(s) and campsite(s) (${CAMP_WATER_FILENAME})`);
+  for (const problem of problems) console.warn(`  ⚠ ${CAMP_WATER_FILENAME}: ${problem}`);
 }
 
 /**

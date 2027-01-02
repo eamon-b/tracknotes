@@ -19,12 +19,16 @@ import {
   type ElevationPoint,
 } from '@lib/track-geometry';
 import { estimateHikingTime } from '@lib/day-calculator';
+import { recordedWaterAt, type RecordedWater } from '@lib/recorded-water';
 
 /** Minimal waypoint shape needed to rank the next-of-type cards. */
 export interface DistanceWaypoint {
   id?: string;
   name: string;
   type: string;
+  recordedWater?: RecordedWater;
+  /** The walk in to a place off the route, in km. */
+  offTrailKm?: number;
   /** Cumulative distance along the trail in km. */
   totalDistance?: number;
 }
@@ -166,6 +170,9 @@ export function tripAlongTrail(
  * A `teahouse` feeds three buckets at once — on a teahouse trek the lodge is
  * the night's shelter, the next meal and the next water — while its turn-off,
  * like every other, is only the next town.
+ *
+ * A hut or campsite with water recorded at it (`@lib/recorded-water`) feeds the
+ * water bucket as well as its own; the chip says it is the record's.
  */
 type NextWaypointKey = keyof NextWaypointsByType;
 const TYPE_MAPPING: Record<string, NextWaypointKey | readonly NextWaypointKey[]> = {
@@ -215,9 +222,11 @@ export function getNextWaypointsByType<W extends DistanceWaypoint>(
   for (const wd of distances) {
     // Own keys only: a type comes from user GPX, and `<type>constructor</type>`
     // must not index the prototype.
-    if (!Object.prototype.hasOwnProperty.call(TYPE_MAPPING, wd.waypoint.type)) continue;
-    const mapped = TYPE_MAPPING[wd.waypoint.type];
-    const keys: readonly NextWaypointKey[] = typeof mapped === 'string' ? [mapped] : mapped;
+    const mapped = Object.prototype.hasOwnProperty.call(TYPE_MAPPING, wd.waypoint.type)
+      ? TYPE_MAPPING[wd.waypoint.type]
+      : [];
+    const own: readonly NextWaypointKey[] = typeof mapped === 'string' ? [mapped] : mapped;
+    const keys = recordedWaterAt(wd.waypoint) ? [...own, 'water' as const] : own;
     for (const key of keys) {
       if (result[key]) continue;
       if (key === 'town' && plannedIds && !(wd.waypoint.id && plannedIds.has(wd.waypoint.id))) {

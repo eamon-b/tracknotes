@@ -226,7 +226,7 @@ export function DaySplitList({
             <View style={styles.footer}>
               <Text style={[styles.camp, { color: endColor(day, colors) }]}>{endLabel(day)}</Text>
               <Text style={[styles.water, { color: colors.textSecondary }]}>
-                {day.waterSources} water source{day.waterSources === 1 ? '' : 's'}
+                {day.waterSources} {day.waterSources === 1 ? 'place' : 'places'} with water recorded
               </Text>
             </View>
 

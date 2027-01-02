@@ -1,0 +1,73 @@
+{
+  "trailId": "taranaki_around_the_mountain",
+  "places": {
+    "w_0df9f843": {
+      "name": "Holly Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "d66aec0da223"
+    },
+    "w_46b20cb1": {
+      "name": "Kahui Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "fdb325570090"
+    },
+    "w_7359250b": {
+      "name": "Waingongoro Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "3d7d943fb096"
+    },
+    "w_7c78e9e6": {
+      "name": "Maketawa Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "844572da8bb6"
+    },
+    "w_a8f44e03": {
+      "name": "Lake Dive",
+      "status": "unclear",
+      "evidence": [
+        "Camping by Lake Dive with a toilet; the hut burnt down in 2020 and DOC advises boiling the water."
+      ],
+      "descriptionHash": "23e34efc2e44"
+    },
+    "w_d33a06c3": {
+      "name": "Waiaua Gorge Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "ea3e9fc3beca"
+    }
+  }
+}

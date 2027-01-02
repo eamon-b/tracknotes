@@ -1,0 +1,560 @@
+{
+  "trailId": "bibbulmun",
+  "places": {
+    "w_04f58448": {
+      "name": "Hewett's Hill Campsite",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Standard setup: three-sided timber shelter with a sleeping platform, tent sites, pit toilet, picnic table and a rainwater tank.",
+        "Tank water is untreated."
+      ],
+      "descriptionHash": "fd1eeb52ab5c"
+    },
+    "w_07fbb620": {
+      "name": "Parry Beach Campground (paid)",
+      "status": "unclear",
+      "descriptionHash": "5df078cb8085"
+    },
+    "w_08207378": {
+      "name": "Greens Island Campground (non-bibb)",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "There are no facilities and no water."
+      ],
+      "descriptionHash": "5243247cb75e"
+    },
+    "w_0b648a94": {
+      "name": "Shelley Beach Campground (non-bibb)",
+      "status": "unclear",
+      "descriptionHash": "8c222626774c"
+    },
+    "w_0dc56575": {
+      "name": "Nullaki Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, tent sites, toilet and rainwater tank, and no natural water at all."
+      ],
+      "descriptionHash": "d8059f19f754"
+    },
+    "w_0e50da43": {
+      "name": "Gringer Creek Campsite",
+      "status": "unclear",
+      "evidence": [
+        "Camp at Gringer Creek in the forest shortly before the Albany Highway crossing.",
+        "Facilities are basic and the creek is seasonal."
+      ],
+      "descriptionHash": "88aad51aa6b1"
+    },
+    "w_125cb15d": {
+      "name": "Rame Head Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, tent sites, toilet and rainwater tank; the site is exposed to the coastal wind."
+      ],
+      "descriptionHash": "b3a5c61934d5"
+    },
+    "w_25402ab3": {
+      "name": "Gregory Brook Campsite",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Campsite by Gregory Brook in mixed jarrah and karri country, with shelter, tent sites, toilet and tank.",
+        "The brook is seasonal, and water from either source is untreated."
+      ],
+      "descriptionHash": "05b98cb2446d"
+    },
+    "w_2a184480": {
+      "name": "Beraking Campsite",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Jarrah and wandoo forest camp with the standard three-sided shelter, sleeping platform, tent sites, toilet and tank.",
+        "The tank is untreated rainwater and the only water here."
+      ],
+      "descriptionHash": "89acac453a4b"
+    },
+    "w_39205f30": {
+      "name": "Mt Dale Campsite",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "Facilities here are basic and may not include a tank; there is no dependable water."
+      ],
+      "descriptionHash": "fd8f591b32d4"
+    },
+    "w_3d04d500": {
+      "name": "Swamp Oak Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter camp in the forest south of Dwellingup, with sleeping platform, tent sites, toilet and tank."
+      ],
+      "descriptionHash": "027dd24aa965"
+    },
+    "w_40279bd8": {
+      "name": "Dookanelly Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Standard Bibbulmun shelter in the forest, with sleeping platform, tent sites, toilet and rainwater tank."
+      ],
+      "descriptionHash": "641824528495"
+    },
+    "w_411e59f7": {
+      "name": "Beavis Campsite",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Standard Bibbulmun camp in the forest between Donnelly River and Pemberton, with shelter, tent sites, toilet and a rainwater tank.",
+        "The tank is untreated and is the only water here."
+      ],
+      "descriptionHash": "e804444a964a"
+    },
+    "w_45669674": {
+      "name": "Tom Road Campsite",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Forest shelter camp off Tom Road, with sleeping platform, tent sites, toilet and rainwater tank.",
+        "A straightforward overnight stop in tall timber; the tank water is untreated."
+      ],
+      "descriptionHash": "6ebdc9e9b40c"
+    },
+    "w_45856e78": {
+      "name": "Warren Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Sleeping platform, tent sites, toilet and a tank; the river runs close by and its water is untreated."
+      ],
+      "descriptionHash": "04d8558998d8"
+    },
+    "w_461973da": {
+      "name": "Brookton Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Forest shelter camp close to the Brookton Highway crossing, with sleeping platform, tent sites, toilet and rainwater tank."
+      ],
+      "descriptionHash": "f6fa1f8f3063"
+    },
+    "w_507a5399": {
+      "name": "Torbay Campsite",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "untreated",
+      "note": "the water is untreated and the tank can be low late in a dry summer",
+      "recordedIn": "description",
+      "evidence": [
+        "Sleeping platform, tent sites, toilet and rainwater tank; the water is untreated and the tank can be low late in a dry summer."
+      ],
+      "descriptionHash": "432f3a53c8fe"
+    },
+    "w_5373331a": {
+      "name": "Boat Harbour Campsite",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, tent sites, toilet and a rainwater tank; there is no fresh water along this coast, so the untreated tank is the only supply."
+      ],
+      "descriptionHash": "aa796f27622f"
+    },
+    "w_56045bcd": {
+      "name": "Yabberup Campsite",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "untreated",
+      "note": "Tank water is untreated and levels vary.",
+      "recordedIn": "description",
+      "evidence": [
+        "Quiet forest shelter with sleeping platform, tent sites, toilet and rainwater tank, and the first camp out of Collie.",
+        "Tank water is untreated and levels vary."
+      ],
+      "descriptionHash": "f4c938fc7258"
+    },
+    "w_569f8c31": {
+      "name": "Chadoora Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Forest shelter camp in the jarrah south of Mount Wells, with sleeping platform, tent sites, toilet and rainwater tank."
+      ],
+      "descriptionHash": "a0dbe6fe627b"
+    },
+    "w_5b9ae2c1": {
+      "name": "Cosy Corner (non-bibb)",
+      "status": "unclear",
+      "descriptionHash": "fcbef63e5086"
+    },
+    "w_65c040a4": {
+      "name": "Boarding House Campsite",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter camp deep in the karri country, with sleeping platform, tent sites, toilet and a rainwater tank.",
+        "There is no dependable water beyond the tank, which is untreated."
+      ],
+      "descriptionHash": "b9f202b906b5"
+    },
+    "w_69984f1d": {
+      "name": "Grimwade Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Camp in the forest near the old timber settlement of Grimwade, with the usual shelter, tent sites, toilet and tank."
+      ],
+      "descriptionHash": "8bbf22048e41"
+    },
+    "w_70a537b3": {
+      "name": "Blackwood Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter camp above the Blackwood River, with sleeping platform, tent sites, toilet and rainwater tank.",
+        "The river is a genuine watercourse, untreated, and the valley sides are steep either way out."
+      ],
+      "descriptionHash": "69e427c33754"
+    },
+    "w_7bc6c7fd": {
+      "name": "Muttonbird Campsite",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, tent sites, toilet and a tank of untreated rainwater, which is the only water here."
+      ],
+      "descriptionHash": "727510b88b3d"
+    },
+    "w_7bde6dd8": {
+      "name": "Mt Cooke Campsite",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, tent sites, toilet and a tank, which is the only water and is untreated."
+      ],
+      "descriptionHash": "9d7607c8fc25"
+    },
+    "w_7c242c0f": {
+      "name": "Mt Wells Campsite",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Tent sites, toilet and an untreated rainwater tank."
+      ],
+      "descriptionHash": "57113328027b"
+    },
+    "w_7ec14a80": {
+      "name": "William Bay Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, tent sites, toilet and a rainwater tank."
+      ],
+      "descriptionHash": "01dd64966f75"
+    },
+    "w_827a02b9": {
+      "name": "Lake Maringup Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, tent sites, toilet and a tank; the lake water is dark and untreated, and the lake shrinks a long way in a dry year."
+      ],
+      "descriptionHash": "07a165e552b6"
+    },
+    "w_841eb18d": {
+      "name": "Harris Dam Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "It is a drinking-water catchment with access restrictions on the water itself; the campsite tank is the water available here."
+      ],
+      "descriptionHash": "af099dbd7e60"
+    },
+    "w_88aa033f": {
+      "name": "Possum Springs Campsite",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Forest campsite named for springs nearby, with the usual shelter, tent sites, toilet and tank.",
+        "Springs in this country are seasonal; the tank is the only water here and is untreated."
+      ],
+      "descriptionHash": "0b23414e155b"
+    },
+    "w_8bfc21c9": {
+      "name": "Sandpatch Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, tent sites, toilet and rainwater tank — and very little cover from the wind that runs the turbines."
+      ],
+      "descriptionHash": "78268f911b4a"
+    },
+    "w_910756dc": {
+      "name": "Mt Clare Campsite",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Sleeping platform, tent sites, toilet and a tank of untreated rainwater."
+      ],
+      "descriptionHash": "d79fa77315aa"
+    },
+    "w_9a957877": {
+      "name": "White Horse Hills Campsite",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "It is a basic bush site rather than a full Bibbulmun shelter, with no water."
+      ],
+      "descriptionHash": "b9808413a406"
+    },
+    "w_a1a66e95": {
+      "name": "Beedelup Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, tent sites, toilet and rainwater tank; the falls run hard after winter rain and thin out by late summer."
+      ],
+      "descriptionHash": "a7516a6224ef"
+    },
+    "w_ac5bfadb": {
+      "name": "Schafer Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Forest campsite with the usual three-sided shelter, sleeping platform, tent sites, toilet and rainwater tank."
+      ],
+      "descriptionHash": "76b911059707"
+    },
+    "w_aca8b71c": {
+      "name": "West Cape Howe Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, tent sites, toilet and a rainwater tank; the wind here is relentless."
+      ],
+      "descriptionHash": "a8c725980884"
+    },
+    "w_b785b2a4": {
+      "name": "Woolbales Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, tent sites, toilet and a tank that is the only water, in a section with nothing natural either side."
+      ],
+      "descriptionHash": "1a4df1650639"
+    },
+    "w_bba497f9": {
+      "name": "Nerang Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Quiet jarrah-forest shelter with sleeping platform, tent sites, toilet and tank."
+      ],
+      "descriptionHash": "a1c3a7c02068"
+    },
+    "w_c0d04450": {
+      "name": "Yourdamung Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter camp near Yourdamung Lake in the forest north of Collie, with sleeping platform, tent sites, toilet and tank."
+      ],
+      "descriptionHash": "1fcfe4a0afec"
+    },
+    "w_c12c3909": {
+      "name": "Monadnocks Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Usual shelter, tent sites, toilet and tank; the stages either side are steep in both directions."
+      ],
+      "descriptionHash": "3647533497a4"
+    },
+    "w_c25989e4": {
+      "name": "Giants Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, tent sites, toilet and a rainwater tank."
+      ],
+      "descriptionHash": "55d4df9ea294"
+    },
+    "w_c7eaf696": {
+      "name": "Mt Chance Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, tent sites, toilet and a rainwater tank."
+      ],
+      "descriptionHash": "41f0c41437cb"
+    },
+    "w_cb987df8": {
+      "name": "Noggerup Campsite",
+      "status": "unreliable",
+      "supply": "tank",
+      "note": "The tank is the only water here and can run low.",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter camp in the forest with sleeping platform, tent sites, toilet and a rainwater tank.",
+        "The tank is the only water here and can run low."
+      ],
+      "descriptionHash": "96f9d992bef4"
+    },
+    "w_d0e33bd6": {
+      "name": "Helena Campsite",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "untreated",
+      "note": "levels can be low by the end of summer",
+      "recordedIn": "description",
+      "evidence": [
+        "Campsite on the slopes above the Helena valley, with the usual shelter, sleeping platform, tent sites, toilet and tank.",
+        "Tank water is untreated, and levels can be low by the end of summer."
+      ],
+      "descriptionHash": "02c89079493c"
+    },
+    "w_d620b9d7": {
+      "name": "Waalegh Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, tent sites, toilet and a rainwater tank; there is no natural water up here."
+      ],
+      "descriptionHash": "6095391b6f55"
+    },
+    "w_d80fb0ed": {
+      "name": "Willow Springs",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Willow Springs shelter camp in the forest, with sleeping platform, tent sites, toilet and a rainwater tank."
+      ],
+      "descriptionHash": "73092dfea02a"
+    },
+    "w_db3c8d31": {
+      "name": "Long Point Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "The usual shelter, tent sites, toilet and rainwater tank; the inlet is brackish, so the tank is the only fresh water."
+      ],
+      "descriptionHash": "dbee50d46b1d"
+    },
+    "w_e249b628": {
+      "name": "Murray Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Camp above the Murray River, one of the more scenic spots in this section, with shelter, tent sites, toilet and a rainwater tank.",
+        "The river runs below the camp, and its water is untreated."
+      ],
+      "descriptionHash": "b72f622a5a30"
+    },
+    "w_e90a862e": {
+      "name": "Canning Campsite",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter camp near the Canning River, with sleeping platform, tent sites, toilet and a rainwater tank.",
+        "The river can run in winter and spring but is not dependable, and any water here is untreated."
+      ],
+      "descriptionHash": "720f04e86331"
+    },
+    "w_ec52ce46": {
+      "name": "Dog Pool Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Campsite by a pool on the Shannon River, one of the few places in this section with real running water.",
+        "Shelter, tent sites, toilet and tank; the river water is tannin-stained and untreated."
+      ],
+      "descriptionHash": "80d4eab224ea"
+    },
+    "w_ec8412df": {
+      "name": "Ball Creek Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Timber shelter camp in the jarrah forest above Ball Creek, with a sleeping platform, tent sites, toilet and rainwater tank."
+      ],
+      "descriptionHash": "1054ac816f78"
+    },
+    "w_f84f600f": {
+      "name": "Gardner Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, tent sites, toilet and a rainwater tank, with no dependable natural water nearby."
+      ],
+      "descriptionHash": "b88d775da1aa"
+    },
+    "w_ff19f4f4": {
+      "name": "Frankland River Campsite",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Shelter, sleeping platform, tent sites, toilet and rainwater tank; the river runs nearby and its water is tannin-stained and untreated."
+      ],
+      "descriptionHash": "029cd8b70d00"
+    }
+  }
+}

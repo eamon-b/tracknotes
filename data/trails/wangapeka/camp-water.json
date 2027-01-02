@@ -1,0 +1,193 @@
+{
+  "trailId": "wangapeka",
+  "places": {
+    "w_0c625fc2": {
+      "name": "Crow Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "cb00b4482006"
+    },
+    "w_0e72618a": {
+      "name": "Trevor Carter Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "2dfa363f5eac"
+    },
+    "w_1171a93d": {
+      "name": "Taipo Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "b9ab00a4e7b0"
+    },
+    "w_1fc83307": {
+      "name": "Splugeons Rock Shelter",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "ddd58eab798f"
+    },
+    "w_20d3782a": {
+      "name": "Kings Creek Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "8cb7e016f7d1"
+    },
+    "w_45fd70e1": {
+      "name": "Venus Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "678800aa2178"
+    },
+    "w_54561145": {
+      "name": "Belltown Manunui Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "d11ff2ddbffa"
+    },
+    "w_5dc6fee0": {
+      "name": "Upper Gridiron Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "09fe7240aafa"
+    },
+    "w_6686568c": {
+      "name": "Helicopter Flat Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "808fb44592f2"
+    },
+    "w_6ceecf84": {
+      "name": "Salisbury Lodge",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "824e4246c72d"
+    },
+    "w_86dbae75": {
+      "name": "Cecil Kings Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "308d1531ae46"
+    },
+    "w_a9bc2f09": {
+      "name": "Karamea Bend Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "85d679f93b1f"
+    },
+    "w_b6981be8": {
+      "name": "Stone Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "71f32f739e4d"
+    },
+    "w_c1778163": {
+      "name": "Siberia Flat Campsite",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "01bd8ab44166"
+    },
+    "w_c2360f55": {
+      "name": "Flora Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "ee29375e6194"
+    },
+    "w_eabb9a76": {
+      "name": "Stag Flat Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "1f6665a1f241"
+    },
+    "w_f2443a7a": {
+      "name": "Thor Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "204efbc50c68"
+    }
+  }
+}

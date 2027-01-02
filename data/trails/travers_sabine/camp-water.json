@@ -1,0 +1,152 @@
+{
+  "trailId": "travers_sabine",
+  "places": {
+    "w_20bd058e": {
+      "name": "Sabine Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "5b2f69fde47f"
+    },
+    "w_30aa5f63": {
+      "name": "Buller Campground",
+      "status": "unclear",
+      "descriptionHash": "46f60c3a1b85"
+    },
+    "w_4d3b42de": {
+      "name": "Angelus Hut Campsite",
+      "status": "unclear",
+      "descriptionHash": "c644330e6ece"
+    },
+    "w_56d1db54": {
+      "name": "Blue Lake Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "2cfd34603256"
+    },
+    "w_67865d72": {
+      "name": "John Tait Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "77f13fcdc104"
+    },
+    "w_703bb7d4": {
+      "name": "Upper Travers Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "8b3499f06e4b"
+    },
+    "w_9636c377": {
+      "name": "Speargrass Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "c9b2c7f04599"
+    },
+    "w_9a36b381": {
+      "name": "Kerr Bay Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "d21d449d4e13"
+    },
+    "w_9d382aff": {
+      "name": "Blue Lake Campsite",
+      "status": "unclear",
+      "descriptionHash": "591ccf2d52f1"
+    },
+    "w_abd3d233": {
+      "name": "Angelus Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "41ba95275fe0"
+    },
+    "w_ae32d057": {
+      "name": "Jetty Campground",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "ae167824660b"
+    },
+    "w_c0999e5f": {
+      "name": "West Sabine Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "cf89c179a1e7"
+    },
+    "w_ced45ba2": {
+      "name": "Lakehead Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "37b96eacf5ab"
+    },
+    "w_d457dc85": {
+      "name": "Coldwater Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "bfa40b3a6770"
+    }
+  }
+}

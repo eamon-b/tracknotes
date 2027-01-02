@@ -17,7 +17,8 @@
 
 import { formatDistance, formatElevation, type DistanceUnit } from '@lib/format-distance';
 import { POI_CATEGORIES } from '@lib/poi-display';
-import { isResupplyWaypoint, isWaterWaypoint } from '@lib/waypoint-taxonomy';
+import { isWaterPlace, type WaterPlace } from '@lib/recorded-water';
+import { isResupplyWaypoint } from '@lib/waypoint-taxonomy';
 import type { TrailPOICategory } from '@lib/trail-types';
 import { categoryToken, type WaypointColorToken } from '../elevation/waypoint-category';
 
@@ -65,12 +66,13 @@ export function familyForType(type: string): Exclude<WaypointFamily, 'all'> | 'o
  * type-based families ignore both.
  *
  * Water and Town widen the home family with the planner's own predicates, so
- * the chip never hides a place the water carry or resupply plan counts. The
- * widening adds no turn-off to Water (`isWaterWaypoint` takes none); one that
+ * the chip never hides a place the water carry or resupply plan counts, a hut
+ * with water recorded at it included. The
+ * widening adds no turn-off to Water (`isWaterPlace` takes none); one that
  * is there already is there by its marker colour, as on the map.
  */
 export function matchesFamily(
-  type: string,
+  place: WaterPlace & { type: string },
   family: WaypointFamily,
   isFavorite = false,
   isPlanned = false,
@@ -78,9 +80,9 @@ export function matchesFamily(
   if (family === 'all') return true;
   if (family === 'favorites') return isFavorite;
   if (family === 'planned') return isPlanned;
-  if (familyForType(type) === family) return true;
-  if (family === 'water') return isWaterWaypoint(type);
-  if (family === 'town') return isResupplyWaypoint(type);
+  if (familyForType(place.type) === family) return true;
+  if (family === 'water') return isWaterPlace(place);
+  if (family === 'town') return isResupplyWaypoint(place.type);
   return false;
 }
 

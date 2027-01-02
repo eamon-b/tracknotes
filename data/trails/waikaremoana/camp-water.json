@@ -1,0 +1,78 @@
+{
+  "trailId": "waikaremoana",
+  "places": {
+    "w_0793b2d6": {
+      "name": "Tapuaenui Campsite",
+      "status": "unclear",
+      "descriptionHash": "0697c05fdd42"
+    },
+    "w_227d6582": {
+      "name": "Waiopaoa Campsite",
+      "status": "unclear",
+      "descriptionHash": "33c88a04db3b"
+    },
+    "w_36089e7e": {
+      "name": "Waiopaoa Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "c541b1d6e14f"
+    },
+    "w_69cbde5d": {
+      "name": "Panekire Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "f6b5f21954cb"
+    },
+    "w_6b07b843": {
+      "name": "Korokoro Campsite",
+      "status": "unclear",
+      "descriptionHash": "06d33258d487"
+    },
+    "w_823fb06e": {
+      "name": "Maraunui Campsite",
+      "status": "unclear",
+      "descriptionHash": "1ded62b7dbd7"
+    },
+    "w_951de9ae": {
+      "name": "Waiharuru Campsite",
+      "status": "unclear",
+      "descriptionHash": "b4365a5b7b27"
+    },
+    "w_bc742f54": {
+      "name": "Marauiti Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "0370c615bf9c"
+    },
+    "w_c808813b": {
+      "name": "Waiharuru Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "3159338ccdcc"
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "trailId": "three_capes",
+  "places": {
+    "w_00b86ed2": {
+      "name": "Munro Cabin",
+      "status": "unclear",
+      "descriptionHash": "f30dbc5e72fb"
+    },
+    "w_30204345": {
+      "name": "Fortescue Bay Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "The campground has toilets, token-operated showers at Banksia, untreated tank water and a site office selling ice and basic camping gear; the closest groceries are at Nubeena, 45 minutes' drive away."
+      ],
+      "descriptionHash": "bcca889a0761"
+    },
+    "w_6a1244c7": {
+      "name": "Retakunna Cabin",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Booked walkers only, with the same shared bunk rooms, heated dining hub, gas cooktops, toilets and untreated tank water as the other two cabins."
+      ],
+      "descriptionHash": "065c84bec938"
+    },
+    "w_6b79b6ba": {
+      "name": "Surveyors Cabin",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "As at all three cabins, the beds are for booked Three Capes walkers only: shared bunk rooms for 48, a heated dining hub with gas cooktops, toilets, and untreated rainwater from tanks."
+      ],
+      "descriptionHash": "ad5ad3e93eff"
+    },
+    "w_c198b5c8": {
+      "name": "Mill Creek Campsite",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "The tank water is untreated."
+      ],
+      "descriptionHash": "788f90170673"
+    },
+    "w_e2522cc4": {
+      "name": "Bare Knoll Campground",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "There is no reliable natural water."
+      ],
+      "descriptionHash": "6bc1e2d54d39"
+    }
+  }
+}

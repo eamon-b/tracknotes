@@ -1,0 +1,240 @@
+{
+  "trailId": "larapinta",
+  "places": {
+    "w_013ce1c7": {
+      "name": "Finke River",
+      "status": "unclear",
+      "evidence": [
+        "Camp on the Finke, a broad sandy river bed and one of the oldest watercourses in the world.",
+        "Water sits in scattered waterholes rather than a running stream, and the sand makes for slow walking wherever the trail follows the bed."
+      ],
+      "descriptionHash": "97c081cb1ab0"
+    },
+    "w_1cf09005": {
+      "name": "4/5 Junction",
+      "status": "unclear",
+      "evidence": [
+        "Camp at the junction where Section 4 ends and Section 5 begins, in the Birthday Waterhole area.",
+        "A side track leads out to the Birthday Waterhole trailhead, a road-access point used for drops and pickups; the waterhole itself is seasonal."
+      ],
+      "descriptionHash": "a16c4f652ab6"
+    },
+    "w_3a02aaa7": {
+      "name": "George Creek",
+      "status": "unclear",
+      "evidence": [
+        "Creek camp just west of Ormiston Gorge on the short Section 10 walk out to the Finke.",
+        "It is a bush site with no facilities, and any water in the creek bed is seasonal."
+      ],
+      "descriptionHash": "b224b926870e"
+    },
+    "w_3dc49b64": {
+      "name": "Ormiston Gorge",
+      "status": "unclear",
+      "descriptionHash": "c15b1ffa98bc"
+    },
+    "w_3fe92e09": {
+      "name": "Stuart's Pass",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "It is a bush site with no facilities and no water."
+      ],
+      "descriptionHash": "e01c38147ac1"
+    },
+    "w_409f844e": {
+      "name": "Rocky Gully",
+      "status": "unclear",
+      "evidence": [
+        "Water through the section is a matter of carted tanks and seasonal pools; Hugh Gorge and Ellery Creek are the fixed sources at either end."
+      ],
+      "descriptionHash": "c47385b0e6e9"
+    },
+    "w_4f29a5cf": {
+      "name": "Serpentine Chalet Dam",
+      "status": "unreliable",
+      "supply": "dam",
+      "treatment": "untreated",
+      "note": "It holds water after rain and can be dry otherwise",
+      "recordedIn": "description",
+      "evidence": [
+        "It holds water after rain and can be dry otherwise, and the water is untreated."
+      ],
+      "descriptionHash": "17e52ccf5edb"
+    },
+    "w_6580bb42": {
+      "name": "Hugh Gorge",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Walkers' camp at the Hugh Gorge trailhead, at the mouth of the gorge, beside the tank."
+      ],
+      "descriptionHash": "366aaaf44805"
+    },
+    "w_670e1459": {
+      "name": "Mt Giles Lookout",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "There is no water and no shade, and winter nights here are cold and windy."
+      ],
+      "descriptionHash": "230f31c67ea2"
+    },
+    "w_67abb4ad": {
+      "name": "Standley Chasm",
+      "status": "unclear",
+      "descriptionHash": "dacfff2cadb3"
+    },
+    "w_7d1c866d": {
+      "name": "Rocky Bar Gap",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "A bush site with a water tank and no other facilities."
+      ],
+      "descriptionHash": "d9c1572d7ab9"
+    },
+    "w_93f929d7": {
+      "name": "Redbank",
+      "status": "unclear",
+      "descriptionHash": "04e7f09643d2"
+    },
+    "w_a565dcc6": {
+      "name": "Ellery Creek South",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Facilities are basic and the tank is refilled by vehicle; the water is untreated."
+      ],
+      "descriptionHash": "8111b01f8d18"
+    },
+    "w_aa151485": {
+      "name": "Counts Point",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "It is exposed and waterless."
+      ],
+      "descriptionHash": "7ef06a6bea83"
+    },
+    "w_aca7b106": {
+      "name": "Millers Flat",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "There is no dependable water at the flat."
+      ],
+      "descriptionHash": "16abaeb146ce"
+    },
+    "w_ae1352c0": {
+      "name": "Wallaby Gap",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Small camp at Wallaby Gap beside the tank, in the low hills west of Alice Springs."
+      ],
+      "descriptionHash": "06fd1994d588"
+    },
+    "w_b268c8fc": {
+      "name": "Ghost Gum Flat",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "Shade is patchy through the middle of the day and there is no dependable water."
+      ],
+      "descriptionHash": "1e66f1fb1ee7"
+    },
+    "w_b6428184": {
+      "name": "Simpsons Gap",
+      "status": "unclear",
+      "evidence": [
+        "Simpsons Gap itself is a narrow cleft in the range with a waterhole that often holds through the dry, and black-footed rock-wallabies on the scree at dawn and dusk."
+      ],
+      "descriptionHash": "7e5841c78db5"
+    },
+    "w_c65a691f": {
+      "name": "Hilltop Lookout",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "It is exposed and dry, with no water between here and the Finke below."
+      ],
+      "descriptionHash": "3a049b09f126"
+    },
+    "w_ca5efda1": {
+      "name": "Ellery Creek North",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "untreated",
+      "note": "the water is untreated and the level varies",
+      "recordedIn": "description",
+      "evidence": [
+        "Facilities are basic and the tank is refilled by vehicle; the water is untreated and the level varies.",
+        "The Big Hole holds water year round and is a well-known swim, but it is deep and cold enough that people get into trouble in it."
+      ],
+      "descriptionHash": "cb7e56571a53"
+    },
+    "w_d8163d57": {
+      "name": "Brinkley Bluff",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "There is no water and nothing to break the wind."
+      ],
+      "descriptionHash": "c5fabbba2f92"
+    },
+    "w_dfe1bb40": {
+      "name": "Hugh Gorge Junction",
+      "status": "unclear",
+      "descriptionHash": "c717efbe8f0e"
+    },
+    "w_e4cceadd": {
+      "name": "Waterfall Gorge",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "Water here depends entirely on recent rain — the name describes the shape of the place, not a supply."
+      ],
+      "descriptionHash": "7f0358f7d0d5"
+    },
+    "w_f131389e": {
+      "name": "Jay Creek",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Walkers' camp at Jay Creek, at the western end of Section 2, beside the tank."
+      ],
+      "descriptionHash": "3633e8d96f57"
+    },
+    "w_f283c631": {
+      "name": "Fringe Lily Creek",
+      "status": "unclear",
+      "evidence": [
+        "Small camp in a creek gully on Section 5, named for the fringe lilies that flower here after rain.",
+        "Any water in the creek is seasonal."
+      ],
+      "descriptionHash": "4f5485c8f25a"
+    },
+    "w_f3cc6bef": {
+      "name": "Mulga Camp",
+      "status": "water",
+      "supply": "tank",
+      "recordedIn": "description",
+      "evidence": [
+        "Camp in the mulga scrub beside the Mulga Camp tank, midway through Section 2."
+      ],
+      "descriptionHash": "c6e2802e9bd7"
+    },
+    "w_fceaac4b": {
+      "name": "Serpentine Gorge",
+      "status": "unclear",
+      "descriptionHash": "f9b424b3ab1a"
+    }
+  }
+}
