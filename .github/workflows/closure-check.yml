@@ -1,0 +1,67 @@
+name: Closure check
+
+# Nightly: has DOC's list of closed tracks, huts and campsites changed where our
+# New Zealand trails go, and is any dated closure sentence in any trail's text
+# due for a recheck? It creates or updates one issue when there is something
+# new, and is quiet otherwise. It never edits trail data, opens a PR or
+# publishes: a person rechecks each finding (scripts/check-closures.ts).
+# Setup (the optional DOC_API_KEY secret, for DOC's alerts): docs/deploys.md.
+
+on:
+  schedule:
+    - cron: '23 15 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: closure-check
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    # No package is installed: the script runs on Node's type stripping with
+    # only built-ins and this repo's code. DOC's key and the GitHub token are
+    # never in the same step.
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # When each source was last read and what it then showed, and DOC's layers,
+      # which are downloaded again only once DOC has edited them
+      - uses: actions/cache/restore@v6
+        with:
+          path: .cache/closure-check
+          key: closure-check-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: closure-check-
+      - id: check
+        env:
+          DOC_API_KEY: ${{ secrets.DOC_API_KEY }}
+        run: node scripts/check-closures.ts --report "$RUNNER_TEMP/closures.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/cache/save@v6
+        with:
+          path: .cache/closure-check
+          key: closure-check-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Create or update the issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-closures.ts --publish "$RUNNER_TEMP/closures.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Fail when a source could not be read
+        env:
+          FAILED: ${{ steps.check.outputs.failed }}
+        run: |
+          if [ "$FAILED" != "false" ]; then
+            echo "::error::A source was not checked: the run summary says which, why, and when it was last read"
+            exit 1
+          fi

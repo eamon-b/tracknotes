@@ -160,6 +160,8 @@ A main route stays off track DOC lists as closed:
 Te Paki's runs only the open western half, Cape Reinga car park to Te Paki Stream, and the closed eastern half from Kapowairua (DOC's `TEPAKICT-TK04` and `TEPAKICT-TK05`, `CLSD` in the open data) is left out of the recipe rather than kept as a route, since a route has no way to say it is closed;
 put those segments back from git history when DOC reopens them.
 Hump Ridge is the exception: its line still crosses the Percy Burn and Edwin Burn viaducts, closed since February 2026, because the bypass tracks walkers use are in neither DOC's nor OSM's data and the 1 m LiDAR DEM does not cover the area, so the closure is in its description and on the two viaduct waypoints until a bypass line can be sourced.
+`data/closure-baseline.json` is not trail data: it is what DOC listed as open or closed on these routes when a person last accepted it, which the nightly *Closure check* compares with (`docs/deploys.md`).
+Date a closure in any trail's text ("As of December 2026 …"), since that check ages only sentences that carry a date.
 
 **Heysen Trail: the Georgetown re-route (#301).**
 Since January 2026 the Friends of the Heysen Trail route bypasses sections 34–36 while the Georgetown wind farm is built (expected to take 2–3 years), with section 35 and Curnows Hut closed.

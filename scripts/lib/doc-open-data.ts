@@ -16,16 +16,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { docApiSentences, type DocApiPlace } from './doc-api.js';
-
-export const DOC_SERVICES = 'https://services1.arcgis.com/3JjYDyG3oajxU6HO/arcgis/rest/services';
-
-export const DOC_LAYERS = {
-  tracks: 'DOC_Tracks_Open_Data',
-  huts: 'DOC_Huts_Open_Data',
-  campsites: 'DOC_Campsites_Open_Data',
-} as const;
-
-export type DocLayer = keyof typeof DOC_LAYERS;
+import { DOC_LAYERS, DOC_SERVICES, type DocLayer } from './doc-endpoints.js';
 
 export const DOC_ATTRIBUTION = 'Crown Copyright: Department of Conservation Te Papa Atawhai';
 
