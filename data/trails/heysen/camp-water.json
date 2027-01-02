@@ -190,6 +190,7 @@
       "name": "Black Jack Hut",
       "status": "water",
       "supply": "tank",
+      "away": "200 m",
       "note": "The rainwater tank and toilet are at the campsite 200 m west, by the old shelter.",
       "recordedIn": "description",
       "evidence": [

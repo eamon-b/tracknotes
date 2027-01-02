@@ -354,6 +354,23 @@ describe('the leg summary', () => {
     );
   });
 
+  it('lists a hut with water recorded, and measures the longest stretch past an unreliable source', async () => {
+    const trail = makeTrail();
+    trail.waypoints = trail.waypoints.map(w => {
+      if (w.name === 'Bluff Lookout') return { ...w, type: 'hut', recordedWater: { supply: 'tap' } };
+      return w.name === 'Tank Hill' ? { ...w, description: 'The level varies.' } : w;
+    });
+    await boot(trail);
+    clickFilter('water');
+
+    expect(rowText().some(row => row.includes('Bluff Lookout'))).toBe(true);
+    expect($('waypoint-filter-summary').textContent).toBe(
+      '4 places with water recorded · 3 legs · ' +
+        'longest stretch 50.0 km (Bluff Lookout → Spring Gully) with only water recorded as seasonal or unreliable in between · ' +
+        'longest stretch with no water recorded 37.0 km (Tank Hill → Spring Gully) · average 21.7 km'
+    );
+  });
+
   it('names the longest resupply leg — the thing the whole filter is for', async () => {
     await boot();
     clickFilter('resupply');

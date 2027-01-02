@@ -1117,6 +1117,14 @@ describe('variantWaypointAccess', () => {
     ['Alternative: east loop', { placements: new Map([['w_camp', camp]]), unrouted: new Set(['w_hut']) }],
   ]);
 
+  it("keeps the water recorded at a hut on the alternate's row", () => {
+    const gpx = withAlternate();
+    const recordedWater = { supply: 'tap' as const };
+    gpx.waypoints = gpx.waypoints.map(w => (w.name === 'Hut' ? { ...w, recordedWater } : w));
+    const [hut] = buildTrail(gpx, { config: trailConfig() }).alternates[0].waypoints!;
+    expect(hut).toMatchObject({ name: 'Hut', recordedWater });
+  });
+
   it("lists the place on the alternate at its junction's km along it, with its walk in", () => {
     const plain = buildTrail(withAlternate(), { config: trailConfig() });
     expect(plain.alternates[0].waypoints!.map(w => w.name)).toEqual(['Hut']);

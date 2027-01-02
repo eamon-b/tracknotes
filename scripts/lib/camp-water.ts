@@ -25,6 +25,7 @@
  *   campers use.
  * - `unreliable`: it does, and calls it seasonal, variable, limited or not
  *   guaranteed. `note` keeps its words.
+ *   `away` is the distance it gives to water a walk from the camp.
  * - `none`: it says there is no water, none marked, or none fit to drink.
  * - `unclear`: it says nothing, or only mentions a creek, a tank somewhere else
  *   or a building that is closed. No water is claimed.
@@ -50,6 +51,8 @@ export interface CampWaterEntry {
   status: CampWaterStatus;
   supply?: string;
   treatment?: string;
+  /** How far off the water is, in the description's words ("about 600 m"). */
+  away?: string;
   note?: string;
   recordedIn?: 'DOC facility list' | 'description';
   evidence?: string[];
@@ -83,13 +86,14 @@ export function campDescriptionHash(description: string | undefined): string {
 export function entryRecordedWater(entry: CampWaterEntry, where: string): RecordedWater | null {
   const claims = entry.status === 'water' || entry.status === 'unreliable';
   if (!claims) {
-    if (entry.supply || entry.treatment)
-      throw new Error(`${where}: "${entry.status}" cannot have a supply or treatment`);
+    if (entry.supply || entry.treatment || entry.away)
+      throw new Error(`${where}: "${entry.status}" cannot have a supply, treatment or distance`);
     return null;
   }
   const water = readRecordedWater({ ...entry, unreliable: entry.status === 'unreliable' });
   if (!water) throw new Error(`${where}: unknown supply "${entry.supply}"`);
   if (water.treatment !== entry.treatment) throw new Error(`${where}: unknown treatment "${entry.treatment}"`);
+  if (water.away !== entry.away) throw new Error(`${where}: "away" is empty or too long`);
   if (water.note !== entry.note) throw new Error(`${where}: note is empty or too long`);
   if (water.unreliable && !water.note)
     throw new Error(`${where}: an unreliable source needs the record's words as "note"`);
@@ -126,7 +130,7 @@ export function campWaterProblem(wp: CampWaterWaypoint, entry: CampWaterEntry | 
   if (campDescriptionHash(wp.description) !== entry.descriptionHash) {
     return `the description of ${who} changed since its water was classified`;
   }
-  const quotes = [...(entry.evidence ?? []), ...(entry.note ? [entry.note] : [])];
+  const quotes = [...(entry.evidence ?? []), ...(entry.note ? [entry.note] : []), ...(entry.away ? [entry.away] : [])];
   const missing = quotes.find(quote => !(wp.description ?? '').includes(quote));
   return missing === undefined ? null : `${who} quotes words its description does not have: "${missing}"`;
 }

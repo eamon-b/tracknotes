@@ -347,6 +347,17 @@ describe('parseHandoffJson', () => {
       expect(wp).toMatchObject(good);
     });
 
+    it('keeps the water recorded at a hut only as far as it reads as a record', () => {
+      const water = (recordedWater: unknown) =>
+        parseHandoffJson(withWaypoint({ ...good, recordedWater })).waypoints[0].recordedWater;
+      expect(water({ supply: 'tap', treatment: 'boil', note: 7, html: '<b>' })).toEqual({
+        supply: 'tap',
+        treatment: 'boil',
+      });
+      expect(water({ supply: 'champagne' })).toBeUndefined();
+      expect(water('tap')).toBeUndefined();
+    });
+
     it("never keeps a hiker-waypoint mark or a server id among a waypoint's merged ids", () => {
       const [wp] = parseHandoffJson(
         withWaypoint({

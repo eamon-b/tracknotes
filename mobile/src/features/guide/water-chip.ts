@@ -11,7 +11,7 @@ import type { DistanceWaypoint } from '../../services/distance-calculator';
 
 /**
  * For the distance strip's chip: where it is recorded, whether the record calls
- * it seasonal or unreliable, and the walk in, which the chip's distance along
+ * it seasonal or unreliable, how far from the place it is, and the walk in, which the chip's distance along
  * the trail leaves out.
  */
 export function waterChipNote(waypoint: DistanceWaypoint | undefined, units: DistanceUnit): string {
@@ -21,7 +21,8 @@ export function waterChipNote(waypoint: DistanceWaypoint | undefined, units: Dis
     ? ` + ${formatDistance(waypoint.offTrailKm, units)} off trail`
     : '';
   const unreliable = water.unreliable ? ', seasonal or unreliable' : '';
-  return `${walk} · recorded at ${waypoint.name}${unreliable}`;
+  const away = water.away ? `, ${water.away} away` : '';
+  return `${walk} · recorded at ${waypoint.name}${away}${unreliable}`;
 }
 
 /** For a list row's "Next water" line: " – water recorded here (tap, treated)". */

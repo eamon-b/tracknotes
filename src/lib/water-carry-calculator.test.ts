@@ -187,7 +187,14 @@ describe('analyzeWaterCarryForSection', () => {
 
   it('says there is no water data when the trail maps no water at all', () => {
     const result = analyzeWaterCarryForSection([{ name: 'Hut', type: 'hut', totalDistance: 5 }], 0, 50, DRY);
-    expect(result).toEqual({ sources: [], gaps: [], longestGapKm: 0, dryStretchCount: 0, hasWaterData: false });
+    expect(result).toEqual({
+      sources: [],
+      gaps: [],
+      stretches: [],
+      longestGapKm: 0,
+      dryStretchCount: 0,
+      hasWaterData: false,
+    });
   });
 });
 

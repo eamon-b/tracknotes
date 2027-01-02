@@ -22,6 +22,15 @@ describe('waterChipNote', () => {
   });
 });
 
+it('says how far from the camp the water is', () => {
+  const bay = {
+    ...hut,
+    name: 'Zoe Bay',
+    recordedWater: { supply: 'creek' as const, away: 'about 600 m' },
+  };
+  expect(waterChipNote(bay, 'km')).toBe(' · recorded at Zoe Bay, about 600 m away');
+});
+
 describe('recordedWaterSuffix', () => {
   it('is for the water line only', () => {
     expect(recordedWaterSuffix('water', hut)).toBe(

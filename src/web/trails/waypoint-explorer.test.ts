@@ -248,6 +248,18 @@ describe('the figures', () => {
     expect(text(bar())).not.toContain('↑');
   });
 
+  it("says what is recorded when the next water is a hut's own", async () => {
+    const trail = makeTrail();
+    trail.waypoints = trail.waypoints.map(w =>
+      w.name === 'Old Hut' ? { ...w, recordedWater: { supply: 'tank', unreliable: true, note: 'can be <low>' } } : w
+    );
+    await boot(trail);
+    row(1).click();
+    expect(text(document.querySelector('#waypoint-detail-1 .wp-next-water'))).toBe(
+      'Next water Old Hut 7.0 km water recorded here (tank, seasonal or unreliable: “can be <low>”)'
+    );
+  });
+
   it('names water level with a place, and water nearer behind it with its distance', async () => {
     const trail = makeTrail();
     trail.waypoints.push(

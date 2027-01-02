@@ -29,6 +29,12 @@ import {
 // puts a description's links inside `href="…"`, and imported GPX supplies
 // every waypoint name, type and description on this page.
 import { isWaterPlace, type RecordedWater, type WaterPlace } from '@lib/recorded-water';
+import {
+  computeWaterStretches,
+  extractWaterSources,
+  passesUnreliableWater,
+  UNRELIABLE_BETWEEN,
+} from '@lib/water-carry-calculator';
 import { escapeHtml } from '../web-utils';
 import { debounce, loadGeneratedTrail, niceAxisTicks } from './viewer-utils';
 import { linkifyText } from '../linkify-text';
@@ -925,6 +931,33 @@ function computeWaypointLegs(waypoints: Waypoint[], filter: WaypointFilter): Way
   });
 }
 
+/** The first of the largest, or null with none. */
+function longestOf<T>(items: readonly T[], km: (item: T) => number): T | null {
+  return items.reduce<T | null>((best, item) => (best === null || km(item) > km(best) ? item : best), null);
+}
+
+/**
+ * The longest stretch by the planner's own measure, which a source recorded as
+ * seasonal or unreliable does not shorten; with the longest between any two
+ * sources after it when that differs.
+ */
+function longestWaterStretches(legs: WaypointLeg[], trailLengthKm: number): string[] {
+  const sources = extractWaterSources(legs.map(leg => leg.wp));
+  const endKm = trailLengthKm > 0 ? trailLengthKm : (legs[legs.length - 1].wp.totalDistance ?? 0);
+  // Only the distances are read, so any threshold will do.
+  const stretches = computeWaterStretches(sources, 0, endKm, 0);
+  const where = (s: { fromName: string; toName: string; distanceKm: number }) =>
+    `${s.distanceKm.toFixed(1)} km (${s.fromName.replace(/^Trail Start$/, 'trail start')} → ${s.toName.replace(/^Trail End$/, 'trail end')})`;
+  const longest = longestOf(stretches, s => s.distanceKm);
+  const gap = longestOf(
+    stretches.flatMap(s => s.gaps),
+    g => g.distanceKm
+  );
+  if (!longest || !gap) return [];
+  const plain = `longest stretch with no water recorded ${where(gap)}`;
+  return passesUnreliableWater(longest) ? [`longest stretch ${where(longest)} ${UNRELIABLE_BETWEEN}`, plain] : [plain];
+}
+
 /**
  * One compact line describing the legs between the visible waypoints — for the
  * resupply filter this is the actual deliverable ("how far between resupplies").
@@ -950,36 +983,16 @@ function summariseLegs(legs: WaypointLeg[], family: PlaceFamily, trailLengthKm =
     return `Only one ${noun.one} on this trail — no legs to measure.`;
   }
 
-  // Candidates for "longest": every point-to-point gap, plus (water only) the
-  // unavoidable stretches at each end of the trail.
-  const candidates: Array<{ km: number; from: string; to: string }> = [];
   const nameOf = (leg: WaypointLeg) => leg.wp.name || 'Unnamed';
 
   // legs[i] carries the gap from legs[i - 1], so the gaps are indices 1..n-1.
-  let total = 0;
-  let measured = 0;
+  const gaps: Array<{ km: number; from: string; to: string }> = [];
   for (let i = 1; i < legs.length; i++) {
     const km = legs[i].legKm;
-    if (km == null) continue;
-    total += km;
-    measured++;
-    candidates.push({ km, from: nameOf(legs[i - 1]), to: nameOf(legs[i]) });
+    if (km != null) gaps.push({ km, from: nameOf(legs[i - 1]), to: nameOf(legs[i]) });
   }
-
-  if (family === 'water') {
-    const firstKm = legs[0].legKm;
-    if (firstKm != null && firstKm > 0) {
-      candidates.push({ km: firstKm, from: 'trail start', to: nameOf(legs[0]) });
-    }
-    const lastAt = legs[legs.length - 1].wp.totalDistance;
-    if (trailLengthKm > 0 && lastAt != null && trailLengthKm > lastAt) {
-      candidates.push({
-        km: trailLengthKm - lastAt,
-        from: nameOf(legs[legs.length - 1]),
-        to: 'trail end',
-      });
-    }
-  }
+  const total = gaps.reduce((sum, gap) => sum + gap.km, 0);
+  const measured = gaps.length;
 
   const gapCount = legs.length - 1;
   const parts = [`${legs.length} ${legs.length === 1 ? noun.one : noun.many}`];
@@ -987,13 +1000,11 @@ function summariseLegs(legs: WaypointLeg[], family: PlaceFamily, trailLengthKm =
     parts.push(`${gapCount} ${gapCount === 1 ? 'leg' : 'legs'}`);
   }
 
-  const longest = candidates.reduce<(typeof candidates)[number] | null>(
-    (best, c) => (best === null || c.km > best.km ? c : best),
-    null
-  );
-  if (longest) {
-    const label = family === 'water' ? 'longest stretch with no water recorded' : 'longest leg';
-    parts.push(`${label} ${longest.km.toFixed(1)} km (${longest.from} → ${longest.to})`);
+  if (family === 'water') {
+    parts.push(...longestWaterStretches(legs, trailLengthKm));
+  } else {
+    const longest = longestOf(gaps, gap => gap.km);
+    if (longest) parts.push(`longest leg ${longest.km.toFixed(1)} km (${longest.from} → ${longest.to})`);
   }
   if (measured > 0) {
     parts.push(`average ${(total / measured).toFixed(1)} km`);
