@@ -944,6 +944,7 @@ describe('the issue', () => {
       checked: '2026-01-01',
       ageDays: 366,
       passed: null,
+      monthOver: null,
       next: null,
       overdue: 'age' as const,
     });
