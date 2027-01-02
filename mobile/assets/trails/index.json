@@ -11,9 +11,9 @@
       "ACT"
     ],
     "dataVersion": "2027-01-02",
-    "updatedAt": "2027-01-02T01:10:33.721Z",
-    "md5": "9a8b2ae5edfb4974e53243a1a425ee38",
-    "bytes": 1165291,
+    "updatedAt": "2027-01-02T02:28:02.965Z",
+    "md5": "ccf9e62472a9895e2855620b908961bc",
+    "bytes": 1180197,
     "trackMd5": "a16865ca78217bc284ec2da9ed3c66a5",
     "trackBytes": 734451
   },
@@ -27,9 +27,9 @@
       "NSW"
     ],
     "dataVersion": "2027-01-02",
-    "updatedAt": "2027-01-02T01:10:33.721Z",
-    "md5": "5777e62c58389822f5922d550305d32d",
-    "bytes": 718986,
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "ebec03ddf51c13921107a4df5981a581",
+    "bytes": 719400,
     "trackMd5": "d1edf3751ffe0b42ce23bde9a38ec67d",
     "trackBytes": 203934
   },
@@ -42,10 +42,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:42:39.551Z",
-    "md5": "f0439943c2a483dcf605c4ba059e53a8",
-    "bytes": 491340,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "3e438ab6903833e3ae0f0bca2bb37a15",
+    "bytes": 492536,
     "trackMd5": "369d8244797ef3b880aae8070ced5d6c",
     "trackBytes": 89024
   },
@@ -58,10 +58,10 @@
     "states": [
       "NI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:31:41.507Z",
-    "md5": "312c02f1ac21aad1137926dc421fc2eb",
-    "bytes": 237131,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "f6434b3f7180f4a3a6589f72a1982aeb",
+    "bytes": 237443,
     "trackMd5": "07f1b2d78f5bcf74a7636c88dd70035d",
     "trackBytes": 50494
   },
@@ -75,9 +75,9 @@
       "WA"
     ],
     "dataVersion": "2027-01-02",
-    "updatedAt": "2027-01-02T01:10:33.721Z",
-    "md5": "5ab4dae528e005d8efb8e2c028c396e0",
-    "bytes": 1086653,
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "2bf5a622d25c38b6ab6f29589797cb8d",
+    "bytes": 1088940,
     "trackMd5": "6ee9b52438591e60baa6fb64d2402229",
     "trackBytes": 1947363
   },
@@ -90,10 +90,10 @@
     "states": [
       "NI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:31:41.507Z",
-    "md5": "ae648677dad9d0ef8537a1fed72c57aa",
-    "bytes": 129994,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "078e2f672b60fb605d26e8713c4a991c",
+    "bytes": 130046,
     "trackMd5": "45840f69e082c243aabefc3f08a65e54",
     "trackBytes": 23312
   },
@@ -107,9 +107,9 @@
       "WA"
     ],
     "dataVersion": "2027-01-02",
-    "updatedAt": "2027-01-02T01:10:33.721Z",
-    "md5": "2134241c578c0878701764d52b7a94ca",
-    "bytes": 570355,
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "e71fde9460e231d3ff1e1b6fd8386ef1",
+    "bytes": 570652,
     "trackMd5": "1cde9d7fe73c1acaad90413fe2168ccd",
     "trackBytes": 152279
   },
@@ -121,9 +121,9 @@
     "country": "US",
     "states": [],
     "dataVersion": "2027-01-02",
-    "updatedAt": "2027-01-02T01:10:33.721Z",
-    "md5": "e1eecef65f618a47415120049b6a1f04",
-    "bytes": 3104379,
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "2096747aa580ffd1b9367ae6343ff9c3",
+    "bytes": 3114068,
     "trackMd5": "c8f074091cbdf99e62c39b67b11f4cb5",
     "trackBytes": 3491677
   },
@@ -136,10 +136,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:31:41.507Z",
-    "md5": "77d779c642979c72689d9e8bb71825ba",
-    "bytes": 141341,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "3b7bcb6fd47f7d56cdbece961662604a",
+    "bytes": 141601,
     "trackMd5": "c613434eb2fa5e7470eb97884305bcb4",
     "trackBytes": 31072
   },
@@ -152,10 +152,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:31:41.507Z",
-    "md5": "ff3ecf08e07b67f1366e1af332441cdf",
-    "bytes": 420011,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "e1c02820581233a4ee910b17483f1c9a",
+    "bytes": 420531,
     "trackMd5": "87fceb4242cd3152fab03a77f5b8c42d",
     "trackBytes": 83163
   },
@@ -168,10 +168,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:31:41.507Z",
-    "md5": "1ca4729e419b4c19f94b4efa8182612a",
-    "bytes": 134427,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "42b889f445bfec62e413eab5ded49b96",
+    "bytes": 134583,
     "trackMd5": "7be923553ee96fcfea80743ac9b6184d",
     "trackBytes": 23574
   },
@@ -184,10 +184,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:31:41.507Z",
-    "md5": "158f8bf487f035f4c066d140c16c1566",
-    "bytes": 382570,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "e775d07c95a62c62ce0af8d1a7a13ab7",
+    "bytes": 382726,
     "trackMd5": "75e44347b3f74de09f5123ffa4e98a04",
     "trackBytes": 75660
   },
@@ -200,10 +200,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:31:41.507Z",
-    "md5": "dfb7915f8bb9a38153341520b812cf36",
-    "bytes": 170012,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "735fbe6d9238b75592fe92145199658e",
+    "bytes": 170136,
     "trackMd5": "ab2674347a1a93e5e98a3fd5e0080cd0",
     "trackBytes": 30679
   },
@@ -216,10 +216,10 @@
     "states": [
       "VIC"
     ],
-    "dataVersion": "2026-11-05",
-    "updatedAt": "2026-11-05T21:14:21.656Z",
-    "md5": "4524ac8da1707859fb754f159b487ffc",
-    "bytes": 693399,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:28:02.965Z",
+    "md5": "bd1ecc1140e619731b1e3e4a0d867c8e",
+    "bytes": 695699,
     "trackMd5": "53080b82b748ab58484399c813cf3f1b",
     "trackBytes": 297334
   },
@@ -232,10 +232,10 @@
     "states": [
       "NSW"
     ],
-    "dataVersion": "2026-11-24",
-    "updatedAt": "2026-11-24T10:55:32.328Z",
-    "md5": "c21d22ae66912be92b79220a3eae2142",
-    "bytes": 781399,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "db99216ddec8bd06657755f2002e56ac",
+    "bytes": 783675,
     "trackMd5": "3d2fbd48c9dcb5761b410d38ec7f04b4",
     "trackBytes": 310936
   },
@@ -248,10 +248,10 @@
     "states": [
       "VIC"
     ],
-    "dataVersion": "2026-11-05",
-    "updatedAt": "2026-11-05T21:14:21.656Z",
-    "md5": "1980d9848b484a494a492c1bf4468671",
-    "bytes": 588577,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:28:02.965Z",
+    "md5": "875be8ba0e853d1d4bc25905c6edf114",
+    "bytes": 590655,
     "trackMd5": "ba9221d0b1cb1b3ce1b0a785416dbded",
     "trackBytes": 263764
   },
@@ -264,10 +264,10 @@
     "states": [
       "VIC"
     ],
-    "dataVersion": "2026-11-05",
-    "updatedAt": "2026-11-05T21:14:21.656Z",
-    "md5": "80d0248df027c3cd75365a741ca6fd62",
-    "bytes": 594460,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "87d061a3492e47f115bde4670096455f",
+    "bytes": 597266,
     "trackMd5": "390823b0b675ba9cec4c762a626f61cc",
     "trackBytes": 519067
   },
@@ -280,10 +280,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:31:41.507Z",
-    "md5": "6c472c02ffc3440912b7822e0b8124f0",
-    "bytes": 460092,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "b2ec3016bb9847378d99c286d05c0662",
+    "bytes": 460551,
     "trackMd5": "2d265eca99d336a4a550c145f5798568",
     "trackBytes": 88318
   },
@@ -296,10 +296,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:42:39.551Z",
-    "md5": "3d760e84e7a0537c14788dd1bc2c8c41",
-    "bytes": 538680,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "a2b08e68b947a03ee4c499ee96c519d0",
+    "bytes": 539032,
     "trackMd5": "947b7d142ecbbb3a7fd71493df4975c1",
     "trackBytes": 99786
   },
@@ -312,10 +312,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:31:41.507Z",
-    "md5": "92bc44be73569093a979d664dcf39e7c",
-    "bytes": 553736,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "c549031f09877c89cf94aea5ba3c2a4b",
+    "bytes": 554568,
     "trackMd5": "7285a7261251b5d7f785b39e7e05aa0c",
     "trackBytes": 99752
   },
@@ -329,9 +329,9 @@
       "SA"
     ],
     "dataVersion": "2027-01-02",
-    "updatedAt": "2027-01-02T01:10:33.721Z",
-    "md5": "8d46bc442cdca85116c59f9ac8bb0c87",
-    "bytes": 1227100,
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "c498dd79c4863efb949ddb9a0f20e4ab",
+    "bytes": 1230548,
     "trackMd5": "701d1640fc0ce5ba3055b56a55cb582b",
     "trackBytes": 2097033
   },
@@ -344,10 +344,10 @@
     "states": [
       "NI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:42:39.551Z",
-    "md5": "b32bc9983952af385a4b2a263d2a0f2f",
-    "bytes": 172045,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "4b4cb109c9aee626cb55968c5aa94c9f",
+    "bytes": 172253,
     "trackMd5": "44639a022f97f782de13614ca174e0a0",
     "trackBytes": 30741
   },
@@ -360,10 +360,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:31:41.507Z",
-    "md5": "e755d2b16755ba4926c95f7040de36d3",
-    "bytes": 412179,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "ee1b77a101c2ee91d546e2886cbb6ecd",
+    "bytes": 412803,
     "trackMd5": "79d3eeef67e416e1133de2b801728754",
     "trackBytes": 127454
   },
@@ -376,10 +376,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-13",
-    "updatedAt": "2026-12-13T08:19:54.608Z",
-    "md5": "0fc75dbda8db2c059714c25b55d6d4f6",
-    "bytes": 384851,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "93565586af5d438f88a4a0422d6da252",
+    "bytes": 384903,
     "trackMd5": "58c196d87d6c0001512c2c4912f6a2dc",
     "trackBytes": 69692
   },
@@ -408,10 +408,10 @@
     "states": [
       "WA"
     ],
-    "dataVersion": "2026-11-24",
-    "updatedAt": "2026-11-24T10:55:32.328Z",
-    "md5": "7025d34b330c92e5474852dee74703e7",
-    "bytes": 314114,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "a5df485fcfc27616545492cefe884db3",
+    "bytes": 314222,
     "trackMd5": "2948eea38e1465267beceef9e6c40c67",
     "trackBytes": 54825
   },
@@ -424,10 +424,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:42:39.551Z",
-    "md5": "fc94ff8d85f3a6a2e421ed625d869d85",
-    "bytes": 438705,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "aae9cd0fba2348aba76cd3572d941391",
+    "bytes": 439121,
     "trackMd5": "8fb30a9f1161e066546bcc867053747f",
     "trackBytes": 82095
   },
@@ -441,9 +441,9 @@
       "NT"
     ],
     "dataVersion": "2027-01-02",
-    "updatedAt": "2027-01-02T01:10:33.721Z",
-    "md5": "e06ed74a7398152db54485fa4e265155",
-    "bytes": 775693,
+    "updatedAt": "2027-01-02T02:28:02.965Z",
+    "md5": "4770f7498c149b498cbaf1b4ecb8738d",
+    "bytes": 777853,
     "trackMd5": "ac875c24a71a9220153f1ede76630f6d",
     "trackBytes": 436641
   },
@@ -456,10 +456,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:42:39.551Z",
-    "md5": "3327a75bddcfddcf363b5fd26370982c",
-    "bytes": 378334,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "64c236a499aeb07f0c7862c67656310d",
+    "bytes": 378490,
     "trackMd5": "375e609103104cf636a476b943de7bc1",
     "trackBytes": 70186
   },
@@ -472,10 +472,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-13",
-    "updatedAt": "2026-12-13T00:42:49.503Z",
-    "md5": "4ca5aff1f3c7c4cda9b8795117d56bfe",
-    "bytes": 209654,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "c6ac0b9b0101cfc195eb4892407ec066",
+    "bytes": 209810,
     "trackMd5": "e9be3e7d0effdce9c53ab39808e57d30",
     "trackBytes": 42897
   },
@@ -488,10 +488,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-13",
-    "updatedAt": "2026-12-13T00:42:49.503Z",
-    "md5": "32e70cf048c08af3899da7cdc661ce16",
-    "bytes": 196124,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "5d3fc4b27cc7a8314e309a9c645caae8",
+    "bytes": 196176,
     "trackMd5": "c01c9e99b594b683908c3f6b270c4a33",
     "trackBytes": 36397
   },
@@ -504,10 +504,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-13",
-    "updatedAt": "2026-12-13T00:42:49.503Z",
-    "md5": "980171bc480f8fd6050d0f4287650834",
-    "bytes": 385943,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "8df6ff9897235f555ced0d88dbbafefb",
+    "bytes": 386083,
     "trackMd5": "34ac9f5499670c7f805ae13fbdc2d978",
     "trackBytes": 105291
   },
@@ -520,10 +520,10 @@
     "states": [
       "TAS"
     ],
-    "dataVersion": "2026-11-24",
-    "updatedAt": "2026-11-24T10:45:48.487Z",
-    "md5": "ce7e6d6ad72f0dc29f36b81ec9c2d366",
-    "bytes": 659767,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "b5c0b9526718f8561bc026579b1740c3",
+    "bytes": 660093,
     "trackMd5": "98d972eb67f9e8b614bcf60e5a428849",
     "trackBytes": 508549
   },
@@ -536,10 +536,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-13",
-    "updatedAt": "2026-12-13T00:42:49.503Z",
-    "md5": "c883584d147856365bb5794cf8dc9b3b",
-    "bytes": 417930,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "d2d23a65f95030e9985f969e9ee9518a",
+    "bytes": 418086,
     "trackMd5": "d69e311662d0a843b59e0ce1d5a57368",
     "trackBytes": 83851
   },
@@ -552,10 +552,10 @@
     "states": [
       "NI"
     ],
-    "dataVersion": "2026-12-30",
-    "updatedAt": "2026-12-30T22:21:55.567Z",
-    "md5": "80cb02d041af196fc32ea12087a7bef5",
-    "bytes": 201784,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "1ec0af6c4e9ab98835d41ee29765217e",
+    "bytes": 201888,
     "trackMd5": "a1d4530b2fc185297f1f3bcc387a43f5",
     "trackBytes": 41298
   },
@@ -568,10 +568,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-13",
-    "updatedAt": "2026-12-13T00:42:49.503Z",
-    "md5": "17ed41bca1c06ac83332f3ca7d375fa0",
-    "bytes": 523285,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "b4cf172b5a8c4e8f58ab1a0c81983381",
+    "bytes": 523597,
     "trackMd5": "6e7452ebeb0db3b13acd4e694059b1df",
     "trackBytes": 93941
   },
@@ -584,10 +584,10 @@
     "states": [
       "STI"
     ],
-    "dataVersion": "2026-12-13",
-    "updatedAt": "2026-12-13T00:42:49.503Z",
-    "md5": "36e6e5706e84a3211d2f1f6a9a7e825b",
-    "bytes": 637744,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "e5f6ac6e0d5f9581f8da83b1e8dd7867",
+    "bytes": 638784,
     "trackMd5": "b23654aed3aa053fca5963d1ca267053",
     "trackBytes": 229958
   },
@@ -600,10 +600,10 @@
     "states": [
       "STI"
     ],
-    "dataVersion": "2026-12-13",
-    "updatedAt": "2026-12-13T01:43:50.406Z",
-    "md5": "b17f0b7357455121717a6c6d1e52f40f",
-    "bytes": 280836,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "5a3b6c6b85e15bbf138873991739cac0",
+    "bytes": 281096,
     "trackMd5": "59fa39e0180468e8ac890bce16c0c476",
     "trackBytes": 49636
   },
@@ -616,10 +616,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-13",
-    "updatedAt": "2026-12-13T01:43:50.406Z",
-    "md5": "a8742fafde8ce47fecadd58ebc8a8933",
-    "bytes": 399214,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "3f6bbace0a7dd214d3b2bb9e99b561c5",
+    "bytes": 399370,
     "trackMd5": "0875a1a4aaf6ba5d7003f901f468e132",
     "trackBytes": 75808
   },
@@ -632,10 +632,10 @@
     "states": [
       "NI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:42:39.551Z",
-    "md5": "1a7c0578371adf9bce74cdcc8fdf4742",
-    "bytes": 605990,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "ced70d77efeeb592bfc49079338da883",
+    "bytes": 606461,
     "trackMd5": "a19e9bc3c2d95e26a8a89ec3ef983dac",
     "trackBytes": 119935
   },
@@ -648,10 +648,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:42:39.551Z",
-    "md5": "2e1ce6da0114382ab71fcacf7935a40a",
-    "bytes": 252265,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "0edf61ec093c31482533e68568d75caa",
+    "bytes": 252733,
     "trackMd5": "624a7297d1486477a789e04fc0b6caec",
     "trackBytes": 47568
   },
@@ -664,10 +664,10 @@
     "states": [
       "NSW"
     ],
-    "dataVersion": "2026-10-25",
-    "updatedAt": "2026-10-25T01:13:57.095Z",
-    "md5": "f5577d9123b7a8a78e2b553cde3ec467",
-    "bytes": 275887,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "51d3e48b79fca1a31376e541892af520",
+    "bytes": 275983,
     "trackMd5": "f3dfc1849771d5b0d4258f51b0136cf1",
     "trackBytes": 49505
   },
@@ -679,9 +679,9 @@
     "country": "JP",
     "states": [],
     "dataVersion": "2027-01-02",
-    "updatedAt": "2027-01-02T01:10:33.721Z",
-    "md5": "f793fc140d9dd90d72bb895dbcb98e6d",
-    "bytes": 675814,
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "787c3bf24aa261191b2a52aae76e40c7",
+    "bytes": 676354,
     "trackMd5": "9c19f9088ad7f5335d91607ddbb2dcfa",
     "trackBytes": 100451
   },
@@ -694,10 +694,10 @@
     "states": [
       "NSW"
     ],
-    "dataVersion": "2026-12-30",
-    "updatedAt": "2026-12-30T22:21:55.567Z",
-    "md5": "65d1586c074921f9cad282c750faa127",
-    "bytes": 349403,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "94afccaff6acce3eb28157f3d827ebcf",
+    "bytes": 349876,
     "trackMd5": "6866b2bfff4d2726cf3e05fcd000f360",
     "trackBytes": 63857
   },
@@ -710,10 +710,10 @@
     "states": [
       "TAS"
     ],
-    "dataVersion": "2026-11-05",
-    "updatedAt": "2026-11-05T21:14:21.656Z",
-    "md5": "ab35b5a99743a52b7093e76e180543ca",
-    "bytes": 345845,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:28:02.965Z",
+    "md5": "1da85e0148f8e2995b334b0a698dfbc3",
+    "bytes": 346113,
     "trackMd5": "33d84349455e743f3fed1aa70ba080cd",
     "trackBytes": 176530
   },
@@ -726,10 +726,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-13",
-    "updatedAt": "2026-12-13T01:43:50.406Z",
-    "md5": "476507c1770e808be93530ab1ebbeffd",
-    "bytes": 448131,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "78e940eebd98601fbcc34414bff998cb",
+    "bytes": 448619,
     "trackMd5": "788f4df2f87fa058a5678bc5a3af086e",
     "trackBytes": 82960
   },
@@ -742,10 +742,10 @@
     "states": [
       "NI"
     ],
-    "dataVersion": "2026-12-30",
-    "updatedAt": "2026-12-30T22:21:55.567Z",
-    "md5": "d9be706c9bb7bb45f447c666ed9b4c8b",
-    "bytes": 499305,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "bc4a339eee1808104efd9f525f2a030a",
+    "bytes": 499617,
     "trackMd5": "8819fe4072a334fac9a8690521017087",
     "trackBytes": 110378
   },
@@ -758,10 +758,10 @@
     "states": [
       "NI"
     ],
-    "dataVersion": "2026-12-13",
-    "updatedAt": "2026-12-13T01:43:50.406Z",
-    "md5": "37686e104a417f8c376b6c715e566644",
-    "bytes": 350692,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "113c33ab8d7f1e22e5f13ff03d68c73f",
+    "bytes": 351056,
     "trackMd5": "34a1284c36914daec911e6646d23a619",
     "trackBytes": 68512
   },
@@ -774,10 +774,10 @@
     "states": [
       "NI"
     ],
-    "dataVersion": "2026-12-14",
-    "updatedAt": "2026-12-14T00:42:15.743Z",
-    "md5": "7575ca4b93167bf90d0b904c6be069d5",
-    "bytes": 268080,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "aacd9141962e2040cbe1f79b9f42f91f",
+    "bytes": 268340,
     "trackMd5": "841e83bb0223edff8f5b60448fadffc3",
     "trackBytes": 48356
   },
@@ -792,9 +792,9 @@
       "SI"
     ],
     "dataVersion": "2027-01-02",
-    "updatedAt": "2027-01-02T01:10:33.721Z",
-    "md5": "a21da9f893622e412ac7358d71e73d65",
-    "bytes": 1928910,
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "836ad88a255a4b8ca9cd60b4b3c8cb94",
+    "bytes": 1935427,
     "trackMd5": "a820e9797b27e02bc30861349f8c34db",
     "trackBytes": 1390076
   },
@@ -807,10 +807,10 @@
     "states": [
       "NI"
     ],
-    "dataVersion": "2026-12-14",
-    "updatedAt": "2026-12-14T00:42:15.743Z",
-    "md5": "8933f48ae8a3b5cdc4c6187d8dde0663",
-    "bytes": 169769,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "0325aefe093a9f4fe9d364844873aa91",
+    "bytes": 169821,
     "trackMd5": "5c1418f60dcb0d0254bb382e1f070637",
     "trackBytes": 30076
   },
@@ -823,10 +823,10 @@
     "states": [
       "QLD"
     ],
-    "dataVersion": "2026-12-30",
-    "updatedAt": "2026-12-30T22:21:55.567Z",
-    "md5": "46d6c5f77dabc3fbd0c70bc59f6fe9bd",
-    "bytes": 91845,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "40a415caa8710e4ec977eff1c7fe46b1",
+    "bytes": 92271,
     "trackMd5": "90d5bae59ac89e720b9f67d7e95f563a",
     "trackBytes": 15298
   },
@@ -839,10 +839,10 @@
     "states": [
       "TAS"
     ],
-    "dataVersion": "2026-12-30",
-    "updatedAt": "2026-12-30T22:21:55.567Z",
-    "md5": "98a3324d5e2bc089926057f577583761",
-    "bytes": 471352,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "026eceaaedac836bfb0cfa101d17b655",
+    "bytes": 471656,
     "trackMd5": "9f91745227db66f273b023a871206f53",
     "trackBytes": 123202
   },
@@ -853,10 +853,10 @@
     "lengthKm": 215.4,
     "country": "NP",
     "states": [],
-    "dataVersion": "2026-12-13",
-    "updatedAt": "2026-12-13T08:19:54.608Z",
-    "md5": "d49bb415115f242f1984cabe17225830",
-    "bytes": 972280,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "4faf20d278f30654f2d36e85414d666d",
+    "bytes": 975356,
     "trackMd5": "5cd0cbdc851d78af8ecc7cf062b92c53",
     "trackBytes": 227186
   },
@@ -869,10 +869,10 @@
     "states": [
       "NI"
     ],
-    "dataVersion": "2026-12-30",
-    "updatedAt": "2026-12-30T22:21:55.567Z",
-    "md5": "46e105801ec708e2ff4b102221a88488",
-    "bytes": 377195,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "6b7f8714cff01fc7a82396b1e277fc61",
+    "bytes": 377458,
     "trackMd5": "3dc770ff5447a2d002173c531c5fc067",
     "trackBytes": 82701
   },
@@ -885,10 +885,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-12",
-    "updatedAt": "2026-12-12T21:42:39.551Z",
-    "md5": "4fc1dbe8e7389aea60f323db66105013",
-    "bytes": 428977,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "825384e832b7c643d7f0faf2de44627a",
+    "bytes": 429757,
     "trackMd5": "f8f42dc360aeae93465d09f14bd1ab7d",
     "trackBytes": 132967
   },
@@ -901,10 +901,10 @@
     "states": [
       "NI"
     ],
-    "dataVersion": "2026-12-14",
-    "updatedAt": "2026-12-14T00:42:15.743Z",
-    "md5": "5d246a0c2327e2faa1d994b3e3665165",
-    "bytes": 354721,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "b5941b35c984620be9fe6ad86137340c",
+    "bytes": 354929,
     "trackMd5": "fa7cd297b50b2659c1e96ef343214e50",
     "trackBytes": 65348
   },
@@ -917,10 +917,10 @@
     "states": [
       "SI"
     ],
-    "dataVersion": "2026-12-14",
-    "updatedAt": "2026-12-14T00:42:15.743Z",
-    "md5": "4767fd68a0cbd6092dc6e14a4ab1fe55",
-    "bytes": 488133,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "bc14700fcada1cf226c094f9bb4a8913",
+    "bytes": 488889,
     "trackMd5": "8f116d9fb08ef7587fc939bef75864e8",
     "trackBytes": 144625
   },
@@ -933,10 +933,10 @@
     "states": [
       "NI"
     ],
-    "dataVersion": "2026-12-14",
-    "updatedAt": "2026-12-14T00:42:15.743Z",
-    "md5": "c179a3cab3db3c51db632ee2b3b33a8d",
-    "bytes": 566146,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T02:26:13.043Z",
+    "md5": "1a5f7260e132fe7895048b54321ee95b",
+    "bytes": 566494,
     "trackMd5": "eccf8830e6b4b0043d4cb2538e29ba4e",
     "trackBytes": 105644
   }
