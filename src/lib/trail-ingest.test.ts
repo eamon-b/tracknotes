@@ -20,6 +20,9 @@ import {
 } from './trail-ingest';
 import type { TrailConfig, TrailWaypoint, WaypointVisit } from './trail-types';
 import { haversineDistance } from './distance';
+import { calculateElevationBetween } from './track-geometry';
+import { createReversedTrail } from './trail-reverse';
+import { buildTimeIndex, climbBetweenIndexed } from './day-calculator';
 
 const FIXTURES = resolve(__dirname, '../../tests/fixtures/gpx');
 const load = (name: string): ParsedGpxResult =>
@@ -433,6 +436,83 @@ describe('buildTrail', () => {
       });
       expect(trail.waypoints[0].type).toBe('campsite');
     });
+  });
+});
+
+describe("buildTrail with a trail's climb setting", () => {
+  /** 6 km due north at 20 m a point, 150 m up and back down, with ±3 m of jitter; an alternate beside it. */
+  function noisyRoute(): ParsedGpxResult {
+    const jitter = (i: number) => (i % 2 === 0 ? 3 : -3);
+    const points = (lon: number, from: number, to: number) =>
+      Array.from({ length: to - from + 1 }, (_, k) => {
+        const i = from + k;
+        return { lat: -34 + i * 0.00018, lon, ele: 200 + 150 * Math.sin((Math.PI * i) / 300) + jitter(i), time: null };
+      });
+    return {
+      tracks: [
+        { name: 'Main', points: points(138, 0, 300) },
+        { name: 'Alternate: ridge', points: points(138.0005, 50, 250) },
+      ],
+      waypoints: [
+        { name: 'Top', lat: -34 + 150 * 0.00018, lon: 138, type: 'waypoint' },
+        { name: 'End', lat: -34 + 300 * 0.00018, lon: 138, type: 'waypoint' },
+      ],
+      name: null,
+    };
+  }
+  const noisyConfig = (climb?: TrailConfig['climb']) =>
+    config({
+      trackClassification: { mainRoutePatterns: ['^Main'], alternatePatterns: ['^Alternate'] },
+      ...(climb ? { climb } : {}),
+    });
+  const plain = buildTrail(noisyRoute(), { config: noisyConfig() });
+  const counted = buildTrail(noisyRoute(), {
+    config: noisyConfig({ smoothingMetres: 150, thresholdMetres: 3 }),
+  });
+
+  it('sums every step of a trail without one, and carries no climb on its points', () => {
+    expect(plain.track.totalAscent).toBeGreaterThan(800);
+    expect(plain.track.points[10]).not.toHaveProperty('cumAscent');
+  });
+
+  it('leaves the noise out of the totals, the waypoints and the alternates', () => {
+    expect(Math.abs(counted.track.totalAscent - 150)).toBeLessThan(10);
+    expect(Math.abs(counted.track.totalDescent - 150)).toBeLessThan(10);
+    const top = counted.waypoints.find(wp => wp.name === 'Top')!;
+    expect(Math.abs(top.totalAscent - 150)).toBeLessThan(10);
+    expect(top.totalDescent).toBeLessThan(10);
+    expect(counted.waypoints.at(-1)!.totalAscent).toBe(Math.round(counted.track.totalAscent));
+    expect(plain.alternates[0].elevation.ascent).toBeGreaterThan(500);
+    expect(counted.alternates[0].elevation.ascent).toBeLessThan(95);
+  });
+
+  it('moves no height, distance or position', () => {
+    const shape = (trail: typeof plain) => trail.track.points.map(({ lat, lon, ele, dist }) => [lat, lon, ele, dist]);
+    expect(shape(counted)).toEqual(shape(plain));
+    expect(counted.waypoints.map(wp => [wp.elevation, wp.totalDistance, wp.trackIndex])).toEqual(
+      plain.waypoints.map(wp => [wp.elevation, wp.totalDistance, wp.trackIndex])
+    );
+  });
+
+  it('gives every reader the same climb, in both directions', () => {
+    const { points, totalDistance, totalAscent, totalDescent } = counted.track;
+    const whole = { gain: Math.round(totalAscent), loss: Math.round(totalDescent) };
+    expect(calculateElevationBetween(0, totalDistance, points)).toEqual(whole);
+    expect(climbBetweenIndexed(buildTimeIndex(points), 0, totalDistance)).toEqual(whole);
+    const half = totalDistance / 2;
+    const [a, b] = [calculateElevationBetween(0, half, points), calculateElevationBetween(half, totalDistance, points)];
+    expect(a.gain + b.gain).toBe(whole.gain);
+    const reversed = createReversedTrail(counted);
+    expect(reversed.track.totalAscent).toBe(totalDescent);
+    expect(calculateElevationBetween(0, totalDistance, reversed.track.points)).toEqual({
+      gain: whole.loss,
+      loss: whole.gain,
+    });
+  });
+
+  it('refuses a figure that is not a number of metres', () => {
+    const bad = { smoothingMetres: 150, thresholdMetres: -1 };
+    expect(() => buildTrail(noisyRoute(), { config: noisyConfig(bad) })).toThrow(/climb\.thresholdMetres/);
   });
 });
 

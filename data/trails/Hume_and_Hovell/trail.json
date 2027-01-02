@@ -12,6 +12,7 @@
   "dataSource": {
     "text": "Track and waypoints mapped for this site from the official Hume and Hovell Track route."
   },
+  "climb": { "smoothingMetres": 100, "thresholdMetres": 0 },
   "direction": {
     "default": "SOBO",
     "reversed": "NOBO"

@@ -29,6 +29,7 @@
     "url": "https://www.openstreetmap.org/relation/915471",
     "linkText": "OpenStreetMap route relation"
   },
+  "climb": { "smoothingMetres": 0, "thresholdMetres": 3 },
   "direction": {
     "default": "Eastbound",
     "reversed": "Westbound"

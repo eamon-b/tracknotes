@@ -18,6 +18,7 @@
     "sideTripPatterns": ["Spur", "spur trail"],
     "ignorePatterns": ["^Section \\d+$"]
   },
+  "climb": { "smoothingMetres": 150, "thresholdMetres": 3 },
   "direction": {
     "default": "NOBO",
     "reversed": "SOBO"

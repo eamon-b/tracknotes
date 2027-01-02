@@ -24,8 +24,9 @@ export interface DistancePoint {
  * (measured at 14-35% of the total on the phone's 5,000-point copy). When they
  * are present they were computed on the *full-resolution* track before it was
  * thinned, so the climb over any span is the difference of its two ends — O(1),
- * and the same number the full-resolution walk gives. They are optional: the
- * web and imported trails carry full-resolution points and walk them directly.
+ * and the same number the full-resolution walk gives. They are also present
+ * where the climb was counted without the noise in the heights (imports, and
+ * trails with a `climb` setting). Without them the steps are walked.
  *
  * Either both are present or neither is.
  */
@@ -132,7 +133,11 @@ export function calculateElevationBetween(
  * Attach cumulative ascent/descent to every point of a full-resolution track,
  * so a thinned copy of it can still report the climb it really has.
  *
- * The running sums skip the step into each of `breakStarts` for exactly the
+ * A track that already carries the pair keeps it: the build counted that
+ * trail's climb without the noise in its heights (`climb` in `trail.json`), and
+ * summing its steps again would put the noise back.
+ *
+ * Otherwise the running sums skip the step into each of `breakStarts` for exactly the
  * reason `calculateElevationBetween` does — a ferry is not climbed — which is
  * also what makes breaks need no handling at query time once the fields exist.
  *
@@ -144,10 +149,14 @@ export function annotateCumulativeElevation<T extends ElevationPoint>(
   points: readonly T[],
   breakStarts: ReadonlySet<number> = NO_BREAK_STARTS
 ): Array<T & { cumAscent: number; cumDescent: number }> {
+  const counted = points.every(hasCumulativeElevation);
   let cumAscent = 0;
   let cumDescent = 0;
   return points.map((point, i) => {
-    if (i > 0 && !breakStarts.has(i)) {
+    if (counted) {
+      cumAscent = point.cumAscent ?? 0;
+      cumDescent = point.cumDescent ?? 0;
+    } else if (i > 0 && !breakStarts.has(i)) {
       const diff = point.ele - points[i - 1].ele;
       if (diff > 0) cumAscent += diff;
       else cumDescent -= diff;

@@ -136,6 +136,11 @@ describe('annotateCumulativeElevation', () => {
     expect(annotated.map(p => p.cumDescent)).toEqual([0, 0, 0, 50]);
   });
 
+  it('keeps the climb a track already carries', () => {
+    const counted = points.map((p, i) => ({ ...p, cumAscent: i * 10, cumDescent: i }));
+    expect(annotateCumulativeElevation(counted)).toEqual(counted);
+  });
+
   it('keeps every other field', () => {
     const annotated = annotateCumulativeElevation(points);
     expect(annotated[2]).toMatchObject({ lat: -35.02, lon: 149, ele: 120, dist: 2 });

@@ -29,6 +29,7 @@
     "url": "https://discover.data.vic.gov.au/dataset/great-trails-victoria-great-ocean-walk",
     "linkText": "Great Trails Victoria – Great Ocean Walk"
   },
+  "climb": { "smoothingMetres": 0, "thresholdMetres": 3 },
   "direction": {
     "default": "Westbound",
     "reversed": "Eastbound"

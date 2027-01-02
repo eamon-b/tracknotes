@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planToGpx } from './plan-export';
+import { calculateElevationBetween, type ElevationPoint } from './track-geometry';
 import { createReversedTrail } from './trail-reverse';
 import { placeUserWaypoints, type UserWaypoint } from './user-waypoints';
 import {
@@ -224,6 +225,23 @@ describe('withFullTrack', () => {
     ]);
     expect(reversed.track.breaks![0].index).toBe(5);
     expect(reversed.track.points[2].lat).toBe(full.track.points[8].lat);
+  });
+
+  it("climbs what the phone's trail climbs, not the steps of the full track", () => {
+    const thin = thinTrail();
+    const last = thin.track.points.length - 1;
+    const counted = {
+      ...thin,
+      track: {
+        ...thin.track,
+        points: thin.track.points.map((p, i) => ({ ...p, cumAscent: (i * 60) / last, cumDescent: (i * 30) / last })),
+      },
+    };
+    const points = withFullTrack(counted, file)!.track.points as ElevationPoint[];
+    expect(calculateElevationBetween(0, 9, points)).toEqual({ gain: 60, loss: 30 });
+    // Never falls, and the two landings of the break carry the same climb.
+    points.slice(1).forEach((p, i) => expect(p.cumAscent!).toBeGreaterThanOrEqual(points[i].cumAscent!));
+    expect(points[6].cumAscent).toBe(points[5].cumAscent);
   });
 
   it('is null for a file built from another copy of the trail', () => {
