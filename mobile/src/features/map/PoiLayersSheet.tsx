@@ -107,7 +107,7 @@ export const BACKGROUND_OPTIONS: { value: MapBasemap; label: string; detail: str
     label: 'Bush map (LiDAR)',
     detail:
       'Darker green is thicker scrub, white is clear forest, yellow is open, grey is where the ' +
-      'laser saw too little. Black lines are drops of 3 m or more, dots possible boulders. ' +
+      'laser saw too little. Black lines are drops of 3 m or more. Dots, on some trails, are possible boulders. ' +
       'Covers part of the trail. Worked out by computer, not checked on the ground',
   },
   {

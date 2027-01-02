@@ -8,6 +8,7 @@ const PUBLIC = join(__dirname, '../../public/data');
 describe('bush map areas', () => {
   it("finds a trail's area, and none for an unknown or missing trail", () => {
     expect(bushAreaFor('abel_tasman')?.id).toBe('abel-tasman-torrent-bay');
+    expect(bushAreaFor('six_foot_track')?.id).toBe('six-foot-nellies-glen');
     expect(bushAreaFor('nowhere')).toBeUndefined();
     expect(bushAreaFor(undefined)).toBeUndefined();
   });

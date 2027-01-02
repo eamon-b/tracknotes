@@ -18,6 +18,8 @@ export interface BushArea {
   bounds: readonly [number, number, number, number];
   /** Year the LiDAR was flown: vegetation is as thick as it was then. */
   surveyed: number;
+  /** Whether its tiles show possible boulders: left out where they turned out to be trees. */
+  boulders: boolean;
   /** Credit for the point cloud. */
   credit: { text: string; url: string; licence: string; licenceUrl: string };
 }
@@ -32,11 +34,27 @@ export const BUSH_AREAS: readonly BushArea[] = [
     trails: ['abel_tasman'],
     bounds: [173.045591, -40.920384, 173.057005, -40.900921],
     surveyed: 2023,
+    boulders: true,
     credit: {
       text: 'LiDAR: Tasman District Council and Toitū Te Whenua LINZ',
       url: 'https://doi.org/10.5069/G94M92SX',
       licence: 'CC BY 4.0',
       licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    },
+  },
+  {
+    // The track's first 2.3 km, down Nellies Glen: the dense survey stops there.
+    id: 'six-foot-nellies-glen',
+    trails: ['six_foot_track'],
+    bounds: [150.274125, -33.721818, 150.295176, -33.697944],
+    surveyed: 2019,
+    boulders: false,
+    credit: {
+      // The licence asks for this wording and the date the data was extracted.
+      text: 'LiDAR: © Department of Customer Service (NSW Spatial Services), extracted 2 January 2027',
+      url: 'https://elevation.fsdf.org.au/',
+      licence: 'CC BY 3.0 AU',
+      licenceUrl: 'https://creativecommons.org/licenses/by/3.0/au/',
     },
   },
 ];
