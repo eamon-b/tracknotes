@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
   },
-  rowLabel: { ...typography.bodySmall, flexShrink: 1 },
+  rowLabel: { ...typography.bodySmall, flex: 1 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   value: {
     ...typography.titleSmall,

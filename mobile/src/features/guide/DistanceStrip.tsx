@@ -73,6 +73,14 @@ import { waterChipNote } from './water-chip';
 import { formatShortDistance } from './waypoint-filters';
 import { useNavStripChips } from '../navigation/nav-strip';
 
+interface StripChip {
+  key: string;
+  label: string;
+  value: string;
+  /** What the record says of the place, under the figure. */
+  note?: string;
+}
+
 export function DistanceStrip() {
   const { colors } = useTheme();
   const { trailId, trail, direction } = useGuide();
@@ -97,7 +105,7 @@ export function DistanceStrip() {
   );
   const shareCheckIn = useCheckInShare();
 
-  const { chips, campMinutes } = useMemo(() => {
+  const { chips, campMinutes } = useMemo<{ chips: StripChip[]; campMinutes: number | null }>(() => {
     if (currentKm == null) return { chips: [], campMinutes: null };
     const waypoints = orderedWaypoints(trail);
     const trackPoints = trail.track.points;
@@ -110,13 +118,14 @@ export function DistanceStrip() {
     );
     const byType = getNextWaypointsByType(currentKm, waypoints, trackPoints, distances, baseKmh);
 
-    const items: { key: string; label: string; value: string }[] = [];
+    const items: StripChip[] = [];
     const push = (key: string, label: string, wd?: WaypointDistance, note = '') => {
       if (!wd) return;
       items.push({
         key,
         label,
-        value: `${formatDistance(wd.trailDistanceKm, units)} · ${formatEtaMinutes(wd.etaMinutes)}${note}`,
+        value: `${formatDistance(wd.trailDistanceKm, units)} · ${formatEtaMinutes(wd.etaMinutes)}`,
+        note,
       });
     };
     push('water', 'Next water', byType.water, waterChipNote(byType.water?.waypoint, units));
@@ -242,20 +251,30 @@ export function DistanceStrip() {
           </View>
         )}
         <OffTrackChip sections={trail.offTrackSections} currentKm={currentKm} />
-        {[...chips, ...navChips].map((chip) => (
-          <View
-            key={chip.key}
-            style={[
-              styles.chip,
-              { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-            ]}
-          >
-            {chip.label !== '' && (
-              <Text style={[styles.chipLabel, { color: colors.textSecondary }]}>{chip.label}</Text>
-            )}
-            <Text style={[styles.chipValue, { color: colors.textPrimary }]}>{chip.value}</Text>
-          </View>
-        ))}
+        {[...chips, ...navChips].map(({ note, ...chip }: StripChip) => {
+          return (
+            <View
+              key={chip.key}
+              style={[
+                styles.chip,
+                note ? styles.notedChip : null,
+                { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
+              ]}
+            >
+              <View style={styles.chipFigure}>
+                {chip.label !== '' && (
+                  <Text style={[styles.chipLabel, { color: colors.textSecondary }]}>
+                    {chip.label}
+                  </Text>
+                )}
+                <Text style={[styles.chipValue, { color: colors.textPrimary }]}>{chip.value}</Text>
+              </View>
+              {note ? (
+                <Text style={[styles.chipNote, { color: colors.textSecondary }]}>{note}</Text>
+              ) : null}
+            </View>
+          );
+        })}
       </ScrollView>
       {stopButton}
       {canShare && (
@@ -344,6 +363,23 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radii.full,
     borderWidth: StyleSheet.hairlineWidth,
+  },
+  notedChip: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 0,
+    borderRadius: radii.md,
+  },
+  chipFigure: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  // A width of its own, so it wraps: sized to its text, Android can measure it
+  // a hair narrow and drop the last word, here "unreliable".
+  chipNote: {
+    ...typography.caption,
+    width: 240,
   },
   chipLabel: {
     ...typography.caption,

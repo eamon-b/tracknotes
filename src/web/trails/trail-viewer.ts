@@ -57,6 +57,7 @@ import {
   initWaypointExplorer,
   legShapeSvg,
   scrollBehavior,
+  ownWaterHtml,
   waypointFactsHtml,
   type WaypointExplorer,
 } from './waypoint-explorer';
@@ -1692,6 +1693,7 @@ function expandWaypointDetail(waypointIndex: number, wp: Waypoint): void {
   // Build detail panel HTML
   const hasDesc = !!wp.description;
   const descHtml = hasDesc ? `<div class="waypoint-detail-description">${linkifyText(wp.description!)}</div>` : '';
+  const ownWater = ownWaterHtml(wp);
   const coordsHtml = `<span class="waypoint-detail-coords">${wp.lat.toFixed(5)}, ${wp.lon.toFixed(5)} · <a href="https://www.google.com/maps?q=${wp.lat},${wp.lon}" target="_blank" rel="noopener noreferrer">Google Maps</a></span>`;
 
   const detailHtml = `
@@ -1699,6 +1701,7 @@ function expandWaypointDetail(waypointIndex: number, wp: Waypoint): void {
       <td colspan="${colspan}">
         <div class="waypoint-detail-panel${hasDesc ? '' : ' no-description'}">
           ${descHtml}
+          ${ownWater}
           ${waypointFactsHtml(trailState.currentTrail?.waypoints ?? [], waypointIndex, trailState.currentTrail?.track.totalDistance ?? 0, hasHeights())}
           <div class="waypoint-detail-actions">
             <a href="#" class="waypoint-show-on-map" data-waypoint-index="${waypointIndex}">Show on map</a>
@@ -1965,6 +1968,7 @@ function expandVariantWaypointDetail(variantKey: string, wpIndex: number, wp: Va
   const colspan = 7; // variant waypoints table has 7 columns
   const hasDesc = !!wp.description;
   const descHtml = hasDesc ? `<div class="waypoint-detail-description">${linkifyText(wp.description!)}</div>` : '';
+  const ownWater = ownWaterHtml(wp);
   const coordsHtml = `<span class="waypoint-detail-coords">${wp.lat.toFixed(5)}, ${wp.lon.toFixed(5)} · <a href="https://www.google.com/maps?q=${wp.lat},${wp.lon}" target="_blank" rel="noopener noreferrer">Google Maps</a></span>`;
 
   const detailHtml = `
@@ -1972,6 +1976,7 @@ function expandVariantWaypointDetail(variantKey: string, wpIndex: number, wp: Va
       <td colspan="${colspan}">
         <div class="waypoint-detail-panel${hasDesc ? '' : ' no-description'}">
           ${descHtml}
+          ${ownWater}
           <div class="waypoint-detail-actions">
             <a href="#" class="variant-wp-show-on-map" data-variant-key="${escapeHtml(variantKey)}" data-variant-wp-index="${wpIndex}">Show on map</a>
             ${coordsHtml}
@@ -2044,6 +2049,7 @@ function expandOffTrailDetail(index: number, wp: OffTrailWaypoint): void {
 
   const hasDesc = !!wp.description;
   const descHtml = hasDesc ? `<div class="waypoint-detail-description">${linkifyText(wp.description!)}</div>` : '';
+  const ownWater = ownWaterHtml(wp);
   const coordsHtml = `<span class="waypoint-detail-coords">${wp.lat.toFixed(5)}, ${wp.lon.toFixed(5)} · <a href="https://www.google.com/maps?q=${wp.lat},${wp.lon}" target="_blank" rel="noopener noreferrer">Google Maps</a></span>`;
 
   const detailHtml = `
@@ -2051,6 +2057,7 @@ function expandOffTrailDetail(index: number, wp: OffTrailWaypoint): void {
       <td colspan="${colspan}">
         <div class="waypoint-detail-panel${hasDesc ? '' : ' no-description'}">
           ${descHtml}
+          ${ownWater}
           <div class="waypoint-detail-actions">
             <a href="#" class="off-trail-show-on-map" data-off-trail-index="${index}">Show on map</a>
             ${coordsHtml}

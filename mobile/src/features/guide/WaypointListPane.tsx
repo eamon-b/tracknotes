@@ -118,7 +118,7 @@ import {
   matchesPoiFamily,
   type WaypointFamily,
 } from './waypoint-filters';
-import { placeKindLabel } from '@lib/recorded-water';
+import { ownWaterText, placeKindLabel } from '@lib/recorded-water';
 import { WaypointRow } from './WaypointRow';
 import { WaypointRowDetails, type NextPlaceLine } from './WaypointRowDetails';
 
@@ -579,6 +579,7 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
         {expanded && (
           <WaypointRowDetails
             name={waypoint.name}
+            ownWater={ownWaterText(waypoint)}
             next={nextLines}
             measuring={isAnchor}
             onGoTo={goToWaypoint}

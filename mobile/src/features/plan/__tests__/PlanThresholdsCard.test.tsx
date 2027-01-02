@@ -7,6 +7,7 @@
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { DEFAULT_PLAN_THRESHOLDS, PLAN_THRESHOLD_BOUNDS } from '@lib/plan-types';
+import { wrapProblem } from '../../../test-helpers/room-to-wrap';
 import { PlanThresholdsCard, stepThreshold } from '../PlanThresholdsCard';
 
 jest.mock('../../../theme', () => ({
@@ -48,6 +49,13 @@ function render(props: Partial<React.ComponentProps<typeof PlanThresholdsCard>> 
 }
 
 describe('PlanThresholdsCard', () => {
+  it("gives the water row's label room to wrap", () => {
+    const label = render()
+      .tree.root.findAllByType('Text' as never)
+      .filter((n) => n.props.children === 'Flag no recorded water from');
+    expect(label.map(wrapProblem)).toEqual([null]);
+  });
+
   it('shows the three figures in metric', () => {
     const text = allText(render().tree);
     expect(text).toContain('15 km');

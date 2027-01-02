@@ -1,5 +1,5 @@
 /**
- * What a list row opens to: the next water, food and bed after the place (each
+ * What a list row opens to: the water recorded at the place, the next water, food and bed after the place (each
  * a tap away in the list), and the ways to look at it — on the map, on the
  * elevation profile, or as the place every other row is measured from.
  */
@@ -24,6 +24,7 @@ type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 export function WaypointRowDetails({
   name,
+  ownWater,
   next,
   measuring,
   onGoTo,
@@ -32,6 +33,8 @@ export function WaypointRowDetails({
   onMeasure,
 }: {
   name: string;
+  /** What is recorded of the place's own water (`ownWaterText`), or null. */
+  ownWater: string | null;
   next: readonly NextPlaceLine[];
   /** Already the place being measured from: the button stops it. */
   measuring: boolean;
@@ -45,6 +48,8 @@ export function WaypointRowDetails({
   const { colors } = useTheme();
   return (
     <View style={styles.root}>
+      {/* First: the next water alone would read as none at the place itself. */}
+      {ownWater && <Text style={[styles.nextText, { color: colors.textPrimary }]}>{ownWater}</Text>}
       {next.map((place) => {
         const line = (
           <Text style={[styles.nextText, { color: colors.textSecondary }]}>

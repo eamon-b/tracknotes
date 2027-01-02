@@ -147,6 +147,28 @@ describe('variant rows', () => {
     expect(openDetail()).toContain('Rejoins: 34.0 km Show on map');
   });
 
+  it("says what is recorded of an alternate's own water when its place is opened", async () => {
+    const hut = {
+      name: 'High Hut',
+      type: 'hut',
+      lat: -34.01,
+      lon: 138.01,
+      elevation: 200,
+      distance: 1,
+      totalDistance: 1,
+      ascent: 0,
+      descent: 0,
+      totalAscent: 0,
+      totalDescent: 0,
+      variantTrackIndex: 0,
+      recordedWater: { supply: 'tank', treatment: 'untreated' },
+    };
+    await boot(makeTrail([variant({ name: 'Detour', startDistance: 10, endDistance: 12, waypoints: [hut] })]));
+    variantRows()[0].click();
+    container().querySelector<HTMLElement>('tr.variant-waypoint-row')!.click();
+    expect(container().querySelector('.wp-own-water')?.textContent).toBe('Water recorded here (tank, untreated)');
+  });
+
   it("puts a junction's km under the Total (km) heading", async () => {
     await boot(makeTrail([variant({ name: 'Detour', startDistance: 62.9, endDistance: 66 })]));
 

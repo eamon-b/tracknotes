@@ -188,6 +188,12 @@ export function waterPlaceNote(place: WaterPlace): string | null {
   return note ? `the record says ${waterQuoteText({ text: note })}` : null;
 }
 
+/** The same as a line of its own, for the place being looked at: "Water recorded here (tap, untreated)". */
+export function ownWaterText(place: WaterPlace): string | null {
+  const note = waterPlaceNote(place);
+  return note && note[0].toUpperCase() + note.slice(1);
+}
+
 /** "tank, about 600 m away, untreated": the supply, without what casts doubt on it. */
 export function waterSupplyText(water: RecordedWater): string {
   // Newer trail data may name a supply or treatment this build has never heard of.

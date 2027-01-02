@@ -54,7 +54,8 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { formatDistance, formatElevation } from '@lib/format-distance';
 import { accessSummary } from '@lib/resupply-display';
 import { isAccessMode } from '@lib/types';
-import { placeKindLabel } from '@lib/recorded-water';
+import { ownWaterText, undrinkableNote } from '@lib/recorded-water';
+import { waypointTypeLabel } from '@lib/waypoint-taxonomy';
 import { userWaypointInfo } from '@lib/user-waypoints';
 import { OSM_ATTRIBUTION, poiOsmUrl, summarisePoiTags } from '@lib/poi-display';
 import type { TrailPOI } from '@lib/trail-types';
@@ -413,6 +414,7 @@ export default function WaypointDetailScreen() {
   const description = syncedDescription ?? waypoint.description;
   const accessLine = accessLineFor(waypoint, units);
   const duplicatePois = duplicatePoisFor(trail, waypoint.id);
+  const ownWater = ownWaterText(waypoint);
   const km = waypoint.totalDistance ?? 0;
   const onCard = alternateCards.find((a) => a.role === 'on');
   return (
@@ -447,7 +449,7 @@ export default function WaypointDetailScreen() {
           <View style={styles.heroTop}>
             <View style={[styles.typeChip, { backgroundColor: marker }]}>
               <Text style={[styles.typeChipText, { color: colors.textInverse }]} numberOfLines={1}>
-                {placeKindLabel(waypoint)}
+                {waypointTypeLabel(waypoint.type)}
               </Text>
             </View>
             <View style={styles.heroActions}>
@@ -488,6 +490,15 @@ export default function WaypointDetailScreen() {
             </View>
           </View>
           <Text style={[styles.name, { color: colors.textPrimary }]}>{waypoint.name}</Text>
+          {/* Not in the chip above, which is one line and sized to its text. */}
+          {undrinkableNote(waypoint) !== null && (
+            <Text style={[styles.undrinkable, { color: colors.textPrimary }]}>
+              Recorded as not drinkable
+            </Text>
+          )}
+          {ownWater && (
+            <Text style={[styles.description, { color: colors.textPrimary }]}>{ownWater}</Text>
+          )}
           {isPlanned && (
             <View style={[styles.plannedBanner, { borderColor: colors.resupplyPlanned }]}>
               <Text style={[styles.plannedBannerText, { color: colors.resupplyPlanned }]}>
@@ -938,6 +949,7 @@ const styles = StyleSheet.create({
   },
   typeChipText: { ...typography.dataSmall },
   name: { ...typography.displaySmall },
+  undrinkable: { ...typography.titleSmall },
   description: { ...typography.body },
   accessLine: { ...typography.bodySmall },
   hikerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

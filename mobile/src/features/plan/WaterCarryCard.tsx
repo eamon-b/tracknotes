@@ -171,8 +171,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   route: { ...typography.titleSmall },
+  // Full width, never sized to its text: Android can measure text a hair narrow and drop the last word.
   badge: {
-    alignSelf: 'flex-start',
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,

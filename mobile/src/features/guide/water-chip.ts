@@ -16,21 +16,21 @@ import type { NextNeed } from '@lib/waypoint-legs';
 import type { DistanceWaypoint } from '../../services/distance-calculator';
 
 /**
- * For the distance strip's chip: whether the record calls the water seasonal,
- * variable or unreliable and, for a hut's own, where it is recorded, how far
- * from the place it is, and the walk in, which the chip's distance along the
- * trail leaves out.
+ * Under the distance strip's water figure: whether the record calls the water
+ * seasonal, variable or unreliable and, for a hut's own, where it is recorded,
+ * how far from the place it is, and the walk in, which the figure's distance
+ * along the trail leaves out.
  */
 export function waterChipNote(waypoint: DistanceWaypoint | undefined, units: DistanceUnit): string {
   if (!waypoint) return '';
   const doubt = waterDoubt(waypoint) ? DOUBT_LABEL : '';
   const water = recordedWaterAt(waypoint);
-  if (!water) return doubt && ` · recorded as ${doubt}`;
+  if (!water) return doubt && `recorded as ${doubt}`;
   const walk = waypoint.offTrailKm
-    ? ` + ${formatDistance(waypoint.offTrailKm, units)} off trail`
+    ? `+ ${formatDistance(waypoint.offTrailKm, units)} off trail · `
     : '';
   const away = water.away ? `, ${water.away} away` : '';
-  return `${walk} · recorded at ${waypoint.name}${away}${doubt && `, ${doubt}`}`;
+  return `${walk}recorded at ${waypoint.name}${away}${doubt && `, ${doubt}`}`;
 }
 
 /** For a list row's "Next water" line: " – water recorded here (tap, treated)". */

@@ -1,9 +1,10 @@
 /**
  * The waypoint screen's heading on water: one recorded as not drinkable says so
- * where the type is printed. Everything below the heading is mocked out.
+ * under the name, with room to wrap. Everything below the heading is mocked out.
  */
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
+import { wrapProblem } from '../../../test-helpers/room-to-wrap';
 import WaypointDetailScreen from '../../../../app/guide/[trailId]/waypoint/[waypointId]';
 
 let mockWaypointId = 'w_foul';
@@ -30,6 +31,24 @@ const mockTrail = {
       waterRecord: { status: 'not-drinkable', note: 'Tagged as not drinkable.' },
     },
     { id: 'w_tap', name: 'Tap', type: 'water', lat: 0, lon: 0.2, totalDistance: 22 },
+    {
+      id: 'w_hut',
+      name: 'Parawai Lodge',
+      type: 'hut',
+      lat: 0,
+      lon: 0.25,
+      totalDistance: 27,
+      recordedWater: { supply: 'tap', treatment: 'boil' },
+    },
+    {
+      id: 'w_tank',
+      name: 'South Selwyn',
+      type: 'water-tank',
+      lat: 0,
+      lon: 0.3,
+      totalDistance: 33,
+      waterRecord: { status: 'doubtful', note: 'sometimes empty', from: 'East Riley Rd' },
+    },
   ],
 };
 
@@ -55,21 +74,38 @@ jest.mock('../GuidePositionContext', () => ({
 jest.mock('../../../db/database', () => ({ getDatabase: () => new Promise(() => {}) }));
 jest.mock('../../comments/CommentsSection', () => ({ CommentsSection: () => null }));
 jest.mock('../../plan/PlanGlanceSheet', () => ({ PlanGlanceSheet: () => null }));
+jest.mock('../../plan/StopContextCard', () => ({ StopContextCard: () => null }));
 jest.mock('../../plan/StopEditor', () => ({ StopEditor: () => null }));
 jest.mock('../TripCard', () => ({ TripCard: () => null }));
 
-function headings(waypointId: string): unknown[] {
+/** Why each print of `line` on the waypoint's screen could lose words; empty when it is not there. */
+function printed(waypointId: string, line: string): (string | null)[] {
   mockWaypointId = waypointId;
   let tree!: ReactTestRenderer;
   act(() => {
     tree = TestRenderer.create(<WaypointDetailScreen />);
   });
-  const printed = tree.root.findAllByType('Text' as never).map((n) => n.props.children);
+  const found = tree.root
+    .findAllByType('Text' as never)
+    .filter((n) => n.props.children === line)
+    .map(wrapProblem);
   act(() => tree.unmount());
-  return printed;
+  return found;
 }
 
 it('says so of water recorded as not drinkable, and only of that', () => {
-  expect(headings('w_foul')).toContain('Water source, recorded as not drinkable');
-  expect(headings('w_tap')).toContain('Water source');
+  expect(printed('w_foul', 'Recorded as not drinkable')).toEqual([null]);
+  expect(printed('w_tap', 'Recorded as not drinkable')).toEqual([]);
+});
+
+it("says what is recorded of the place's own water, and whose record it is", () => {
+  const hut = 'Water recorded here (tap, untreated, boiling advised)';
+  expect(printed('w_hut', hut)).toEqual([null]);
+  expect(
+    printed(
+      'w_tank',
+      'Recorded as seasonal, variable or unreliable: “sometimes empty” (said of East Riley Rd)',
+    ),
+  ).toEqual([null]);
+  expect(printed('w_tap', hut)).toEqual([]);
 });
