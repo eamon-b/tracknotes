@@ -148,6 +148,7 @@ Nine trails have a setting, because a reference their heights do not come from r
   Chosen on GLO-30 profiles of Te Araroa and the CDT, scored against LiDAR and the USGS 10 m DEM on the stretches left out.
   Checked against Geoscience Australia's SRTM DEM and DEM-S averaged over 150 m with no threshold, so a low reading shows: in total 1% under the first and 5% over the second, where the plain sum is 36% and 45% over.
   The two disagree by about a third on ground under 8 m/km, so the flat farmland stretches of the Heysen are unproven and may read low.
+  The Cape to Cape is the least certain: 2,121 m is within 5% of those two models, but another SRTM copy gives 2,682 m, and a race organiser's figures are higher on both legs compared (380 m against our 302 m, and 280 or 330 m against 248 m), so it could be up to about 20% low.
 - Sparse lines, vertices 60-90 m apart (CDT, Hume and Hovell, Shikoku): 100 m, 0 m, fitted on alternate stretches of the CDT and 1% over the USGS DEM on the rest (Hume and Hovell 2% under the SRTM DEM and 3% over DEM-S, Shikoku 7% over the GSI 10 m DEM).
 - Te Araroa: 30 m, 0 m, fitted the same way against LINZ LiDAR and 6% over it on the stretches left out.
   Wider windows fit the total better but take real climb off gentle ground: at 75 m it read 15% low at 8-15 m/km, and at 30 m it reads 4% low there.
@@ -162,6 +163,7 @@ The rest keep the plain sum:
 Where two settings cannot be told apart the one that reads higher is used, because too little climb is the worse error for a hiker.
 References are averaged over 150 m of our line with no threshold.
 Climb has no single true figure: with less averaging the same LiDAR gives more, because a mapped line a few metres off the real track cuts across side slopes.
+Against references averaged over 50 m instead of 150 m, the CDT reads 7% low and Te Araroa 13% low.
 No Australian trail has been checked against LiDAR.
 A new trail needs the same check before it gets a setting: compare its plain sum with a bare-earth DEM its heights do not come from, in bands of steepness as well as in total, and never count the reference with a threshold.
 
