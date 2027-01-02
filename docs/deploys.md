@@ -103,12 +103,15 @@ It sends DOC about six small requests a night, and downloads a layer again only 
 
 - **The issue.** The first finding creates it, and a later run edits it, with a comment only for findings it has not had.
   The notification is GitHub's own, and the bot assigns and mentions nobody, so it reaches the maintainer only if they watch the repository (*Watch* → *All Activity*, or *Custom* → *Issues*).
-  Closing it acknowledges what it lists: it is reopened only for something new, or when a dated sentence has gone unchecked for another review interval.
+  Closing it acknowledges what it lists: it is reopened only for something new, or when a dated sentence has gone unchecked for another review interval or past the end of the month it names.
 - **Dealing with a finding.** Recheck it against its source and correct the trail text by hand.
   Then run `npm run check:closures -- --accept` and commit `data/closure-baseline.json`, so later runs compare with what DOC lists now.
   Accept the alerts with `DOC_API_KEY` set as well; without it the baseline's alerts stay as they were.
   `--accept` records everything DOC lists, findings you have not dealt with included: drop those lines from the diff to keep them reported.
-- **Dated sentences** ("As of December 2026 …") are due 60 days after the date they give (`--review-days`; a bare month counts from its 1st), or on the day they name ("closed until March 2027").
+- **Dated sentences** ("As of December 2026 …") are due 60 days after the date they give (`--review-days`; a bare month counts from its 1st), or on the day they name ("closed until 10 March 2027").
+  "Until March 2027" is due on 1 March, and again on 1 April if the sentence still stands;
+  "until later in", "late" or "the end of" March 2027 is due on 1 April only.
+  A sentence dated on or after the last day of the month it names has already looked past it, and is due by age.
   Updating the date in the text is what clears one.
 - **Not checked is not "no change".** A source that fails is reported as not checked, with the time it was last read, its earlier findings stand, and the run is red after the issue step.
   Without the key the alerts are reported as not checked and the run stays green, until they have once been read: after that a missing key turns the run red.
