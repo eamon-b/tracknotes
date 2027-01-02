@@ -48,9 +48,9 @@ const OPTIONS = [
   { value: 'list' as const, label: 'List' },
 ];
 
-export function GuideView() {
+export function GuideView({ initialPane }: { initialPane?: GuidePaneKey }) {
   return (
-    <GuideFocusProvider>
+    <GuideFocusProvider initialPane={initialPane}>
       <GuidePanes />
     </GuideFocusProvider>
   );

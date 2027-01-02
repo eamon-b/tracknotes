@@ -8,12 +8,17 @@
  *
  * Any guide gets the "Updated guide data" banner when a newer copy of its trail
  * downloads while it is open (`GuideUpdateBanner`).
+ *
+ * `?pane=elevation` or `?pane=list` opens the guide on that pane instead of the
+ * map (`guidePaneFromParam`); nothing in the app sends it, the simulator
+ * screenshots do (`scripts/ios/smoke.sh`).
  */
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { isCommunityRouteId } from '@lib/community-types';
 import { GuideView } from '../../../src/features/guide/GuideView';
+import { guidePaneFromParam } from '../../../src/features/guide/GuideFocusContext';
 import { GuideUpdateBanner } from '../../../src/features/guide/GuideUpdateBanner';
 import { useTheme } from '../../../src/theme';
 import { spacing, typography } from '../../../src/tokens';
@@ -25,12 +30,12 @@ import {
 import { useTrailDataStore } from '../../../src/state/trail-data-store';
 
 export default function GuideScreen() {
-  const { trailId } = useLocalSearchParams<{ trailId: string }>();
+  const { trailId, pane } = useLocalSearchParams<{ trailId: string; pane?: string }>();
   return (
     <View style={styles.root}>
       {isCommunityRouteId(trailId) ? <CommunityBanner trailId={trailId} /> : null}
       <GuideUpdateBanner />
-      <GuideView />
+      <GuideView initialPane={guidePaneFromParam(pane)} />
     </View>
   );
 }

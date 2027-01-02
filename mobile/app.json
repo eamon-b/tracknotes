@@ -13,7 +13,7 @@
       "associatedDomains": ["applinks:tracknotes.info"],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "LSSupportsOpeningDocumentsInPlace": true,
+        "LSSupportsOpeningDocumentsInPlace": false,
         "CFBundleDocumentTypes": [
           {
             "CFBundleTypeName": "GPX Track",
@@ -26,6 +26,12 @@
             "CFBundleTypeRole": "Viewer",
             "LSHandlerRank": "Owner",
             "LSItemContentTypes": ["com.tracknotes.app.trail"]
+          },
+          {
+            "CFBundleTypeName": "JSON File",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["public.json"]
           }
         ],
         "UTImportedTypeDeclarations": [

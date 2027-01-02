@@ -34,6 +34,17 @@
  *    `javaFile` (`rename`, and `create` on a SAF URI), which is why staging
  *    writes a fresh file rather than copying in place.
  *
+ * **iOS opens a copy, not the file.** `LSSupportsOpeningDocumentsInPlace` is
+ * false in `app.json`, so iOS copies the file into the app before launching it.
+ * Opened in place, the URL is readable only through the `URL` object iOS
+ * delivers (a security scope), and React Native's Linking passes on just its
+ * string: on a phone every file from Files or Mail would fail to read. The
+ * simulator does not enforce that, so it cannot show the difference.
+ *
+ * iOS types a file by its last extension only, so `x.tracknotes.json` is plain
+ * JSON to it: `app.json` lists `public.json` too, or Tracknotes would never be
+ * offered one. Any other JSON is refused by the import screen.
+ *
  * **Why `app.json` has four Android filters instead of one.** Android merges the
  * attributes of every `<data>` element inside a single `<intent-filter>` into
  * one set — schemes, MIME types and path patterns are unioned, not paired — so
@@ -63,7 +74,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { usePathname, useRouter, useRootNavigationState } from 'expo-router';
 import { addEventListener, getInitialURL } from 'expo-linking';
 import { Directory, File, Paths } from 'expo-file-system';
@@ -151,13 +162,22 @@ export async function stageIncomingFile(incoming: IncomingFile): Promise<Incomin
     throw new Error(`That file is ${mb(size)} — the limit is ${mb(MAX_INCOMING_BYTES)}.`);
   }
   const text = await source.text();
-
   const dir = new Directory(Paths.cache, INCOMING_DIR);
   if (dir.exists) dir.delete();
   dir.create({ intermediates: true, idempotent: true });
 
   const staged = new File(dir, stagedFileName(incoming.fileName, text));
   staged.writeSync(text);
+
+  // The copy iOS made in the app's own Documents/Inbox, which it leaves the app
+  // to delete. Anywhere else, and on Android, the file is the hiker's.
+  if (Platform.OS === 'ios' && incoming.uri.includes('/Documents/Inbox/')) {
+    try {
+      source.delete();
+    } catch {
+      // A leftover copy is no reason to refuse the import.
+    }
+  }
 
   return { uri: staged.uri, fileName: incoming.fileName };
 }

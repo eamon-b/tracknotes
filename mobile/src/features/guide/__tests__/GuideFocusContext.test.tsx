@@ -11,6 +11,7 @@ import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
 import {
   GuideFocusProvider,
+  guidePaneFromParam,
   useGuideFocus,
   useGuidePaneFocus,
   type GuidePaneKey,
@@ -285,5 +286,17 @@ describe('GuideFocusProvider', () => {
       TestRenderer.create(<FakePane pane="map" capture={capture} />);
     });
     expect(capture).not.toHaveBeenCalled();
+  });
+});
+
+describe('guidePaneFromParam', () => {
+  it.each([
+    ['elevation', 'elevation'],
+    ['list', 'list'],
+    ['map', 'map'],
+    ['nonsense', 'map'],
+    [undefined, 'map'],
+  ] as const)('%s opens the %s pane', (param, pane) => {
+    expect(guidePaneFromParam(param)).toBe(pane);
   });
 });

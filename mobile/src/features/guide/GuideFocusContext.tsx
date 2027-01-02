@@ -29,6 +29,11 @@ import { isValidFocus, type FocusWindow } from './guide-focus';
 
 export type GuidePaneKey = 'map' | 'elevation' | 'list';
 
+/** The pane a guide link asks for (`?pane=list`); the map for anything else. */
+export function guidePaneFromParam(param: string | string[] | undefined): GuidePaneKey {
+  return param === 'elevation' || param === 'list' ? param : 'map';
+}
+
 export interface PaneFocusHandlers {
   /** What this pane is looking at right now, or null if it cannot say. */
   capture?: () => FocusWindow | null;

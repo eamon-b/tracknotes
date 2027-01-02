@@ -118,6 +118,12 @@ export function Composer({
         quality: 0.7,
         allowsMultipleSelection: false,
         base64: false,
+        // iPhone photos are HEIC, which the picker passes through untouched
+        // (location data included) and the API does not take. This has iOS
+        // convert them, so `quality` applies and the upload is a JPEG. No
+        // effect on Android.
+        preferredAssetRepresentationMode:
+          ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
       });
       const selected = selectedPhotoFromResult(result);
       if (selected) setPhoto(selected);

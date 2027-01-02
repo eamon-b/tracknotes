@@ -4,7 +4,12 @@ import { Alert } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import { ThemeProvider, useTheme } from '../src/theme';
-import { HeaderActions, HeaderIconButton } from '../src/navigation/HeaderIconButton';
+import {
+  HeaderActions,
+  HeaderIconButton,
+  headerRightOptions,
+  headerStatusBarOptions,
+} from '../src/navigation/HeaderIconButton';
 import { DeadEndScreen } from '../src/navigation/DeadEndScreen';
 import { pickGpxFile } from '../src/features/import/import-gpx';
 import { forgetLaunchUrl, useIncomingFile } from '../src/features/import/incoming-file';
@@ -21,7 +26,7 @@ import { restoreBreadcrumbsOnLaunch } from '../src/features/breadcrumb/breadcrum
 export const unstable_settings = { anchor: 'index' };
 
 function ThemedStack() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const router = useRouter();
 
   // A GPX or .tracknotes.json opened from outside the app — a file manager's
@@ -77,6 +82,7 @@ function ThemedStack() {
           headerTintColor: colors.accentText,
           headerTitleStyle: { color: colors.accentText },
           contentStyle: { backgroundColor: colors.background },
+          ...headerStatusBarOptions(isDark),
         }}
       >
         <Stack.Screen
@@ -86,7 +92,7 @@ function ThemedStack() {
             // `plus` imports a GPX file as a new guide. `cog` is the same
             // affordance — and the same icon — as the guide header: Settings is
             // app-wide, so it must be reachable without opening a guide first.
-            headerRight: () => (
+            ...headerRightOptions(
               <HeaderActions>
                 <HeaderIconButton
                   name="plus"
@@ -98,7 +104,7 @@ function ThemedStack() {
                   accessibilityLabel="Settings"
                   onPress={() => router.push('/settings')}
                 />
-              </HeaderActions>
+              </HeaderActions>,
             ),
           }}
         />
@@ -129,6 +135,7 @@ function ThemedStack() {
         {/* Guide group renders its own nested Stack (header + provider). */}
         <Stack.Screen name="guide/[trailId]" options={{ headerShown: false }} />
       </Stack>
+      {/* Android's; iOS takes the style from each screen (headerStatusBarOptions). */}
       <StatusBar style={colors.statusBarStyle} />
     </>
   );
