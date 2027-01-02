@@ -55,9 +55,19 @@ it('writes no location at all when its hemisphere is missing or it makes no sens
     { GPSLatitude: undefined },
     { GPSLatitude: -40.5 },
     { GPSLongitude: NaN },
+    // A location blanked rather than removed.
+    { GPSLatitude: 0, GPSLatitudeRef: '', GPSLongitude: 0, GPSLongitudeRef: '' },
   ]) {
     expect(readExif(withExif(bytes(STRIPPED), { ...exif, ...bad }))!.gps).toBeNull();
   }
+});
+
+it('keeps a true position on or beside the equator and the meridian', () => {
+  const exif = pickerExif(bytes(SOUTH_EAST));
+  const near = { ...exif, GPSLatitude: 0.0001, GPSLongitude: 0, GPSLongitudeRef: 'W' };
+  const gps = readExif(withExif(bytes(STRIPPED), near))!.gps!;
+  expect([gps[1], gps[2]]).toEqual([['S'], [0, 0, 0.36]]);
+  expect([gps[3], gps[4]]).toEqual([['W'], [0, 0, 0]]);
 });
 
 it('does not turn a photo whose pixels are already upright', () => {

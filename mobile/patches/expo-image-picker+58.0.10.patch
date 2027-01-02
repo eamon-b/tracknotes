@@ -1,3 +1,20 @@
+diff --git a/node_modules/expo-image-picker/android/src/main/java/expo/modules/imagepicker/ImagePickerUtils.kt b/node_modules/expo-image-picker/android/src/main/java/expo/modules/imagepicker/ImagePickerUtils.kt
+index d8c125b..79cb8c9 100644
+--- a/node_modules/expo-image-picker/android/src/main/java/expo/modules/imagepicker/ImagePickerUtils.kt
++++ b/node_modules/expo-image-picker/android/src/main/java/expo/modules/imagepicker/ImagePickerUtils.kt
+@@ -221,8 +221,12 @@ internal suspend fun copyExifData(
+     contentResolver.openInputStream(sourceUri)?.use { inputStream ->
+       val sourceExif = ExifInterface(inputStream)
+       val targetExif = ExifInterface(targetFile)
++      // Tracknotes patch: Android hides a location by zeroing it and leaves its tags, which would
++      // be copied as 0,0, a real place off West Africa. No readable position: no GPS tag at all.
++      val hasPosition = sourceExif.latLong != null
+       ImagePickerConstants.EXIF_TAGS
+         .filter { (_, tag) -> !omittableTags.contains(tag) }
++        .filter { (_, tag) -> hasPosition || !tag.startsWith("GPS") }
+         .map { (_, tag) -> tag to sourceExif.getAttribute(tag) }
+         .filter { (_, value) -> value != null }
+         .forEach { (tag, value) -> targetExif.setAttribute(tag, value) }
 diff --git a/node_modules/expo-image-picker/android/src/main/java/expo/modules/imagepicker/contracts/ImageLibraryContract.kt b/node_modules/expo-image-picker/android/src/main/java/expo/modules/imagepicker/contracts/ImageLibraryContract.kt
 index e0dd37c..0bd9035 100644
 --- a/node_modules/expo-image-picker/android/src/main/java/expo/modules/imagepicker/contracts/ImageLibraryContract.kt
