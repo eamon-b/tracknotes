@@ -97,12 +97,13 @@ describe('Design Tokens — Themes', () => {
     expect(combos.size).toBe(themeVariants.length);
   });
 
-  it('light theme has a dark status bar style', () => {
-    expect(resolveTheme('light').statusBarStyle).toBe('dark');
-  });
-
-  it('dark theme has a light status bar style', () => {
-    expect(resolveTheme('dark').statusBarStyle).toBe('light');
+  it('the clock reads over the accent header in every theme', () => {
+    for (const variant of themeVariants) {
+      const { statusBarStyle, accent } = resolveTheme(variant);
+      // Android draws near-black icons for `dark`, white for `light`.
+      const icons = statusBarStyle === 'dark' ? '#000000' : '#FFFFFF';
+      expect(contrastRatio(icons, accent)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('dark theme background is the deep forest splash color', () => {

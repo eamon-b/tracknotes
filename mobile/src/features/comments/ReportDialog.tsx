@@ -12,16 +12,9 @@
  */
 
 import React, { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ReportReason } from '@lib/comments-api-types';
+import { Modal } from '../../navigation/Modal';
 import { useTheme } from '../../theme';
 import { KeyboardAvoidingModalContent } from '../../navigation/KeyboardAwareScrollView';
 import { radii, spacing, typography } from '../../tokens';

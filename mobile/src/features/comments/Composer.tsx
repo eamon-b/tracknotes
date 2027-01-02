@@ -13,7 +13,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -24,6 +23,7 @@ import {
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import type { WaterStatus } from '@lib/comments-api-types';
+import { Modal } from '../../navigation/Modal';
 import { useTheme } from '../../theme';
 import { KeyboardAvoidingModalContent } from '../../navigation/KeyboardAwareScrollView';
 import { glyphSizes, radii, spacing, touchTarget, typography } from '../../tokens';

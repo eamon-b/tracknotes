@@ -21,7 +21,6 @@ import React, { useCallback, useRef, useState } from 'react';
 import {
   Alert,
   Linking,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -30,6 +29,7 @@ import {
   View,
 } from 'react-native';
 import { OFF_TRAIL_THRESHOLD_M } from '@lib/position-on-trail';
+import { Modal } from '../../navigation/Modal';
 import { useTheme } from '../../theme';
 import { radii, spacing, touchTarget, typography } from '../../tokens';
 import {

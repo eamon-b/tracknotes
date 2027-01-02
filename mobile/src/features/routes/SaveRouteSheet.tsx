@@ -5,8 +5,9 @@
  */
 
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { RouteCategory } from '../../db/routes-repo';
+import { Modal } from '../../navigation/Modal';
 import { useTheme } from '../../theme';
 import { KeyboardAvoidingModalContent } from '../../navigation/KeyboardAwareScrollView';
 import { radii, spacing, touchTarget, typography } from '../../tokens';

@@ -10,16 +10,7 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { formatDistance, type DistanceUnit } from '@lib/format-distance';
@@ -27,6 +18,7 @@ import { filterByName } from '@lib/name-filter';
 import { poiCategoryLabel, poiDisplayName } from '@lib/poi-display';
 import { placeKindLabel } from '@lib/recorded-water';
 import type { TrailPOI } from '@lib/trail-types';
+import { Modal } from '../../navigation/Modal';
 import { useTheme } from '../../theme';
 import { glyphSizes, radii, spacing, touchTarget, typography } from '../../tokens';
 import type { TrailJsonWaypoint } from '../../services/trail-assets';
