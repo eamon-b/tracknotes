@@ -8,13 +8,15 @@ cliffs.geojson (polygons, `h` = drop in metres), boulders.geojson (points, `h`)
 and contours.geojson (lines, `elevation`). Needs numpy, scipy, laspy[lazrs] and GDAL's command
 line tools. See docs/architecture/build-scripts.md for how to read the output.
 
-Works in sections of SECTION metres, so a whole trail fits in memory: about 100
-bytes a point of one section, and 22 for each point kept ready for the next.
+Works in sections of SECTION metres, and draws in blocks of BLOCK metres from
+grids kept on disk, so a trail of any length fits in memory: about 100 bytes a
+point of one section, and 22 for each point kept ready for the next.
 `--route trail.json --within 500` keeps to a strip along a trail.
 """
 import argparse
 import json
 import os
+import shutil
 import subprocess
 from collections import OrderedDict
 from pathlib import Path
@@ -25,6 +27,7 @@ from scipy import ndimage as ndi
 
 SECTION = 1000  # metres
 MARGIN = 80  # metres read round each section, wider than any filter reaches: no seams
+BLOCK, COLLAR = 4000, 200  # metres: drawn at a time, and the overlap its shapes are traced with
 KEEP_POINTS = 120e6  # read and kept for the neighbouring sections
 CELL = 1.0  # ground and rock grid, metres
 VEG_CELL = 2.0  # vegetation grid, metres
@@ -310,22 +313,33 @@ def write_tif(tif, a, g, epsg, nodata=None):
     vrt.unlink()
 
 
-def write_contours(out, epsg, dtm, inside, g):
+def append(dst, traced, box, where, cwd):
+    """Add the traced features inside a box to a file of WGS84 features, one a line."""
+    part = dst.with_suffix(".part.geojsonl")
+    part.unlink(missing_ok=True)
+    args = ("-f", "GeoJSONSeq", "-lco", "COORDINATE_PRECISION=6", "-clipsrc", *box, "-where", where)
+    run("ogr2ogr", *args, part, traced, cwd=cwd)
+    with dst.open("ab") as f, part.open("rb") as add:
+        shutil.copyfileobj(add, f)
+    part.unlink()
+
+
+def write_contours(dst, epsg, dtm, inside, g, box):
     """Contours of the ground, lightly smoothed as a drawn map's are."""
-    tif, dst = out / "ground.tif", out / "contours.geojson"
+    out = dst.parent
+    tif = out / "ground.tif"
     z = ndi.gaussian_filter(dtm, 2.0 / g.cell).astype("f4")
     z[~inside] = -9999
     write_tif(tif, z, g, epsg, nodata=-9999)
     raw = out / "contours.gpkg"
     raw.unlink(missing_ok=True)
-    dst.unlink(missing_ok=True)
     run("gdal_contour", "-q", "-a", "elevation", "-i", CONTOUR_INTERVAL, "-snodata", -9999, tif, raw, cwd=out)
-    run("ogr2ogr", "-t_srs", "EPSG:4326", "-lco", "COORDINATE_PRECISION=6", "-where", "elevation > 0", dst, raw, cwd=out)
+    append(dst, raw, box, "elevation > 0", out)
     raw.unlink()
     tif.unlink()
 
 
-def write_shapes(dst, epsg, a, g, name, where, *sieve):
+def write_shapes(dst, epsg, a, g, box, name, where, *sieve):
     """Polygons of equal value in `a`, as attribute `name`, dropping specks if asked."""
     out = dst.parent
     tif, clean, traced = out / "shapes.tif", out / "sieved.tif", out / "shapes.gpkg"
@@ -335,8 +349,7 @@ def write_shapes(dst, epsg, a, g, name, where, *sieve):
     traced.unlink(missing_ok=True)
     diagonal = () if sieve else ("--connect-diagonal-pixels",)
     run("gdal", "raster", "polygonize", *diagonal, "--attribute-name", name, clean if sieve else tif, traced, cwd=out)
-    dst.unlink(missing_ok=True)
-    run("ogr2ogr", "-t_srs", "EPSG:4326", "-lco", "COORDINATE_PRECISION=6", "-where", where, dst, traced, cwd=out)
+    append(dst, traced, box, where, out)
     for f in (tif, clean, traced):
         f.unlink(missing_ok=True)
 
@@ -418,9 +431,10 @@ def main():
     w, h = (np.ceil((hi - (x0, y0)) / VEG_CELL) * VEG_CELL).tolist()
     y1 = y0 + h
     g, vg = Grid(x0, y1, w, h, CELL), Grid(x0, y1, w, h, VEG_CELL)
-    dtm, drop = np.zeros(g.shape, "f4"), np.zeros(g.shape, "f4")
-    inside, steep = np.zeros(g.shape, bool), np.zeros(g.shape, bool)
-    veg, rocks = np.full(vg.shape, 255, "u1"), []
+    store = lambda name, kind, like=g: np.memmap(o.out / f"{name}.grid", kind, "w+", shape=like.shape)
+    # Vegetation is stored one up, so that what was never reached reads as unknown.
+    dtm, drop, inside, steep = store("dtm", "f4"), store("drop", "f4"), store("inside", bool), store("steep", bool)
+    veg, rocks = store("veg", "u1", vg), []
     k, m = int(VEG_CELL / CELL), int(MARGIN / CELL)
     for r0 in range(0, g.shape[0], SECTION):
         for c0 in range(0, g.shape[1], SECTION):
@@ -438,32 +452,50 @@ def main():
             here, core = np.s_[r0:r1, c0:c1], np.s_[r0 - a0 : r1 - a0, c0 - b0 : c1 - b0]
             for whole, part in ((dtm, d), (inside, i), (steep, s), (drop, f)):
                 whole[here] = part[core]
-            veg[r0 // k : -(-r1 // k), c0 // k : -(-c1 // k)] = v[(r0 - a0) // k : -(-(r1 - a0) // k), (c0 - b0) // k : -(-(c1 - b0) // k)]
+            veg[r0 // k : -(-r1 // k), c0 // k : -(-c1 // k)] = v[(r0 - a0) // k : -(-(r1 - a0) // k), (c0 - b0) // k : -(-(c1 - b0) // k)] + np.uint8(1)
             rocks += [q for q in b if x0 + c0 <= q[0] < x0 + c1 and y1 - r1 < q[1] <= y1 - r0]
             print(".", end="", flush=True)
     print()
-    # Off the edge the ground is made up: keep clear of it.
-    edge = ndi.binary_erosion(inside, iterations=4, border_value=0)
-    if o.coast:
-        edge &= ~sea(dtm, inside)
-        veg[~edge[::k, ::k]] = 255
-    if o.route:
-        xs, ys = x0 + np.arange(g.shape[1]) + 0.5, y1 - np.arange(g.shape[0]) - 0.5
-        for r in range(0, g.shape[0], 500):  # a full-size pair of coordinate grids would not fit
-            edge[r : r + 500] &= near(*np.meshgrid(xs, ys[r : r + 500]))
-        veg[~edge[::k, ::k]] = 255
-    steep &= edge
-    walls, wall_count = cliff_shapes(steep, drop, g)
-    rocks = [b for b in rocks if edge.ravel()[g.index(*(np.array([v]) for v in b[:2]))[0]]]
-
-    patch = int(MIN_PATCH / VEG_CELL**2)
-    write_shapes(o.out / "vegetation.geojson", o.epsg, veg, vg, "c", "c < 255", patch)
-    write_shapes(o.out / "cliffs.geojson", o.epsg, walls, g, "h", "h > 0")
-    write_contours(o.out, o.epsg, dtm, edge, g)
-    write(o.out / "boulders.geojson", o.epsg, [({"type": "Point", "coordinates": [x, y]}, {"h": round(h, 1)}) for x, y, h in rocks])
-    np.savez_compressed(o.out / "grids.npz", dtm=dtm, veg=veg, steep=steep, rocks=np.array(rocks).reshape(-1, 3), x0=x0, y1=y1)
-    n = np.bincount(veg.ravel(), minlength=256)
-    print(f"{edge.sum() * CELL**2 / 1e6:.2f} km2, vegetation classes {n[:5].tolist()}, {wall_count} cliffs, {len(rocks)} boulders")
+    for name in ("vegetation", "cliffs", "contours"):
+        (o.out / f"{name}.geojson").write_text("")
+    rocks_kept, area, classes, wall_count = [], 0, np.zeros(5, int), 0
+    for r0 in range(0, g.shape[0], BLOCK):
+        for c0 in range(0, g.shape[1], BLOCK):
+            r1, c1 = min(r0 + BLOCK, g.shape[0]), min(c0 + BLOCK, g.shape[1])
+            if not inside[r0:r1, c0:c1].any():
+                continue
+            a0, a1 = max(r0 - COLLAR, 0), min(r1 + COLLAR, g.shape[0])
+            b0, b1 = max(c0 - COLLAR, 0), min(c1 + COLLAR, g.shape[1])
+            bg = Grid(x0 + b0, y1 - a0, b1 - b0, a1 - a0, CELL)
+            bvg = Grid(x0 + b0, y1 - a0, b1 - b0, a1 - a0, VEG_CELL)
+            box = (x0 + c0, y1 - r1, x0 + c1, y1 - r0)
+            z, seen = np.array(dtm[a0:a1, b0:b1]), np.array(inside[a0:a1, b0:b1])
+            # Off the edge the ground is made up: keep clear of it.
+            edge = ndi.binary_erosion(seen, iterations=4, border_value=0)
+            if o.route:
+                edge &= near(*np.meshgrid(x0 + np.arange(b0, b1) + 0.5, y1 - np.arange(a0, a1) - 0.5))
+            if o.coast:
+                edge &= ~sea(z, seen)
+            v = veg[a0 // k : -(-a1 // k), b0 // k : -(-b1 // k)] - np.uint8(1)
+            if o.route or o.coast:
+                v[~edge[::k, ::k]] = 255
+            walls, _ = cliff_shapes(steep[a0:a1, b0:b1] & edge, drop[a0:a1, b0:b1], bg)
+            write_shapes(o.out / "vegetation.geojson", o.epsg, v, bvg, box, "c", "c < 255", int(MIN_PATCH / VEG_CELL**2))
+            write_shapes(o.out / "cliffs.geojson", o.epsg, walls, bg, box, "h", "h > 0")
+            write_contours(o.out / "contours.geojson", o.epsg, z, edge, bg, box)
+            rocks_kept += [
+                q for q in rocks if box[0] <= q[0] < box[2] and box[1] < q[1] <= box[3]
+                and edge.ravel()[bg.index(np.array([q[0]]), np.array([q[1]]))[0]]
+            ]
+            core = np.s_[r0 - a0 : r1 - a0, c0 - b0 : c1 - b0]
+            area += edge[core].sum() * CELL**2
+            wall_count += ndi.label(walls[core], np.ones((3, 3)))[1]
+            classes += np.bincount(v[(r0 - a0) // k : -(-(r1 - a0) // k), (c0 - b0) // k : -(-(c1 - b0) // k)].ravel(), minlength=256)[:5]
+    points = [({"type": "Point", "coordinates": [x, y]}, {"h": round(h, 1)}) for x, y, h in rocks_kept]
+    write(o.out / "boulders.geojson", o.epsg, points)
+    for f in o.out.glob("*.grid"):
+        f.unlink()
+    print(f"{area / 1e6:.2f} km2, vegetation classes {classes.tolist()}, {wall_count} cliffs, {len(rocks_kept)} boulders")
 
 
 if __name__ == "__main__":

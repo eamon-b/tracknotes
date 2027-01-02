@@ -94,6 +94,21 @@ export const BUSH_AREAS: readonly BushArea[] = [
       licenceUrl: 'https://creativecommons.org/share-your-work/cclicenses/',
     },
   },
+  {
+    // The first 60 km, from Sydney to just short of the Hawkesbury River; 500 m either side.
+    id: 'great-north-walk',
+    rev: '65516902b5d2',
+    trails: ['great_north_walk'],
+    bounds: [151.052178, -33.866638, 151.216061, -33.586654],
+    surveyed: 2020,
+    boulders: false,
+    credit: {
+      text: 'LiDAR: © Department of Customer Service (NSW Spatial Services), extracted 2 January 2027',
+      url: 'https://elevation.fsdf.org.au/',
+      licence: 'CC BY 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    },
+  },
 ];
 
 /** The area on a trail, if one has been built. */
