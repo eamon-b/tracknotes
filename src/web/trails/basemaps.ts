@@ -148,11 +148,11 @@ function bushKey(area: BushArea): string {
     ...BUSH_CLASSES.map(k => swatch(k.light, k.dark, k.label)),
     swatch(BUSH_INK.light.ground, BUSH_INK.dark.ground, 'Laser saw too little ground'),
     swatch(clear.light, clear.dark, 'Steep drop, 3 m or more', 'is-cliff'),
-    swatch(clear.light, clear.dark, 'Possible boulder', 'is-boulder'),
+    ...(area.boulders ? [swatch(clear.light, clear.dark, 'Possible boulder', 'is-boulder')] : []),
   ].join('');
   return (
     `<summary>Bush in ${area.surveyed}</summary><ul class="map-view-key-list">${swatches}</ul>` +
-    'Worked out by computer from LiDAR and not checked on the ground. Cliffs and boulders can be missing. ' +
+    `Worked out by computer from LiDAR and not checked on the ground. ${area.boulders ? 'Cliffs and boulders can be missing.' : 'Cliffs can be missing, and boulders are not shown.'} ` +
     'Vegetation has grown since.'
   );
 }

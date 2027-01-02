@@ -53,12 +53,15 @@ CONTOUR_INTERVAL = 5  # metres
 GROUND, BUILDING, WATER, NOISE = 2, 6, 9, (7, 18)
 
 
-def read(paths):
+def read(paths, clip=None):
     parts = {k: [] for k in ("x", "y", "z", "c", "last")}
     for p in paths:
         las = laspy.read(p)
         c = np.asarray(las.classification)
         ok = ~np.isin(c, NOISE) & ~np.asarray(getattr(las, "withheld", np.zeros(len(c), bool))).astype(bool)
+        if clip:
+            x, y = np.asarray(las.x), np.asarray(las.y)
+            ok &= (x >= clip[0]) & (y >= clip[1]) & (x < clip[2]) & (y < clip[3])
         parts["x"].append(np.asarray(las.x)[ok])
         parts["y"].append(np.asarray(las.y)[ok])
         parts["z"].append(np.asarray(las.z)[ok].astype("f4"))
@@ -279,11 +282,13 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("laz", nargs="+")
     a.add_argument("--out", required=True, type=Path)
-    a.add_argument("--epsg", required=True, type=int, help="the point clouds' projected CRS (NSW 7856, NZ 2193)")
+    a.add_argument("--epsg", required=True, type=int, help="the point clouds' projected CRS (NSW 28356 or 7856, NZ 2193)")
+    a.add_argument("--no-boulders", action="store_true", help="leave boulders out, where they turn out to be trees")
+    a.add_argument("--clip", type=float, nargs=4, metavar=("W", "S", "E", "N"), help="use only this box, in the projected CRS")
     o = a.parse_args()
     o.out = o.out.resolve()
     o.out.mkdir(parents=True, exist_ok=True)
-    p = read(o.laz)
+    p = read(o.laz, o.clip)
     x0, y0 = np.floor(p["x"].min()), np.floor(p["y"].min())
     w, h = np.ceil(p["x"].max()) - x0, np.ceil(p["y"].max()) - y0
     g, vg = Grid(x0, y0 + h, w, h, CELL), Grid(x0, y0 + h, w, h, VEG_CELL)
@@ -296,7 +301,8 @@ def main():
     # A wall is only a cliff where the laser saw it, not where a gap was bridged.
     steep &= edge & (ndi.uniform_filter(seen.astype("f4"), 5) > 0.3)
     walls, wall_count = cliff_shapes(steep, drop, g)
-    rocks = [b for b in boulders(p, dtm, seen, veg, g, vg, steep) if edge.ravel()[g.index(*(np.array([v]) for v in b[:2]))[0]]]
+    found = [] if o.no_boulders else boulders(p, dtm, seen, veg, g, vg, steep)
+    rocks = [b for b in found if edge.ravel()[g.index(*(np.array([v]) for v in b[:2]))[0]]]
 
     patch = int(MIN_PATCH / VEG_CELL**2)
     write_shapes(o.out / "vegetation.geojson", o.epsg, veg, vg, "c", "c < 255", patch)
