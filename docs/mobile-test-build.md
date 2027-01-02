@@ -108,23 +108,67 @@ What you need on top of the table above:
 | Thing | Where it comes from |
 | --- | --- |
 | Apple Developer Program membership | The maintainer's account. |
-| iOS signing | EAS creates the App Store distribution certificate and provisioning profile on the first build and keeps them; nothing to supply after that. |
-| App Store Connect app record | Bundle id `com.tracknotes.app`. `eas submit` creates it on the first submit if it does not exist. |
+| iOS signing | EAS made and keeps the App Store distribution certificate and provisioning profile. A new capability needs the profile renewed, and so an Apple sign-in (below). |
+| App Store Connect app record | Exists, bundle id `com.tracknotes.app`. |
 
 `ios.infoPlist.ITSAppUsesNonExemptEncryption` is `false` in `app.json`: the app's only encryption is HTTPS and the iOS Keychain (expo-secure-store), which are exempt, and declaring it stops App Store Connect asking the export-compliance question on every build.
 
-### The first build (interactive, by a human)
+### Getting the current app onto an iPhone (owner checklist)
 
-```bash
-cd mobile
-npm ci
-npx eas-cli@latest build --profile production --platform ios --auto-submit
-```
+Signing, the App Store Connect app, the upload and an internal tester group all work: build 0.1.0 (1), from commit `1b30c470` (2026-12-13), is processed in TestFlight, in the internal group "Team (Expo)", until mid-March 2027.
+As of 2027-01-02 nobody has installed it, so the app has no recorded run on an iPhone.
+Install a current build rather than that one: `main` has moved on a long way, and the iOS fixes for opening files and attaching photos came after it.
 
-Run it in a real terminal, not with `--non-interactive`: it asks for an Apple ID sign-in (with its two-factor code), whether to let EAS generate the distribution certificate and profile (yes), and, for the submit, whether to create the App Store Connect app (yes).
+1. Check *iOS simulator check* (below) is green for what you are about to build, and that the worker is current (see "Make the APK").
+2. From an up-to-date `main` with nothing uncommitted, in a real terminal:
+
+   ```bash
+   cd mobile
+   npm ci
+   npx eas-cli@latest build --profile production --platform ios --auto-submit
+   ```
+
+   Leave out `--non-interactive` this once.
+   The app has gained one capability since build 1, Associated Domains (`ios.associatedDomains`, for shared-plan links), and the provisioning profile made for build 1 predates it.
+   EAS turns the capability on for the app id and renews the profile only when it can sign in to Apple, so sign in when asked and accept its offer to update the profile.
+   Without that, the build is expected to fail at signing, saying the profile doesn't support Associated Domains.
+   If it asks to set up push notifications, answer no: the app's notifications are all local.
+   Nothing else native is new: background location is an `Info.plist` key, which needs no capability.
+3. Apple processes the upload for about 10-30 minutes; it then shows in App Store Connect → the app → TestFlight.
+   "Ready to Submit" there is about external testing: internal testers need no Beta App Review.
+4. On the iPhone, accept the tester invitation (sent to the invited Apple Account's email), install the TestFlight app, and install Tracknotes from it.
+
 The build number is kept by EAS (`cli.appVersionSource: "remote"`) and bumped on every `production` build (`autoIncrement`), as App Store Connect rejects a reused one.
 `--auto-submit` uploads the finished build with `eas submit` (the `submit.production` profile in `eas.json`).
-Apple then processes it for about 10-30 minutes before it appears under TestFlight in App Store Connect.
+
+Then, on the iPhone, the things no simulator shows:
+
+- **Background GPS**: on a guide's map, turn GPS on, tap the record button, Start recording, Continue, and allow location "Always" (iOS may ask about that later, by itself).
+  Lock the phone and walk for 15 minutes or more: the blue location indicator shows, and the dotted line has no gap when you come back.
+  Then close the app while recording: recording stops, and the track is under Breadcrumb tracks.
+- **Off-route alert**: set a short distance in Settings → Breadcrumb tracks, allow notifications, and walk past it, once with the app open and once locked with a recording running.
+- **Battery**: note the percentage before and after an hour's recording with the screen off.
+- **Offline maps**: download a pack on Wi-Fi with the app left open, turn on airplane mode, close and reopen the app, and pan and zoom that trail.
+- **App links**: tap a `https://tracknotes.info/shared-plan.html?s=…` link in Messages or Notes; it opens the plan in the app, not Safari.
+  (Typing it into Safari's address bar never opens an app.)
+- **Files**: in Files (iCloud Drive too) and Mail, open a `.gpx` with Tracknotes; the import review opens.
+- **Photos**: attach a library photo to a comment and check it shows on the website. This posts to the production API: delete the comment afterwards.
+- **Screens opened from a sheet**: the map's layers sheet → "Find places along this route" on an imported guide, and the record sheet → "Tracks and settings": each screen opens and the app still takes taps.
+- **Compass and share sheet**: the map arrow turns with the phone; Export GPX offers Save to Files and your watch's app.
+
+### iOS: simulator check
+
+`.github/workflows/ios-simulator.yml` (*iOS simulator check*) is the only thing here that compiles for iOS, as nobody works on it on a Mac.
+It runs on a pull request that touches the native config (`app.json`, `eas.json`, dependencies, `plugins/`, `modules/`) or the check itself, and from Actions → *Run workflow* on any branch.
+It uses no EAS build, no secrets and no Apple account, and runs on GitHub's standard `macos-26` runner, which is free for a public repository (the `-large` and `-xlarge` labels are not).
+
+- *Build* compiles the Release app twice: for the simulator, and for a phone, which is the compile a TestFlight build does, less the signing.
+  They use Xcode 26; EAS builds Expo SDK 58 with Xcode 27.1.
+  GitHub has an `xcode-27` runner too, but on 2027-01-02 four of five jobs asking for it were dropped after 15 minutes without one; the fifth compiled the simulator app with Xcode 27.1.
+- *Smoke* installs the simulator app on an iPhone and an iPad and runs `mobile/scripts/ios/smoke.sh`: it opens every main screen a `tracknotes://` link reaches, opens a GPX file, sets a location, puts an offline pack in place, and fails if the app dies, the log has a fatal error, or a screen lacks the text it should show.
+  The screenshots, the text read from them, and the app's log are the `smoke-iphone` and `smoke-ipad` artifacts.
+- Nothing taps the screen, so anything behind a button is unchecked. `?pane=elevation` and `?pane=list` on a guide link exist so the other two panes can be seen.
+- It reads from the production API and tile servers and writes to neither: the app registers a device only when a hiker first posts.
 
 ### Testers
 
@@ -134,7 +178,9 @@ A TestFlight build expires 90 days after upload.
 
 ### Later builds
 
-After the first build, `eas build --non-interactive --profile production --platform ios --auto-submit` runs without prompts once the submit can authenticate on its own: create an App Store Connect API key (App Store Connect → Users and Access → Integrations, role App Manager) and give it to EAS when `eas submit` or `eas credentials` offers to store one.
+`eas build --non-interactive --profile production --platform ios --auto-submit` does not work yet: without prompts `eas submit` refuses to run unless `submit.production.ios.ascAppId` is set in `eas.json` (the app's Apple ID number, App Store Connect → App Information), and it is not.
+It also needs an App Store Connect API key stored on EAS (`eas credentials`, or when `eas submit` offers; role App Manager); whether the first submit stored one has not been checked.
+With both, later builds should run without prompts; that is untested.
 The *Mobile build* workflow builds Android only.
 
 Every build still talks to the production API (see "Make the APK"), and iOS builds come out of the Expo Free plan's monthly iOS allowance.
@@ -172,10 +218,9 @@ The two values live in the site's files, not the app, so a new value goes live w
   failure. EAS refuses the build straight after the upload, so no build page exists and the
   Actions run fails in the *EAS build* step after about two minutes. The message gives the reset
   date.
-- **`Distribution Certificate is not validated for non-interactive builds`** — iOS only. The
-  first iOS build has to be run interactively (`eas build --profile production --platform ios`
-  without `--non-interactive`) with an Apple sign-in so EAS can validate the certificate;
-  after that, non-interactive works. Android never needs this. See "iOS: TestFlight".
+- **`Distribution Certificate is not validated for non-interactive builds`** — iOS only.
+  EAS has no Apple sign-in to check the certificate with; run the build once without
+  `--non-interactive`. Android never needs this. See "iOS: TestFlight".
 - **The build picks up uncommitted changes.** `eas` uploads the working tree (minus
   `.gitignore`/`.easignore`), not `HEAD`, and records `HEAD`'s hash as `gitCommitHash`. Commit
   first if the recorded commit is meant to match what was built.

@@ -200,7 +200,8 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
   Save waits for a running elevation lookup, which has a Stop button; a save that fails returns to the review with the reason over the button
 - `guide/[trailId]/_layout.tsx` — Per-trail guide stack, wrapped in `GuideProvider` + `GuidePositionProvider`;
   header actions for Routes / Plan / Offline maps / Settings
-- `guide/[trailId]/index.tsx` — Guide home: renders `GuideView` (Map | Elevation | List panes)
+- `guide/[trailId]/index.tsx` — Guide home: renders `GuideView` (Map | Elevation | List panes);
+  a link with `?pane=elevation` or `?pane=list` opens on that pane, for the simulator screenshots (`scripts/ios/smoke.sh`)
 - `guide/[trailId]/downloads.tsx` — Offline maps: download/delete tile packs;
   on a guide with NZ Topo50 section packs, an "NZ Topo50 (optional)" panel under the vector pack (`features/guide/Topo50Packs`) with a short note and a card per section ("NZ Topo50 — North Island (~430 MB)", the size from the served manifest, `downloads-store` `loadRemoteSizes`, else the estimate), each with its own Download / Cancel / Delete / Update (`topo50-pack-card` `topo50CardModel`).
   Before a bundled pack is downloaded the screen gives its size (`loadRemoteSizes`) and, on Android, the free space; an interrupted one says how much is kept and offers "Resume download".
@@ -406,6 +407,7 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
     A comment or photo the outbox gave up on shows the server's reason (`comment-actions` `failureReason`) beside a Retry; one still queued says it is waiting to send, and only a photo on the wire says it is uploading.
     The composer holds a comment to what the server takes (text or a water report, a photo alone is refused; 2,000 characters), because a refusal days later cannot be edited and leaves the photo waiting on a comment that never lands.
     The composer's draft (text, water status and when it was chosen, photo) is kept per place in `comment-drafts-store` (AsyncStorage, never synced) until it is posted or discarded, so it survives leaving the screen, the app being ended behind the camera, and a first post that cannot register offline; account deletion clears it.
+    A library photo is asked for in iOS's "compatible" form, a JPEG: the picker otherwise passes an iPhone's HEIC through untouched, location data included, and it would upload labelled as a JPEG.
     A photo is copied from the picker's cache folder to `{document}/outbox-photos/` when its comment is posted (`photo-files.ts`), because the OS may clear the cache during the days it waits for signal;
     the copy goes once it has uploaded, its comment is deleted, or the account is.
     Writing or deleting a comment emits a `SyncChange` at once, and `use-water-status` also re-reads when the app returns to the foreground, so the list's and map's water status follow an unsent report and their ages keep moving with no signal.
@@ -413,6 +415,7 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
     `import-gpx.ts`: document picker → read file → `@lib/gpx-import` (fast-xml-parser adapter) or `@lib/trail-handoff` for `.tracknotes.json` → persist (a version-2 handoff's `plan` comes back as `ImportedGpx.plan`; `import-plan.ts` `saveImportedPlan` stores it through `plans-store.addPlan` as a new-id copy after the trail, beside any plan the trail has and named apart from them (`incomingPlanName`), and `app/import.tsx` shows it with an "Import this plan" switch);
     `elevation-backfill-flow.ts`;
     `incoming-file.ts` (Android `ACTION_VIEW` / iOS document-type "open with" → stage into cache → `/import` modal; Android "Share to Tracknotes" (`ACTION_SEND`) arrives the same way, because the `mobile/plugins/with-share-intent.js` config plugin makes `MainActivity` rewrite a SEND carrying `EXTRA_STREAM` into the `ACTION_VIEW` of that URI before React Native reads the intent — RN's Linking reports only a VIEW's data URI; a generic type is promoted only when the provider's display name ends `.gpx`/`.tracknotes.json`, and a malformed intent is ignored, never fatal).
+    iOS opens a copy of the file (`LSSupportsOpeningDocumentsInPlace` false: the security scope of a file opened in place does not survive React Native's Linking), which staging deletes from `Documents/Inbox`.
     Intent filters / document types live in `app.json`;
     they and the plugin need a new dev build
   - `community/` — share form rules and failure card, report rules, status pill/checks list, My shared routes (`useMySharedRoutes`, `MySharedRoutes.tsx`, `my-shared-routes.ts`)
@@ -467,7 +470,7 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
 - `credits/` — map and data credits (`credits.ts`: the on-map label, the map's credit lines incl. the trail's `config.dataSource`, the app-wide list with Open-Meteo) and `CreditList`, shared by the map's credits sheet and Settings → About;
   outside the slices because both use it
 - `hooks/` — `useLocation` (GPS + trail snapping), `useGuidePosition`, `useDeviceHeading` (the compass, only while the map has a fix or a bearing is being taken: the puck is an arrow pointing the way the phone faces, or a dot when the compass is uncalibrated or absent; `useCompass` adds whether the sensor reports itself uncalibrated), `useTrailDataUpdates` (the over-the-air catalog check on launch/foreground)
-- `navigation/` — header chrome shared by the Expo Router stacks (`HeaderIconButton`, `HeaderActions`), and `app-links.ts`, the one rule for which site URLs open in the app.
+- `navigation/` — header chrome shared by the Expo Router stacks (`HeaderIconButton`, `HeaderActions`, and for iOS `headerRightOptions`, which takes the glass capsule off our white icons, and `nestedBackOptions`, the guide's Back button: iOS gives the first screen of a nested stack none; and `headerStatusBarOptions`, the clock's colour over the header, which on iOS each stack screen decides and `expo-status-bar` cannot), and `app-links.ts`, the one rule for which site URLs open in the app.
   The claim is in `app.json` (`ios.associatedDomains` `applinks:tracknotes.info`, and the one Android intent filter with `autoVerify`, `https://tracknotes.info/shared-plan.html`), and the site proves it with `public/.well-known/apple-app-site-association` and `assetlinks.json`;
   `src/web/app-links.test.ts` keeps the four in step.
   To claim another page, add its path to all of them.
