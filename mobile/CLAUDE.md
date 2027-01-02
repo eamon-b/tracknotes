@@ -23,7 +23,9 @@ eas build --non-interactive --profile preview --platform android   # Test APK; r
 
 EAS profiles (`eas.json`): `base`, `development`, `development-device`, `preview` (sideloadable `.apk`), `production` (`.aab`; on iOS the App Store build that goes to TestFlight — `docs/mobile-test-build.md`, "iOS: TestFlight").
 
-**Needs a human:** `eas login`, first-time iOS credential setup.
+**iOS** has no local build: *iOS simulator check* (`.github/workflows/ios-simulator.yml`) compiles it and screenshots the main screens in simulators (`scripts/ios/smoke.sh`; `docs/mobile-test-build.md`, "iOS: simulator check").
+
+**Needs a human:** `eas login`, and an iOS build after a new capability (Apple sign-in).
 Don't run a bare `npx expo start` (it is interactive and dies with the Bash tool): `npm run device:metro` starts Metro detached (see Android emulator below).
 
 ## Environment variables
