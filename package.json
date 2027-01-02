@@ -30,6 +30,7 @@
     "fetch:fonts": "tsx scripts/fetch-font-glyphs.ts",
     "upload:tiles": "bash scripts/upload-tiles.sh",
     "upload:canopy": "bash scripts/upload-canopy.sh",
+    "upload:bush": "bash scripts/upload-bush.sh",
     "cleanup:tiles": "tsx scripts/cleanup-superseded-tiles.ts",
     "audit:deps": "tsx scripts/dependency-audit.ts",
     "check:tile-packs": "node scripts/e2e-tile-check.mjs --packs --tiered --base --topo50",

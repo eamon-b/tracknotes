@@ -40,7 +40,6 @@ import { bushAreaFor, bushSource, type BushArea } from '@lib/bush-map';
 import { NZ_TOPO_50_SUBDOMAINS, nzTopo50TileUrl } from '@lib/nz-topo50';
 import { DEA_GREEN_COVER_SOURCE, GREEN_COVER_RAMP } from '@lib/vegetation-cover';
 import { onThemeChange } from '../theme';
-import { SITE_ROOT } from '../web-utils';
 
 export const TRACKNOTES_MAP = 'Tracknotes';
 export const LIDAR_RELIEF = 'LiDAR relief';
@@ -114,13 +113,8 @@ export function viewSources(
   if (view === 'topo') return tracknotesSources(env, opts);
   const sources: BasemapSources = { ...tracknotesSources(env), dem: LIDAR_DEM };
   if (view === 'vegetation') sources.vegetation = DEA_GREEN_COVER_SOURCE;
-  if (view === 'bush' && opts.bushArea) sources.bush = bushSource(opts.bushArea, bushTilesBase());
+  if (view === 'bush' && opts.bushArea) sources.bush = bushSource(opts.bushArea);
   return sources;
-}
-
-/** The website's own `data/bush` directory: the trail and plan pages are two levels below the root. */
-function bushTilesBase(): string {
-  return new URL(`${SITE_ROOT.trailPage}data/bush`, document.baseURI).href;
 }
 
 /** Maps narrower than this open a view's key closed: it would cover the trail. */

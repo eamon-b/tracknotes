@@ -184,7 +184,7 @@ describe('getOnlineMapStyle views', () => {
   it('draws the bush map of the guide’s area, and none on a guide without one', async () => {
     const s = (await getOnlineMapStyle('light', 'bush', 'abel_tasman')) as Style;
     expect(s.sources.bush.tiles?.[0]).toBe(
-      'https://tracknotes.info/data/bush/abel-tasman-torrent-bay/{z}/{x}/{y}.pbf',
+      'https://data.tracknotes.info/bush/abel-tasman-torrent-bay/2ccc5742ad9e/{z}/{x}/{y}.pbf',
     );
     expect(layerIds(s)).toContain('bush-cliff');
     const none = (await getOnlineMapStyle('light', 'bush', 'nowhere')) as Style;

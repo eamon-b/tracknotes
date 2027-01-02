@@ -48,9 +48,6 @@ import { topo50OnlineStyle } from './nz-topo50-style';
  */
 export const DEFAULT_BASEMAP_TILE_URL = 'https://tiles.tracknotes.info';
 
-/** Where the website serves the bush map's tiles (`public/data/bush`). */
-const BUSH_TILES_URL = 'https://tracknotes.info/data/bush';
-
 const HEALTH_TIMEOUT_MS = 2500;
 
 /**
@@ -173,7 +170,7 @@ export async function getOnlineMapStyle(
   };
   if (view === 'vegetation') sources.vegetation = DEA_GREEN_COVER_SOURCE;
   const bushArea = view === 'bush' ? bushAreaFor(trailId) : undefined;
-  if (bushArea) sources.bush = bushSource(bushArea, BUSH_TILES_URL);
+  if (bushArea) sources.bush = bushSource(bushArea);
   if (contourTileUrl && contoursHealthy) {
     sources.contour = vectorSource(
       contourTileUrl,

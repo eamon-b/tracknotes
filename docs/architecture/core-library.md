@@ -64,8 +64,8 @@ Shared processing modules (used by both web and mobile):
   The keyword tier is opt-in (`inferFromKeywords`) and is **on for user imports, off for the curated build** — guessing types for curated trails would churn `public/data/generated/*.json` for no gain
 - `vegetation-cover.ts` - The vegetation view's source, drawn live from Digital Earth Australia's WMS: Fractional Cover Percentiles, green cover, 10th percentile (30 m Landsat, latest calendar year, CC BY 4.0), Australia only, and `isAustralianTrail`.
   It is satellite cover seen from above, so it cannot show scrub under a canopy; `bush-map.ts` can, where a LiDAR point cloud has been processed.
-- `bush-map.ts` - The LiDAR bush map: `BUSH_AREAS` (each area's tiles directory, trails, bounds, survey year and credit), `bushAreaFor(trailId)` and `bushSource`.
-  The tiles are committed under `public/data/bush/<id>/` and built by `scripts/lidar/` (`build-scripts.md`); the site reads its own copy and the app reads the site's.
+- `bush-map.ts` - The LiDAR bush map: `BUSH_AREAS` (each area's tiles build, trails, bounds, survey year and credit), `bushAreaFor(trailId)` and `bushSource`.
+  The tiles are built by `scripts/lidar/` (`build-scripts.md`) and kept out of git: the site and the app both read them from `data.tracknotes.info/bush/<id>/<rev>/`.
 - `basemap-style.ts` - The Tracknotes basemap, one MapLibre style in two themes: `light` (canopy topo: tree-canopy density in five greens on warm paper, soft relief, brown contours) and `dark` (the same map for night, which both apps use as their dark mode).
   `buildBasemapStyle({ theme, sources, glyphs, fonts })` builds it from one layer list and a palette per theme; each platform passes its own sources (z/x/y URLs online, `mbtiles://` files offline) and glyphs, and an optional source it leaves out (contours, canopy, relief) drops its layers.
   `view` swaps the land cover for one dataset: `relief` is bare ground lit from four sides over `LIDAR_DEM`, with only the 100 m contours (the finer ones come from 30 m heights and disagree with LiDAR), and `vegetation` draws the `vegetation` raster under faint relief.

@@ -252,7 +252,7 @@ describe('addBaseLayers', () => {
     expect(checkCanopy).not.toHaveBeenCalled();
   });
 
-  it('offers the bush map only on a trail with an area, reading the site’s own tiles', async () => {
+  it('offers the bush map only on a trail with an area, reading the uploaded tiles', async () => {
     localStorage.setItem(NZ_BASE_LAYER_KEY, BUSH_MAP);
     const other = fakeLeaflet();
     addBaseLayers(other.lf, other.map, { newZealand: true, trailId: 'nowhere', loadGl: fakeGlModule().load as never });
@@ -265,7 +265,7 @@ describe('addBaseLayers', () => {
     const style = gl.made[0].options.style as { name: string; sources: { bush: { tiles: string[] } } };
     expect(style.name).toBe('Tracknotes bush day');
     expect(style.sources.bush.tiles[0]).toMatch(
-      /^http.*\/data\/bush\/abel-tasman-torrent-bay\/\{z\}\/\{x\}\/\{y\}\.pbf$/
+      /^https:\/\/data\.tracknotes\.info\/bush\/abel-tasman-torrent-bay\/\w+\/\{z\}\/\{x\}\/\{y\}\.pbf$/
     );
     expect(JSON.stringify(gl.made[0].options.attributionControl)).toContain('Tasman District Council');
   });

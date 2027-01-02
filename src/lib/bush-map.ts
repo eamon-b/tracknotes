@@ -2,7 +2,7 @@
  * The LiDAR bush map: vegetation thickness, cliffs, possible boulders and 5 m
  * contours measured from raw point clouds by `scripts/lidar/`, one area at a
  * time. `BUSH_AREAS` lists the areas built, each a directory of vector tiles
- * under `public/data/bush/` on the website, which the app reads too.
+ * under `BUSH_TILES_URL`, which the site and the app both read.
  *
  * Pure and platform-neutral.
  */
@@ -10,8 +10,9 @@
 import type { BasemapSource } from './basemap-style';
 
 export interface BushArea {
-  /** Directory of its tiles under `data/bush/`. */
   id: string;
+  /** Hash of its tiles, printed by `npm run upload:bush`: they are at `<id>/<rev>/`. */
+  rev: string;
   /** Bundled trails that cross the area; their maps offer the bush map. */
   trails: readonly string[];
   /** west, south, east, north */
@@ -28,9 +29,13 @@ export interface BushArea {
 export const BUSH_MIN_ZOOM = 12;
 export const BUSH_MAX_ZOOM = 16;
 
+/** The tiles' public home, in the R2 bucket (`scripts/upload-bush.sh`). */
+export const BUSH_TILES_URL = 'https://data.tracknotes.info/bush';
+
 export const BUSH_AREAS: readonly BushArea[] = [
   {
     id: 'abel-tasman-torrent-bay',
+    rev: '2ccc5742ad9e',
     trails: ['abel_tasman'],
     bounds: [173.045591, -40.920384, 173.057005, -40.900921],
     surveyed: 2023,
@@ -45,6 +50,7 @@ export const BUSH_AREAS: readonly BushArea[] = [
   {
     // The track's first 2.3 km, down Nellies Glen: the dense survey stops there.
     id: 'six-foot-nellies-glen',
+    rev: '652298eb5303',
     trails: ['six_foot_track'],
     bounds: [150.274125, -33.721818, 150.295176, -33.697944],
     surveyed: 2019,
@@ -60,6 +66,7 @@ export const BUSH_AREAS: readonly BushArea[] = [
   {
     // 500 m either side; the southern 5 tiles were flown in 2021.
     id: 'royal-coast-track',
+    rev: 'd429a09f9002',
     trails: ['royal_coast_track'],
     bounds: [151.005342, -34.215848, 151.167081, -34.087108],
     surveyed: 2020,
@@ -74,6 +81,7 @@ export const BUSH_AREAS: readonly BushArea[] = [
   {
     // 500 m either side, with Cape Pillar and Cape Hauy. A 1 km square on the way to Cape Pillar was not among the files.
     id: 'three-capes',
+    rev: 'db4ace058d69',
     trails: ['three_capes'],
     bounds: [147.888102, -43.22765, 148.00825, -43.13389],
     surveyed: 2011,
@@ -96,12 +104,12 @@ export function bushAreaFor(
   return trailId === undefined ? undefined : areas.find(a => a.trails.includes(trailId));
 }
 
-/** The MapLibre source for an area; `base` is the absolute URL of the `data/bush` directory. */
-export function bushSource(area: BushArea, base: string): BasemapSource {
+/** The MapLibre source for an area. */
+export function bushSource(area: BushArea): BasemapSource {
   const { text, url, licence, licenceUrl } = area.credit;
   return {
     type: 'vector',
-    tiles: [`${base.replace(/\/+$/, '')}/${area.id}/{z}/{x}/{y}.pbf`],
+    tiles: [`${BUSH_TILES_URL}/${area.id}/${area.rev}/{z}/{x}/{y}.pbf`],
     bounds: [...area.bounds],
     minzoom: BUSH_MIN_ZOOM,
     maxzoom: BUSH_MAX_ZOOM,
