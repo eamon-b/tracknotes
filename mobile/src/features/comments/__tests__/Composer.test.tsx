@@ -307,8 +307,12 @@ describe('Composer', () => {
     os.restore();
 
     expect(ImagePicker.launchImageLibraryAsync).toHaveBeenLastCalledWith(
-      expect.objectContaining({ exif: false, quality: 0.7 }),
+      expect.objectContaining({ exif: false, quality: 0.7, allowsMultipleSelection: false }),
     );
+    // Another chooser altogether: the location request is made only to the system photo picker.
+    expect(
+      (ImagePicker.launchImageLibraryAsync as jest.Mock).mock.lastCall[0].legacy,
+    ).toBeUndefined();
     expect(prepareIosPhoto).not.toHaveBeenCalled();
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ photo: { uri: 'file:///pic.webp', contentType: 'image/webp' } }),
