@@ -1,9 +1,10 @@
 /** The phone's water carries, rendered from the shared calculator's own analysis. */
 import React from 'react';
 import { StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
+import TestRenderer, { act, type TestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { WATER_CARRY_CAVEAT } from '@lib/recorded-water';
 import { analyzeWaterCarry } from '@lib/water-carry-calculator';
+import { wrapProblem } from '../../../test-helpers/room-to-wrap';
 import { WaterCarryCard } from '../WaterCarryCard';
 
 jest.mock('../../../theme', () => ({
@@ -66,7 +67,23 @@ function texts(tree: ReactTestRenderer): { line: string; style?: TextStyle | nul
 }
 const lines = (tree: ReactTestRenderer) => texts(tree).map(({ line }) => line);
 
+const isInText = (n: TestInstance) => {
+  for (let p = n.parent; p; p = p.parent) if (p.type === 'Text') return true;
+  return false;
+};
+const textOf = (tree: ReactTestRenderer, line: string) =>
+  tree.root.findAllByType('Text' as never).find((n) => n.props.children === line)!;
+
 describe('WaterCarryCard', () => {
+  it('gives every line room to wrap, whatever its words', () => {
+    const tree = render();
+    const toggle = tree.root.findAll((n) => n.props.accessibilityRole === 'button')[0];
+    act(() => (toggle.props.onPress as () => void)());
+    const all = tree.root.findAllByType('Text' as never).filter((n) => !isInText(n));
+    expect(all.length).toBeGreaterThan(10);
+    expect(all.map(wrapProblem).filter(Boolean)).toEqual([]);
+  });
+
   it('shows both figures, a mark of each kind and the doubtful places folded', () => {
     expect(lines(render())).toEqual([
       'Longest between places with water recorded: 21.0 km, Dry Hut, km 20.0 → end',
@@ -92,11 +109,11 @@ describe('WaterCarryCard', () => {
       texts(tree).find(({ line }) => line.startsWith(start))?.style;
     expect(styleOf('Longest between')?.color).toBe('textPrimary');
     expect(styleOf('Longest between')).toEqual(styleOf('Longest if'));
-    const badges = tree.root
-      .findAllByType('View' as never)
-      .map((n) => StyleSheet.flatten(n.props.style as StyleProp<ViewStyle>))
-      .filter((style) => style?.alignSelf === 'flex-start');
-    expect(badges.map((style) => style?.backgroundColor)).toEqual(['danger', undefined]);
+    const box = (line: string) =>
+      StyleSheet.flatten(textOf(tree, line).parent!.parent!.props.style as StyleProp<ViewStyle>);
+    expect(box('No water recorded for 15 km or more')?.backgroundColor).toBe('danger');
+    expect(box('15 km or more if Dry Hut is empty')?.borderColor).toBe('textSecondary');
+    expect(box('15 km or more if Dry Hut is empty')?.backgroundColor).toBeUndefined();
   });
 
   it('says what the gaps it leaves out come to, at the threshold given', () => {

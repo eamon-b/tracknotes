@@ -260,6 +260,21 @@ describe('the figures', () => {
     );
   });
 
+  it("says first what is recorded of the opened place's own water, off the route too", async () => {
+    const trail = makeTrail();
+    const doubt = { waterRecord: { status: 'doubtful', note: 'often <empty>', from: 'Top Tank' } };
+    Object.assign(trail.waypoints[2], { recordedWater: { supply: 'tap', treatment: 'boil' } });
+    Object.assign(trail.offTrailWaypoints[0], doubt);
+    await boot(trail);
+    const own = () => [...document.querySelectorAll('.wp-own-water')].map(text);
+    row(1).click();
+    expect(own()).toEqual([]);
+    row(2).click();
+    expect(own()).toEqual(['Water recorded here (tap, untreated, boiling advised)']);
+    document.querySelector<HTMLElement>('tr[data-off-trail-index="0"]')!.click();
+    expect(own()).toContain('Recorded as seasonal, variable or unreliable: “often <empty>” (said of Top Tank)');
+  });
+
   it('quotes the record against the next water, and passes over water that is not drinkable', async () => {
     const trail = makeTrail();
     const record = (status: string, note: string) => ({ waterRecord: { status, note } });

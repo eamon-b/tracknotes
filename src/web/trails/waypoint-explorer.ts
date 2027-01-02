@@ -32,7 +32,7 @@ import {
   type PlaceAt,
   type Section,
 } from '@lib/waypoint-legs';
-import { waterPlaceNote } from '@lib/recorded-water';
+import { ownWaterText, waterPlaceNote, type WaterPlace } from '@lib/recorded-water';
 import { waypointFamily } from '@lib/waypoint-glyphs';
 import { escapeHtml } from '../web-utils';
 declare const L: typeof Leaflet;
@@ -141,6 +141,12 @@ export function legShapeSvg(
     })
     .join('');
   return `<svg class="wp-leg-shape" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path class="wp-leg-area" d="${area}"/><path class="wp-leg-line" d="${line}"/></svg>`;
+}
+
+/** What is recorded of an opened place's own water, said first: what comes next would read as none until then. */
+export function ownWaterHtml(place: WaterPlace): string {
+  const own = ownWaterText(place);
+  return own ? `<p class="wp-own-water">${escapeHtml(own)}</p>` : '';
 }
 
 /** The facts and actions an opened waypoint row adds: what comes next, and measuring. */

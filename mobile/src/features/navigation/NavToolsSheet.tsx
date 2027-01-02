@@ -217,9 +217,7 @@ export function NavToolsSheet({
                     >
                       {o.name}
                     </Text>
-                    <Text style={[styles.note, { color: colors.textSecondary }]} numberOfLines={1}>
-                      {o.detail}
-                    </Text>
+                    <Text style={[styles.note, { color: colors.textSecondary }]}>{o.detail}</Text>
                   </Pressable>
                 ))}
                 {matches.length === 0 ? (

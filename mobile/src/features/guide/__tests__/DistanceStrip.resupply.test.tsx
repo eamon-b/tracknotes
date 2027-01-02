@@ -10,6 +10,7 @@ import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import type { ResupplyStop, ResupplyTrail } from '@lib/resupply-plan';
 import type { PlanDocument } from '@lib/plan-types';
+import { wrapProblem } from '../../../test-helpers/room-to-wrap';
 import { DistanceStrip } from '../DistanceStrip';
 import { resolveGuideTrail } from '../guide-trail';
 import type { TrailJson } from '../../../services/trail-loader';
@@ -201,6 +202,34 @@ describe('DistanceStrip — Next resupply', () => {
   it('says so past the last planned stop', () => {
     mockStops = [];
     expect(render()).toContain('No planned resupply ahead');
+  });
+});
+
+describe('DistanceStrip — Next water', () => {
+  it('prints what the record says under the figure, with room to wrap', () => {
+    mockStops = null;
+    mockGuideTrail = {
+      ...mockTrail,
+      waypoints: [
+        {
+          id: 'w_hut',
+          name: 'Top Hut',
+          type: 'hut',
+          totalDistance: 8,
+          recordedWater: { supply: 'tank', unreliable: true, note: 'can run low' },
+        },
+      ],
+    };
+    mockPosition = { currentKm: 0, lat: 0, lon: 0, status: 'fix' };
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(<DistanceStrip />);
+    });
+    expect(allText(tree)).toContain('8.0 km · ~2 h');
+    const note = tree.root
+      .findAllByType('Text' as never)
+      .filter((n) => n.props.children === 'recorded at Top Hut, seasonal, variable or unreliable');
+    expect(note.map(wrapProblem)).toEqual([null]);
   });
 });
 

@@ -98,6 +98,7 @@ Shared processing modules (used by both web and mobile):
   A `water`, `water-tank` or `teahouse` waypoint of a bundled trail carries `waterRecord` (`unmarked`, `doubtful` or `not-drinkable`, with the record's words), put there from the reviewed `water-points.json`.
   `waterDoubt(place)` is the one answer to "does the record call this seasonal, variable or unreliable?", with the words to quote: the review where there is one, and otherwise (an imported trail, or a reading gone stale) the fixed wordings of `doubtfulSentence`.
   `DOUBT_LABEL` is how that is said everywhere, always beside the quote: "the level varies" is never called unreliable.
+  `ownWaterText(place)` is the same for the place being looked at: an opened row (web and phone) and the phone's waypoint screen show it, because "Next water 120 km" alone reads as none here.
   Water recorded as not drinkable is not a water place: it ends no carry, is not "next water" and is not under the water filter; `placeKindLabel` names it in lists and popups, `undrinkableNote` has its words, and a watch course gets it as "Not drinkable" with no water symbol.
   `away` is the record's own distance from the camp to the water ("about 600 m"); it is shown beside the water and not added to a carry.
   A supply this build has never heard of prints as "source not stated".

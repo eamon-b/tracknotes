@@ -7,6 +7,7 @@
 
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
+import { wrapProblem } from '../../../test-helpers/room-to-wrap';
 import { DaySplitList, dayPoiSummary } from '../DaySplitList';
 import type { PlanDay } from '../plan-adapters';
 import type { ComputedDay } from '@lib/plan-types';
@@ -67,6 +68,13 @@ function render(
 }
 
 describe('DaySplitList', () => {
+  it('gives the count of places with water room to wrap', () => {
+    const count = render([day({ dayNumber: 1 })])
+      .root.findAllByType('Text' as never)
+      .filter((n) => [n.props.children].flat().join('').endsWith('with water recorded'));
+    expect(count.map(wrapProblem)).toEqual([null]);
+  });
+
   it('renders a card per day with its route and est. time', () => {
     const tree = render([day({ dayNumber: 1 }), day({ dayNumber: 2, endName: 'Town' })]);
     const text = allText(tree);

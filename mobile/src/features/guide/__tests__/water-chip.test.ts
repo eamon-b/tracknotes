@@ -15,11 +15,9 @@ describe('waterChipNote', () => {
   });
 
   it('says where it is recorded, the walk in and that it is unreliable', () => {
-    expect(waterChipNote(hut, 'km')).toBe(
-      ' · recorded at Top Hut, seasonal, variable or unreliable',
-    );
+    expect(waterChipNote(hut, 'km')).toBe('recorded at Top Hut, seasonal, variable or unreliable');
     expect(waterChipNote({ ...hut, offTrailKm: 1.5 }, 'km')).toBe(
-      ' + 1.5 km off trail · recorded at Top Hut, seasonal, variable or unreliable',
+      '+ 1.5 km off trail · recorded at Top Hut, seasonal, variable or unreliable',
     );
   });
 });
@@ -30,7 +28,7 @@ it('says how far from the camp the water is', () => {
     name: 'Zoe Bay',
     recordedWater: { supply: 'creek' as const, away: 'about 600 m' },
   };
-  expect(waterChipNote(bay, 'km')).toBe(' · recorded at Zoe Bay, about 600 m away');
+  expect(waterChipNote(bay, 'km')).toBe('recorded at Zoe Bay, about 600 m away');
 });
 
 it('says what the record says against a water waypoint', () => {
@@ -39,7 +37,7 @@ it('says what the record says against a water waypoint', () => {
     type: 'water-tank',
     waterRecord: { status: 'doubtful' as const, note: 'the level varies' },
   };
-  expect(waterChipNote(tank, 'km')).toBe(' · recorded as seasonal, variable or unreliable');
+  expect(waterChipNote(tank, 'km')).toBe('recorded as seasonal, variable or unreliable');
   expect(recordedWaterSuffix('water', tank)).toBe(
     ' – recorded as seasonal, variable or unreliable: “the level varies”',
   );

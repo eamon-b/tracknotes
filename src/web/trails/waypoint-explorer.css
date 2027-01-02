@@ -457,6 +457,9 @@
   margin: 0 0 0.75rem;
   font-size: 0.8rem;
 }
+.wp-own-water {
+  margin: 0 0 0.5rem;
+}
 .wp-measure,
 .trail-explorer .waypoint-show-on-map {
   padding: 0.4rem 0.8rem;

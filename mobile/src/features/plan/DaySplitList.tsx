@@ -324,13 +324,9 @@ const styles = StyleSheet.create({
   stat: { gap: 2 },
   statLabel: { ...typography.caption },
   statValue: { ...typography.bodySmall, fontVariant: ['tabular-nums'], fontWeight: '600' },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  camp: { ...typography.caption, flexShrink: 1 },
+  // Full width, never sized to its text: Android can measure text a hair narrow and drop the last word.
+  footer: { gap: spacing.xs },
+  camp: { ...typography.caption },
   water: { ...typography.caption, fontVariant: ['tabular-nums'] },
   overHint: { ...typography.caption, fontVariant: ['tabular-nums'] },
 });

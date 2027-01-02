@@ -8,6 +8,10 @@ declare module 'react-test-renderer' {
   import type { ReactElement } from 'react';
 
   export interface TestInstance {
+    /** The component, or a host element's name. */
+    type: unknown;
+    parent: TestInstance | null;
+    children: (TestInstance | string)[];
     props: Record<string, unknown> & { onLayout?: (e: unknown) => void };
     findAll(predicate: (node: TestInstance) => boolean): TestInstance[];
     /** Instances of a given component type, e.g. RN's `Text` / `TextInput`. */

@@ -11,7 +11,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { formatElevation, type DistanceUnit } from '@lib/format-distance';
-import { placeKindLabel } from '@lib/recorded-water';
+import { placeKindLabel, undrinkableNote } from '@lib/recorded-water';
 import { useTheme } from '../../theme';
 import { glyphSizes, radii, spacing, touchTarget, typography } from '../../tokens';
 import type { TrailJson } from '../../services/trail-loader';
@@ -77,6 +77,7 @@ export const WaypointRow = React.memo(function WaypointRow({
 }: WaypointRowProps) {
   const { colors } = useTheme();
   const quiet = { color: colors.textSecondary };
+  const undrinkable = undrinkableNote(waypoint) !== null;
   return (
     <View style={styles.row}>
       <Pressable
@@ -101,8 +102,11 @@ export const WaypointRow = React.memo(function WaypointRow({
               {distance}
             </Text>
           </View>
+          {/* On its own full-width line: among the facts it would be sized to its
+              text, which Android can measure a hair narrow and drop the last word. */}
+          {undrinkable && <Text style={[styles.quiet, quiet]}>{placeKindLabel(waypoint)}</Text>}
           <View style={styles.facts}>
-            <Text style={[styles.quiet, quiet]}>{placeKindLabel(waypoint)}</Text>
+            {!undrinkable && <Text style={[styles.quiet, quiet]}>{placeKindLabel(waypoint)}</Text>}
             {elevation != null && (
               <Text style={[styles.quiet, quiet]}>{formatElevation(elevation, units)}</Text>
             )}
