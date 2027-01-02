@@ -1,7 +1,7 @@
 /**
  * Android's system photo picker removes a photo's location unless the app asks
  * for it, which expo-image-picker has no option for: `patches/` adds the
- * request. Nothing else would show that an Expo upgrade had dropped it, so this
+ * request, and keeps a location left out from being posted as 0,0. Nothing else would show that an Expo upgrade had dropped it, so this
  * fails instead. Removing it on purpose: `docs/architecture/mobile.md`,
  * "Android photo location patch".
  */
@@ -35,6 +35,19 @@ it('asks the system photo picker for the location, in the installed picker', () 
   // The single-photo path the composer uses, and only the system picker's intent.
   expect(contract).toMatch(
     /return PickVisualMedia\(\)\.createIntent\(context, request\)\.apply \{[^}]*if \(action == MediaStore\.ACTION_PICK_IMAGES\) \{\s*putExtra\("android\.provider\.extra\.REQUEST_LOCATION_METADATA_ACCESS", true\)/,
+  );
+});
+
+it('copies no GPS tag from a photo whose location Android has blanked', () => {
+  const utils = fs.readFileSync(
+    path.join(PICKER, 'java/expo/modules/imagepicker/ImagePickerUtils.kt'),
+    'utf8',
+  );
+  const copy = /fun copyExifData\([\s\S]*?\n\}/.exec(utils)![0];
+  expect(copy).toContain('val hasPosition = sourceExif.latLong != null');
+  // Before the tags are read, so nothing blanked reaches the posted file.
+  expect(copy).toMatch(
+    /EXIF_TAGS\s*\.filter \{ \(_, tag\) -> !omittableTags\.contains\(tag\) \}\s*\.filter \{ \(_, tag\) -> hasPosition \|\| !tag\.startsWith\("GPS"\) \}\s*\.map/,
   );
 });
 

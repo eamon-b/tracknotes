@@ -419,13 +419,14 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
     Photos keep their location and capture time on purpose (`docs/privacy-policy.md`, "Photo location"): neither platform's code sets out to remove them.
     On Android the picker copies the EXIF tags it is given into the photo it re-encodes, but the system photo picker removes the location before the app receives a library photo, unless the app asks for it.
     Android photo location patch: expo-image-picker has no option to ask, so `patches/expo-image-picker+*.patch` adds the request (`MediaStore.EXTRA_REQUEST_LOCATION_METADATA_ACCESS`) to the single-photo picker.
-    It works from API 37.1, and from Android 13 with SDK Extensions 23; an older picker ignores it and the photo comes without its location.
+    Its second part is in the picker's `copyExifData`: Android hides a location by zeroing it and leaving its tags, which Expo would copy as a position of 0,0, so when the source has no readable position no `GPS*` tag is copied, on any Android version.
+    The request works from API 37.1, and from Android 13 with SDK Extensions 23; an older picker ignores it and the photo comes without its location.
     The picker may ask the person whether to include the location, and their answer is final; the app asks for no permission and sees only the photo picked.
     `patch-package` applies it in `mobile/`'s `postinstall`, so on every `npm ci`, CI's and EAS's too, and stops the install if it no longer fits;
     `expo.autolinking.android.buildFromSource` in `package.json` compiles the picker from that source, as the precompiled copy Expo ships would not have it;
-    `android-photo-location.test.ts` fails if either is lost.
-    After an Expo upgrade that stops the install, remake the patch: install with `--ignore-scripts`, make the same edit in `node_modules/expo-image-picker`, run `npx patch-package expo-image-picker`, and delete the old patch file.
-    To remove it once expo-image-picker has its own option: set that option in `Composer.tsx`, delete the patch file, the `buildFromSource` entry and the test, and, if no other patch is left, the `postinstall` script and the `patch-package` dependency; then check on a phone that a library photo keeps its location.
+    `android-photo-location.test.ts` fails if either is lost, and `device:build` refuses to start on an install without the patch.
+    After an Expo upgrade that stops the install, remake the patch: install with `--ignore-scripts`, make the same two edits in `node_modules/expo-image-picker`, run `npx patch-package expo-image-picker`, and delete the old patch file.
+    To remove it once expo-image-picker has its own option: set that option in `Composer.tsx`, check that a photo whose location is declined posts with no GPS values (keep that part of the patch if not), delete the patch file, the `buildFromSource` entry, the check in `scripts/device/build.sh` and the test, and, if no other patch is left, the `postinstall` script and the `patch-package` dependency; then check on a phone that a library photo keeps its location.
     On iOS the picker is given the location by default, and then drops every tag when it re-encodes.
     So on iOS the composer asks the picker for the tags (`exif: true`, which needs no photo permission) and `ios-photo.ts` `prepareIosPhoto` writes them back into the JPEG with `photo-exif.ts` `withExif`.
     Only tags the picked photo carried are written: a location switched off under the iOS picker's Options stays out, one without its N/S and E/W is left out whole, and the phone's own position is never used.

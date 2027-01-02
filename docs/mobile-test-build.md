@@ -106,9 +106,10 @@ Posting is to the API the build uses: on production, delete the comment afterwar
 - Attach a library photo that has a location (the gallery's details show a map) to a comment.
   The app itself must not ask for access to your photos; the picker may offer to include the location.
   Include it, post, save the posted photo on a computer and run `exiftool <file>`: the position, hemisphere and capture time match the gallery, and the photo is the right way up.
-- Attach it again, choosing not to include the location: the photo still posts, with no position in it.
+- Attach it again, choosing not to include the location: the photo still posts, and `exiftool` lists its capture time and no GPS values at all.
+  Zeros, or a position of 0 deg, 0 deg, are a fail: Android blanks a location rather than removing its tags, and the app must not copy the blanks.
 - Attach a third: note whether the picker asks again or remembers the last answer.
-- On an older phone the picker asks nothing and the photo posts without a position, as before.
+- On an older phone the picker asks nothing, and the photo posts with no GPS values.
 
 ## iOS: TestFlight
 

@@ -39,6 +39,13 @@ fi
 
 [ -d "$MOBILE_DIR/node_modules/expo" ] ||
   die "No node_modules in $MOBILE_DIR. Run \`npm ci --legacy-peer-deps\` in this checkout's mobile/ (never symlink another checkout's)."
+# An install from before patches/, or with --ignore-scripts, would build without a word, and lose
+# a library photo's location or post a declined one as 0,0 (docs/architecture/mobile.md, "Android photo location patch").
+PICKER_SRC="$MOBILE_DIR/node_modules/expo-image-picker/android/src/main/java/expo/modules/imagepicker"
+{ grep -qs 'REQUEST_LOCATION_METADATA_ACCESS' "$PICKER_SRC/contracts/ImageLibraryContract.kt" &&
+  grep -qs 'hasPosition ||' "$PICKER_SRC/ImagePickerUtils.kt"; } ||
+  die "The installed expo-image-picker lacks all or part of the photo location patch (patches/), so photos would carry no location, or a false one.
+Run \`npm ci --legacy-peer-deps\` in $MOBILE_DIR, then build again."
 command -v java >/dev/null || die "java not found; Gradle needs a JDK (17+) on PATH or JAVA_HOME."
 [ -d "$ANDROID_SDK" ] || die "Android SDK not found at $ANDROID_SDK; export ANDROID_HOME."
 case "$MOBILE_DIR" in
