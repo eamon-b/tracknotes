@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Tracknotes smoke test" xmlns="http://www.topografix.com/GPX/1/1">
+  <wpt lat="-23.6690" lon="133.8800"><name>Smoke test camp</name><sym>Campground</sym></wpt>
+  <trk>
+    <name>Simulator sample walk</name>
+    <trkseg>
+      <trkpt lat="-23.6709" lon="133.8850"><ele>589</ele></trkpt>
+      <trkpt lat="-23.6700" lon="133.8825"><ele>596</ele></trkpt>
+      <trkpt lat="-23.6690" lon="133.8800"><ele>610</ele></trkpt>
+      <trkpt lat="-23.6682" lon="133.8775"><ele>634</ele></trkpt>
+      <trkpt lat="-23.6675" lon="133.8750"><ele>621</ele></trkpt>
+      <trkpt lat="-23.6668" lon="133.8725"><ele>603</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

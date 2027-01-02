@@ -1,0 +1,106 @@
+name: iOS simulator check
+
+# Compiles the iOS app from scratch (expo prebuild, CocoaPods, xcodebuild) and runs
+# the Release build in simulators (mobile/scripts/ios/smoke.sh): the only check of
+# iOS here, as nobody develops it on a Mac. Nothing is signed, no EAS build is
+# used, and there are no secrets. docs/mobile-test-build.md, "iOS: simulator check".
+
+on:
+  workflow_dispatch:
+  # Only what can break the native build or this check; JS changes are Jest's job.
+  pull_request:
+    paths:
+      - .github/workflows/ios-simulator.yml
+      - mobile/scripts/ios/**
+      - mobile/app.json
+      - mobile/eas.json
+      - mobile/package.json
+      - mobile/package-lock.json
+      - mobile/metro.config.js
+      - mobile/plugins/**
+      - mobile/modules/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-simulator-${{ github.ref }}
+  cancel-in-progress: true
+
+# Standard runners, free on a public repository (never the -large and -xlarge labels).
+jobs:
+  build-simulator:
+    name: Build (simulator)
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+        working-directory: mobile
+      - run: mobile/scripts/ios/build.sh simulator "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: build-simulator
+          path: ${{ runner.temp }}/out
+          retention-days: 7
+
+  # The compile a TestFlight build does, less the signing: some libraries ship
+  # separate binaries for phones, so a simulator build proves half. EAS uses Xcode
+  # 27, whose runners (xcode-27) GitHub rarely has free, so this is Xcode 26.
+  build-device:
+    name: Build (phone, unsigned)
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+        working-directory: mobile
+      - run: mobile/scripts/ios/build.sh device "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: build-device
+          path: ${{ runner.temp }}/out
+          retention-days: 7
+
+  smoke:
+    needs: build-simulator
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone 17, iPad (A16)]
+    name: Smoke (${{ matrix.device }})
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: build-simulator
+          path: ${{ runner.temp }}/build
+      - name: Run the app
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          tar -C "$RUNNER_TEMP" -xzf "$(find "$RUNNER_TEMP/build" -name Tracknotes.app.tar.gz)"
+          mobile/scripts/ios/smoke.sh "$RUNNER_TEMP/Tracknotes.app" "$DEVICE" "$RUNNER_TEMP/smoke"
+      - name: Summary
+        if: always()
+        run: cat "$RUNNER_TEMP/smoke/device.txt" "$RUNNER_TEMP/smoke/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: smoke-${{ startsWith(matrix.device, 'iPad') && 'ipad' || 'iphone' }}
+          path: ${{ runner.temp }}/smoke
+          retention-days: 14
