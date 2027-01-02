@@ -17,8 +17,8 @@ export interface BushArea {
   trails: readonly string[];
   /** west, south, east, north */
   bounds: readonly [number, number, number, number];
-  /** Year the LiDAR was flown: vegetation is as thick as it was then. */
-  surveyed: number;
+  /** Year the LiDAR was flown, or the span of years: vegetation is as thick as it was then. */
+  surveyed: string;
   /** Whether its tiles show possible boulders: left out where they turned out to be trees. */
   boulders: boolean;
   /** Credit for the point cloud. */
@@ -46,7 +46,7 @@ export const BUSH_AREAS: readonly BushArea[] = [
     rev: '2ccc5742ad9e',
     trails: ['abel_tasman'],
     bounds: [173.045591, -40.920384, 173.057005, -40.900921],
-    surveyed: 2023,
+    surveyed: '2023',
     boulders: true,
     credit: {
       text: 'LiDAR: Tasman District Council and Toitū Te Whenua LINZ',
@@ -61,7 +61,7 @@ export const BUSH_AREAS: readonly BushArea[] = [
     rev: '652298eb5303',
     trails: ['six_foot_track'],
     bounds: [150.274125, -33.721818, 150.295176, -33.697944],
-    surveyed: 2019,
+    surveyed: '2019',
     boulders: false,
     credit: {
       // The licence asks for this wording and the date the data was extracted.
@@ -77,7 +77,7 @@ export const BUSH_AREAS: readonly BushArea[] = [
     rev: 'd429a09f9002',
     trails: ['royal_coast_track'],
     bounds: [151.005342, -34.215848, 151.167081, -34.087108],
-    surveyed: 2020,
+    surveyed: '2020',
     boulders: false,
     credit: {
       text: 'LiDAR: © Department of Customer Service (NSW Spatial Services), extracted 2 January 2027',
@@ -92,7 +92,7 @@ export const BUSH_AREAS: readonly BushArea[] = [
     rev: 'db4ace058d69',
     trails: ['three_capes'],
     bounds: [147.888102, -43.22765, 148.00825, -43.13389],
-    surveyed: 2011,
+    surveyed: '2011',
     boulders: false,
     credit: {
       text: 'LiDAR: © State of Tasmania, extracted 2 January 2027',
@@ -103,18 +103,19 @@ export const BUSH_AREAS: readonly BushArea[] = [
     },
   },
   {
-    // The first 110 km, from Sydney to near Somersby; 500 m either side.
+    // 500 m either side. Sydney to Somersby (km 110) was flown in 2020 at 9 to 15 points a square metre;
+    // the rest mostly in 2014 at 2 to 3, and a few tiles in 2011.
     id: 'great-north-walk',
-    rev: '67b3050e3178',
+    rev: 'fe6f6fc03b16',
     trails: ['great_north_walk'],
-    bounds: [151.052178, -33.866638, 151.29527, -33.390845],
-    surveyed: 2020,
+    bounds: [151.052178, -33.866638, 151.788597, -32.923358],
+    surveyed: '2011–2020',
     boulders: false,
     credit: {
       text: 'LiDAR: © Department of Customer Service (NSW Spatial Services), extracted 2 January 2027',
       url: 'https://elevation.fsdf.org.au/',
-      licence: 'CC BY 4.0',
-      licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+      licence: 'CC BY 3.0 AU and 4.0',
+      licenceUrl: 'https://creativecommons.org/licenses/by/3.0/au/',
     },
   },
 ];
