@@ -10,10 +10,10 @@
       "NSW",
       "ACT"
     ],
-    "dataVersion": "2026-11-30",
-    "updatedAt": "2026-11-30T10:20:00.958Z",
-    "md5": "1a2b4590019bbc50a11967fb6a279716",
-    "bytes": 1166573,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T01:10:33.721Z",
+    "md5": "9a8b2ae5edfb4974e53243a1a425ee38",
+    "bytes": 1165291,
     "trackMd5": "a16865ca78217bc284ec2da9ed3c66a5",
     "trackBytes": 734451
   },
@@ -26,10 +26,10 @@
     "states": [
       "NSW"
     ],
-    "dataVersion": "2026-12-30",
-    "updatedAt": "2026-12-30T22:21:55.567Z",
-    "md5": "49de388edec242d3d5a3086ec816d990",
-    "bytes": 721103,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T01:10:33.721Z",
+    "md5": "5777e62c58389822f5922d550305d32d",
+    "bytes": 718986,
     "trackMd5": "d1edf3751ffe0b42ce23bde9a38ec67d",
     "trackBytes": 203934
   },
@@ -74,10 +74,10 @@
     "states": [
       "WA"
     ],
-    "dataVersion": "2026-11-30",
-    "updatedAt": "2026-11-30T10:20:00.958Z",
-    "md5": "3a801ad14166f0fe48dd5441e02cab25",
-    "bytes": 1088681,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T01:10:33.721Z",
+    "md5": "5ab4dae528e005d8efb8e2c028c396e0",
+    "bytes": 1086653,
     "trackMd5": "6ee9b52438591e60baa6fb64d2402229",
     "trackBytes": 1947363
   },
@@ -106,10 +106,10 @@
     "states": [
       "WA"
     ],
-    "dataVersion": "2026-11-18",
-    "updatedAt": "2026-11-18T10:11:59.344Z",
-    "md5": "aba53e9311d08efa72462079d6ab80d4",
-    "bytes": 572348,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T01:10:33.721Z",
+    "md5": "2134241c578c0878701764d52b7a94ca",
+    "bytes": 570355,
     "trackMd5": "1cde9d7fe73c1acaad90413fe2168ccd",
     "trackBytes": 152279
   },
@@ -120,10 +120,10 @@
     "lengthKm": 4817,
     "country": "US",
     "states": [],
-    "dataVersion": "2026-11-05",
-    "updatedAt": "2026-11-05T21:19:31.590Z",
-    "md5": "377ea043c456aec18a7bc0fe2f436981",
-    "bytes": 3106521,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T01:10:33.721Z",
+    "md5": "e1eecef65f618a47415120049b6a1f04",
+    "bytes": 3104379,
     "trackMd5": "c8f074091cbdf99e62c39b67b11f4cb5",
     "trackBytes": 3491677
   },
@@ -328,10 +328,10 @@
     "states": [
       "SA"
     ],
-    "dataVersion": "2026-12-30",
-    "updatedAt": "2026-12-30T22:21:55.567Z",
-    "md5": "d8cb6fa0a5007e5bf5aae33df3c44f6c",
-    "bytes": 1229869,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T01:10:33.721Z",
+    "md5": "8d46bc442cdca85116c59f9ac8bb0c87",
+    "bytes": 1227100,
     "trackMd5": "701d1640fc0ce5ba3055b56a55cb582b",
     "trackBytes": 2097033
   },
@@ -440,10 +440,10 @@
     "states": [
       "NT"
     ],
-    "dataVersion": "2026-12-13",
-    "updatedAt": "2026-12-13T08:19:54.608Z",
-    "md5": "863170e4f2b837ee92ef55df49ab6b73",
-    "bytes": 777279,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T01:10:33.721Z",
+    "md5": "e06ed74a7398152db54485fa4e265155",
+    "bytes": 775693,
     "trackMd5": "ac875c24a71a9220153f1ede76630f6d",
     "trackBytes": 436641
   },
@@ -678,10 +678,10 @@
     "lengthKm": 154.1,
     "country": "JP",
     "states": [],
-    "dataVersion": "2026-11-13",
-    "updatedAt": "2026-11-13T00:57:04.422Z",
-    "md5": "ae1eeadbd084163bb7adc7354ff85093",
-    "bytes": 676021,
+    "dataVersion": "2027-01-02",
+    "updatedAt": "2027-01-02T01:10:33.721Z",
+    "md5": "f793fc140d9dd90d72bb895dbcb98e6d",
+    "bytes": 675814,
     "trackMd5": "9c19f9088ad7f5335d91607ddbb2dcfa",
     "trackBytes": 100451
   },
@@ -792,9 +792,9 @@
       "SI"
     ],
     "dataVersion": "2027-01-02",
-    "updatedAt": "2027-01-02T01:03:28.767Z",
-    "md5": "c498f2d98f43ce294dd8b3fd7ab43183",
-    "bytes": 1929005,
+    "updatedAt": "2027-01-02T01:10:33.721Z",
+    "md5": "a21da9f893622e412ac7358d71e73d65",
+    "bytes": 1928910,
     "trackMd5": "a820e9797b27e02bc30861349f8c34db",
     "trackBytes": 1390076
   },
