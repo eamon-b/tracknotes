@@ -86,8 +86,8 @@ export function nestedBackOptions(isFirst: boolean, canGoBack: boolean, onPress:
 /**
  * The stack options that keep the clock and battery readable over the accent
  * header, which is dark in the light theme and light in the dark one. On iOS
- * the screen on show decides this and expo-status-bar has no effect; Android
- * keeps the theme's own style.
+ * the screen on show decides this and expo-status-bar has no effect; on Android
+ * the root layout's StatusBar sets the same thing (`statusBarStyle`).
  */
 export function headerStatusBarOptions(isDark: boolean) {
   if (Platform.OS !== 'ios') return {};

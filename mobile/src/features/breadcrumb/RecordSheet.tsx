@@ -9,10 +9,11 @@
  */
 
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { convertDistance, type DistanceUnit } from '@lib/format-distance';
+import { Modal } from '../../navigation/Modal';
 import { useTheme } from '../../theme';
 import { radii, spacing, touchTarget, typography } from '../../tokens';
 import { useBreadcrumbSettingsStore } from '../../state/breadcrumb-settings-store';

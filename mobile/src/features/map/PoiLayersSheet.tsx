@@ -34,7 +34,7 @@
  */
 
 import React from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   countPoisByCategory,
@@ -43,6 +43,7 @@ import {
   POI_CATEGORY_LABELS,
 } from '@lib/poi-display';
 import type { TrailPOI, TrailPOICategory } from '@lib/trail-types';
+import { Modal } from '../../navigation/Modal';
 import { useTheme } from '../../theme';
 import { radii, spacing, touchTarget, typography } from '../../tokens';
 import { selectPoiFilter, useSettingsStore } from '../../state/settings-store';

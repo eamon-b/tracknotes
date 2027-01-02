@@ -104,7 +104,7 @@ export interface ThemeColors {
   /** Modal/backdrop scrim */
   scrim: string;
 
-  // Status bar
+  /** The clock and icons over the accent header: light ones on dark green, dark on light. */
   statusBarStyle: 'light' | 'dark';
 }
 
@@ -162,7 +162,7 @@ const themes: Record<ThemeVariant, ThemeColors> = {
     gps: palette.infoLight,
 
     scrim: palette.scrim,
-    statusBarStyle: 'dark',
+    statusBarStyle: 'light',
   },
 
   dark: {
@@ -222,7 +222,7 @@ const themes: Record<ThemeVariant, ThemeColors> = {
     gps: palette.infoDark,
 
     scrim: palette.scrim,
-    statusBarStyle: 'light',
+    statusBarStyle: 'dark',
   },
 };
 

@@ -9,6 +9,7 @@ import React, { useEffect } from 'react';
 import { Text } from 'react-native';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import { ExpoRoot, router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { inMemoryContext } from 'expo-router/build/testing-library/context-stubs';
 import * as RootLayoutModule from '../_layout';
 import * as NativeIntent from '../+native-intent';
@@ -188,6 +189,11 @@ describe('a link that starts the app', () => {
     expect(texts(tree)).toContain('HOME');
     expect(texts(tree)).not.toContain('This link doesn’t open anything');
   });
+});
+
+it('puts light status bar icons over the light theme’s dark green header', async () => {
+  const tree = await launch(null);
+  expect(tree.root.findAllByType(StatusBar).map((bar) => bar.props.style)).toEqual(['light']);
 });
 
 describe('a screen that crashes', () => {

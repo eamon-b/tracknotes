@@ -21,19 +21,12 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import type { WaterStatus } from '@lib/comments-api-types';
 import { commentTargetFitsTrail, commentTargetKind } from '@lib/comment-targets';
 import { isCommunityRouteId } from '@lib/community-types';
+import { Modal } from '../../navigation/Modal';
 import { useTheme } from '../../theme';
 import { radii, spacing, typography } from '../../tokens';
 import { relativeDate, seenLine, waterStatusMeta } from '../guide/waypoint-detail';
