@@ -1,0 +1,41 @@
+{
+  "trailId": "george_sound",
+  "places": {
+    "w_17ab3a39": {
+      "name": "Lake Thomson Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "984d5017e2ab"
+    },
+    "w_4410997a": {
+      "name": "George Sound Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "aa524f1fa62f"
+    },
+    "w_b82a8da0": {
+      "name": "Lake Hankinson Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "75feb42fc54e"
+    }
+  }
+}

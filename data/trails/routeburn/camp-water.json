@@ -1,0 +1,65 @@
+{
+  "trailId": "routeburn",
+  "places": {
+    "w_468b8df3": {
+      "name": "Lake Mackenzie Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "7bc9d6c81aaa"
+    },
+    "w_975aad42": {
+      "name": "Routeburn Falls Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "1adf8930106c"
+    },
+    "w_bd53fdb5": {
+      "name": "Lake Mackenzie Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "3d123f298c48"
+    },
+    "w_ca194981": {
+      "name": "Routeburn Flats Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "f458a5f60958"
+    },
+    "w_d8887429": {
+      "name": "Routeburn Flats Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "a24b3492aaa3"
+    }
+  }
+}

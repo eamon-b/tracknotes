@@ -1,0 +1,165 @@
+{
+  "trailId": "overland",
+  "places": {
+    "w_005d9e1d": {
+      "name": "Windermere Hut tent platforms",
+      "status": "unclear",
+      "evidence": [
+        "Camping is not permitted around Lake Windermere itself; the sites are about 500 m from its shore."
+      ],
+      "descriptionHash": "a7fe2abc2f90"
+    },
+    "w_09be7e66": {
+      "name": "Pine Valley Hut Tent Platforms",
+      "status": "unclear",
+      "descriptionHash": "8b3e7fe2206c"
+    },
+    "w_0c6a29f2": {
+      "name": "Kia Ora Hut",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Composting toilets and an untreated rainwater tank."
+      ],
+      "descriptionHash": "d951b58407a2"
+    },
+    "w_258f9675": {
+      "name": "Echo Point Hut",
+      "status": "unclear",
+      "evidence": [
+        "A small, rustic walkers' hut in dense, mossy forest about three-quarters of the way up Lake St Clair, 5 km from Narcissus on the lakeside track.",
+        "A small jetty is a ferry stop (bookings required), there is a bush toilet, and Mount Ida rises across the lake."
+      ],
+      "descriptionHash": "fd34259d8097"
+    },
+    "w_28a55803": {
+      "name": "Old Waterfall Valley Hut",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_28d11af4": {
+      "name": "Windy Ridge Group Campsite",
+      "status": "unclear",
+      "descriptionHash": "cfbc4fa7107e"
+    },
+    "w_3d5c168a": {
+      "name": "New Pelion Hut",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "One tent platform for three tents, overflow camping on grass, composting toilets and an untreated rainwater tank."
+      ],
+      "descriptionHash": "457861a24fbc"
+    },
+    "w_41009bee": {
+      "name": "Kia Ora Hut Public Camping Platform",
+      "status": "unclear",
+      "descriptionHash": "4694503a26c0"
+    },
+    "w_48efc5aa": {
+      "name": "Crater Lake Hut",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_54bed341": {
+      "name": "Waterfall Valley Group Camping Platform",
+      "status": "unclear",
+      "evidence": [
+        "Group tent platforms at Waterfall Valley."
+      ],
+      "descriptionHash": "1f400eaf0db7"
+    },
+    "w_66ebb08a": {
+      "name": "Bert Nichols Hut tent platforms",
+      "status": "unclear",
+      "descriptionHash": "682230008435"
+    },
+    "w_75484c20": {
+      "name": "Narcissus Hut",
+      "status": "unclear",
+      "evidence": [
+        "Hut sleeping 18 on the banks of the Narcissus River at the head of Lake St Clair, the usual end of the Overland Track, reached over a suspension bridge.",
+        "The alternative is the 17.5 km lakeside track to Cynthia Bay."
+      ],
+      "descriptionHash": "1c66cca75720"
+    },
+    "w_78ab9414": {
+      "name": "Kia Ora Hut Group Camping Platform",
+      "status": "unclear",
+      "descriptionHash": "1b59f892e248"
+    },
+    "w_7b02aee3": {
+      "name": "New Pelion Hut Group Campsite",
+      "status": "unclear",
+      "descriptionHash": "b2caa74b7a8c"
+    },
+    "w_9a56559b": {
+      "name": "Waterfall Valley Public Camping Platform",
+      "status": "unclear",
+      "evidence": [
+        "Tent platforms for independent walkers beside Waterfall Valley Hut: four platforms, with overflow camping on grass."
+      ],
+      "descriptionHash": "89ce75ff6c5a"
+    },
+    "w_be3eb063": {
+      "name": "Narcissus Hut Campsite",
+      "status": "unclear",
+      "descriptionHash": "6c5924c668a9"
+    },
+    "w_bef66643": {
+      "name": "Bert Nichols Hut",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Composting toilets and an untreated rainwater tank."
+      ],
+      "descriptionHash": "2adbe199e8f3"
+    },
+    "w_bf4db6de": {
+      "name": "Waterfall Valley Hut",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Like every main hut on the track it has bunks without mattresses, a communal cooking area, composting toilets and an untreated rainwater tank, with no showers or hot water."
+      ],
+      "descriptionHash": "4175b7b59e1d"
+    },
+    "w_c2909936": {
+      "name": "Pine Valley Hut",
+      "status": "unclear",
+      "descriptionHash": "32b02a20fd1d"
+    },
+    "w_c2f70102": {
+      "name": "Windermere Hut",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "Composting toilets and an untreated rainwater tank."
+      ],
+      "descriptionHash": "94170c325b6a"
+    },
+    "w_d900d596": {
+      "name": "Echo Point Campsite",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_e7d82fed": {
+      "name": "Fergy's Paddock Camp Site",
+      "status": "unclear",
+      "evidence": [
+        "Fergys campsite, near the southern end of Lake St Clair close to Cynthia Bay, also reached from the visitor centre by the Watersmeet Track and the lakeshore beach."
+      ],
+      "descriptionHash": "a8f0227470a5"
+    }
+  }
+}

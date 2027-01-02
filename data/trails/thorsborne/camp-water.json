@@ -1,0 +1,65 @@
+{
+  "trailId": "thorsborne",
+  "places": {
+    "w_2053b158": {
+      "name": "Mulligan Falls campsite",
+      "status": "water",
+      "supply": "falls",
+      "recordedIn": "description",
+      "evidence": [
+        "The falls are the last reliable water on the trail before George Point."
+      ],
+      "descriptionHash": "875ea6534d1b"
+    },
+    "w_360268e6": {
+      "name": "Nina Bay",
+      "status": "water",
+      "supply": "creek",
+      "note": "Water is in the creeks at each end of the bay, 100–200 m upstream.",
+      "recordedIn": "description",
+      "evidence": [
+        "Water is in the creeks at each end of the bay, 100–200 m upstream."
+      ],
+      "descriptionHash": "3ace7894bc4a"
+    },
+    "w_43389253": {
+      "name": "Little Ramsay Bay campsite",
+      "status": "unclear",
+      "evidence": [
+        "The water sources listed for this stretch are the Nina Bay creeks and the lagoon at Blacksand Beach."
+      ],
+      "descriptionHash": "e6de4ba17396"
+    },
+    "w_9ac0c3d4": {
+      "name": "Zoe Bay campsite",
+      "status": "water",
+      "supply": "creek",
+      "note": "Water is in Zoe Creek, about 600 m upstream of the camp sites.",
+      "recordedIn": "description",
+      "evidence": [
+        "Water is in Zoe Creek, about 600 m upstream of the camp sites."
+      ],
+      "descriptionHash": "959c8dae5570"
+    },
+    "w_b47033ee": {
+      "name": "Banksia Bay campsite",
+      "status": "water",
+      "supply": "creek",
+      "note": "Water is in Banksia Creek, about 100 m upstream from the beach.",
+      "recordedIn": "description",
+      "evidence": [
+        "Water is in Banksia Creek, about 100 m upstream from the beach."
+      ],
+      "descriptionHash": "b7f3e7e71e57"
+    },
+    "w_fc1b14f4": {
+      "name": "George Point campsite",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "There is no reliable water after Mulligan Falls, and Queensland Parks list no facilities."
+      ],
+      "descriptionHash": "16c6ce06c04d"
+    }
+  }
+}

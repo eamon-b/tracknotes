@@ -1,0 +1,65 @@
+{
+  "trailId": "rakiura_track",
+  "places": {
+    "w_0603f3a2": {
+      "name": "Port William Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "26d37f2c8615"
+    },
+    "w_775ed968": {
+      "name": "North Arm Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "6949d4294ff7"
+    },
+    "w_8e638571": {
+      "name": "North Arm Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "b043c1c49828"
+    },
+    "w_b2a3930f": {
+      "name": "Maori Beach Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "2598da409f09"
+    },
+    "w_efa18dc4": {
+      "name": "Port William Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "351ccca9e8bd"
+    }
+  }
+}

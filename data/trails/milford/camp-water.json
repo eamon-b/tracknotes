@@ -1,0 +1,41 @@
+{
+  "trailId": "milford",
+  "places": {
+    "w_1e855233": {
+      "name": "Clinton Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "0a96fb8cf026"
+    },
+    "w_2f19bd47": {
+      "name": "Mintaro Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "bd2e5d54745f"
+    },
+    "w_341f8408": {
+      "name": "Dumpling Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "9024283eced9"
+    }
+  }
+}

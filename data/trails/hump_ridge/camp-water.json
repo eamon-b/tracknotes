@@ -1,0 +1,27 @@
+{
+  "trailId": "hump_ridge",
+  "places": {
+    "w_cc9858e2": {
+      "name": "Port Craig School Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "5d4263e83e3f"
+    },
+    "w_cf5840b7": {
+      "name": "Ōkākā Lodge",
+      "status": "unclear",
+      "descriptionHash": "29cecb10b213"
+    },
+    "w_fb0f64fa": {
+      "name": "Port Craig Lodge",
+      "status": "unclear",
+      "descriptionHash": "c67d48973f0c"
+    }
+  }
+}

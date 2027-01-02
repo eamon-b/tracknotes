@@ -9,6 +9,7 @@
 
 import type { PlanWaypoint, WaterGap } from './plan-types';
 import { placeWalk } from './day-calculator';
+import { isWaterPlace, recordedWaterAt, type RecordedWater } from './recorded-water';
 import { isWaterWaypoint } from './waypoint-taxonomy';
 
 export type { WaterGap };
@@ -24,6 +25,8 @@ export interface WaterSource {
    * it and back out on the carry after.
    */
   offTrailKm?: number;
+  /** What is recorded there, when the source is a hut or campsite. */
+  recorded?: RecordedWater;
 }
 
 export interface WaterCarryAnalysis {
@@ -54,10 +57,15 @@ const SEASONAL_KEYWORDS = [
 export function extractWaterSources(waypoints: PlanWaypoint[]): WaterSource[] {
   return (
     waypoints
-      .filter(wp => isWaterWaypoint(wp.type))
+      .filter(isWaterPlace)
       .map(wp => {
+        // A hut's description is about the hut: what it says of the water was
+        // read by a person, and is in the record.
+        const recorded = isWaterWaypoint(wp.type) ? null : recordedWaterAt(wp);
         let seasonalNote: string | undefined;
-        if (wp.description) {
+        if (recorded) {
+          if (recorded.unreliable) seasonalNote = recorded.note;
+        } else if (wp.description) {
           const lower = wp.description.toLowerCase();
           if (SEASONAL_KEYWORDS.some(kw => lower.includes(kw))) {
             seasonalNote = wp.description;
@@ -70,6 +78,7 @@ export function extractWaterSources(waypoints: PlanWaypoint[]): WaterSource[] {
           type: wp.type ?? 'water',
           seasonalNote,
           ...(walk ? { offTrailKm: walk.km } : {}),
+          ...(recorded ? { recorded } : {}),
         };
       })
       // At one km, the source nearest the route first: it is the one to use.
@@ -132,31 +141,29 @@ export function computeWaterGaps(
       })
   );
 
-  const carry = (fromName: string, toName: string, fromKm: number, toKm: number, walkOut: number, walkIn: number) => {
-    const dist = toKm - fromKm;
+  type End = Pick<WaterSource, 'name' | 'km' | 'offTrailKm' | 'recorded'>;
+  const carry = (from: End, to: End) => {
+    const walkOut = from.offTrailKm ?? 0;
+    const walkIn = to.offTrailKm ?? 0;
+    const dist = to.km - from.km;
     if (dist <= 0) return;
     const total = dist + walkOut + walkIn;
     gaps.push({
-      fromName,
-      toName,
-      fromKm,
-      toKm,
+      fromName: from.name,
+      toName: to.name,
+      fromKm: from.km,
+      toKm: to.km,
       distanceKm: Math.round(total * 10) / 10,
       isDryStretch: total >= effectiveThreshold,
       ...(walkOut > 0 ? { fromOffTrailKm: walkOut } : {}),
       ...(walkIn > 0 ? { toOffTrailKm: walkIn } : {}),
+      ...(from.recorded ? { fromRecorded: from.recorded } : {}),
+      ...(to.recorded ? { toRecorded: to.recorded } : {}),
     });
   };
 
-  const first = deduped[0];
-  carry('Trail Start', first.name, trailStartKm, first.km, 0, first.offTrailKm ?? 0);
-  for (let i = 0; i < deduped.length - 1; i++) {
-    const from = deduped[i];
-    const to = deduped[i + 1];
-    carry(from.name, to.name, from.km, to.km, from.offTrailKm ?? 0, to.offTrailKm ?? 0);
-  }
-  const last = deduped[deduped.length - 1];
-  carry(last.name, 'Trail End', last.km, trailEndKm, last.offTrailKm ?? 0, 0);
+  const ends: End[] = [{ name: 'Trail Start', km: trailStartKm }, ...deduped, { name: 'Trail End', km: trailEndKm }];
+  for (let i = 1; i < ends.length; i++) carry(ends[i - 1], ends[i]);
 
   return gaps;
 }
@@ -191,9 +198,8 @@ export function analyzeWaterCarry(
  *
  * A section with no source in it, on a trail that maps water elsewhere, is one
  * carry from the section start to its end — a dry stretch when it is long
- * enough — and `hasWaterData` stays true: the trail's data says there is no
- * water here, which is the most important carry to report, not a reason to
- * report none. Only a trail with no water sources at all is `hasWaterData:
+ * enough — and `hasWaterData` stays true: no water recorded for that far is the
+ * most important carry to report, not a reason to report none. Only a trail with no water sources at all is `hasWaterData:
  * false` ("no mapped water sources"), because then the absence says nothing.
  */
 export function analyzeWaterCarryForSection(

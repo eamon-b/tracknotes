@@ -96,9 +96,9 @@ export function PlanThresholdsCard(props: PlanThresholdsCardProps) {
       <Text style={[styles.heading, { color: colors.textPrimary }]}>Carries</Text>
       {row(
         'dryStretchKm',
-        'Dry stretch from',
+        'Flag no recorded water from',
         formatDryStretch(props.dryStretchKm, props.units),
-        'dry-stretch distance',
+        'distance with no recorded water',
       )}
       {row(
         'foodGramsPerDay',

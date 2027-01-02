@@ -1,0 +1,60 @@
+{
+  "trailId": "cape_to_cape",
+  "places": {
+    "w_077cff01": {
+      "name": "Deepdene Campsite",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "untreated",
+      "note": "an untreated rainwater tank, which can be empty late in summer",
+      "recordedIn": "description",
+      "evidence": [
+        "There is no natural water; the only supply is an untreated rainwater tank, which can be empty late in summer."
+      ],
+      "descriptionHash": "bca39ff5cdff"
+    },
+    "w_1aa84d7e": {
+      "name": "Mount Duckworth Campsite",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "There is no reliable water source here."
+      ],
+      "descriptionHash": "92308b9a05f8"
+    },
+    "w_7209018a": {
+      "name": "Moses Rock Campsite",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "untreated",
+      "note": "an untreated rainwater tank, which can be empty in a dry summer",
+      "recordedIn": "description",
+      "evidence": [
+        "The only water is an untreated rainwater tank, which can be empty in a dry summer."
+      ],
+      "descriptionHash": "ad75b3b0fe9f"
+    },
+    "w_808bb2ce": {
+      "name": "Point Road Campground",
+      "status": "none",
+      "recordedIn": "description",
+      "evidence": [
+        "No drinking water is provided."
+      ],
+      "descriptionHash": "89f23b27fffd"
+    },
+    "w_888629a6": {
+      "name": "Conto Campground",
+      "status": "unclear",
+      "descriptionHash": "5da1cc8210b6"
+    },
+    "w_ff9ac775": {
+      "name": "Ellensbrook Campsite",
+      "status": "unclear",
+      "evidence": [
+        "There is no reliable water; any tank water is untreated."
+      ],
+      "descriptionHash": "6e2f2b0ec440"
+    }
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "trailId": "great_south_west_walk",
+  "places": {
+    "w_05e1c9c3": {
+      "name": "Pattersons Hike-in Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "treat",
+      "note": "seasonal water tank (treat before drinking)",
+      "recordedIn": "description",
+      "evidence": [
+        "The campsite offers shared table, seasonal water tank (treat before drinking), shelter and toilet."
+      ],
+      "descriptionHash": "7ef7c36f1174"
+    },
+    "w_1a6fbf9b": {
+      "name": "Swan Lake Hike-in Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "treat",
+      "note": "seasonal water tank (treat before drinking)",
+      "recordedIn": "description",
+      "evidence": [
+        "The campsite offers shared table, seasonal water tank (treat before drinking), shelter and toilet."
+      ],
+      "descriptionHash": "832c82634c55"
+    },
+    "w_26fa1bff": {
+      "name": "Cubby’s Camp Hike-in Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "treat",
+      "note": "seasonal water tank (treat before drinking)",
+      "recordedIn": "description",
+      "evidence": [
+        "The campsite offers shared table, seasonal water tank (treat before drinking), shelter and toilet."
+      ],
+      "descriptionHash": "37a5fac517bd"
+    },
+    "w_3ac270ea": {
+      "name": "Mallee Hike-in Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "treat",
+      "note": "seasonal tank water",
+      "recordedIn": "description",
+      "evidence": [
+        "The campsite offers shared shelter, seasonal tank water treat before drinking) and toilet."
+      ],
+      "descriptionHash": "95745bde6790"
+    },
+    "w_5cf79135": {
+      "name": "Tarragal Hike-in Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "treat",
+      "note": "seasonal water tank (treat before drinking)",
+      "recordedIn": "description",
+      "evidence": [
+        "The campsite offers shared table, seasonal water tank (treat before drinking), shelter and toilet."
+      ],
+      "descriptionHash": "c36eedf8158b"
+    },
+    "w_72050072": {
+      "name": "Trewalla Hike-in Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "treat",
+      "note": "seasonal tank water (treat before drinking)",
+      "recordedIn": "description",
+      "evidence": [
+        "A lookout provides excellent views of Bridgewater Bay.",
+        "The campsite offers shared table, seasonal tank water (treat before drinking), shelter and toilet."
+      ],
+      "descriptionHash": "83e0ed56ec38"
+    },
+    "w_9b5e0099": {
+      "name": "Cut-Out Hike-in Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "treat",
+      "note": "seasonal water tank (treat before drinking)",
+      "recordedIn": "description",
+      "evidence": [
+        "The campsite offers shared table, seasonal water tank (treat before drinking), shelter and toilet."
+      ],
+      "descriptionHash": "1dc3ad31ac08"
+    },
+    "w_9cd06c30": {
+      "name": "Cobboboonee Hike-in Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "treat",
+      "note": "seasonal water tank (treat before drinking)",
+      "recordedIn": "description",
+      "evidence": [
+        "The campsite offers shared table, seasonal water tank (treat before drinking), shelter and toilet."
+      ],
+      "descriptionHash": "b33033ea75db"
+    },
+    "w_b35cb9e9": {
+      "name": "Battersbys Hike-in Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "treat",
+      "note": "seasonal water tank (treat before drinking)",
+      "recordedIn": "description",
+      "evidence": [
+        "The campsite offers shared table, seasonal water tank (treat before drinking), shelter and toilet."
+      ],
+      "descriptionHash": "ac232949c162"
+    },
+    "w_c5ea9c88": {
+      "name": "Lake Monibeong Hike-in Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "treat",
+      "note": "seasonal water tank (treat before drinking)",
+      "recordedIn": "description",
+      "evidence": [
+        "The campsite offers shared table, seasonal water tank (treat before drinking), shelter and toilet."
+      ],
+      "descriptionHash": "14737b990210"
+    },
+    "w_d79003c5": {
+      "name": "Moleside Hike-in Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "treat",
+      "note": "seasonal tank water (treat before drinking)",
+      "recordedIn": "description",
+      "evidence": [
+        "The campsite offers shared table, seasonal tank water (treat before drinking), shelter and toilet."
+      ],
+      "descriptionHash": "d13583a1343f"
+    },
+    "w_eb2f97b9": {
+      "name": "Simsons Hike-in Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "treat",
+      "note": "seasonal water tank (treat before drinking)",
+      "recordedIn": "description",
+      "evidence": [
+        "The campsite offers shared table, seasonal water tank (treat before drinking), shelter and toilet."
+      ],
+      "descriptionHash": "3810d24707f3"
+    },
+    "w_ebe70677": {
+      "name": "Fitzroy Hike-in Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "treat",
+      "note": "seasonal tank water (treat before drinking)",
+      "recordedIn": "description",
+      "evidence": [
+        "The campsite offers shared table, seasonal tank water (treat before drinking), shelter and toilet."
+      ],
+      "descriptionHash": "c91032677580"
+    },
+    "w_f00e1ab7": {
+      "name": "The Springs Hike-in Campground",
+      "status": "unreliable",
+      "supply": "tank",
+      "treatment": "treat",
+      "note": "seasonal water tank (treat before drinking)",
+      "recordedIn": "description",
+      "evidence": [
+        "The campsite offers shared table, seasonal water tank (treat before drinking), shelter and toilet."
+      ],
+      "descriptionHash": "7298679bd773"
+    }
+  }
+}

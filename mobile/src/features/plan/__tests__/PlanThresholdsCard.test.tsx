@@ -63,7 +63,7 @@ describe('PlanThresholdsCard', () => {
 
   it('steps each figure in the stored unit', () => {
     const { tree, onChange } = render();
-    press(tree, 'More dry-stretch distance');
+    press(tree, 'More distance with no recorded water');
     press(tree, 'Less food per day');
     press(tree, 'More long-carry days');
     expect(onChange.mock.calls).toEqual([
@@ -75,7 +75,7 @@ describe('PlanThresholdsCard', () => {
 
   it('steps a mile at a time for an imperial hiker', () => {
     const { tree, onChange } = render({ units: 'mi' });
-    press(tree, 'More dry-stretch distance');
+    press(tree, 'More distance with no recorded water');
     // 15 km is 9.3 mi: snapped to 9, stepped to 10 mi, stored as 16.1 km.
     expect(onChange.mock.calls[0][1]).toBe(16.1);
   });

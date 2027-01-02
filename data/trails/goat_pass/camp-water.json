@@ -1,0 +1,37 @@
+{
+  "trailId": "goat_pass",
+  "places": {
+    "w_506bd0a6": {
+      "name": "Goat Pass Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "7fac5e53d7de"
+    },
+    "w_a6dab506": {
+      "name": "Upper Deception Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "b18c4ba47547"
+    },
+    "w_e5edb419": {
+      "name": "Mingha Bivvy",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "70405a3322f8"
+    }
+  }
+}

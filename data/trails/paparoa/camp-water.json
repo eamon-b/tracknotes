@@ -1,0 +1,41 @@
+{
+  "trailId": "paparoa",
+  "places": {
+    "w_1f04f439": {
+      "name": "Ces Clark Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "127674768446"
+    },
+    "w_5c98825e": {
+      "name": "Pororari Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "83db5ab53544"
+    },
+    "w_a5bd21f4": {
+      "name": "Moonlight Tops Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "2834dd6bda67"
+    }
+  }
+}

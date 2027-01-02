@@ -1,0 +1,17 @@
+{
+  "trailId": "te_paki",
+  "places": {
+    "w_fa0128ef": {
+      "name": "Twilight Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "fabcc32f6ecd"
+    }
+  }
+}

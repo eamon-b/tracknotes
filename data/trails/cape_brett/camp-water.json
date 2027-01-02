@@ -1,0 +1,17 @@
+{
+  "trailId": "cape_brett",
+  "places": {
+    "w_ed96f61f": {
+      "name": "Cape Brett Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "991f39716535"
+    }
+  }
+}

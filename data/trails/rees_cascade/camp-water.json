@@ -1,0 +1,56 @@
+{
+  "trailId": "rees_cascade",
+  "places": {
+    "w_0e2a8484": {
+      "name": "Aspiring Campsite",
+      "status": "unclear",
+      "descriptionHash": "5ee9e051ff5f"
+    },
+    "w_1692c7c8": {
+      "name": "Shelter Rock Campsite (Lawn At Hut)",
+      "status": "unclear",
+      "descriptionHash": "cdd11141e723"
+    },
+    "w_5c1ee5a6": {
+      "name": "Dart Campsite (Near Hut)",
+      "status": "unclear",
+      "descriptionHash": "6faefb2455cf"
+    },
+    "w_6c409232": {
+      "name": "Shelter Rock Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "45ef76d46734"
+    },
+    "w_e3cdb943": {
+      "name": "Aspiring Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "7bb09c05c42d"
+    },
+    "w_e6a730e2": {
+      "name": "Dart Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "bfcddb75d34e"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "trailId": "gillespie_pass",
+  "places": {
+    "w_324bc1db": {
+      "name": "Young Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "90d8ea4a5fd8"
+    },
+    "w_4761d02b": {
+      "name": "Kerin Forks Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "55b3bf15cd9b"
+    },
+    "w_9191f9ad": {
+      "name": "Siberia Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "ca51cd6d9159"
+    },
+    "w_aa6ff5f8": {
+      "name": "Young Forks Campsite",
+      "status": "unclear",
+      "descriptionHash": "4d706fd26527"
+    }
+  }
+}

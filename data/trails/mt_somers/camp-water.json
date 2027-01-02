@@ -1,0 +1,29 @@
+{
+  "trailId": "mt_somers",
+  "places": {
+    "w_31bbbcaf": {
+      "name": "Pinnacles Hut (Mt Somers Track)",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "8fdf4ba400ae"
+    },
+    "w_8341cb9a": {
+      "name": "Woolshed Creek Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "1fa78087ad92"
+    }
+  }
+}

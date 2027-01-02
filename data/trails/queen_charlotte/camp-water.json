@@ -1,0 +1,82 @@
+{
+  "trailId": "queen_charlotte",
+  "places": {
+    "w_72bef4e1": {
+      "name": "Camp Bay Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "b3c4a86c6218"
+    },
+    "w_829def81": {
+      "name": "Cowshed Bay Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "fd66619bcfc0"
+    },
+    "w_8cfba06e": {
+      "name": "Mistletoe Bay Campsite",
+      "status": "unclear",
+      "descriptionHash": "e8528049451b"
+    },
+    "w_8e9ff130": {
+      "name": "Black Rock Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "4fcb60c18da8"
+    },
+    "w_99171a2c": {
+      "name": "Davies Bay Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "fa8b261575a9"
+    },
+    "w_be792450": {
+      "name": "Bay Of Many Coves Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "177bf530a17b"
+    },
+    "w_caccb4c1": {
+      "name": "Schoolhouse Bay Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "5eb4631273ef"
+    }
+  }
+}

@@ -44,6 +44,7 @@
     "lint": "eslint src scripts contours/scripts e2e playwright.config.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "review:camp-water": "tsx scripts/review-camp-water.ts",
     "build:mobile-trails": "tsx scripts/build-mobile-trails.ts",
     "check:closures": "node scripts/check-closures.ts",
     "check:data-unchanged": "tsx scripts/check-data-unchanged.ts",

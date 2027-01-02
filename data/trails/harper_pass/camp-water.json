@@ -1,0 +1,93 @@
+{
+  "trailId": "harper_pass",
+  "places": {
+    "w_38d43e36": {
+      "name": "Kiwi Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "4ce155b8100d"
+    },
+    "w_6354e45b": {
+      "name": "Camerons Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "a0761ed71c67"
+    },
+    "w_6af9c313": {
+      "name": "Hope Halfway Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "d2c9901ba5a9"
+    },
+    "w_8f96f480": {
+      "name": "Hurunui Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "b56d21974a2c"
+    },
+    "w_a1dc68e5": {
+      "name": "Hurunui No. 3 Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "d824f9d15dc5"
+    },
+    "w_e03fbeb9": {
+      "name": "Hope Kiwi Lodge",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "dc49c7dd1fe9"
+    },
+    "w_f7ec0172": {
+      "name": "Locke Stream Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "a1eb12cdd0e7"
+    },
+    "w_fa41eff9": {
+      "name": "Harper Pass Bivvy",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "bdce3da3291d"
+    }
+  }
+}

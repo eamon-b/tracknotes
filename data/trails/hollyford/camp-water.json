@@ -1,0 +1,98 @@
+{
+  "trailId": "hollyford",
+  "places": {
+    "w_2b29f16c": {
+      "name": "Demon Trail Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "7a2df93d8289"
+    },
+    "w_2e1d6e92": {
+      "name": "Lake Alabaster Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "f543e537baec"
+    },
+    "w_6527c5b9": {
+      "name": "Hokuri Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "5cdbc5ef09af"
+    },
+    "w_6ab2c02d": {
+      "name": "Olivine Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "14b6736ab9ad"
+    },
+    "w_7546e40c": {
+      "name": "McKerrow Island Hut",
+      "status": "unclear",
+      "evidence": [
+        "DOC standard hut, 12 bunks, about 1.2 km off the track at the head of Lake McKerrow.",
+        "There is no bridge over the river channel on the way, and it can strand walkers after heavy rain."
+      ],
+      "descriptionHash": "b36c5afa307f"
+    },
+    "w_8fd58bd6": {
+      "name": "Big Bay Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "48f104323451"
+    },
+    "w_bba12ad4": {
+      "name": "Martins Bay Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "1b08e5a2287e"
+    },
+    "w_c34cacdd": {
+      "name": "Hidden Falls Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "d12ed47f67c0"
+    }
+  }
+}

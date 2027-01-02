@@ -156,10 +156,20 @@ describe('section scoping', () => {
 });
 
 describe('water carries', () => {
-  it('reports no water data when the trail has no water-type waypoints', () => {
-    const extras = computePlanExtras(cape, sectionOf(cape.track.totalDistance), extrasInputs);
+  it('reports no water data when the trail has none recorded', () => {
+    const dry = {
+      ...cape,
+      waypoints: cape.waypoints.map((wp) => ({ ...wp, recordedWater: undefined })),
+    };
+    const extras = computePlanExtras(dry, sectionOf(cape.track.totalDistance), extrasInputs);
     expect(extras.water.hasWaterData).toBe(false);
     expect(extras.topWaterCarries).toEqual([]);
+  });
+
+  it('measures carries between camps with water recorded', () => {
+    const extras = computePlanExtras(cape, sectionOf(cape.track.totalDistance), extrasInputs);
+    expect(extras.water.hasWaterData).toBe(true);
+    expect(extras.water.sources.every((source) => source.recorded)).toBe(true);
   });
 
   it('surfaces water carries and the dry-stretch flag on a watered trail', () => {

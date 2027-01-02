@@ -1,0 +1,221 @@
+{
+  "trailId": "shikoku",
+  "places": {
+    "w_003e81d7": {
+      "name": "Roadside station Onsen-no-sato Kamiyama",
+      "status": "water",
+      "supply": "tap",
+      "recordedIn": "description",
+      "evidence": [
+        "Features: Running water"
+      ],
+      "descriptionHash": "e12e937b74f5"
+    },
+    "w_048baec1": {
+      "name": "Yottene Market",
+      "status": "unclear",
+      "descriptionHash": "6c0391128b7e"
+    },
+    "w_157d741e": {
+      "name": "Pilgrim Hut No.57 Donari",
+      "status": "water",
+      "supply": "tap",
+      "recordedIn": "description",
+      "evidence": [
+        "Features: Running water"
+      ],
+      "descriptionHash": "6c57eea73b72"
+    },
+    "w_17e8de14": {
+      "name": "Tainohama Station Azumaya",
+      "status": "water",
+      "supply": "supply",
+      "recordedIn": "description",
+      "evidence": [
+        "In the current Hagimori List (Feb 2026) as a free option; roof/water/toilet per 2022 survey."
+      ],
+      "descriptionHash": "ef58b67c7a22"
+    },
+    "w_1cc049dd": {
+      "name": "Ebisuhama Camp Village",
+      "status": "unclear",
+      "descriptionHash": "d0b0ec437caf"
+    },
+    "w_3341701b": {
+      "name": "Ebisuhama Ohenro Rest Hut",
+      "status": "unclear",
+      "descriptionHash": "ade3bbb76736"
+    },
+    "w_38fcb6e3": {
+      "name": "Karuizawa Camp",
+      "status": "unclear",
+      "evidence": [
+        "Campground 軽井沢キャンプ場 beside the Akui river, under 100 m from the path, 6.7 km before Temple 13."
+      ],
+      "descriptionHash": "5f4a784346e0"
+    },
+    "w_4a4b0fc6": {
+      "name": "Kawashima Bridge Pilgrim Rest Area",
+      "status": "unclear",
+      "descriptionHash": "6c086f8a0a5e"
+    },
+    "w_594eb1e9": {
+      "name": "Pilgrim Hut No.48 Kyotsukaan",
+      "status": "unclear",
+      "descriptionHash": "e9c6f138cac0"
+    },
+    "w_5ad45412": {
+      "name": "Pilgrim Hut No.12 Bizan",
+      "status": "water",
+      "supply": "tap",
+      "recordedIn": "description",
+      "evidence": [
+        "Features: Running water"
+      ],
+      "descriptionHash": "856424ae4ae9"
+    },
+    "w_6b8934a7": {
+      "name": "Tai no Hama Pilgrim Rest Hut",
+      "status": "water",
+      "supply": "tap",
+      "recordedIn": "description",
+      "evidence": [
+        "Features: Running water"
+      ],
+      "descriptionHash": "48971b7ce3bb"
+    },
+    "w_6ed03d9f": {
+      "name": "Pilgrim Hut No.45 Kukaian ⸱ Kirihata",
+      "status": "unclear",
+      "descriptionHash": "25cc83d7f7bb"
+    },
+    "w_80c5feba": {
+      "name": "Iyadani Kanon Rest Stop",
+      "status": "water",
+      "supply": "tap",
+      "recordedIn": "description",
+      "evidence": [
+        "Features: Running water"
+      ],
+      "descriptionHash": "53fa58e75a56"
+    },
+    "w_891b096b": {
+      "name": "Oi Pilgrim Rest Area",
+      "status": "water",
+      "supply": "supply",
+      "recordedIn": "description",
+      "evidence": [
+        "Sleep under gym eaves; water + toilets."
+      ],
+      "descriptionHash": "e3ef40b98241"
+    },
+    "w_8ad53fb3": {
+      "name": "Roadside Station Hiwasa",
+      "status": "water",
+      "supply": "tap",
+      "recordedIn": "description",
+      "evidence": [
+        "Features: Running water"
+      ],
+      "descriptionHash": "d54c88cbf68c"
+    },
+    "w_93c9cf6b": {
+      "name": "Pilgrim Hut No.52 Hiwasa Kaizokubune",
+      "status": "water",
+      "supply": "tap",
+      "recordedIn": "description",
+      "evidence": [
+        "Features: Running water"
+      ],
+      "descriptionHash": "0dc3ecad174d"
+    },
+    "w_97be02be": {
+      "name": "Pilgrim Hut No.3 Asebi",
+      "status": "water",
+      "supply": "tap",
+      "recordedIn": "description",
+      "evidence": [
+        "Features: Running water"
+      ],
+      "descriptionHash": "692d1c7cf25d"
+    },
+    "w_9eb2986a": {
+      "name": "Maekawa Campground",
+      "status": "unclear",
+      "evidence": [
+        "Campground 前川キャンプ場 in the Katsuura river valley, reached by road from the path at the foot of the climb to Temple 20."
+      ],
+      "descriptionHash": "17ee8ae318c1"
+    },
+    "w_a1382edb": {
+      "name": "Cotton Field Campground",
+      "status": "unclear",
+      "descriptionHash": "efcd65707b70"
+    },
+    "w_a21fbed9": {
+      "name": "Pilgrim Hut No.44 Kanyake",
+      "status": "unclear",
+      "descriptionHash": "e19d2a1aa398"
+    },
+    "w_a7180b97": {
+      "name": "Jizoin Ikerikuchi Rest Area",
+      "status": "water",
+      "supply": "tap",
+      "recordedIn": "description",
+      "evidence": [
+        "Features: Running water"
+      ],
+      "descriptionHash": "bdcd517f8739"
+    },
+    "w_a9ca76de": {
+      "name": "Pilgrim Hut No.11 Katsuura",
+      "status": "water",
+      "supply": "tap",
+      "recordedIn": "description",
+      "evidence": [
+        "Features: Running water"
+      ],
+      "descriptionHash": "252ae8c8359f"
+    },
+    "w_ac6e4a13": {
+      "name": "Pilgrim Hut No.4 Kaneuchi",
+      "status": "unclear",
+      "descriptionHash": "6d87898ee132"
+    },
+    "w_bd04349f": {
+      "name": "Pilgrim Hut No.47 Oone",
+      "status": "unclear",
+      "descriptionHash": "2f409d7b4c84"
+    },
+    "w_be98c6e1": {
+      "name": "Kayabuki (Thatch Roof) Pilgrim Hut",
+      "status": "unclear",
+      "descriptionHash": "5a08ff1cd60e"
+    },
+    "w_de1f7976": {
+      "name": "Pilgrim Hut No.36 Kamiyama",
+      "status": "water",
+      "supply": "tap",
+      "recordedIn": "description",
+      "evidence": [
+        "Features: Running water"
+      ],
+      "descriptionHash": "8e14b48dbde1"
+    },
+    "w_eee3785e": {
+      "name": "Ryusuian Rest Area",
+      "status": "water",
+      "supply": "spring",
+      "recordedIn": "description",
+      "evidence": [
+        "Rest hut at about 500 m on the Temple 11 → 12 climb, with a reliable spring (柳の水) and a toilet."
+      ],
+      "descriptionHash": "4fed88a7b497"
+    },
+    "w_efe474f1": {
+      "name": "Sumi Fertilizer Warehouse Pilgrim Hut",
+      "status": "unclear",
+      "descriptionHash": "0ac3eb64b793"
+    }
+  }
+}

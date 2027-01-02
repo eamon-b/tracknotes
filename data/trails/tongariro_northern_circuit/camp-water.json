@@ -1,0 +1,60 @@
+{
+  "trailId": "tongariro_northern_circuit",
+  "places": {
+    "w_157710c4": {
+      "name": "Waihohonu Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "57d9ae834b78"
+    },
+    "w_3a3ba618": {
+      "name": "Whakapapa Holiday Park (WHP)",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "treated",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from tap - treated"
+      ],
+      "descriptionHash": "c7588f291696"
+    },
+    "w_4637abc4": {
+      "name": "Oturere Campsite",
+      "status": "unclear",
+      "descriptionHash": "593bd3244ee2"
+    },
+    "w_5fb48812": {
+      "name": "Waihohonu Campsite",
+      "status": "unclear",
+      "descriptionHash": "189e58bc2cb0"
+    },
+    "w_9a901268": {
+      "name": "Mangatepopo Campsite",
+      "status": "unclear",
+      "descriptionHash": "62dedbe56369"
+    },
+    "w_d485b61d": {
+      "name": "Mangatepopo Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "cd9ff1350f00"
+    },
+    "w_de861a5b": {
+      "name": "Oturere Hut",
+      "status": "unclear",
+      "descriptionHash": "6c4e2df0f670"
+    }
+  }
+}

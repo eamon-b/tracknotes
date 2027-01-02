@@ -81,6 +81,7 @@ import {
   legRidesText,
   resupplySummaryText,
 } from '@lib/resupply-display';
+import { recordedWaterPhrase, WATER_CARRY_CAVEAT } from '@lib/recorded-water';
 import { analyzeWaterCarry } from '@lib/water-carry-calculator';
 import { createReversedTrail } from '@lib/trail-reverse';
 import { trailElevationIsUsable } from '@lib/elevation-backfill';
@@ -1563,8 +1564,8 @@ function renderDayList(): void {
         const dateStr = day.date ? `<span class="day-card-date">${formatDate(day.date)}</span>` : '';
         const waterStr =
           day.waterSources > 0
-            ? `<span class="water-info">${waypointIcon('water')} ${day.waterSources} water</span>`
-            : `<span>${waypointIcon('water')} 0 water</span>`;
+            ? `<span class="water-info">${waypointIcon('water')} ${day.waterSources} water recorded</span>`
+            : `<span>${waypointIcon('water')} 0 water recorded</span>`;
         const selected = selectedDayIndex === i ? ' selected' : '';
         // Hours of daylight on the day's date, where it is walked; said only
         // when the plan has a start date. The longer-than-daylight line states
@@ -1722,18 +1723,22 @@ function renderWaterCarrySection(): void {
   }
   section.hidden = false;
 
-  body.innerHTML = analysis.gaps
+  const gaps = analysis.gaps
     .map(g => {
       const cls = g.isDryStretch ? ' gap-warn' : ' gap-ok';
-      const badge = g.isDryStretch ? ' 🔴 DRY' : '';
+      const badge = g.isDryStretch ? '<strong>🔴 No water recorded between</strong> ' : '';
       const offRoute = (g.fromOffTrailKm ?? 0) + (g.toOffTrailKm ?? 0);
       const offRouteText = offRoute > 0 ? ` (incl. ${offRoute.toFixed(1)} km off route to water)` : '';
+      const recorded = g.toRecorded
+        ? `<div class="gap-recorded">${escapeHtml(g.toName)}: ${escapeHtml(recordedWaterPhrase(g.toRecorded))}</div>`
+        : '';
       return `<div class="gap-item">
-      <span class="${cls}">${waypointIcon('water')}${badge}</span>
-      <span>${escapeHtml(g.fromName)} → ${escapeHtml(g.toName)}: ${g.distanceKm} km${offRouteText}</span>
+      <span class="${cls}">${waypointIcon('water')}</span>
+      <span>${badge}${escapeHtml(g.fromName)} → ${escapeHtml(g.toName)}: ${g.distanceKm} km${offRouteText}${recorded}</span>
     </div>`;
     })
     .join('');
+  body.innerHTML = `<p class="water-caveat">${WATER_CARRY_CAVEAT}</p>${gaps}`;
 }
 
 // ---------------------------------------------------------------------------

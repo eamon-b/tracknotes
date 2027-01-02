@@ -1,0 +1,92 @@
+{
+  "trailId": "whirinaki",
+  "places": {
+    "w_123dab84": {
+      "name": "Upper Whirinaki Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "e5f5cadadae9"
+    },
+    "w_6e0a8081": {
+      "name": "Central Whirinaki Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "5de066101b26"
+    },
+    "w_70cc8f94": {
+      "name": "Te Wairoa (Rogers) Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "e114117ad1de"
+    },
+    "w_94916aff": {
+      "name": "Mangakahika Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "5accbd673cd7"
+    },
+    "w_96b5f313": {
+      "name": "Moerangi Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "87fa7f167e6a"
+    },
+    "w_cffeb01f": {
+      "name": "Upper Te Hoe Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "728d234517ee"
+    },
+    "w_fee4f790": {
+      "name": "Central Te Hoe Hut",
+      "status": "unclear",
+      "descriptionHash": "d597e924431e"
+    },
+    "w_ff40bcae": {
+      "name": "Vern's Camp",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "3290bd92d834"
+    }
+  }
+}

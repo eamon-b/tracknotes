@@ -12,12 +12,14 @@
 
 import { isOvernightWaypoint } from './plan-editor';
 import { NO_BREAK_STARTS } from './track-geometry';
-import { isResupplyWaypoint, isWaterWaypoint } from './waypoint-taxonomy';
+import { isWaterPlace, type RecordedWater } from './recorded-water';
+import { isResupplyWaypoint } from './waypoint-taxonomy';
 
 /** The waypoint fields read here (structural, so any platform's shape fits). */
 export interface LegWaypoint {
   name?: string;
   type?: string;
+  recordedWater?: RecordedWater;
   /** Cumulative km, climb and descent from the start, in the direction shown. */
   totalDistance?: number;
   totalAscent?: number;
@@ -78,13 +80,13 @@ export const NEXT_NEED_LABELS: Record<NextNeed, string> = {
 };
 
 /**
- * Whether a type meets a need, by the planner's own predicates. So a
+ * Whether a place meets a need, by the planner's own predicates. So a
  * `water-access` turn-off is never water and a turn-off is never a bed.
  */
-export function meetsNeed(type: string | undefined, need: NextNeed): boolean {
-  if (need === 'water') return isWaterWaypoint(type);
-  if (need === 'resupply') return isResupplyWaypoint(type);
-  return isOvernightWaypoint(type);
+export function meetsNeed(place: Pick<LegWaypoint, 'type' | 'recordedWater'>, need: NextNeed): boolean {
+  if (need === 'water') return isWaterPlace(place);
+  if (need === 'resupply') return isResupplyWaypoint(place.type);
+  return isOvernightWaypoint(place.type);
 }
 
 /** The same needs, for a place level with the one asked about. */
@@ -137,7 +139,7 @@ export function nextPlaces<W extends LegWaypoint>(waypoints: readonly W[], index
     let behind: PlaceAt<W> | null = null;
     if (here != null) {
       for (const [i, waypoint] of waypoints.entries()) {
-        if (i === index || waypoint.totalDistance == null || !meetsNeed(waypoint.type, need)) continue;
+        if (i === index || waypoint.totalDistance == null || !meetsNeed(waypoint, need)) continue;
         const km = waypoint.totalDistance - here;
         if (km === 0) level ??= { waypoint, index: i, km };
         else if (km > 0) {

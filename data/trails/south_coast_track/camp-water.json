@@ -1,0 +1,125 @@
+{
+  "trailId": "south_coast_track",
+  "places": {
+    "w_037443cb": {
+      "name": "Cockle Creek campsite",
+      "status": "unclear",
+      "evidence": [
+        "The Cockle Creek campground of the Recherche Bay Nature Recreation Area, with room for about 20 sites between the cemetery and the bridge, on the north side of the creek outside the national park."
+      ],
+      "descriptionHash": "dda4fc6486f4"
+    },
+    "w_1112dafe": {
+      "name": "New River Lagoon Boat Crossing Campsite",
+      "status": "unclear",
+      "evidence": [
+        "The Prion Beach campsite, on the far side of the New River Lagoon outlet, which is crossed by rowing a dinghy over the marked crossing."
+      ],
+      "descriptionHash": "1d69e3137c85"
+    },
+    "w_3e96fe84": {
+      "name": "Louisa River Campsite",
+      "status": "unclear",
+      "evidence": [
+        "Campsite by the Louisa River, at the end of a day with many creek crossings that rise after heavy rain."
+      ],
+      "descriptionHash": "eabd6e56a548"
+    },
+    "w_40718640": {
+      "name": "Freney Lagoon Campsite",
+      "status": "unclear",
+      "evidence": [
+        "The track there is often very muddy, and in wet weather parts of the boardwalk go under water."
+      ],
+      "descriptionHash": "593ed69f397a"
+    },
+    "w_4e50d347": {
+      "name": "Melaleuca walkers' huts",
+      "status": "unclear",
+      "descriptionHash": "4190dbbb86c2"
+    },
+    "w_53863551": {
+      "name": "South Cape Rivulet Campsite",
+      "status": "unclear",
+      "evidence": [
+        "The last day to Cockle Creek is beach walking and mud, past Lion Rock, then a set of stairs off the last beach and buttongrass plains through Blowhole Valley."
+      ],
+      "descriptionHash": "5798d7536ef0"
+    },
+    "w_56b93203": {
+      "name": "Buoy Creek camp site",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_66a3101e": {
+      "name": "Point Eric Campsite",
+      "status": "unclear",
+      "evidence": [
+        "The next stretch starts along the beach at Cox Bight before turning inland across buttongrass plains and forested hills to the Louisa River."
+      ],
+      "descriptionHash": "6fc0c9d72314"
+    },
+    "w_77d67cb8": {
+      "name": "South Cape Bay Campsite",
+      "status": "unclear",
+      "evidence": [
+        "Campsite at South Cape Bay, also reached from Cockle Creek on an 18 km return day walk."
+      ],
+      "descriptionHash": "66f7f9ed9554"
+    },
+    "w_86cd15e0": {
+      "name": "Granite Beach (east) Campsite",
+      "status": "unclear",
+      "descriptionHash": "e9b99413fd26"
+    },
+    "w_b5794870": {
+      "name": "Little Deadmans Bay Campsite",
+      "status": "unclear",
+      "evidence": [
+        "Beyond it the track crosses buttongrass and bush to Prion Beach and the New River Lagoon crossing."
+      ],
+      "descriptionHash": "707c2f9e1b8b"
+    },
+    "w_becdb1ed": {
+      "name": "Turua Beach West Campsite",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_c7035d9d": {
+      "name": "Ironbound high campground",
+      "status": "unclear",
+      "descriptionHash": "16d8175e2292"
+    },
+    "w_d4defacc": {
+      "name": "Surprise Bay Campsite",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_d65b6f04": {
+      "name": "Osmiridium Beach Campsite",
+      "status": "unclear",
+      "descriptionHash": "2776755718d2"
+    },
+    "w_e93e53c0": {
+      "name": "Trackcutters Camp",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_f4677628": {
+      "name": "Louisa Creek Campground",
+      "status": "unclear",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_fe5e4f78": {
+      "name": "Boltons Green Campground",
+      "status": "water",
+      "supply": "tank",
+      "treatment": "untreated",
+      "recordedIn": "description",
+      "evidence": [
+        "It has pit toilets and an untreated rainwater tank, and the visitor information shelter has a public payphone."
+      ],
+      "descriptionHash": "08965ecb2d94"
+    }
+  }
+}

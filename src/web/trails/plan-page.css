@@ -363,6 +363,9 @@ button.day-card-number {
   gap: 0.4rem;
 }
 .gap-item:last-child { border-bottom: none; }
+.gap-recorded,
+.water-caveat { color: var(--text-secondary); font-size: 0.85em; }
+.water-caveat { margin: 0 0 0.5rem; }
 /* The hiker's planning thresholds, beside the carries they judge. */
 .plan-thresholds {
   display: flex;

@@ -36,6 +36,7 @@ import { assertPlanDocumentWithinLimits, isPlanDocument } from './plan-editor';
 import { importedPlanStopsWarning } from './plan-stop-issues';
 import { findNearestByDistance } from './track-geometry';
 import type { PlanDocument, PlanStop } from './plan-types';
+import { readRecordedWater } from './recorded-water';
 import { isAccessMode, isStoreKind, type WaypointAccess } from './types';
 import type {
   ClimateLocationConfig,
@@ -884,13 +885,20 @@ function readOffTrailWaypoint(value: unknown, where: string, ids: WaypointIdCont
  * - `userWaypoint` marks a hiker's own pin (`placeUserWaypoints` adds it on the
  *   phone at run time, and the phone's list and waypoint screen say who
  *   reported it): a file's waypoint is never one, so it never keeps the mark;
+ * - `recordedWater` is counted by the water calculators: kept only when it reads
+ *   as one (`readRecordedWater`);
  * - `mergedIds` names the near-duplicates folded into a waypoint: kept only as
  *   local `uw_` ids (what an import mints), since a `u_` trail carries no id
  *   the server has heard of.
  */
-function dropUntrustedFields(waypoint: { description?: unknown; mergedIds?: unknown }): void {
+function dropUntrustedFields(waypoint: { description?: unknown; mergedIds?: unknown; recordedWater?: unknown }): void {
   if (waypoint.description !== undefined && typeof waypoint.description !== 'string') delete waypoint.description;
   delete (waypoint as { userWaypoint?: unknown }).userWaypoint;
+  if (waypoint.recordedWater !== undefined) {
+    const water = readRecordedWater(waypoint.recordedWater);
+    if (water) waypoint.recordedWater = water;
+    else delete waypoint.recordedWater;
+  }
   if (waypoint.mergedIds !== undefined) {
     const kept = Array.isArray(waypoint.mergedIds) ? waypoint.mergedIds.filter(isImportedWaypointId) : [];
     if (kept.length > 0) waypoint.mergedIds = kept;

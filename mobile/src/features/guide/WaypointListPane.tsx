@@ -59,6 +59,7 @@ import {
   LEVEL_NEED_LABELS,
   NEXT_NEED_LABELS,
   nextPlaces,
+  type NextNeed,
   type PlaceAt,
 } from '@lib/waypoint-legs';
 import { useTheme } from '../../theme';
@@ -102,6 +103,7 @@ import { useVisiblePois } from './use-visible-pois';
 import { useGuidePositionContext } from './GuidePositionContext';
 import { useWaterStatus } from './use-water-status';
 import { createVisibleRange } from './visible-range';
+import { recordedWaterSuffix } from './water-chip';
 import {
   hikerReportLine,
   isPlaceOffTrail,
@@ -225,7 +227,7 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
     () =>
       orderedRows.filter((row) =>
         matchesFamily(
-          row.waypoint.type,
+          row.waypoint,
           activeFamily,
           favoriteSet.has(row.key),
           plannedIds?.has(row.key) ?? false,
@@ -460,23 +462,32 @@ export function WaypointListPane({ trail }: { trail: TrailJson }) {
       orderedRows.map((row) => row.waypoint),
       index,
     );
-    const line = ({ waypoint, index: at, km }: PlaceAt<Waypoint>, suffix = '') => ({
+    const line = (need: NextNeed, { waypoint, index: at, km }: PlaceAt<Waypoint>, suffix = '') => ({
       text:
         waypoint.name +
         (km > 0 ? `, ${shortDistance(km, units)}${suffix}` : '') +
-        offTrailA11y(placeOffTrailM.get(waypoint), units),
+        offTrailA11y(placeOffTrailM.get(waypoint), units) +
+        recordedWaterSuffix(need, waypoint),
       key: orderedRows[at].key,
     });
     return places.flatMap(({ need, level, next, behind }) => [
       // First, as the nearer of the two.
-      ...(level ? [{ need: `${need}-level`, label: LEVEL_NEED_LABELS[need], ...line(level) }] : []),
+      ...(level
+        ? [{ need: `${need}-level`, label: LEVEL_NEED_LABELS[need], ...line(need, level) }]
+        : []),
       ...(behind
-        ? [{ need: `${need}-behind`, label: BEHIND_NEED_LABELS[need], ...line(behind, ' back') }]
+        ? [
+            {
+              need: `${need}-behind`,
+              label: BEHIND_NEED_LABELS[need],
+              ...line(need, behind, ' back'),
+            },
+          ]
         : []),
       {
         need,
         label: NEXT_NEED_LABELS[need],
-        ...(next ? line(next) : { text: 'no trail waypoint further on', key: null }),
+        ...(next ? line(need, next) : { text: 'no trail waypoint further on', key: null }),
       },
     ]);
   }, [orderedRows, expandedKey, units, placeOffTrailM]);

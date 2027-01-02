@@ -27,51 +27,54 @@ describe('familyForType', () => {
 
 describe('matchesFamily', () => {
   it('all matches everything', () => {
-    expect(matchesFamily('junction', 'all')).toBe(true);
-    expect(matchesFamily('water', 'all')).toBe(true);
+    expect(matchesFamily({ type: 'junction' }, 'all')).toBe(true);
+    expect(matchesFamily({ type: 'water' }, 'all')).toBe(true);
   });
 
   it('a family matches only its own types', () => {
-    expect(matchesFamily('water', 'water')).toBe(true);
-    expect(matchesFamily('campsite', 'water')).toBe(false);
-    expect(matchesFamily('junction', 'shelter')).toBe(false);
+    expect(matchesFamily({ type: 'water' }, 'water')).toBe(true);
+    expect(matchesFamily({ type: 'campsite' }, 'water')).toBe(false);
+    expect(matchesFamily({ type: 'campsite', recordedWater: { supply: 'tap' } }, 'water')).toBe(
+      true,
+    );
+    expect(matchesFamily({ type: 'junction' }, 'shelter')).toBe(false);
   });
 
   it('lists a teahouse under Water, Town and Shelter, and its turn-off under Town only', () => {
     // The distance strip and the water carry count a teahouse as all three;
     // a Three Passes Water chip that hid them would list nothing at all.
     expect(familyForType('teahouse')).toBe('shelter');
-    expect(matchesFamily('teahouse', 'water')).toBe(true);
-    expect(matchesFamily('teahouse', 'town')).toBe(true);
-    expect(matchesFamily('teahouse', 'shelter')).toBe(true);
-    expect(matchesFamily('teahouse', 'camp')).toBe(false);
-    expect(matchesFamily('teahouse-access', 'water')).toBe(false);
-    expect(matchesFamily('teahouse-access', 'town')).toBe(true);
+    expect(matchesFamily({ type: 'teahouse' }, 'water')).toBe(true);
+    expect(matchesFamily({ type: 'teahouse' }, 'town')).toBe(true);
+    expect(matchesFamily({ type: 'teahouse' }, 'shelter')).toBe(true);
+    expect(matchesFamily({ type: 'teahouse' }, 'camp')).toBe(false);
+    expect(matchesFamily({ type: 'teahouse-access' }, 'water')).toBe(false);
+    expect(matchesFamily({ type: 'teahouse-access' }, 'town')).toBe(true);
   });
 
   it('the favorites family is an id-based cut, not a type-based one', () => {
     // Type is irrelevant; only the isFavorite flag decides.
-    expect(matchesFamily('water', 'favorites', true)).toBe(true);
-    expect(matchesFamily('water', 'favorites', false)).toBe(false);
-    expect(matchesFamily('junction', 'favorites', true)).toBe(true);
+    expect(matchesFamily({ type: 'water' }, 'favorites', true)).toBe(true);
+    expect(matchesFamily({ type: 'water' }, 'favorites', false)).toBe(false);
+    expect(matchesFamily({ type: 'junction' }, 'favorites', true)).toBe(true);
   });
 
   it('type-based families ignore the isFavorite flag', () => {
-    expect(matchesFamily('water', 'water', false)).toBe(true);
-    expect(matchesFamily('campsite', 'water', true)).toBe(false);
-    expect(matchesFamily('anything', 'all', false)).toBe(true);
+    expect(matchesFamily({ type: 'water' }, 'water', false)).toBe(true);
+    expect(matchesFamily({ type: 'campsite' }, 'water', true)).toBe(false);
+    expect(matchesFamily({ type: 'anything' }, 'all', false)).toBe(true);
   });
 
   it("the 'planned' family is an id-based cut, like favorites", () => {
     // Type is irrelevant; only the isPlanned flag decides.
-    expect(matchesFamily('town', 'planned', false, true)).toBe(true);
-    expect(matchesFamily('town', 'planned', true, false)).toBe(false);
-    expect(matchesFamily('junction', 'planned', false, true)).toBe(true);
+    expect(matchesFamily({ type: 'town' }, 'planned', false, true)).toBe(true);
+    expect(matchesFamily({ type: 'town' }, 'planned', true, false)).toBe(false);
+    expect(matchesFamily({ type: 'junction' }, 'planned', false, true)).toBe(true);
   });
 
   it('type-based families ignore the isPlanned flag', () => {
-    expect(matchesFamily('town', 'town', false, false)).toBe(true);
-    expect(matchesFamily('water', 'town', false, true)).toBe(false);
+    expect(matchesFamily({ type: 'town' }, 'town', false, false)).toBe(true);
+    expect(matchesFamily({ type: 'water' }, 'town', false, true)).toBe(false);
   });
 
   it('exposes exactly the seven chips (favorites second, planned third)', () => {

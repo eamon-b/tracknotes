@@ -331,7 +331,7 @@ describe('the waypoints datasheet filter', () => {
     clickFilter('water');
 
     expect($('waypoints-container').textContent).toContain('No water waypoints on this trail.');
-    expect($('waypoint-filter-summary').textContent).toBe('No water sources on this trail.');
+    expect($('waypoint-filter-summary').textContent).toBe('No water recorded on this trail.');
     expect($('waypoint-filter-count').textContent).toBe('0 of 4 waypoints');
   });
 });
@@ -341,7 +341,7 @@ describe('the waypoints datasheet filter', () => {
 // ---------------------------------------------------------------------------
 
 describe('the leg summary', () => {
-  it('names the longest dry stretch and averages the gaps, for water', async () => {
+  it('names the longest stretch with no water recorded and averages the gaps, for water', async () => {
     await boot();
     clickFilter('water');
 
@@ -350,7 +350,7 @@ describe('the leg summary', () => {
     // between two water sources, so it is not averaged in: (28 + 37) / 2 = 32.5.
     expect($('waypoint-filter-summary').hidden).toBe(false);
     expect($('waypoint-filter-summary').textContent).toBe(
-      '3 water sources · 2 legs · longest dry stretch 37.0 km (Tank Hill → Spring Gully) · average 32.5 km'
+      '3 places with water recorded · 2 legs · longest stretch with no water recorded 37.0 km (Tank Hill → Spring Gully) · average 32.5 km'
     );
   });
 
@@ -375,7 +375,7 @@ describe('the leg summary', () => {
     clickFilter('water');
 
     expect($('waypoint-filter-summary').textContent).toBe(
-      '2 water sources · 1 leg · longest dry stretch 37.0 km (Tank Hill → trail end) · average 28.0 km'
+      '2 places with water recorded · 1 leg · longest stretch with no water recorded 37.0 km (Tank Hill → trail end) · average 28.0 km'
     );
   });
 
@@ -390,7 +390,7 @@ describe('the leg summary', () => {
     clickFilter('water');
 
     expect($('waypoint-filter-summary').textContent).toBe(
-      '1 water source · longest dry stretch 37.0 km (Tank Hill → trail end)'
+      '1 place with water recorded · longest stretch with no water recorded 37.0 km (Tank Hill → trail end)'
     );
   });
 

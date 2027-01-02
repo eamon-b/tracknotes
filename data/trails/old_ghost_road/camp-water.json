@@ -1,0 +1,65 @@
+{
+  "trailId": "old_ghost_road",
+  "places": {
+    "w_01db009b": {
+      "name": "Mōkihinui Forks Hut",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "b32452c24033"
+    },
+    "w_2e5f15fb": {
+      "name": "Stern Valley Hut",
+      "status": "unclear",
+      "descriptionHash": "da379e7bf94b"
+    },
+    "w_36c94850": {
+      "name": "Lyell Campsite",
+      "status": "water",
+      "supply": "tap",
+      "treatment": "boil",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "untreated tap water",
+        "(DOC advises boiling the water)"
+      ],
+      "descriptionHash": "0c7dd50a54d0"
+    },
+    "w_6a929a4e": {
+      "name": "Specimen Point Hut",
+      "status": "unclear",
+      "evidence": [
+        "Hut above the Mōkihinui River gorge, 14 bunks, run by the Mokihinui-Lyell Backcountry Trust and booked through the Old Ghost Road website."
+      ],
+      "descriptionHash": "26963c3638de"
+    },
+    "w_92a333e7": {
+      "name": "Ghost Lake Hut",
+      "status": "unclear",
+      "evidence": [
+        "Hut at about 1,200 m above Ghost Lake, 18 bunks, run by the Mokihinui-Lyell Backcountry Trust and booked through the Old Ghost Road website."
+      ],
+      "descriptionHash": "2978bb66d2c0"
+    },
+    "w_c96d4ff3": {
+      "name": "Lyell Saddle Hut",
+      "status": "unclear",
+      "descriptionHash": "3f5213e89859"
+    },
+    "w_dc066fce": {
+      "name": "Goat Creek Hut",
+      "status": "water",
+      "supply": "stream",
+      "recordedIn": "DOC facility list",
+      "evidence": [
+        "water from a stream"
+      ],
+      "descriptionHash": "e53526bb764f"
+    }
+  }
+}
