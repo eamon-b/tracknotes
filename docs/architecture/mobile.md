@@ -413,7 +413,17 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
     A comment or photo the outbox gave up on shows the server's reason (`comment-actions` `failureReason`) beside a Retry; one still queued says it is waiting to send, and only a photo on the wire says it is uploading.
     The composer holds a comment to what the server takes (text or a water report, a photo alone is refused; 2,000 characters), because a refusal days later cannot be edited and leaves the photo waiting on a comment that never lands.
     The composer's draft (text, water status and when it was chosen, photo) is kept per place in `comment-drafts-store` (AsyncStorage, never synced) until it is posted or discarded, so it survives leaving the screen, the app being ended behind the camera, and a first post that cannot register offline; account deletion clears it.
-    A library photo is asked for in iOS's "compatible" form, a JPEG: the picker otherwise passes an iPhone's HEIC through untouched, location data included, and it would upload labelled as a JPEG.
+    A library photo is asked for in iOS's "compatible" form, a JPEG: the picker otherwise passes an iPhone's HEIC through untouched, and it would upload labelled as a JPEG.
+    Photos keep their location and capture time on purpose (`docs/privacy-policy.md`, "Photo location"): neither platform's code sets out to remove them.
+    On Android the picker copies the EXIF tags it is given into the photo it re-encodes, but the system photo picker removes the location before the app receives a library photo, unless the app opts in, which expo-image-picker does not.
+    On iOS the picker is given the location by default, and then drops every tag when it re-encodes.
+    So on iOS the composer asks the picker for the tags (`exif: true`, which needs no photo permission) and `ios-photo.ts` `prepareIosPhoto` writes them back into the JPEG with `photo-exif.ts` `withExif`.
+    Only tags the picked photo carried are written: a location switched off under the iOS picker's Options stays out, one without its N/S and E/W is left out whole, and the phone's own position is never used.
+    The original's orientation tag is never copied, as the re-encoded pixels may already be upright; the re-encoded file's own is kept.
+    A photo taken with the composer's Camera button on an iPhone has a capture time but no location, because iOS does not give the app one.
+    The tags go into a new file, and if they cannot be written the photo is sent without them.
+    `prepareIosPhoto` also reads the file's first bytes rather than trust its label, makes a JPEG of anything that is not a JPEG or WebP, and shrinks one over the server's 5 MB (longest side 4096, then 3072, then 2048 pixels) with `expo-image-manipulator`, which only iOS uses.
+    Post is held, with "Preparing your photo…" shown, from opening the picker or camera until the photo is attached or refused, so a comment never goes without a photo still being prepared.
     A photo is copied from the picker's cache folder to `{document}/outbox-photos/` when its comment is posted (`photo-files.ts`), because the OS may clear the cache during the days it waits for signal;
     the copy goes once it has uploaded, its comment is deleted, or the account is.
     Writing or deleting a comment emits a `SyncChange` at once, and `use-water-status` also re-reads when the app returns to the foreground, so the list's and map's water status follow an unsent report and their ages keep moving with no signal.

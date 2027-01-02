@@ -153,6 +153,12 @@ Then, on the iPhone, the things no simulator shows:
   (Typing it into Safari's address bar never opens an app.)
 - **Files**: in Files (iCloud Drive too) and Mail, open a `.gpx` with Tracknotes; the import review opens.
 - **Photos**: attach a library photo to a comment and check it shows on the website. This posts to the production API: delete the comment afterwards.
+- **Photo location**: in the Photos app, pick a photo that shows a map when you swipe up on it, and attach it to a comment from the library.
+  The app must not ask for access to your photos.
+  Open the posted photo on a computer, save the file, and look at its details (Preview on a Mac: Tools → Show Inspector → GPS; or `exiftool <file>`): the position, hemisphere and capture time match the Photos app, and the photo is the right way up.
+  Do it with a portrait photo and, on a phone that has it, a 48 MP one (HEIF Max): that one must upload too, as a JPEG under 5 MB.
+  Then pick the photo again with Location switched off under the picker's Options: the posted file has no position.
+  A photo taken with the comment's own Camera button has a capture time but no position; that is expected.
 - **Screens opened from a sheet**: the map's layers sheet → "Find places along this route" on an imported guide, and the record sheet → "Tracks and settings": each screen opens and the app still takes taps.
 - **Compass and share sheet**: the map arrow turns with the phone; Export GPX offers Save to Files and your watch's app.
 

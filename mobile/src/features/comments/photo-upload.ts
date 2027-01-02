@@ -10,6 +10,12 @@
 
 import type { PhotoContentType, WaterStatus } from '@lib/comments-api-types';
 
+/** The quality (0-1) photos are re-encoded at. */
+export const PHOTO_QUALITY = 0.7;
+
+/** Server-side cap on one photo (`MAX_PHOTO_BYTES`, comments API photos). */
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
 /** A photo chosen in the composer, ready to attach to a comment. */
 export interface SelectedPhoto {
   /** Local URI (`file://` / `content://`) the upload reads bytes from. */
@@ -23,6 +29,8 @@ export interface PickedAssetLike {
   uri?: string | null;
   mimeType?: string | null;
   fileName?: string | null;
+  /** The picked photo's EXIF tags, when they were asked for. */
+  exif?: Record<string, unknown> | null;
 }
 
 /** The subset of a picker result these helpers rely on. */
