@@ -141,28 +141,35 @@ Do not hand-edit the GPX: it will be overwritten, and the fix belongs upstream.
 **Climb.**
 A trail's climb is the sum of every step of its recorded heights, unless its `trail.json` has `climb: { smoothingMetres, thresholdMetres }` (`ClimbCountConfig`; counted by `distanceSmoothedClimb`, `core-library.md`).
 The setting changes the count only: the recorded heights, the elevation profile and every distance stay as they are.
-It follows where the heights come from:
+Each swing between a low point and the next high point counts whole once it reaches `thresholdMetres`, and not at all below it.
+Nine trails have a setting, because a reference their heights do not come from reads closer to it than to the plain sum:
 
-- LINZ 8 m DEM (the 38 DOC walks): no setting.
-  The heights are bare earth and already averaged over five samples; on the 22 walks with LiDAR their plain sum is 2% over it on average (median error 7%, worst the Paparoa at 23%), and smoothing again raises the median error.
-- SRTM along the Three Passes: no setting; the plain sum is 2% under smoothed GLO-30.
-- GLO-30 averaged over five samples (the eleven Australian open-data trails): 0 m, 3 m.
-  Done the same way on ten NZ tracks, GLO-30 reads 11% over LiDAR without the threshold and 2% over with it.
-- Recorded heights on a dense line (Bibbulmun, Cape to Cape, Larapinta, Heysen, AAWT): 150 m, 3 m, which puts them within 3% of GLO-30 counted the same way.
-- Heights on a sparse line, vertices 60-90 m apart (CDT, Hume and Hovell, Shikoku): 100 m, 0 m, fitted on alternate 40 km stretches of the CDT against the USGS 10 m DEM and 1% over it on the rest (Hume and Hovell 5% over GLO-30, Shikoku 11% over the GSI 10 m DEM).
-  A 3 m threshold on top reads low on a line this sparse.
-- Te Araroa: 75 m, 0 m, fitted the same way on 20 km stretches against LINZ LiDAR, and 4% under it; its heights are upstream's (`te-araroa-data`), only the count is set here.
+- Dense guidebook or recorded lines (Bibbulmun, Cape to Cape, Larapinta, Heysen, AAWT): 150 m, 2 m.
+  Chosen on GLO-30 profiles of Te Araroa and the CDT, scored against LiDAR and the USGS 10 m DEM on the stretches left out.
+  Checked against Geoscience Australia's SRTM DEM and DEM-S averaged over 150 m with no threshold, so a low reading shows: in total 1% under the first and 5% over the second, where the plain sum is 36% and 45% over.
+  The two disagree by about a third on ground under 8 m/km, so the flat farmland stretches of the Heysen are unproven and may read low.
+- Sparse lines, vertices 60-90 m apart (CDT, Hume and Hovell, Shikoku): 100 m, 0 m, fitted on alternate stretches of the CDT and 1% over the USGS DEM on the rest (Hume and Hovell 2% under the SRTM DEM and 3% over DEM-S, Shikoku 7% over the GSI 10 m DEM).
+- Te Araroa: 30 m, 0 m, fitted the same way against LINZ LiDAR and 6% over it on the stretches left out.
+  Wider windows fit the total better but take real climb off gentle ground: at 75 m it read 15% low at 8-15 m/km, and at 30 m it reads 4% low there.
+  Under 8 m/km it reads about 20% low, and 15% low with no averaging at all: most of the flattening is in the heights, which are upstream's (`te-araroa-data`); only the count is set here.
 
-"LiDAR" here means the 1 m DEM along our line, averaged over 150 m.
+The rest keep the plain sum:
+
+- The 38 DOC walks (LINZ 8 m DEM, bare earth, already averaged over five samples): 2% over LiDAR on average on the 22 walks that have it (median error 7%, worst the Paparoa at 23%), and smoothing again raises the median error.
+- The Three Passes (SRTM): 5% under GLO-30.
+- The eleven Australian open-data trails (GLO-30 averaged over five samples): a 2 m threshold reads closer to LiDAR on New Zealand ground, but in Australia the two SRTM models disagree on whether it helps, and its change is 6% at most.
+
+Where two settings cannot be told apart the one that reads higher is used, because too little climb is the worse error for a hiker.
+References are averaged over 150 m of our line with no threshold.
 Climb has no single true figure: with less averaging the same LiDAR gives more, because a mapped line a few metres off the real track cuts across side slopes.
-A new trail needs the same check: compare its plain sum with a bare-earth DEM, or with GLO-30 at 150 m and 3 m, before choosing a setting or none.
+No Australian trail has been checked against LiDAR.
+A new trail needs the same check before it gets a setting: compare its plain sum with a bare-earth DEM its heights do not come from, in bands of steepness as well as in total, and never count the reference with a threshold.
 
 **Open-data trails.**
 Eleven Australian trails come from open data rather than a guidebook, and each `trail.json` `dataSource` names its dataset and licence: the Great Ocean Walk and Great South West Walk from Great Trails Victoria (CC BY 4.0, waypoints included);
 the Overland, Three Capes and South Coast tracks from the Tasmanian LIST Transport Segments layer (CC BY 3.0 AU) with OSM waypoints;
 the Great North Walk, Six Foot Track, The Coast Track, Grampians Peaks Trail, Kep Track and Thorsborne Trail from OSM route relations (ODbL).
-Their `<ele>` is Copernicus GLO-30 sampled every 30 m and smoothed over five samples before it was written, because raw surface-model samples read forest canopy as climb (the Great South West Walk read +6,220 m raw, +3,400 m smoothed);
-the 3 m threshold in their `climb` setting takes out what the smoothing leaves (+2,551 m; see "Climb").
+Their `<ele>` is Copernicus GLO-30 sampled every 30 m and smoothed over five samples before it was written, because raw surface-model samples read forest canopy as climb (the Great South West Walk read +6,220 m raw, +3,400 m smoothed); they have no `climb` setting (see "Climb").
 The GPX files were generated once and are the source of truth here;
 the generator is not committed.
 Their waypoints have since been reviewed by hand (2026-10: towns and trail ends added, duplicates and non-public camps removed or retyped `poi`, names fixed), so a regeneration would lose that review — diff the waypoints against the committed file before replacing one.
