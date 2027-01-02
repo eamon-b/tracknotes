@@ -7,18 +7,27 @@
  * Shared between the web planner and the mobile app.
  */
 
-import type { PlanWaypoint, WaterGap } from './plan-types';
+import type { PlanWaypoint, WaterGap, WaterStretch } from './plan-types';
 import { placeWalk } from './day-calculator';
-import { isWaterPlace, recordedWaterAt, type RecordedWater } from './recorded-water';
+import {
+  isWaterPlace,
+  recordedWaterAt,
+  recordedWaterPhrase,
+  saysUnreliable,
+  type RecordedWater,
+} from './recorded-water';
 import { isWaterWaypoint } from './waypoint-taxonomy';
 
-export type { WaterGap };
+export type { WaterGap, WaterStretch };
 
 export interface WaterSource {
   name: string;
   km: number;
   type: string;
+  /** The words that call it seasonal or unreliable. */
   seasonalNote?: string;
+  /** Our data calls it seasonal or unreliable, here or in its second record of the same water. */
+  unreliable?: true;
   /**
    * The walk from the route to the source, one way, when it is off the route
    * (`placeWalk`): it is carried twice, in to the source on the carry before
@@ -32,7 +41,11 @@ export interface WaterSource {
 export interface WaterCarryAnalysis {
   sources: WaterSource[];
   gaps: WaterGap[];
+  /** The gaps grouped between sources not marked unreliable: what the flag, the order and the longest go by. */
+  stretches: WaterStretch[];
+  /** The longest stretch, so an unreliable source never shortens it. */
   longestGapKm: number;
+  /** How many stretches reach the hiker's threshold. */
   dryStretchCount: number;
   hasWaterData: boolean;
 }
@@ -40,54 +53,54 @@ export interface WaterCarryAnalysis {
 // The dry-stretch threshold is the hiker's (`PlanThresholds.dryStretchKm` in
 // plan-types), so the functions below require it rather than defaulting.
 
-const SEASONAL_KEYWORDS = [
-  'seasonal',
-  'dry in summer',
-  'dries up',
-  'unreliable',
-  'not reliable',
-  'intermittent',
-  'may be dry',
-  'often dry',
-];
+/**
+ * A hut's own record and a water waypoint this close together are taken as the
+ * same water recorded twice, so a doubt recorded about one holds for both.
+ */
+const SAME_WATER_KM = 0.25;
 
 /**
  * Extract water sources from trail waypoints, sorted by km.
  */
 export function extractWaterSources(waypoints: PlanWaypoint[]): WaterSource[] {
-  return (
-    waypoints
-      .filter(isWaterPlace)
-      .map(wp => {
-        // A hut's description is about the hut: what it says of the water was
-        // read by a person, and is in the record.
-        const recorded = isWaterWaypoint(wp.type) ? null : recordedWaterAt(wp);
-        let seasonalNote: string | undefined;
-        if (recorded) {
-          if (recorded.unreliable) seasonalNote = recorded.note;
-        } else if (wp.description) {
-          const lower = wp.description.toLowerCase();
-          if (SEASONAL_KEYWORDS.some(kw => lower.includes(kw))) {
-            seasonalNote = wp.description;
-          }
-        }
-        const walk = placeWalk(wp);
-        return {
-          name: wp.name ?? 'Water',
-          km: wp.totalDistance ?? 0,
-          type: wp.type ?? 'water',
-          seasonalNote,
-          ...(walk ? { offTrailKm: walk.km } : {}),
-          ...(recorded ? { recorded } : {}),
-        };
-      })
-      // At one km, the source nearest the route first: it is the one to use.
-      .sort((a, b) => a.km - b.km || (a.offTrailKm ?? 0) - (b.offTrailKm ?? 0))
+  const sources: WaterSource[] = waypoints
+    .filter(isWaterPlace)
+    .map(wp => {
+      // A hut's description is about the hut: what it says of the water was
+      // read by a person, and is in the record.
+      const recorded = isWaterWaypoint(wp.type) ? null : recordedWaterAt(wp);
+      let seasonalNote: string | undefined;
+      if (recorded) {
+        if (recorded.unreliable) seasonalNote = recorded.note;
+      } else if (saysUnreliable(wp.description) || saysUnreliable(wp.name)) {
+        seasonalNote = wp.description || wp.name;
+      }
+      const unreliable = recorded ? recorded.unreliable === true : seasonalNote !== undefined;
+      const walk = placeWalk(wp);
+      return {
+        name: wp.name ?? 'Water',
+        km: wp.totalDistance ?? 0,
+        type: wp.type ?? 'water',
+        seasonalNote,
+        ...(unreliable ? { unreliable: true as const } : {}),
+        ...(walk ? { offTrailKm: walk.km } : {}),
+        ...(recorded ? { recorded } : {}),
+      };
+    })
+    // At one km, the source nearest the route first: it is the one to use.
+    .sort((a, b) => a.km - b.km || (a.offTrailKm ?? 0) - (b.offTrailKm ?? 0));
+  const sameWater = (a: WaterSource, b: WaterSource) =>
+    !a.recorded !== !b.recorded &&
+    Math.abs(a.km - b.km) + Math.abs((a.offTrailKm ?? 0) - (b.offTrailKm ?? 0)) <= SAME_WATER_KM;
+  const doubted = sources.filter(s => s.unreliable);
+  return sources.map(s =>
+    !s.unreliable && doubted.some(d => sameWater(s, d)) ? { ...s, unreliable: true as const } : s
   );
 }
 
 /**
- * Compute gaps between consecutive water sources, including trail start/end.
+ * The gaps between consecutive water sources, including the range's start and
+ * end, grouped into the stretches between sources not marked unreliable.
  *
  * A carry is measured as walked: the route km between the two sources, plus
  * the walk back to the route from the one it starts at and the walk in to the
@@ -95,77 +108,91 @@ export function extractWaterSources(waypoints: PlanWaypoint[]): WaterSource[] {
  * valley adds 2 km to the carry on each side of it, which is how far the
  * water has to last.
  *
+ * A source recorded as seasonal or unreliable ends a gap but never a stretch:
+ * when it is empty the water has to last from the source before it to the one
+ * after. The threshold is held against the whole stretch.
+ *
  * With no sources the whole range is one gap, start to end. Whether that
  * means "dry" or "unmapped" is the caller's to say (`hasWaterData`); what this
  * must never do is report a waterless range as having no carry at all.
  */
-export function computeWaterGaps(
+export function computeWaterStretches(
   sources: WaterSource[],
   trailStartKm: number,
   trailEndKm: number,
   dryStretchThreshold: number
-): WaterGap[] {
+): WaterStretch[] {
   // NaN would flag nothing, which is the dangerous way to be wrong.
   if (!Number.isFinite(dryStretchThreshold)) {
-    throw new RangeError(`computeWaterGaps: dryStretchThreshold must be a number, got ${String(dryStretchThreshold)}`);
+    throw new RangeError(
+      `computeWaterStretches: dryStretchThreshold must be a number, got ${String(dryStretchThreshold)}`
+    );
   }
   const effectiveThreshold = Math.max(0, dryStretchThreshold);
-  const gaps: WaterGap[] = [];
-
-  if (sources.length === 0) {
-    const dist = trailEndKm - trailStartKm;
-    if (dist > 0) {
-      gaps.push({
-        fromName: 'Trail Start',
-        toName: 'Trail End',
-        fromKm: trailStartKm,
-        toKm: trailEndKm,
-        distanceKm: Math.round(dist * 10) / 10,
-        isDryStretch: dist >= effectiveThreshold,
-      });
-    }
-    return gaps;
-  }
 
   // A source is no use when another is reached for no more walking: one at the
   // same km nearer the route, or one on the route a short way along from a
   // tap 2.4 km down a side valley. Keeping it would list a carry from the far
-  // tap to the near one that nobody walks. Ties keep the first.
-  const reach = (s: WaterSource) => s.offTrailKm ?? 0;
+  // tap to the near one that nobody walks. An unreliable source never makes
+  // one that is not marked so redundant; between two alike, ties keep the first.
+  const reach = (s: End) => s.offTrailKm ?? 0;
   const deduped = sources.filter(
     (s, i) =>
       !sources.some((t, j) => {
-        if (j === i) return false;
+        if (j === i || (t.unreliable && !s.unreliable)) return false;
         const cost = Math.abs(t.km - s.km) + reach(t);
-        return cost < reach(s) || (cost === reach(s) && j < i && t.km === s.km);
+        if (cost !== reach(s)) return cost < reach(s);
+        return t.km === s.km && (j < i || (s.unreliable === true && !t.unreliable));
       })
   );
 
-  type End = Pick<WaterSource, 'name' | 'km' | 'offTrailKm' | 'recorded'>;
-  const carry = (from: End, to: End) => {
-    const walkOut = from.offTrailKm ?? 0;
-    const walkIn = to.offTrailKm ?? 0;
-    const dist = to.km - from.km;
-    if (dist <= 0) return;
-    const total = dist + walkOut + walkIn;
-    gaps.push({
+  type End = Pick<WaterSource, 'name' | 'km' | 'offTrailKm' | 'recorded' | 'unreliable'>;
+  const walked = (from: End, to: End) => to.km - from.km + reach(from) + reach(to);
+  const rounded = (km: number) => Math.round(km * 10) / 10;
+
+  const ends: End[] = [{ name: 'Trail Start', km: trailStartKm }, ...deduped, { name: 'Trail End', km: trailEndKm }];
+  const stretches: WaterStretch[] = [];
+  let first = 0;
+  for (let last = 1; last < ends.length; last++) {
+    if (ends[last].unreliable) continue;
+    const legs: [End, End][] = [];
+    for (let i = first + 1; i <= last; i++) {
+      if (ends[i].km > ends[i - 1].km) legs.push([ends[i - 1], ends[i]]);
+    }
+    const [from, to] = [ends[first], ends[last]];
+    first = last;
+    if (legs.length === 0) continue;
+    // A detour to an unreliable source near the range's end can outrun the stretch itself.
+    const distance = Math.max(walked(from, to), ...legs.map(([a, b]) => walked(a, b)));
+    stretches.push({
       fromName: from.name,
       toName: to.name,
       fromKm: from.km,
       toKm: to.km,
-      distanceKm: Math.round(total * 10) / 10,
-      isDryStretch: total >= effectiveThreshold,
-      ...(walkOut > 0 ? { fromOffTrailKm: walkOut } : {}),
-      ...(walkIn > 0 ? { toOffTrailKm: walkIn } : {}),
-      ...(from.recorded ? { fromRecorded: from.recorded } : {}),
-      ...(to.recorded ? { toRecorded: to.recorded } : {}),
+      distanceKm: rounded(distance),
+      isDryStretch: distance >= effectiveThreshold,
+      gaps: legs.map(([a, b]) => ({
+        fromName: a.name,
+        toName: b.name,
+        fromKm: a.km,
+        toKm: b.km,
+        distanceKm: rounded(walked(a, b)),
+        isDryStretch: walked(a, b) >= effectiveThreshold,
+        ...(a.unreliable ? { fromUnreliable: true as const } : {}),
+        ...(b.unreliable ? { toUnreliable: true as const } : {}),
+        ...(reach(a) > 0 ? { fromOffTrailKm: reach(a) } : {}),
+        ...(reach(b) > 0 ? { toOffTrailKm: reach(b) } : {}),
+        ...(a.recorded ? { fromRecorded: a.recorded } : {}),
+        ...(b.recorded ? { toRecorded: b.recorded } : {}),
+      })),
     });
-  };
+  }
+  return stretches;
+}
 
-  const ends: End[] = [{ name: 'Trail Start', km: trailStartKm }, ...deduped, { name: 'Trail End', km: trailEndKm }];
-  for (let i = 1; i < ends.length; i++) carry(ends[i - 1], ends[i]);
-
-  return gaps;
+/** The gaps of {@link computeWaterStretches}, in route order. */
+export function computeWaterGaps(...args: Parameters<typeof computeWaterStretches>): WaterGap[] {
+  return computeWaterStretches(...args).flatMap(stretch => stretch.gaps);
 }
 
 /**
@@ -183,14 +210,15 @@ export function analyzeWaterCarry(
   const hasWaterData = sources.length > 0;
 
   if (!hasWaterData) {
-    return { sources: [], gaps: [], longestGapKm: 0, dryStretchCount: 0, hasWaterData: false };
+    return { sources: [], gaps: [], stretches: [], longestGapKm: 0, dryStretchCount: 0, hasWaterData: false };
   }
 
-  const gaps = computeWaterGaps(sources, 0, totalDistanceKm, dryStretchThreshold);
-  const longestGapKm = gaps.reduce((max, g) => Math.max(max, g.distanceKm), 0);
-  const dryStretchCount = gaps.filter(g => g.isDryStretch).length;
+  const stretches = computeWaterStretches(sources, 0, totalDistanceKm, dryStretchThreshold);
+  const gaps = stretches.flatMap(stretch => stretch.gaps);
+  const longestGapKm = stretches.reduce((max, g) => Math.max(max, g.distanceKm), 0);
+  const dryStretchCount = stretches.filter(g => g.isDryStretch).length;
 
-  return { sources, gaps, longestGapKm, dryStretchCount, hasWaterData };
+  return { sources, gaps, stretches, longestGapKm, dryStretchCount, hasWaterData };
 }
 
 /**
@@ -212,18 +240,45 @@ export function analyzeWaterCarryForSection(
   const sectionSources = allSources.filter(s => s.km >= startKm && s.km <= endKm);
 
   if (allSources.length === 0) {
-    return { sources: [], gaps: [], longestGapKm: 0, dryStretchCount: 0, hasWaterData: false };
+    return { sources: [], gaps: [], stretches: [], longestGapKm: 0, dryStretchCount: 0, hasWaterData: false };
   }
 
-  const gaps = computeWaterGaps(sectionSources, startKm, endKm, dryStretchThreshold);
-  const longestGapKm = gaps.reduce((max, g) => Math.max(max, g.distanceKm), 0);
-  const dryStretchCount = gaps.filter(g => g.isDryStretch).length;
+  const stretches = computeWaterStretches(sectionSources, startKm, endKm, dryStretchThreshold);
+  const gaps = stretches.flatMap(stretch => stretch.gaps);
+  const longestGapKm = stretches.reduce((max, g) => Math.max(max, g.distanceKm), 0);
+  const dryStretchCount = stretches.filter(g => g.isDryStretch).length;
 
   return {
     sources: sectionSources,
     gaps,
+    stretches,
     longestGapKm,
     dryStretchCount,
     hasWaterData: true,
   };
 }
+
+/** What is on record at a source, for the line under a gap; null when that is nothing beyond its name. */
+function sourceNote(name: string, recorded: RecordedWater | undefined, unreliable: boolean | undefined) {
+  const parts: string[] = [];
+  if (recorded) parts.push(recordedWaterPhrase(recorded));
+  // Its other record, as a water waypoint, may be the one that says so.
+  if (unreliable && !recorded?.unreliable) parts.push('recorded as seasonal or unreliable');
+  return parts.length > 0 ? `${name}: ${parts.join('; ')}` : null;
+}
+
+export function gapStartNote(gap: WaterGap): string | null {
+  return sourceNote(gap.fromName, gap.fromRecorded, gap.fromUnreliable);
+}
+
+export function gapEndNote(gap: WaterGap): string | null {
+  return sourceNote(gap.toName, gap.toRecorded, gap.toUnreliable);
+}
+
+/** True when a stretch passes sources recorded as unreliable, so its figure and its gaps' differ. */
+export function passesUnreliableWater(stretch: WaterStretch): boolean {
+  return stretch.gaps.length > 1;
+}
+
+/** What a stretch's own figure means, said after it when it passes unreliable sources. */
+export const UNRELIABLE_BETWEEN = 'with only water recorded as seasonal or unreliable in between';

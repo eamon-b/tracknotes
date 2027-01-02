@@ -366,6 +366,8 @@ button.day-card-number {
 .gap-recorded,
 .water-caveat { color: var(--text-secondary); font-size: 0.85em; }
 .water-caveat { margin: 0 0 0.5rem; }
+/* The short carries inside a stretch that passes unreliable sources. */
+.water-stretch { margin-left: 1rem; border-bottom: 1px solid var(--border-color); }
 /* The hiker's planning thresholds, beside the carries they judge. */
 .plan-thresholds {
   display: flex;

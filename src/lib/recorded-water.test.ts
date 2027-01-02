@@ -26,6 +26,15 @@ describe('isWaterPlace', () => {
 });
 
 describe('recordedWaterText', () => {
+  it('never prints a blank for a supply or treatment from newer data', () => {
+    const newer = { supply: 'bore', treatment: 'ozone' } as unknown as RecordedWater;
+    expect(recordedWaterText(newer)).toBe('source not stated');
+  });
+
+  it('says how far off the water is', () => {
+    expect(recordedWaterText({ supply: 'creek', away: 'about 600 m' })).toBe('creek, about 600 m away');
+  });
+
   it('keeps what the record says of treatment and reliability', () => {
     expect(recordedWaterText(TAP)).toBe('tap, untreated, boiling advised');
     expect(recordedWaterText(TANK)).toBe('tank, untreated, seasonal or unreliable: “can be empty late in summer”');
@@ -36,7 +45,7 @@ describe('recordedWaterText', () => {
 describe('readRecordedWater', () => {
   it('keeps only known fields of a well-formed record', () => {
     expect(readRecordedWater({ ...TANK, extra: 1 })).toEqual(TANK);
-    expect(readRecordedWater({ supply: 'tap', treatment: 'blessed', unreliable: 'yes', note: 3 })).toEqual({
+    expect(readRecordedWater({ supply: 'tap', away: '', treatment: 'blessed', unreliable: 'yes', note: 3 })).toEqual({
       supply: 'tap',
     });
     for (const bad of [null, 'tap', {}, { supply: 'constructor' }]) expect(readRecordedWater(bad)).toBeNull();

@@ -15,6 +15,7 @@
       "name": "Nina Bay",
       "status": "water",
       "supply": "creek",
+      "away": "100–200 m",
       "note": "Water is in the creeks at each end of the bay, 100–200 m upstream.",
       "recordedIn": "description",
       "evidence": [
@@ -34,6 +35,7 @@
       "name": "Zoe Bay campsite",
       "status": "water",
       "supply": "creek",
+      "away": "about 600 m",
       "note": "Water is in Zoe Creek, about 600 m upstream of the camp sites.",
       "recordedIn": "description",
       "evidence": [
@@ -45,6 +47,7 @@
       "name": "Banksia Bay campsite",
       "status": "water",
       "supply": "creek",
+      "away": "about 100 m",
       "note": "Water is in Banksia Creek, about 100 m upstream from the beach.",
       "recordedIn": "description",
       "evidence": [

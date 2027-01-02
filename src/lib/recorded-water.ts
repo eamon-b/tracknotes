@@ -49,8 +49,33 @@ export interface RecordedWater {
   treatment?: WaterTreatment;
   /** The record calls it seasonal, variable or not guaranteed; `note` has its words. */
   unreliable?: true;
+  /** How far from the place the water is, in the record's words ("about 600 m"). */
+  away?: string;
   /** The record's own words, where supply and treatment do not say it all. */
   note?: string;
+}
+
+/**
+ * Wordings that call a source seasonal, variable, or liable to run low or dry.
+ * Read within one sentence. Reading too much into a text only lengthens the
+ * distance shown to the next unmarked source; missing one shortens it.
+ */
+const UNRELIABLE_WORDINGS: readonly RegExp[] = [
+  /\bseasonal(?:ly)?\b/,
+  /\bun-?reliable\b|\bnot (?:always |very )?(?:reliable|dependable|guaranteed)\b|\bintermittent\b|\bephemeral\b/,
+  /\b(?:runs?|runn?ing|var(?:y|ies)|fades?|fail|weakens?|drops?|drying|dr(?:y|ies)|thins?|thinner|low|short)\b[^.]{0,40}\b(?:seasons?|summer|winter|(?:dry|hot) spells?|dry years?)\b/,
+  /\b(?:levels?|flows?|supply)\b[^.]{0,30}\b(?:var(?:y|ies)|depends?|drops?|falls?|low|limited)\b/,
+  /\bdepend(?:s|ent|ing)? on (?:recent )?rain/,
+  /\b(?:runs?|flows?|water) (?:only )?after rain\b/,
+  /\b(?:can|may|might|often|sometimes) (?:\w+ )?(?:dry|empty|low|short|stagnant)\b/,
+  /\bdries (?:up|out)\b|\bdrying at\b|\bstops? running\b|\blow flow\b|\bthinner later\b|\bdoes not last\b/,
+  /\buncertain source\b|\bsometimes holds\b|\bstocking is unverified\b|\bhow often is unverified\b/,
+];
+
+/** Whether a water waypoint's own name or description calls it seasonal or unreliable. */
+export function saysUnreliable(text: string | null | undefined): boolean {
+  const lower = (text ?? '').toLowerCase();
+  return UNRELIABLE_WORDINGS.some(wording => wording.test(lower));
 }
 
 /** The waypoint fields read here. */
@@ -74,8 +99,12 @@ export function isWaterPlace(place: WaterPlace): boolean {
 
 /** "tank, untreated, seasonal or unreliable: “can be empty late in summer”" */
 export function recordedWaterText(water: RecordedWater): string {
-  const parts: string[] = [WATER_SUPPLY_LABELS[water.supply]];
-  if (water.treatment) parts.push(WATER_TREATMENT_LABELS[water.treatment]);
+  // Newer trail data may name a supply or treatment this build has never heard of.
+  const parts: string[] = [
+    isKey(WATER_SUPPLY_LABELS, water.supply) ? WATER_SUPPLY_LABELS[water.supply] : WATER_SUPPLY_LABELS.supply,
+  ];
+  if (water.away) parts.push(`${water.away} away`);
+  if (isKey(WATER_TREATMENT_LABELS, water.treatment)) parts.push(WATER_TREATMENT_LABELS[water.treatment]);
   if (water.unreliable) parts.push('seasonal or unreliable');
   return parts.join(', ') + (water.note ? `: “${water.note}”` : '');
 }
@@ -87,7 +116,8 @@ export function recordedWaterPhrase(water: RecordedWater): string {
 
 /** Shown with every list of carries: what a gap between two records does not say. */
 export const WATER_CARRY_CAVEAT =
-  'Distances are between places with water recorded. Creeks and other water in between may not be recorded.';
+  'Distances are between places with water recorded. Creeks and other water in between may not be recorded. ' +
+  'A source with no mark against it is not guaranteed either.';
 
 function isKey<T extends object>(table: T, value: unknown): value is keyof T {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(table, value);
@@ -101,6 +131,7 @@ export function readRecordedWater(value: unknown): RecordedWater | null {
   const water: RecordedWater = { supply: raw.supply };
   if (isKey(WATER_TREATMENT_LABELS, raw.treatment)) water.treatment = raw.treatment;
   if (raw.unreliable === true) water.unreliable = true;
+  if (typeof raw.away === 'string' && raw.away.length > 0 && raw.away.length <= 40) water.away = raw.away;
   if (typeof raw.note === 'string' && raw.note.length > 0 && raw.note.length <= 300) water.note = raw.note;
   return water;
 }

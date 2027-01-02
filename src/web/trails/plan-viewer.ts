@@ -81,8 +81,14 @@ import {
   legRidesText,
   resupplySummaryText,
 } from '@lib/resupply-display';
-import { recordedWaterPhrase, WATER_CARRY_CAVEAT } from '@lib/recorded-water';
-import { analyzeWaterCarry } from '@lib/water-carry-calculator';
+import { WATER_CARRY_CAVEAT } from '@lib/recorded-water';
+import {
+  analyzeWaterCarry,
+  gapEndNote,
+  passesUnreliableWater,
+  UNRELIABLE_BETWEEN,
+  type WaterGap,
+} from '@lib/water-carry-calculator';
 import { createReversedTrail } from '@lib/trail-reverse';
 import { trailElevationIsUsable } from '@lib/elevation-backfill';
 import {
@@ -1723,19 +1729,27 @@ function renderWaterCarrySection(): void {
   }
   section.hidden = false;
 
-  const gaps = analysis.gaps
-    .map(g => {
-      const cls = g.isDryStretch ? ' gap-warn' : ' gap-ok';
-      const badge = g.isDryStretch ? '<strong>🔴 No water recorded between</strong> ' : '';
-      const offRoute = (g.fromOffTrailKm ?? 0) + (g.toOffTrailKm ?? 0);
-      const offRouteText = offRoute > 0 ? ` (incl. ${offRoute.toFixed(1)} km off route to water)` : '';
-      const recorded = g.toRecorded
-        ? `<div class="gap-recorded">${escapeHtml(g.toName)}: ${escapeHtml(recordedWaterPhrase(g.toRecorded))}</div>`
-        : '';
-      return `<div class="gap-item">
-      <span class="${cls}">${waypointIcon('water')}</span>
-      <span>${badge}${escapeHtml(g.fromName)} → ${escapeHtml(g.toName)}: ${g.distanceKm} km${offRouteText}${recorded}</span>
+  const line = (cls: string, text: string) =>
+    `<div class="gap-item ${cls}">
+      <span class="${cls.includes('gap-flagged') ? 'gap-warn' : 'gap-ok'}">${waypointIcon('water')}</span>
+      <span>${text}</span>
     </div>`;
+  const gapLine = (g: WaterGap) => {
+    const badge = g.isDryStretch ? '<strong>🔴 No water recorded between</strong> ' : '';
+    const offRoute = (g.fromOffTrailKm ?? 0) + (g.toOffTrailKm ?? 0);
+    const offRouteText = offRoute > 0 ? ` (incl. ${offRoute.toFixed(1)} km off route to water)` : '';
+    const note = gapEndNote(g);
+    return `${badge}${escapeHtml(g.fromName)} → ${escapeHtml(g.toName)}: ${g.distanceKm} km${offRouteText}${
+      note ? `<div class="gap-recorded">${escapeHtml(note)}</div>` : ''
+    }`;
+  };
+  const gaps = analysis.stretches
+    .map(stretch => {
+      const lines = stretch.gaps.map(g => line(g.isDryStretch ? 'gap-flagged' : '', gapLine(g)));
+      if (!passesUnreliableWater(stretch)) return lines.join('');
+      // What the water has to last if the sources between are empty, above them.
+      const head = `${stretch.isDryStretch ? '🔴 ' : ''}<strong>${escapeHtml(stretch.fromName)} → ${escapeHtml(stretch.toName)}: ${stretch.distanceKm} km</strong> ${UNRELIABLE_BETWEEN}`;
+      return `${line(stretch.isDryStretch ? 'gap-flagged' : '', head)}<div class="water-stretch">${lines.join('')}</div>`;
     })
     .join('');
   body.innerHTML = `<p class="water-caveat">${WATER_CARRY_CAVEAT}</p>${gaps}`;

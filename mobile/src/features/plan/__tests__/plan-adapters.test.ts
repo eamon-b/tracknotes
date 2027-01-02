@@ -184,6 +184,24 @@ describe('water carries', () => {
   });
 });
 
+describe('the longest carries', () => {
+  it('ranks a stretch by its length past the unreliable sources in it', () => {
+    const trail = syntheticTrail(); // tank at 55 km
+    const wet = (name: string, totalDistance: number, description?: string) => ({
+      ...trail.waypoints[0],
+      id: name,
+      name,
+      type: 'water',
+      totalDistance,
+      description,
+    });
+    trail.waypoints = [...trail.waypoints, wet('Creek', 30, 'Often dry.'), wet('Spring', 65)];
+    const [first, second] = computePlanExtras(trail, sectionOf(100), extrasInputs).topWaterCarries;
+    expect([first.distanceKm, first.gaps.map((g) => g.distanceKm)]).toEqual([55, [30, 25]]);
+    expect(second.distanceKm).toBe(35);
+  });
+});
+
 describe('resupply selection', () => {
   /** The resupply half of a plan over 0 → `endKm` with the given inputs. */
   const resupplyOf = (trail: TrailJson, over: Parameters<typeof inputsFor>[0] = {}, endKm = 100) =>

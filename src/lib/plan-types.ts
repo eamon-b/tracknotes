@@ -397,8 +397,15 @@ export interface WaterGap {
    * the route.
    */
   distanceKm: number;
-  /** At least the hiker's threshold with no water recorded; not a claim that the ground is dry. */
+  /**
+   * This gap alone reaches the hiker's threshold; not a claim that the ground
+   * is dry. A short one can still be part of a flagged `WaterStretch`, which is
+   * what to warn by.
+   */
   isDryStretch: boolean;
+  /** Our data records the source it starts or ends at as seasonal or unreliable. */
+  fromUnreliable?: true;
+  toUnreliable?: true;
   /** Of `distanceKm`, the walk back to the route from the source it starts at. */
   fromOffTrailKm?: number;
   /** Of `distanceKm`, the walk off the route to the source it ends at. */
@@ -406,6 +413,24 @@ export interface WaterGap {
   /** What is recorded at either end when it is a hut or campsite, not a water waypoint. */
   fromRecorded?: RecordedWater;
   toRecorded?: RecordedWater;
+}
+
+/**
+ * From one source not marked seasonal or unreliable to the next, or to an end
+ * of the range. An unmarked source is not a guaranteed one: the record only
+ * says nothing against it.
+ */
+export interface WaterStretch {
+  fromName: string;
+  toName: string;
+  fromKm: number;
+  toKm: number;
+  /** As walked, without the detours to the unreliable sources between. */
+  distanceKm: number;
+  /** At least the hiker's threshold with no water recorded, or only water recorded as unreliable. */
+  isDryStretch: boolean;
+  /** The gaps it is made of: more than one when it passes sources marked unreliable. */
+  gaps: WaterGap[];
 }
 
 /** Minimal track point shape required by plan calculators. */

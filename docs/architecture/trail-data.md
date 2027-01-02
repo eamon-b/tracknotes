@@ -70,7 +70,8 @@ Each trail has its own directory containing:
   Only the first two put a `recordedWater` on the waypoint (`@lib/recorded-water`); its type and id never change.
   Claim water only when the record gives it at the place, or names the water its campers use: a creek or river merely nearby, water marked a short way off, a closed hut or a leaking tank is `unclear`, because a false claim is dangerous and a miss is only inconvenient.
   A facility list (DOC's, or the one in Te Araroa's upstream descriptions) is better evidence than prose, and OpenStreetMap is never evidence.
-  `evidence` and `note` are verbatim from the description, and `descriptionHash` is of the text that was read: when a description changes (an edit, a DOC refresh, a new `te-araroa-data`), the build warns and claims no water there, and `camp-water.test.ts` fails until somebody reads it again.
+  `away` is the distance the description gives to water a walk from the camp.
+  `evidence`, `note` and `away` are verbatim from the description, and `descriptionHash` is of the text that was read: when a description changes (an edit, a DOC refresh, a new `te-araroa-data`), the build warns and claims no water there, and `camp-water.test.ts` fails until somebody reads it again.
   `npm run review:camp-water` lists what needs reading, and `-- --accept <id>` keeps a verdict when the change was not about water.
   A live description edit on the comments API does not touch it until the text is committed here.
 - `off-track.json` - Optional, hand-written: the stretches of the main route that are not a formed or marked track (`scripts/lib/trail-off-track-file.ts`, `@lib/off-track`), published as the trail JSON's `offTrackSections`.

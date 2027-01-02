@@ -34,7 +34,7 @@ import {
   type ResupplyStop,
 } from '@lib/resupply-plan';
 import { analyzeWaterCarryForSection, type WaterCarryAnalysis } from '@lib/water-carry-calculator';
-import type { ComputedDay, PlanThresholds, SectionConfig, WaterGap } from '@lib/plan-types';
+import type { ComputedDay, PlanThresholds, SectionConfig, WaterStretch } from '@lib/plan-types';
 import type { TrailJson } from '../../services/trail-assets';
 import { KM_EPSILON } from '@lib/plan-direction';
 import { overnightCandidates } from '@lib/plan-editor';
@@ -136,8 +136,11 @@ export interface PlanExtras {
   /** The resupply planner's headline figures (the Plan screen's Resupply row). */
   resupplyPlanSummary: ResupplyPlanSummary;
   water: WaterCarryAnalysis;
-  /** Longest water carries in the section, biggest first (top N). */
-  topWaterCarries: WaterGap[];
+  /**
+   * The section's longest stretches between sources not marked unreliable,
+   * biggest first (top N): a seasonal creek never moves one down the list.
+   */
+  topWaterCarries: WaterStretch[];
 }
 
 /** What the cards need beyond the section: the hiker's pace, hours, thresholds and ticks. */
@@ -189,7 +192,9 @@ export function computePlanExtras(
     section.endKm,
     inputs.thresholds.dryStretchKm,
   );
-  const topWaterCarries = [...water.gaps].sort((a, b) => b.distanceKm - a.distanceKm).slice(0, 5);
+  const topWaterCarries = [...water.stretches]
+    .sort((a, b) => b.distanceKm - a.distanceKm)
+    .slice(0, 5);
 
   return {
     resupplyGroups: resupply.groups,
