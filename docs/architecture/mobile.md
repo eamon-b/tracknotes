@@ -141,6 +141,8 @@ Keep the path off the summit spot (a line ending on a dot reads as a pin) and th
 - **Navigation**: a single Expo Router Stack — "My Guides" list → per-trail guide (nested stack).
   No bottom tabs.
   Inside a guide, a segmented control switches three always-mounted panes: Map | Elevation | List (`src/features/guide/GuideView.tsx`).
+  Its labels never break inside a word: `SegmentedControl` with `wholeLabels` measures them and asks for the width they need, so the direction pill beside it drops to its own line when a large text size, a narrow phone or a long direction name leaves too little room.
+  Those labels stop growing at twice the normal text size, where they still fit a 320 pt screen.
   Switching carries the stretch being looked at across (`GuideFocusContext`), and a row of the list can go straight to its own place on the map (`showOnMap`) or the profile (`showOnElevation`).
   Going back from there leaves the list exactly as it was while the other pane still shows that place (`guide/place-view.ts`, the pane's `holdsPlace`); once the hiker has panned or zoomed it, the stretch it shows is carried across as usual.
 - **State**: Zustand stores in `src/state/` (settings, downloads, favorites, identity, plans, trail-data, user-waypoints) plus per-guide React contexts.

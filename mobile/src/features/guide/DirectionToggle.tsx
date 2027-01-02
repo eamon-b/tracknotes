@@ -42,7 +42,7 @@ export function DirectionToggle() {
         <Text style={[styles.caption, { color: colors.textSecondary }]} numberOfLines={1}>
           Direction
         </Text>
-        <Text style={[styles.value, { color: colors.textPrimary }]} numberOfLines={1}>
+        <Text style={[styles.value, { color: colors.textPrimary }]} numberOfLines={2}>
           {label}
         </Text>
       </View>
@@ -55,6 +55,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
+    // On a line of its own it can still be wider than the screen ("Routeburn
+    // Shelter to The Divide" in large text): it then takes two lines.
+    maxWidth: '100%',
     minHeight: touchTarget.min,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
@@ -65,6 +68,7 @@ const styles = StyleSheet.create({
     fontSize: glyphSizes.md,
   },
   labels: {
+    flexShrink: 1,
     alignItems: 'flex-start',
   },
   caption: {
