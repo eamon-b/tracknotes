@@ -30,6 +30,7 @@ data/topo50/
 data/experiments/
 # Canopy archive (scripts/build-canopy.ts) and its Hansen downloads and per-block work
 data/canopy/
+data/bush/
 data/canopy-cache/
 public/data/tiles/
 

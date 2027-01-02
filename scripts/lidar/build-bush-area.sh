@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Point clouds -> one bush map area under public/data/bush/<id>/.
+# Point clouds -> one bush map area under data/bush/<id>/ (not committed).
 #   scripts/lidar/build-bush-area.sh <id> <epsg> [bush_map.py options] <file.laz>...
-# Then add the area to @lib/bush-map. PYTHON picks the interpreter
+# Then `npm run upload:bush -- <id>` and add the area to @lib/bush-map. PYTHON picks the interpreter
 # (it needs numpy, scipy and laspy[lazrs]).
 set -euo pipefail
 id=$1 epsg=$2
@@ -11,7 +11,7 @@ root=$(cd "$here/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 "${PYTHON:-python3}" "$here/bush_map.py" --epsg "$epsg" --out "$work" "$@"
-out="${BUSH_OUT:-$root/public/data/bush}/$id"
+out="${BUSH_OUT:-$root/data/bush}/$id"
 rm -rf "$out"
 mkdir -p "$(dirname "$out")"
 layers=()
