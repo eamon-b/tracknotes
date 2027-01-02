@@ -43,7 +43,14 @@ check() {
     stop_app
     sleep 30
     link "$reopen"
-    case $name in 27-*) sleep 20; leave_and_return ;; esac
+    case $name in
+      27-*)
+        sleep 20
+        # So that an app that dies here, or while away, is not taken for the one that comes back
+        LAST_PID=$(app_pid)
+        LAST_PID=${LAST_PID:-none}
+        leave_and_return ;;
+    esac
   done
   if [ -n "$wrong" ]; then fail "$name: $wrong"
   else echo "ok   $name"; echo "- ok $name" >> "$OUT/summary.md"; fi

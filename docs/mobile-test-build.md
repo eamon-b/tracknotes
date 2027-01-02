@@ -174,7 +174,7 @@ It uses no EAS build, no secrets and no Apple account, and runs on GitHub's stan
 - *Smoke* installs the simulator app on an iPhone and an iPad and runs `mobile/scripts/ios/smoke.sh`: it opens every main screen a `tracknotes://` link reaches, opens GPX and `.tracknotes.json` files, sets a location, puts an offline pack in place, and fails if the app dies, the log has a fatal error, or a screen is not what `mobile/scripts/ios/screen-rules.js` expects.
   Each screen must show phrases from its body (not just its title), have something drawn under the header, and show neither error boundary's message nor "Loading map"; a map must also have its tiles drawn.
   A screen that is only waiting for the network (a map without tiles or still loading, or "Couldn't reach the server") is opened again after 30 seconds, at most twice, and at most six times in a run: a simulator sometimes takes minutes to check a server's certificate.
-  Nothing else gets a second chance: not a crash, a restart, an error message, an empty screen, or the offline map.
+  Nothing else gets a second chance: not a crash, a restart, an error message, an empty screen, the offline map, or the map while walking (a fresh map would hide one that went blank on the way).
   Each reopening is a `RETRY` line in the run's summary and a warning on the run, with the stalled picture kept as `<screen>-stalled-<n>.png`; a screen that often needs one has a fault to look for.
   The rules are plain JavaScript, so `npx jest scripts/ios` shows on any machine that each one fails on a bad screen; a new screen needs a rule there as well as a `check` line.
   The screenshots, the text read from them, and the app's log are the `smoke-iphone` and `smoke-ipad` artifacts.
