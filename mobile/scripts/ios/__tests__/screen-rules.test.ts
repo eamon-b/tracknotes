@@ -106,7 +106,17 @@ describe('which screens are only waiting for the network', () => {
   const link = (name: string, text: string, grid: Uint8Array) =>
     stalledLink(name, read(text), problems(name, read(text), grid));
 
-  it.each(maps.filter((name) => name !== '24-offline-map'))('%s without tiles', (name) => {
+  it('only screens whose test a fresh opening repeats', () => {
+    // 27's retry leaves the app and comes back again (check.sh)
+    expect(names.filter((name) => SCREENS[name].online)).toEqual([
+      MAP,
+      PLAN,
+      '21-map-with-gps',
+      '26-map-dark',
+      '27-back-from-background',
+    ]);
+  });
+  it.each(maps.filter((name) => SCREENS[name].online))('%s without tiles', (name) => {
     expect(link(name, body(name), message)).toBe('guide/larapinta');
     expect(link(name, 'Loading map…', message)).toBe('guide/larapinta');
   });
@@ -123,8 +133,12 @@ describe('which screens are only waiting for the network', () => {
       }
     }
   });
-  it('not the offline map, whose tiles are on the device', () => {
-    expect(link('24-offline-map', body('24-offline-map'), message)).toBeUndefined();
+  it.each([
+    ['the offline map, whose tiles are on the device', '24-offline-map'],
+    ['the map that was open before the walk', '22-map-walking'],
+  ])('not %s', (_what, name) => {
+    expect(link(name, body(name), message)).toBeUndefined();
+    expect(link(name, 'Loading map…', message)).toBeUndefined();
   });
   it('not a map that lacks its texts as well as its tiles', () => {
     expect(link(MAP, 'Online', message)).toBeUndefined();
@@ -238,6 +252,28 @@ describe('check.sh', () => {
   it('leaves the app again when it reopens the screen that tests coming back', () => {
     const { failed, opened } = run([noTiles, good], 'check 27-back-from-background');
     expect([failed, opened]).toEqual([false, ['tracknotes://guide/larapinta', 'left']]);
+  });
+
+  it('fails a map that goes blank on the walk, though a fresh one would draw', () => {
+    const gps = { text: body('21-map-with-gps'), grid: drawn };
+    const { failed, summary, opened } = run(
+      [gps, { ...gps, grid: message }, gps],
+      'check 21-map-with-gps; echo 1 > "$OUT/n"; check 22-map-walking',
+    );
+    expect([failed, opened]).toEqual([true, []]);
+    expect(summary[1]).toMatch(/^- FAIL 22-.*the map is not drawn/);
+  });
+
+  it.each([
+    ['while away', '100', 'restarted (100 to 200)'],
+    ['before leaving', '', 'restarted (none to 200)'],
+  ])('fails 27 when the reopened app dies %s', (_when, pid, reason) => {
+    const { failed, summary } = run(
+      [noTiles, { ...good, pid }],
+      'leave_and_return() { echo 200 > "$OUT/pid1"; }; check 27-back-from-background',
+    );
+    expect(failed).toBe(true);
+    expect(summary[1]).toContain(reason);
   });
 
   it('stops reopening when the run has used up its share', () => {

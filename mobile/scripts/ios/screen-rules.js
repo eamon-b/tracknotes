@@ -13,6 +13,8 @@ const fs = require('fs');
 // Back button carries the last screen's title. `map` is a map that must be drawn.
 // `online` is the link that reopens a screen that needs the network; the offline
 // map has none, as its tiles are on the device and missing ones are a fault.
+// Only for a screen whose test reopening repeats: 22 is about a map that was already
+// open when the walk began, and a fresh one would hide that it went blank.
 const SCREENS = {
   '01-guide-list': { text: ['My Guides', '\\d km'] },
   '02-guide-map-cold-link': {
@@ -47,7 +49,6 @@ const SCREENS = {
   },
   '22-map-walking': {
     map: true,
-    online: 'guide/larapinta',
     text: ['Next off-track', 'Points of interest'],
   },
   '23-list-with-gps': { text: ['km ahead'] },
