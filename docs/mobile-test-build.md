@@ -109,6 +109,8 @@ Posting is to the API the build uses: on production, delete the comment afterwar
 - Attach it again, choosing not to include the location: the photo still posts, and `exiftool` lists its capture time and no GPS values at all.
   Zeros, or a position of 0 deg, 0 deg, are a fail: Android blanks a location rather than removing its tags, and the app must not copy the blanks.
 - Attach a third: note whether the picker asks again or remembers the last answer.
+- Attach a photo saved with no fix, including its location if asked: take it indoors with the phone's own camera, location tagging on, and run `exiftool` on the original to check that it has no position, or one of 0 deg, 0 deg (the moto g86 writes 0,0 with N and E).
+  It posts with its capture time and no GPS values at all; a position of 0 deg, 0 deg is a fail.
 - On an older phone the picker asks nothing, and the photo posts with no GPS values.
 
 ## iOS: TestFlight

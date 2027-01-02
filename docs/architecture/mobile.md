@@ -421,6 +421,7 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
     Android photo location patch: expo-image-picker has no option to ask, so `patches/expo-image-picker+*.patch` adds the request (`MediaStore.EXTRA_REQUEST_LOCATION_METADATA_ACCESS`) to the single-photo picker.
     Its second part is in the picker's `copyExifData`: Android hides a location by zeroing it and leaving its tags, which Expo would copy as a position of 0,0, so when the source has no readable position no `GPS*` tag is copied, on any Android version.
     A position of exactly 0,0 counts as none too, because some cameras (the moto g86's) write 0,0 with N and E when they have no fix; a photo with only one of the two at zero, on the equator or the Greenwich meridian, keeps its position.
+    A position of 0/0 fractions (EXIF's "unknown") is covered by the same rule, because androidx exifinterface 1.4.1 reads any fraction over zero as 0.
     The request works from API 37.1, and from Android 13 with SDK Extensions 23; an older picker ignores it and the photo comes without its location.
     The picker may ask the person whether to include the location, and their answer is final; the app asks for no permission and sees only the photo picked.
     `patch-package` applies it in `mobile/`'s `postinstall`, so on every `npm ci`, CI's and EAS's too, and stops the install if it no longer fits;
@@ -431,6 +432,7 @@ Feature-sliced: UI lives with its feature, not in a global components dir.
     On iOS the picker is given the location by default, and then drops every tag when it re-encodes.
     So on iOS the composer asks the picker for the tags (`exif: true`, which needs no photo permission) and `ios-photo.ts` `prepareIosPhoto` writes them back into the JPEG with `photo-exif.ts` `withExif`.
     Only tags the picked photo carried are written: a location switched off under the iOS picker's Options stays out, one without its N/S and E/W is left out whole, and the phone's own position is never used.
+    As on Android, a position of exactly 0,0 or one that reads as NaN is left out whole, and one with a single zero is kept (`photo-exif.ts` `gpsEntries`).
     The original's orientation tag is never copied, as the re-encoded pixels may already be upright; the re-encoded file's own is kept.
     A photo taken with the composer's Camera button on an iPhone has a capture time but no location, because iOS does not give the app one.
     The tags go into a new file, and if they cannot be written the photo is sent without them.

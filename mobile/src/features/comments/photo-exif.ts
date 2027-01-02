@@ -140,7 +140,9 @@ function degrees(tag: number, value: number): Entry {
 /**
  * The location, or nothing at all unless it is whole. EXIF keeps the hemisphere
  * apart from an unsigned figure, so a position without its N/S and E/W is not
- * guessed at: an Australian photo would land in the northern hemisphere.
+ * guessed at: an Australian photo would land in the northern hemisphere. Exactly
+ * 0,0 is what some cameras write when they have no fix, so it counts as none; one
+ * zero alone is a true place. Android's half of this rule is in `patches/`.
  */
 function gpsEntries(exif: PickerExif): Entry[] {
   const {
@@ -149,8 +151,10 @@ function gpsEntries(exif: PickerExif): Entry[] {
     GPSLongitude: lon,
     GPSLongitudeRef: lonRef,
   } = exif;
+  // These refuse NaN too, should a fraction of 0/0 ("unknown") arrive as that.
   if (typeof lat !== 'number' || !(lat >= 0 && lat <= 90)) return [];
   if (typeof lon !== 'number' || !(lon >= 0 && lon <= 180)) return [];
+  if (lat === 0 && lon === 0) return [];
   if (latRef !== 'N' && latRef !== 'S') return [];
   if (lonRef !== 'E' && lonRef !== 'W') return [];
 
