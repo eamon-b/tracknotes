@@ -330,7 +330,7 @@ keep this file in step with the code it describes.
   Order the section from ELVIS, put the emailed link in the repository secret `BUSH_DATA_URL` (not in an input: this repository's runs are public), and *Run workflow* with the section's name, trail and zone.
   It streams the order to disk, checks licence, density and datum, and leaves the tiles as the run's artifact: `gh run download <run> -n <section> -D data/bush/<section>`.
   It publishes nothing.
-  Keep an order under about 10 GB, for the runner's disk.
+  An order of 6.8 GB took 6 minutes to fetch and left 78 GB of the runner's disk free.
 - `cloud_info.py` - Each survey's density and datum, and the file arguments for `bush_map.py`, with `@epsg` on those in the other datum.
 - `join-bush-areas.sh <id> <section>...` - Joins sections into the trail's one area (`data/bush/<id>/`); then upload that and update the entry's rev and bounds.
   Where two sections meet, at the edge of a survey file, contours break for about 8 m.
