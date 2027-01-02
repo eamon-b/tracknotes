@@ -7,7 +7,14 @@
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { HeaderActions, HeaderIconButton } from '../HeaderIconButton';
+import { Platform } from 'react-native';
+import {
+  HeaderActions,
+  HeaderIconButton,
+  headerRightOptions,
+  headerStatusBarOptions,
+  nestedBackOptions,
+} from '../HeaderIconButton';
 import { glyphSizes } from '../../tokens';
 
 jest.mock('../../theme', () => ({
@@ -71,5 +78,49 @@ describe('HeaderIconButton', () => {
     );
 
     expect(tree.root.findAllByType(MaterialCommunityIcons)).toHaveLength(2);
+  });
+});
+
+describe('the iOS header', () => {
+  const os = Platform.OS;
+  afterEach(() => {
+    Platform.OS = os;
+  });
+
+  it('takes the glass capsule off header buttons, on iOS only', () => {
+    const element = <HeaderActions>{null}</HeaderActions>;
+    Platform.OS = 'ios';
+    expect(headerRightOptions(element).unstable_headerRightItems?.()).toEqual([
+      { type: 'custom', element, hidesSharedBackground: true },
+    ]);
+    Platform.OS = 'android';
+    expect(Object.keys(headerRightOptions(element))).toEqual(['headerRight']);
+  });
+
+  it('keeps the clock readable over the accent header, on iOS only', () => {
+    Platform.OS = 'ios';
+    expect(headerStatusBarOptions(false)).toEqual({ statusBarStyle: 'light' });
+    expect(headerStatusBarOptions(true)).toEqual({ statusBarStyle: 'dark' });
+    Platform.OS = 'android';
+    expect(headerStatusBarOptions(false)).toEqual({});
+  });
+
+  it('gives the first screen of a nested stack a Back button', () => {
+    Platform.OS = 'ios';
+    const onBack = jest.fn();
+    const [item] = nestedBackOptions(true, true, onBack).unstable_headerLeftItems!();
+    const [button] = render(item.element).root.findAllByType(HeaderIconButton);
+    expect(button.props.accessibilityLabel).toBe('Back');
+    (button.props.onPress as () => void)();
+    expect(onBack).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['ios', false, true],
+    ['ios', true, false],
+    ['android', true, true],
+  ] as const)('leaves the system button alone: %s, first %s, can go back %s', (platform, a, b) => {
+    Platform.OS = platform;
+    expect(nestedBackOptions(a, b, jest.fn())).toEqual({});
   });
 });

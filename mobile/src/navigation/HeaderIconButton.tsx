@@ -15,8 +15,8 @@
  */
 
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '../theme';
 import { glyphSizes, spacing } from '../tokens';
 
@@ -54,6 +54,44 @@ export function HeaderIconButton({ name, accessibilityLabel, onPress }: HeaderIc
 /** Row wrapper for a header's actions — keeps the gap consistent everywhere. */
 export function HeaderActions({ children }: { children: ReactNode }) {
   return <View style={styles.actions}>{children}</View>;
+}
+
+/** On iOS, an item without the pale glass capsule iOS 26 puts behind header buttons: our icons are white. */
+const bareItem = (element: ReactElement) => () => [
+  { type: 'custom' as const, element, hidesSharedBackground: true },
+];
+
+/** The screen options that put `element` on the right of the header. */
+export function headerRightOptions(element: ReactElement) {
+  return Platform.OS === 'ios'
+    ? { headerRight: () => element, unstable_headerRightItems: bareItem(element) }
+    : { headerRight: () => element };
+}
+
+/**
+ * The screen options that give the first screen of a stack inside another stack
+ * its Back button. Android's header draws one whenever the outer stack can go
+ * back; iOS only looks at its own stack, so an open guide had no way back to My
+ * Guides but the edge swipe. No options anywhere else: the system's button stays.
+ */
+export function nestedBackOptions(isFirst: boolean, canGoBack: boolean, onPress: () => void) {
+  if (Platform.OS !== 'ios' || !isFirst || !canGoBack) return {};
+  return {
+    unstable_headerLeftItems: bareItem(
+      <HeaderIconButton name="chevron-left" accessibilityLabel="Back" onPress={onPress} />,
+    ),
+  };
+}
+
+/**
+ * The stack options that keep the clock and battery readable over the accent
+ * header, which is dark in the light theme and light in the dark one. On iOS
+ * the screen on show decides this and expo-status-bar has no effect; Android
+ * keeps the theme's own style.
+ */
+export function headerStatusBarOptions(isDark: boolean) {
+  if (Platform.OS !== 'ios') return {};
+  return { statusBarStyle: isDark ? ('dark' as const) : ('light' as const) };
 }
 
 const styles = StyleSheet.create({

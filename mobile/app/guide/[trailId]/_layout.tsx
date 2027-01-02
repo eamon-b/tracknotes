@@ -10,7 +10,13 @@
 
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTheme } from '../../../src/theme';
-import { HeaderActions, HeaderIconButton } from '../../../src/navigation/HeaderIconButton';
+import {
+  HeaderActions,
+  HeaderIconButton,
+  headerRightOptions,
+  headerStatusBarOptions,
+  nestedBackOptions,
+} from '../../../src/navigation/HeaderIconButton';
 import { GuideProvider } from '../../../src/features/guide/GuideContext';
 import { useTrailTitle } from '../../../src/features/guide/use-trail-title';
 import { GuidePositionProvider } from '../../../src/features/guide/GuidePositionContext';
@@ -20,7 +26,7 @@ import { TodayHeaderButton } from '../../../src/features/plan/TodayHeaderButton'
 
 export default function GuideLayout() {
   const { trailId } = useLocalSearchParams<{ trailId: string }>();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const router = useRouter();
   const title = useTrailTitle(trailId);
   const community = isCommunityRouteId(trailId);
@@ -33,12 +39,18 @@ export default function GuideLayout() {
           GPS session (distance-from-me / ETA on the detail screen). */}
       <GuidePositionProvider>
         <Stack
-          screenOptions={{
+          screenOptions={({ navigation, route }) => ({
             headerStyle: { backgroundColor: colors.accent },
             headerTintColor: colors.accentText,
             headerTitleStyle: { color: colors.accentText },
             contentStyle: { backgroundColor: colors.background },
-          }}
+            ...headerStatusBarOptions(isDark),
+            ...nestedBackOptions(
+              navigation.getState().routes[0]?.key === route.key,
+              navigation.canGoBack(),
+              () => navigation.goBack(),
+            ),
+          })}
         >
           <Stack.Screen
             name="index"
@@ -48,7 +60,7 @@ export default function GuideLayout() {
               // `routes` (a branching path) for alternates, `calendar-check` for
               // the day-split planner, `download` for tile packs, `cog` for the
               // app-wide settings the root header also links to.
-              headerRight: () => (
+              ...headerRightOptions(
                 <HeaderActions>
                   {community && (
                     <HeaderIconButton
@@ -103,7 +115,7 @@ export default function GuideLayout() {
                     accessibilityLabel="Settings"
                     onPress={() => router.push('/settings')}
                   />
-                </HeaderActions>
+                </HeaderActions>,
               ),
             }}
           />

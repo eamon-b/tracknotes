@@ -72,7 +72,11 @@ import {
   toggleStop,
 } from '@lib/plan-editor';
 import { useTheme } from '../../../src/theme';
-import { HeaderActions, HeaderIconButton } from '../../../src/navigation/HeaderIconButton';
+import {
+  HeaderActions,
+  HeaderIconButton,
+  headerRightOptions,
+} from '../../../src/navigation/HeaderIconButton';
 import { KeyboardAwareScrollView } from '../../../src/navigation/KeyboardAwareScrollView';
 import { radii, spacing, typography } from '../../../src/tokens';
 import { useSettingsStore } from '../../../src/state/settings-store';
@@ -726,14 +730,14 @@ export default function PlanScreen() {
         <View ref={contentRef} style={styles.content}>
           <Stack.Screen
             options={{
-              headerRight: () => (
+              ...headerRightOptions(
                 <HeaderActions>
                   <HeaderIconButton
                     name="cog"
                     accessibilityLabel="Plan settings"
                     onPress={() => setSettingsOpen(true)}
                   />
-                </HeaderActions>
+                </HeaderActions>,
               ),
             }}
           />

@@ -14,7 +14,7 @@
  */
 
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import TestRenderer, { act } from 'react-test-renderer';
 import {
   INCOMING_DIR,
@@ -35,6 +35,7 @@ const mockFiles: Record<string, string> = {};
 /** Sizes a provider reports, by URI; absent = the provider does not say. */
 const mockSizes: Record<string, number> = {};
 const mockReads: string[] = [];
+const mockDeleted: string[] = [];
 const mockWritten: { uri: string; text: string }[] = [];
 const mockDirectoryOps: string[] = [];
 let mockDirectoryExists = false;
@@ -57,6 +58,9 @@ jest.mock('expo-file-system', () => {
       const value = mockFiles[this.uri];
       if (value === undefined) throw new Error(`ENOENT: ${this.uri}`);
       return value;
+    }
+    delete(): void {
+      mockDeleted.push(this.uri);
     }
     writeSync(text: string): void {
       mockWritten.push({ uri: this.uri, text });
@@ -123,6 +127,7 @@ beforeEach(() => {
   for (const key of Object.keys(mockFiles)) delete mockFiles[key];
   for (const key of Object.keys(mockSizes)) delete mockSizes[key];
   mockReads.length = 0;
+  mockDeleted.length = 0;
   mockWritten.length = 0;
   mockDirectoryOps.length = 0;
   mockDirectoryExists = false;
@@ -235,6 +240,25 @@ describe('stageIncomingFile', () => {
 
     expect(staged.uri).toBe(`file:///cache/${INCOMING_DIR}/incoming.gpx`);
     expect(mockWritten).toEqual([{ uri: staged.uri, text: GPX }]);
+  });
+
+  describe('the copy iOS makes in Documents/Inbox', () => {
+    const os = Platform.OS;
+    afterEach(() => {
+      Platform.OS = os;
+    });
+    const inbox = 'file:///private/var/mobile/Application/1/Documents/Inbox/walk.gpx';
+
+    it.each([
+      ['ios', inbox, [inbox]],
+      ['ios', 'file:///private/var/mobile/Elsewhere/walk.gpx', []],
+      ['android', 'file:///storage/emulated/0/Documents/Inbox/walk.gpx', []],
+    ] as const)('on %s, %s deletes %j', async (platform, uri, deleted) => {
+      Platform.OS = platform;
+      mockFiles[uri] = GPX;
+      await stageIncomingFile({ uri, fileName: 'walk.gpx' });
+      expect(mockDeleted).toEqual(deleted);
+    });
   });
 
   it('keeps the original file name, which only ever suggests a guide name', async () => {

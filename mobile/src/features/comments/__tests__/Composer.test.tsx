@@ -33,6 +33,7 @@ jest.mock('expo-image', () => ({ Image: 'Image' }));
 jest.mock('expo-linking', () => ({ openURL: jest.fn(() => Promise.resolve(true)) }));
 
 jest.mock('expo-image-picker', () => ({
+  UIImagePickerPreferredAssetRepresentationMode: { Compatible: 'compatible' },
   launchImageLibraryAsync: jest.fn(),
   launchCameraAsync: jest.fn(),
   requestCameraPermissionsAsync: jest.fn(() => Promise.resolve({ granted: false })),
@@ -214,6 +215,17 @@ describe('Composer', () => {
 
     setInput(r, 0, 'Hut is dry and cold');
     expect(renderedText(r)).not.toContain(NETWORK_ERROR_MESSAGE);
+  });
+
+  it('asks iOS for a JPEG rather than the HEIC a phone photo is', async () => {
+    (ImagePicker.launchImageLibraryAsync as jest.Mock).mockResolvedValue({ canceled: true });
+    const r = mount({ registered: true, onSubmit: jest.fn() });
+
+    await pressAsync(r, 'Add photo from library');
+
+    expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ preferredAssetRepresentationMode: 'compatible' }),
+    );
   });
 
   it('reports a picker failure instead of leaving a rejected promise', async () => {
