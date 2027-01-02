@@ -5,7 +5,8 @@ name: Closure check
 # due for a recheck? It creates or updates one issue when there is something
 # new, and is quiet otherwise. It never edits trail data, opens a PR or
 # publishes: a person rechecks each finding (scripts/check-closures.ts).
-# Setup (the optional DOC_API_KEY secret, for DOC's alerts): docs/deploys.md.
+# Setup (the optional DOC_API_KEY secret, for DOC's alerts, and watching the
+# repository, without which the issue notifies nobody): docs/deploys.md.
 
 on:
   schedule:
@@ -30,7 +31,11 @@ jobs:
         shell: bash
     # No package is installed: the script runs on Node's type stripping with
     # only built-ins and this repo's code. DOC's key and the GitHub token are
-    # never in the same step.
+    # never in the same step. The key lives in its own environment, `closures`
+    # (main only, no reviewer), as the moderation check's token does, so no
+    # other branch's workflow can read it.
+    environment:
+      name: closures
     steps:
       - uses: actions/checkout@v7
         with:

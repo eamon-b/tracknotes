@@ -3,7 +3,7 @@
  * own token (`issues: write` and nothing else). Runs on Node's type stripping.
  */
 
-import { ISSUE_TITLE, readMarker, type ExistingIssue, type IssuePlan } from './closure-report.ts';
+import { ISSUE_TITLE, planIssue, readMarker, type ExistingIssue, type Report } from './closure-report.ts';
 
 export interface GitHub {
   fetch: typeof fetch;
@@ -47,15 +47,30 @@ export async function findIssue(github: GitHub): Promise<ExistingIssue | null> {
   }
 }
 
-/** Carry out a plan; says what it did. */
-export async function publish(plan: IssuePlan, github: GitHub): Promise<string> {
-  if (plan.action === 'none') return `No issue change: ${plan.why}.`;
+/** Bring the issue in line with a report; says what it did. */
+export async function publish(report: Report, github: GitHub, runUrl: string): Promise<string> {
+  const done: string[] = [];
+  let existing = await findIssue(github);
+  let plan = planIssue(existing, report, runUrl);
   if (plan.action === 'create') {
-    const made = (await call(github, 'POST', '/issues', { title: ISSUE_TITLE, body: plan.body })) as { number: number };
-    return `Created #${made.number}.`;
+    const { body } = plan;
+    const made = (await call(github, 'POST', '/issues', { title: ISSUE_TITLE, body })) as { number: number };
+    done.push(`Created #${made.number}.`);
+    // What its body had no room for goes into comments.
+    existing = { number: made.number, open: true, body };
+    plan = planIssue(existing, report, runUrl);
   }
-  // The comment first: if the edit then fails, the next run says it again rather than never.
-  if (plan.comment) await call(github, 'POST', `/issues/${plan.number}/comments`, { body: plan.comment });
-  await call(github, 'PATCH', `/issues/${plan.number}`, { body: plan.body, ...(plan.reopen ? { state: 'open' } : {}) });
-  return `Updated #${plan.number}${plan.reopen ? ' and reopened it' : ''}${plan.comment ? ', with a comment' : ''}.`;
+  if (plan.action === 'update') {
+    // The comments first: if the edit then fails, the next run says them again rather than never.
+    for (const body of plan.comments) await call(github, 'POST', `/issues/${plan.number}/comments`, { body });
+    const state = plan.reopen ? { state: 'open' } : {};
+    await call(github, 'PATCH', `/issues/${plan.number}`, { body: plan.body, ...state });
+    const count = plan.comments.length;
+    done.push(
+      `Updated #${plan.number}${plan.reopen ? ' and reopened it' : ''}${count > 0 ? `, with ${count} comment(s)` : ''}.`
+    );
+  } else if (plan.action === 'none' && done.length === 0) {
+    done.push(`No issue change: ${plan.why}.`);
+  }
+  return done.join(' ');
 }

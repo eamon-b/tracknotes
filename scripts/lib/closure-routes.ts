@@ -22,8 +22,11 @@ export interface TrailRoutes {
 
 /** How far a DOC line may lie from ours and still be the same track: both are generalised. */
 const SAME_TRACK_M = 50;
-/** A DOC track is on a route when this much of it runs along one, or half of it does. */
-const MIN_SHARED_M = 500;
+/**
+ * A DOC track is on a route when this much of it runs along one, or half of it
+ * does. One that only crosses a route squarely shares twice `SAME_TRACK_M`.
+ */
+const MIN_SHARED_M = 200;
 
 export function routeLines(trail: TrailRoutes): XY[][] {
   const parts = [
