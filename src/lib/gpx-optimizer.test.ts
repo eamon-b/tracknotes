@@ -4,6 +4,7 @@ import {
   smoothElevation,
   calculateElevationStats,
   cumulativeElevationChange,
+  distanceSmoothedClimb,
   douglasPeuckerIndices,
   perpendicularDistance,
   GPX_OPTIMIZER_DEFAULTS,
@@ -454,6 +455,76 @@ describe('cumulativeElevationChange', () => {
     expect(ascent).toEqual([0, 0, 0, 10, 10, 10, 10]);
     expect(descent).toEqual([0, 0, 0, 0, 0, 6, 6]);
     expect(calculateElevationStats(points, 3)).toEqual({ gain: 10, loss: 6 });
+  });
+});
+
+describe('distanceSmoothedClimb', () => {
+  const METRES_PER_DEGREE = 111194.93;
+  /** A due-north line with a point every `spacing` metres, its height from `ele(metres)`. */
+  const line = (lengthM: number, spacing: number, ele: (m: number) => number) =>
+    Array.from({ length: Math.round(lengthM / spacing) + 1 }, (_, i) => ({
+      lat: -35 + (i * spacing) / METRES_PER_DEGREE,
+      lon: 149,
+      ele: ele(i * spacing),
+    }));
+  const total = (climb: { ascent: number[]; descent: number[] }) => [climb.ascent.at(-1)!, climb.descent.at(-1)!];
+  const setting = { smoothingMetres: 150, thresholdMetres: 3 };
+
+  it('counts a steady climb in full, and none of the noise on it', () => {
+    // 200 m up over 4 km, with ±4 m of jitter on alternate points.
+    const noisy = line(4000, 20, m => m / 20 + ((m / 20) % 2 === 0 ? 4 : -4));
+    expect(calculateElevationStats(noisy, 0).gain).toBeGreaterThan(800);
+    const [ascent, descent] = total(distanceSmoothedClimb(noisy, setting));
+    expect(Math.abs(ascent - 200)).toBeLessThan(12);
+    expect(descent).toBeLessThan(5);
+  });
+
+  it('smooths by metres walked, so the sampling density does not change the answer', () => {
+    const hills = (m: number) => 40 * Math.sin(m / 150);
+    const smoothingOnly = { smoothingMetres: 150, thresholdMetres: 0 };
+    const [dense] = total(distanceSmoothedClimb(line(12000, 5, hills), smoothingOnly));
+    const [sparse] = total(distanceSmoothedClimb(line(12000, 40, hills), smoothingOnly));
+    expect(Math.abs(dense / sparse - 1)).toBeLessThan(0.02);
+    // A window counted in points does not agree with itself.
+    const byPoints = (spacing: number) =>
+      calculateElevationStats(
+        smoothElevation(
+          line(12000, spacing, hills).map(p => ({ ...p, time: null })),
+          7
+        ),
+        0
+      ).gain;
+    expect(Math.abs(byPoints(5) / byPoints(40) - 1)).toBeGreaterThan(0.1);
+  });
+
+  it('keeps the whole height difference of a line shorter than the window', () => {
+    const [ascent, descent] = total(
+      distanceSmoothedClimb(
+        line(100, 20, m => m / 2),
+        setting
+      )
+    );
+    expect(ascent).toBeCloseTo(50, 5);
+    expect(descent).toBe(0);
+  });
+
+  it('is the plain sum of every step with both figures 0', () => {
+    const points = line(1000, 50, m => (m * 7) % 90);
+    const [ascent, descent] = total(distanceSmoothedClimb(points, { smoothingMetres: 0, thresholdMetres: 0 }));
+    expect({ gain: ascent, loss: descent }).toEqual(calculateElevationStats(points, 0));
+  });
+
+  it('neither climbs nor averages across a route break', () => {
+    const near = line(600, 20, () => 10);
+    const far = line(600, 20, () => 500).map(p => ({ ...p, lat: p.lat - 1 }));
+    const climb = distanceSmoothedClimb([...near, ...far], setting, new Set([near.length]));
+    expect(total(climb)).toEqual([0, 0]);
+  });
+
+  it('copes with points on top of each other, and with no points', () => {
+    const still = Array.from({ length: 5 }, () => ({ lat: -35, lon: 149, ele: 100 }));
+    expect(total(distanceSmoothedClimb(still, setting))).toEqual([0, 0]);
+    expect(distanceSmoothedClimb([], setting)).toEqual({ ascent: [], descent: [] });
   });
 });
 

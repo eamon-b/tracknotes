@@ -4,6 +4,7 @@
  * climb count every trail's ascent/descent comes from.
  */
 import type { GpxPoint } from './types';
+import type { ClimbCountConfig } from './trail-types';
 import { EARTH_RADIUS_METERS, haversineDistance } from './distance';
 
 /** The elevation-cleaning defaults `buildTrail` applies when a caller names none. */
@@ -344,7 +345,7 @@ export function calculateElevationStats<P extends { ele: number }>(
  * the segments between waypoints add up to exactly the track's total.
  */
 export function cumulativeElevationChange<P extends { ele: number }>(
-  points: P[],
+  points: readonly P[],
   threshold: number = 3,
   breakStarts?: ReadonlySet<number>
 ): { ascent: number[]; descent: number[] } {
@@ -377,4 +378,79 @@ export function cumulativeElevationChange<P extends { ele: number }>(
   }
 
   return { ascent, descent };
+}
+
+/**
+ * Average each height over `windowMetres` of walking centred on its point.
+ *
+ * The profile between points is taken as straight lines and averaged over the
+ * length of track, so the result does not depend on how densely the track was
+ * sampled: a window counted in points is 20 m on one trail and 600 m on
+ * another ({@link smoothElevation}, kept for imports). Near an end the window
+ * shrinks evenly on both sides, so the first and last heights stay as they are
+ * and a short alternate keeps its whole height difference.
+ */
+function smoothHeightsByDistance(
+  points: readonly { lat: number; lon: number; ele: number }[],
+  windowMetres: number
+): number[] {
+  const n = points.length;
+  const heights = points.map(p => p.ele);
+  if (n < 3 || windowMetres <= 0) return heights;
+
+  // Metres walked to each point, and the area under the profile up to it.
+  const at = new Array<number>(n).fill(0);
+  const area = new Array<number>(n).fill(0);
+  for (let i = 1; i < n; i++) {
+    const step = haversineDistance(points[i - 1].lat, points[i - 1].lon, points[i].lat, points[i].lon);
+    at[i] = at[i - 1] + step;
+    area[i] = area[i - 1] + ((heights[i - 1] + heights[i]) / 2) * step;
+  }
+  const areaTo = (metres: number, segment: number): number => {
+    const along = metres - at[segment];
+    const length = at[segment + 1] - at[segment];
+    const rise = length > 0 ? (heights[segment + 1] - heights[segment]) / length : 0;
+    return area[segment] + heights[segment] * along + (rise * along * along) / 2;
+  };
+
+  const smoothed = new Array<number>(n);
+  let from = 0;
+  let to = 0;
+  for (let i = 0; i < n; i++) {
+    const half = Math.min(windowMetres / 2, at[i], at[n - 1] - at[i]);
+    if (half <= 0) {
+      smoothed[i] = heights[i];
+      continue;
+    }
+    // Both window edges only ever move forwards.
+    while (from < n - 2 && at[from + 1] <= at[i] - half) from++;
+    while (to < n - 2 && at[to + 1] <= at[i] + half) to++;
+    smoothed[i] = (areaTo(at[i] + half, to) - areaTo(at[i] - half, from)) / (2 * half);
+  }
+  return smoothed;
+}
+
+/**
+ * The running climb of a trail whose `trail.json` has a `climb` setting: its
+ * heights averaged over `smoothingMetres` of track, then counted with a
+ * `thresholdMetres` hysteresis band ({@link cumulativeElevationChange}).
+ *
+ * Only the count is smoothed. The points keep their recorded heights, so the
+ * elevation profile, the summits and the waypoints' elevations do not move.
+ * Each stretch between route breaks is averaged on its own.
+ */
+export function distanceSmoothedClimb(
+  points: readonly { lat: number; lon: number; ele: number }[],
+  { smoothingMetres, thresholdMetres }: ClimbCountConfig,
+  breakStarts?: ReadonlySet<number>
+): { ascent: number[]; descent: number[] } {
+  const bounds = [0, ...[...(breakStarts ?? [])].sort((a, b) => a - b), points.length];
+  const heights = bounds
+    .slice(0, -1)
+    .flatMap((start, i) => smoothHeightsByDistance(points.slice(start, bounds[i + 1]), smoothingMetres));
+  return cumulativeElevationChange(
+    heights.map(ele => ({ ele })),
+    thresholdMetres,
+    breakStarts
+  );
 }

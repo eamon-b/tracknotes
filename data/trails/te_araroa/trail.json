@@ -22,6 +22,7 @@
     "url": "https://www.teararoa.org.nz/",
     "linkText": "Te Araroa Trust"
   },
+  "climb": { "smoothingMetres": 75, "thresholdMetres": 0 },
   "direction": {
     "default": "SOBO",
     "reversed": "NOBO"

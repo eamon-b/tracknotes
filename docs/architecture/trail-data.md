@@ -138,11 +138,31 @@ so `npm install --no-save te-araroa-data@<ref>` to try another upstream build no
 `build:trails` refuses a synced GPX that is missing or differs from the installed package's (`npm run sync:te-araroa`), since the gitignored copy survives `npm ci`.
 Do not hand-edit the GPX: it will be overwritten, and the fix belongs upstream.
 
+**Climb.**
+A trail's climb is the sum of every step of its recorded heights, unless its `trail.json` has `climb: { smoothingMetres, thresholdMetres }` (`ClimbCountConfig`; counted by `distanceSmoothedClimb`, `core-library.md`).
+The setting changes the count only: the recorded heights, the elevation profile and every distance stay as they are.
+It follows where the heights come from:
+
+- LINZ 8 m DEM (the 38 DOC walks): no setting.
+  The heights are bare earth and already averaged over five samples; on the 22 walks with LiDAR their plain sum is 2% over it on average (median error 7%, worst the Paparoa at 23%), and smoothing again raises the median error.
+- SRTM along the Three Passes: no setting; the plain sum is 2% under smoothed GLO-30.
+- GLO-30 averaged over five samples (the eleven Australian open-data trails): 0 m, 3 m.
+  Done the same way on ten NZ tracks, GLO-30 reads 11% over LiDAR without the threshold and 2% over with it.
+- Recorded heights on a dense line (Bibbulmun, Cape to Cape, Larapinta, Heysen, AAWT): 150 m, 3 m, which puts them within 3% of GLO-30 counted the same way.
+- Heights on a sparse line, vertices 60-90 m apart (CDT, Hume and Hovell, Shikoku): 100 m, 0 m, fitted on alternate 40 km stretches of the CDT against the USGS 10 m DEM and 1% over it on the rest (Hume and Hovell 5% over GLO-30, Shikoku 11% over the GSI 10 m DEM).
+  A 3 m threshold on top reads low on a line this sparse.
+- Te Araroa: 75 m, 0 m, fitted the same way on 20 km stretches against LINZ LiDAR, and 4% under it; its heights are upstream's (`te-araroa-data`), only the count is set here.
+
+"LiDAR" here means the 1 m DEM along our line, averaged over 150 m.
+Climb has no single true figure: with less averaging the same LiDAR gives more, because a mapped line a few metres off the real track cuts across side slopes.
+A new trail needs the same check: compare its plain sum with a bare-earth DEM, or with GLO-30 at 150 m and 3 m, before choosing a setting or none.
+
 **Open-data trails.**
 Eleven Australian trails come from open data rather than a guidebook, and each `trail.json` `dataSource` names its dataset and licence: the Great Ocean Walk and Great South West Walk from Great Trails Victoria (CC BY 4.0, waypoints included);
 the Overland, Three Capes and South Coast tracks from the Tasmanian LIST Transport Segments layer (CC BY 3.0 AU) with OSM waypoints;
 the Great North Walk, Six Foot Track, The Coast Track, Grampians Peaks Trail, Kep Track and Thorsborne Trail from OSM route relations (ODbL).
-Their `<ele>` is Copernicus GLO-30 sampled every 30 m and smoothed over five samples before it was written, because the build sums every delta and raw surface-model samples read forest canopy as climb (the Great South West Walk read +6,220 m raw, +3,400 m smoothed).
+Their `<ele>` is Copernicus GLO-30 sampled every 30 m and smoothed over five samples before it was written, because raw surface-model samples read forest canopy as climb (the Great South West Walk read +6,220 m raw, +3,400 m smoothed);
+the 3 m threshold in their `climb` setting takes out what the smoothing leaves (+2,551 m; see "Climb").
 The GPX files were generated once and are the source of truth here;
 the generator is not committed.
 Their waypoints have since been reviewed by hand (2026-10: towns and trail ends added, duplicates and non-public camps removed or retyped `poi`, names fixed), so a regeneration would lose that review — diff the waypoints against the committed file before replacing one.

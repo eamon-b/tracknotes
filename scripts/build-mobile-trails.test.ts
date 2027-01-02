@@ -338,6 +338,16 @@ describe('processTrail cumulative climb', () => {
     expectNearly(climb.loss, full.loss);
   });
 
+  it('keeps the climb the build counted for a trail with a climb setting, rather than summing its steps', () => {
+    const counted = bumpyTrail();
+    counted.track.points.forEach((p, i) => Object.assign(p, { cumAscent: i, cumDescent: 2 * i }));
+    const out = processTrail(counted);
+    const last = counted.track.points.length - 1;
+    for (const points of [out.track.points, out.track.displayPoints]) {
+      expect(points.at(-1)).toMatchObject({ cumAscent: last, cumDescent: 2 * last });
+    }
+  });
+
   it('gives displayPoints the same numbers — custom routes are measured on them', () => {
     const endKm = bumpy.track.totalDistance;
     const full = calculateElevationBetween(0, endKm, bumpy.track.points);
@@ -628,7 +638,7 @@ describe('the track file beside the phone trail', () => {
     expect(full.track.points).toHaveLength(16000);
     expect(full.alternates![0].points).toHaveLength(3000);
     const at = source.track.points[8003];
-    expect(full.track.points[8003]).toEqual({
+    expect(full.track.points[8003]).toMatchObject({
       lat: Math.round(at.lat * 1e6) / 1e6,
       lon: Math.round(at.lon * 1e6) / 1e6,
       ele: at.ele,

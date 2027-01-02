@@ -25,6 +25,7 @@
   "dataSource": {
     "text": "Track and waypoints mapped for this site."
   },
+  "climb": { "smoothingMetres": 150, "thresholdMetres": 3 },
   "direction": {
     "default": "SOBO",
     "reversed": "NOBO"

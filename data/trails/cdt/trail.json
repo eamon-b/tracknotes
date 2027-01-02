@@ -36,6 +36,7 @@
     "url": "https://continentaldividetrail.org/",
     "linkText": "Continental Divide Trail Coalition"
   },
+  "climb": { "smoothingMetres": 100, "thresholdMetres": 0 },
   "direction": {
     "default": "SOBO",
     "reversed": "NOBO"

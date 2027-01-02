@@ -23,6 +23,7 @@
       "toKm": 50.1734
     }
   ],
+  "climb": { "smoothingMetres": 100, "thresholdMetres": 0 },
   "direction": {
     "default": "Clockwise",
     "reversed": "Anticlockwise"

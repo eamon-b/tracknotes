@@ -19,6 +19,7 @@
     "url": "https://theadventuregene.com/aawt-track-guide/",
     "linkText": "The Adventure Gene — AAWT guide"
   },
+  "climb": { "smoothingMetres": 150, "thresholdMetres": 3 },
   "direction": {
     "default": "NOBO",
     "reversed": "SOBO"

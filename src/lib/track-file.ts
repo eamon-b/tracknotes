@@ -21,7 +21,7 @@
  */
 
 import { haversineDistance } from './distance';
-import { findNearestByDistance } from './track-geometry';
+import { findNearestByDistance, hasCumulativeElevation, type ElevationPoint } from './track-geometry';
 
 /** The shape version of the file. A reader refuses any other. */
 export const TRACK_FILE_FORMAT = 1;
@@ -215,7 +215,7 @@ interface ThinVariant {
 export interface ThinTrail {
   config?: { id?: unknown };
   track: {
-    points: ReadonlyArray<{ lat: number; lon: number; ele: number; dist: number }>;
+    points: ReadonlyArray<ElevationPoint & { lat: number; lon: number }>;
     totalDistance: number;
     breaks?: ReadonlyArray<{ index: number }>;
   };
@@ -266,11 +266,29 @@ interface PlacedWaypoint {
   lon?: unknown;
 }
 
-interface FullPoint {
+interface FullPoint extends ElevationPoint {
   lat: number;
   lon: number;
-  ele: number;
-  dist: number;
+}
+
+/**
+ * Write the running climb of `thin` onto `full` (both ascending by km), by km
+ * between the two thin points either side. Each pass of a route break's shared
+ * km reads the same figure: the crossing is not climbed. Does nothing for a
+ * trail without the pair, whose steps are summed as they always were.
+ */
+function carryClimb(full: FullPoint[], thin: readonly ElevationPoint[]): void {
+  if (thin.length === 0 || !thin.every(hasCumulativeElevation)) return;
+  let at = 0;
+  for (const point of full) {
+    while (at < thin.length - 2 && thin[at + 1].dist < point.dist) at++;
+    const a = thin[at];
+    const b = thin[Math.min(at + 1, thin.length - 1)];
+    const span = b.dist - a.dist;
+    const t = span > 0 ? Math.min(Math.max((point.dist - a.dist) / span, 0), 1) : 0;
+    point.cumAscent = a.cumAscent! + (b.cumAscent! - a.cumAscent!) * t;
+    point.cumDescent = a.cumDescent! + (b.cumDescent! - a.cumDescent!) * t;
+  }
 }
 
 /**
@@ -328,9 +346,11 @@ function vertexFor(points: FullPoint[], wp: PlacedWaypoint | undefined): number 
  * waypoints' km and climb, `displayPoints`, POIs, config — is the phone's own,
  * so the km ladder a plan was made on is unchanged.
  *
- * The full-resolution points carry no `cumAscent`/`cumDescent`: climb over a
- * span is summed from the points themselves, which is what that pair stands in
- * for on a thinned track. Their km never passes `track.totalDistance` (the
+ * The full-resolution points take their `cumAscent`/`cumDescent` from the
+ * phone's own, in proportion to the km between two of them: the file holds
+ * heights only, and summing its steps would count the noise the build left out
+ * of a trail's climb (`climb` in `trail.json`), so an export would show another
+ * climb than the plan it came from. Their km never passes `track.totalDistance` (the
  * phone's is rounded to 0.1 km), so a reversed copy has no negative km.
  *
  * `trail.waypoints` may hold more than the build's: the phone places the
@@ -361,7 +381,7 @@ export function withFullTrack<T extends ThinTrail>(trail: T, file: TrailTrackFil
   const sideTrips = fullVariants(trail.sideTrips, file.sideTrips);
   if (!alternates || !sideTrips) return null;
 
-  const points = new Array<{ lat: number; lon: number; ele: number; dist: number }>(length);
+  const points = new Array<FullPoint>(length);
   for (let i = 0, p = 0; i < length; i++, p += MAIN_STRIDE) {
     points[i] = {
       lat: file.points[p],
@@ -370,6 +390,7 @@ export function withFullTrack<T extends ThinTrail>(trail: T, file: TrailTrackFil
       dist: Math.min(file.points[p + 3], total),
     };
   }
+  carryClimb(points, trail.track.points);
 
   // The file's waypoints, in its order, among the trail's own.
   let next = 0;

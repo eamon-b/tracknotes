@@ -84,6 +84,19 @@ export interface TrailPoiConfig {
   keepInCities?: { tag: string; withinKm: number }[];
 }
 
+/**
+ * How the build counts a trail's climb (`distanceSmoothedClimb`), for a trail
+ * whose recorded heights carry noise that a plain sum would count as climb.
+ * Which trails need it, and how the figures were chosen, is in
+ * docs/architecture/trail-data.md ("Climb").
+ */
+export interface ClimbCountConfig {
+  /** Metres of track each height is averaged over before counting (0: none). */
+  smoothingMetres: number;
+  /** Rises and falls smaller than this many metres are not counted (0: count all). */
+  thresholdMetres: number;
+}
+
 export interface TrailConfig {
   id: string;
   name: string;
@@ -127,6 +140,8 @@ export interface TrailConfig {
   dedupeWaypoints?: boolean | { radiusMeters?: number };
   /** Max distance (meters) from track to match waypoints (default 500). */
   waypointMaxDistance?: number;
+  /** How climb is counted; absent: every step of the recorded heights is summed. */
+  climb?: ClimbCountConfig;
   waypointsFile?: string;
   climateFile?: string;
   climateLocations?: ClimateLocationConfig[];
@@ -294,12 +309,12 @@ export interface TrackPoint {
    * measured on the *full-resolution* track (the step into a route break is not
    * climbed, as for `TrackData.totalAscent`).
    *
-   * Only the phone's thinned copies carry this pair, written by
-   * `scripts/build-mobile-trails.ts`: summing point-to-point steps over a
-   * 5,000-point track loses most of its small climbs, so the climb over a span
-   * is read as the difference of its two ends instead. Absent — and not needed
-   * — wherever the points are full resolution, which is the generated web JSON
-   * and every imported trail.
+   * Every reader takes the climb over a span as the difference of its two
+   * ends. Carried wherever summing the point-to-point steps would give another
+   * figure than the trail's totals: the phone's thinned copies
+   * (`scripts/build-mobile-trails.ts`), imports, and built trails with a
+   * `climb` setting in `trail.json`. Absent on the generated web JSON of every
+   * other trail, whose full-resolution steps add up to the totals.
    */
   cumAscent?: number;
   /** Cumulative descent to this point, in metres. Present iff `cumAscent` is. */

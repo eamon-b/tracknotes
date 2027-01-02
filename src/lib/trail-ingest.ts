@@ -21,6 +21,7 @@ import {
   removeElevationSpikes,
   smoothElevation,
   cumulativeElevationChange,
+  distanceSmoothedClimb,
   GPX_OPTIMIZER_DEFAULTS,
 } from './gpx-optimizer';
 import { classifyTracks, combineTracksGeographically, concatenateStretches } from './track-classification';
@@ -33,6 +34,7 @@ import {
 } from './waypoint-dedupe';
 import type { CombineTracksWarning, GpxData, GpxPoint, StoreKind, TrackBreak, WaypointAccess } from './types';
 import type {
+  ClimbCountConfig,
   EnrichedWaypoint,
   KnownRetraceConfig,
   OffTrailWaypoint,
@@ -400,7 +402,7 @@ export function calculateAdaptiveTolerance(
  */
 function calculateRouteStats(
   points: { lat: number; lon: number; ele: number }[],
-  ascentThreshold?: number
+  countClimb?: ClimbCounter
 ): {
   distance: number;
   ascent: number;
@@ -420,8 +422,8 @@ function calculateRouteStats(
     else descent += Math.abs(elevDiff);
   }
 
-  if (ascentThreshold !== undefined && points.length > 0) {
-    const climb = cumulativeElevationChange(points, ascentThreshold);
+  if (countClimb && points.length > 0) {
+    const climb = countClimb(points);
     ascent = climb.ascent[climb.ascent.length - 1];
     descent = climb.descent[climb.descent.length - 1];
   }
@@ -1108,14 +1110,44 @@ export function findWaypointVisits(
 }
 
 /**
- * Running climb per track point, from `cumulativeElevationChange`. When given,
+ * Running climb per track point, from a {@link ClimbCounter}. When given,
  * a segment's ascent and descent are read off it instead of summing every step,
- * so the noise threshold an import applies to its totals applies to its
- * waypoints as well.
+ * so the noise threshold applied to the totals applies to the waypoints as
+ * well.
  */
 export interface ClimbLadder {
   ascent: number[];
   descent: number[];
+}
+
+/** Counts a line's climb some other way than summing every step. */
+export type ClimbCounter = (
+  points: readonly { lat: number; lon: number; ele: number }[],
+  breakStarts?: ReadonlySet<number>
+) => ClimbLadder;
+
+/**
+ * How this build counts climb, for the main route and every variant alike: an
+ * import's threshold (on heights `cleanElevation` has smoothed), else the
+ * trail's own `climb` setting, else undefined for the plain sum of every step.
+ */
+function climbCounter(
+  climb: ClimbCountConfig | undefined,
+  elevation: ElevationCleaningOptions | undefined
+): ClimbCounter | undefined {
+  const threshold = elevation?.ascentThreshold;
+  if (threshold !== undefined) {
+    return (points, breakStarts) => cumulativeElevationChange(points, threshold, breakStarts);
+  }
+  if (climb === undefined) return undefined;
+  for (const key of ['smoothingMetres', 'thresholdMetres'] as const) {
+    if (!Number.isFinite(climb[key]) || climb[key] < 0) {
+      throw new Error(
+        `trail.json climb.${key} must be a number of metres, 0 or more: got ${JSON.stringify(climb[key])}`
+      );
+    }
+  }
+  return (points, breakStarts) => distanceSmoothedClimb(points, climb, breakStarts);
 }
 
 /**
@@ -1527,7 +1559,7 @@ export function enrichVariantWaypoints(
   waypoints: TrailWaypoint[],
   access: ReadonlyMap<string, VariantAccess> = NO_VARIANT_ACCESS,
   warn: (message: string) => void = () => {},
-  ascentThreshold?: number
+  countClimb?: ClimbCounter
 ): RouteVariant[] {
   if (waypoints.length === 0) return variants;
 
@@ -1546,8 +1578,7 @@ export function enrichVariantWaypoints(
     const visits = findWaypointVisits(matched, variant.points, VARIANT_WAYPOINT_MAX_DISTANCE_METERS);
     if (visits.length === 0) return variant;
 
-    const climb =
-      ascentThreshold !== undefined ? cumulativeElevationChange(variant.points, ascentThreshold) : undefined;
+    const climb = countClimb?.(variant.points);
     const junctionKm = variant.startDistance ?? 0;
     const variantWaypoints: VariantWaypoint[] = [];
     let prevTrackIndex = 0;
@@ -1641,7 +1672,10 @@ function applyVariantAccess(
 /** Mints a stable id per source waypoint (registry-backed, or deterministic). */
 export type WaypointIdMinter = (waypoints: TrailWaypoint[], config: TrailConfig) => (string | undefined)[];
 
-/** Opt-in elevation cleaning. Off for the build script (output must not move). */
+/**
+ * Opt-in elevation cleaning, for imports: it rewrites the heights. The build
+ * script leaves them as recorded; its counterpart is `TrailConfig.climb`.
+ */
 export interface ElevationCleaningOptions {
   /** Interpolate barometric spikes before any ascent is accumulated. */
   removeSpikes?: boolean;
@@ -1900,8 +1934,8 @@ export function buildTrail(gpx: ParsedGpxResult, options: BuildTrailOptions): Pr
     config = options.finalizeConfig(config, mainRoutePoints);
   }
 
-  // Optional elevation cleaning. Off for the build script: turning it on moves
-  // every generated ascent figure, so it is opt-in for user imports only.
+  // Optional elevation cleaning, for user imports only: it rewrites the
+  // heights, where a built trail's `climb` setting only counts them.
   mainRoutePoints = cleanElevation(mainRoutePoints, options.elevation);
 
   // Calculate cumulative distance and elevation. The leg into the first point
@@ -1931,13 +1965,12 @@ export function buildTrail(gpx: ParsedGpxResult, options: BuildTrailOptions): Pr
     };
   });
 
-  // Noise-thresholded climb, when asked for. The waypoints' segment ascent and
-  // descent come from the same running count as the totals, so the last
-  // waypoint's running total never claims more climb than the whole trail.
-  const climb =
-    options.elevation?.ascentThreshold !== undefined
-      ? cumulativeElevationChange(points, options.elevation.ascentThreshold, breakStarts)
-      : undefined;
+  // Climb counted without the noise, for an import or a trail with a `climb`
+  // setting. The waypoints' segment ascent and descent come from the same
+  // running count as the totals, so the last waypoint's running total never
+  // claims more climb than the whole trail.
+  const countClimb = climbCounter(config.climb, options.elevation);
+  const climb = countClimb?.(points, breakStarts);
   if (climb) {
     totalAscent = climb.ascent[climb.ascent.length - 1] ?? 0;
     totalDescent = climb.descent[climb.descent.length - 1] ?? 0;
@@ -2022,15 +2055,15 @@ export function buildTrail(gpx: ParsedGpxResult, options: BuildTrailOptions): Pr
   }
   const unclassifiedWaypointCount = waypoints.filter(wp => !wp.type || wp.type === 'waypoint').length;
 
-  // With elevation cleaning on (imports), a variant's heights are cleaned and its
-  // climb counted as the main route's are, so the two can be compared.
+  // A variant's climb is counted as the main route's is (and on an import its
+  // heights are cleaned the same way), so the two can be compared.
   const buildVariant = (track: ParsedGpxTrack, type: RouteVariant['type']): RouteVariant => {
     const trackPoints3d = cleanElevation(track.points, options.elevation).map(p => ({
       lat: p.lat,
       lon: p.lon,
       ele: p.ele,
     }));
-    const stats = calculateRouteStats(trackPoints3d, options.elevation?.ascentThreshold);
+    const stats = calculateRouteStats(trackPoints3d, countClimb);
     return {
       name: track.name,
       type,
@@ -2219,11 +2252,11 @@ export function buildTrail(gpx: ParsedGpxResult, options: BuildTrailOptions): Pr
       waypoints,
       variantAccess,
       message => warn(`  Warning: ${message}`),
-      options.elevation?.ascentThreshold
+      countClimb
     )
   );
   const sideTripsWithWaypoints = dedupeVariants(
-    enrichVariantWaypoints(enrichedSideTrips, waypoints, undefined, undefined, options.elevation?.ascentThreshold)
+    enrichVariantWaypoints(enrichedSideTrips, waypoints, undefined, undefined, countClimb)
   );
 
   // Identify off-trail waypoints (not matched even at the increased threshold).
@@ -2442,10 +2475,10 @@ export function recomputeTrailElevation(trail: ProcessedTrail, options?: Elevati
  * `cumAscent`/`cumDescent` (whole metres, as `truncatePoint` stores them).
  * Every reader of a track's climb between two km — `calculateElevationBetween`,
  * the day calculator, the reversed first leg — prefers those fields to a sum of
- * the raw steps, so with them an imported trail's days add up to its header
- * total instead of counting every metre of GPS noise the threshold dropped.
- * Only runs when a caller asked for `ascentThreshold` (imports and elevation
- * backfill), so the curated build's output is untouched.
+ * the raw steps, so with them a trail's days add up to its header total
+ * instead of counting every metre of noise the count left out.
+ * Runs for imports, the elevation backfill, and built trails with a `climb`
+ * setting; any other trail's steps already add up to its totals.
  */
 function annotateClimb(points: TrackPoint[], climb: ClimbLadder): void {
   points.forEach((point, i) => {
