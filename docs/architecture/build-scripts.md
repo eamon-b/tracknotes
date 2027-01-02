@@ -332,6 +332,7 @@ keep this file in step with the code it describes.
   It publishes nothing.
   An order of 6.8 GB took 6 minutes to fetch and left 78 GB of the runner's disk free.
 - `cloud_info.py` - Each survey's density and datum, and the file arguments for `bush_map.py`, with `@epsg` on those in the other datum.
+  The ACT's files call their projection "user-defined", so it also reads the datum and zone keys and the names in the text; a file it cannot place is printed with what it says.
 - `join-bush-areas.sh <id> <section>...` - Joins sections into the trail's one area (`data/bush/<id>/`); then upload that and update the entry's rev and bounds.
   Where two sections meet, at the edge of a survey file, contours break for about 8 m.
   Sections must not overlap.
