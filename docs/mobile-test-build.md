@@ -173,6 +173,9 @@ It uses no EAS build, no secrets and no Apple account, and runs on GitHub's stan
   GitHub has an `xcode-27` runner too, but on 2027-01-02 four of five jobs asking for it were dropped after 15 minutes without one; the fifth compiled the simulator app with Xcode 27.1.
 - *Smoke* installs the simulator app on an iPhone and an iPad and runs `mobile/scripts/ios/smoke.sh`: it opens every main screen a `tracknotes://` link reaches, opens GPX and `.tracknotes.json` files, sets a location, puts an offline pack in place, and fails if the app dies, the log has a fatal error, or a screen is not what `mobile/scripts/ios/screen-rules.js` expects.
   Each screen must show phrases from its body (not just its title), have something drawn under the header, and show neither error boundary's message nor "Loading map"; a map must also have its tiles drawn.
+  A screen that is only waiting for the network (a map without tiles or still loading, or "Couldn't reach the server") is opened again after 30 seconds, at most twice, and at most six times in a run: a simulator sometimes takes minutes to check a server's certificate.
+  Nothing else gets a second chance: not a crash, a restart, an error message, an empty screen, or the offline map.
+  Each reopening is a `RETRY` line in the run's summary and a warning on the run, with the stalled picture kept as `<screen>-stalled-<n>.png`; a screen that often needs one has a fault to look for.
   The rules are plain JavaScript, so `npx jest scripts/ios` shows on any machine that each one fails on a bad screen; a new screen needs a rule there as well as a `check` line.
   The screenshots, the text read from them, and the app's log are the `smoke-iphone` and `smoke-ipad` artifacts.
 - Nothing taps the screen, so anything behind a button is unchecked. `?pane=elevation` and `?pane=list` on a guide link exist so the other two panes can be seen.
