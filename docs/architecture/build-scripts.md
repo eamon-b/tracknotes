@@ -350,8 +350,14 @@ keep this file in step with the code it describes.
   `royal-coast-track` (7856, the `PortHacking202106` tiles and the `PortHacking202004` ones `@28356`) and `three-capes` (7855, `SouthEast2011` `@28355`) used `--no-boulders --coast --route`.
   So did `great-north-walk` (7856), in three sections joined: 43 tiles within 500 m of the trail from `Sydney202005` and `Sydney202006` to km 60, then 35 from `Sydney202006`, `Sydney202008` and `Gosford202008`, then from km 110 to Newcastle 111 from `Gosford201409`, `Cessnock201409`, `Newcastle201409`, `Gosford201105` and `Gosford202008`, the last two sections built by *Bush map section*.
   Its northern part is 2 to 3 points a square metre, and `surveyed` is a span of years where an area's surveys differ.
+  `aawt` (7855) is two sections joined, both built by *Bush map section*: NSW's `Tantangara_202502` from km 591 to 638, and the ACT's `ACT2020` from there to the end.
+  Blank on the AAWT: Victoria, where no dense survey reaches the trail; Kosciuszko south of Tantangara, which has only the thin 2017 and 2018 "LID2" ones; and about km 616 to 620 and 625 to 631.
+  `heysen` (7854, `--undeclared 7854`) is four sections joined, all built by *Bush map section*: `SouthernFleurieuPeninsula2020` and `VictorHarbor2021` (km 0 to 83, `--coast`); `AdelaideMetro2026`, `MtBarker2026` and `MtBarker2021` (km 154 to 172 and 186 to 196); `AdelaideMetro2026`, `Gumeracha2021` and `CudleeCreek2020` (km 225 to 228 and 235 to 261); and `Nuriootpa2021` (km 320 to 360).
+  Two South Australian files state no projection, which stops a build that does not give `undeclared`; the rest of their surveys are 7854.
+  `CudleeCreek2020` was flown soon after the December 2019 fire, so its bush shows thinner than it is now, and a tall crop can show as very thick bush (a paddock near km 359).
+  ELVIS gives the licence on the icon beside each file, where an order's metadata may not state it.
   A trail has one area: to extend it, build the next section and join it on.
-  Boulders are left out of all four: at Nellies Glen nearly all the candidates there were tree and shrub returns, with no ground return under them.
+  Boulders are left out of all of these: at Nellies Glen nearly all the candidates there were tree and shrub returns, with no ground return under them.
 
 ## npm scripts with no script of their own
 

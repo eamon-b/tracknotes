@@ -118,6 +118,40 @@ export const BUSH_AREAS: readonly BushArea[] = [
       licenceUrl: 'https://creativecommons.org/licenses/by/3.0/au/',
     },
   },
+  {
+    // 500 m either side where there is dense LiDAR: Tantangara (NSW, 2025) for most of km 591 to 638, then the ACT (2020)
+    // to the end. Blank around km 616 to 620 and 625 to 631, and before km 591.
+    id: 'aawt',
+    rev: '5fad71bc0957',
+    trails: ['aawt'],
+    bounds: [148.545717, -35.809892, 149.07105, -35.526731],
+    surveyed: '2020–2025',
+    boulders: false,
+    credit: {
+      text: 'LiDAR: © Department of Customer Service (NSW Spatial Services) and © Australian Capital Territory and Aerometrex Limited, extracted 2 January 2027',
+      url: 'https://elevation.fsdf.org.au/',
+      // The ACT's is 4.0; ELVIS names no version for Tantangara.
+      licence: 'CC BY',
+      licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    },
+  },
+  {
+    // 500 m either side where there is dense LiDAR: km 0 to 83, 154 to 172, 186 to 196, 225 to 228, 235 to 261 and
+    // 320 to 360. Near Cudlee Creek (km 243) it was flown soon after the December 2019 fire.
+    id: 'heysen',
+    rev: '8900a459bd4b',
+    trails: ['heysen'],
+    bounds: [138.092173, -35.661268, 138.989426, -34.316337],
+    surveyed: '2020–2026',
+    boulders: false,
+    credit: {
+      text: 'LiDAR: © Government of South Australia, extracted 2 January 2027',
+      url: 'https://elevation.fsdf.org.au/',
+      // ELVIS names no version.
+      licence: 'CC BY',
+      licenceUrl: 'https://creativecommons.org/share-your-work/cclicenses/',
+    },
+  },
 ];
 
 /** The area on a trail, if one has been built. */
