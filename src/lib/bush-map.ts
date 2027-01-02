@@ -29,6 +29,14 @@ export interface BushArea {
 export const BUSH_MIN_ZOOM = 12;
 export const BUSH_MAX_ZOOM = 16;
 
+/** Said in place of a blank map while a whole trail is in view. */
+export const BUSH_ZOOM_HINT = 'Zoom in to see the bush map';
+
+/** Whether the bush map draws anything at a MapLibre zoom (Leaflet's is one more). */
+export function bushShowsAt(zoom: number): boolean {
+  return zoom >= BUSH_MIN_ZOOM;
+}
+
 /** The tiles' public home, in the R2 bucket (`scripts/upload-bush.sh`). */
 export const BUSH_TILES_URL = 'https://data.tracknotes.info/bush';
 

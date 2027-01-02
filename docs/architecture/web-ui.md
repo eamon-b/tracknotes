@@ -59,6 +59,7 @@ The Tracknotes basemap needs WebGL 2 (Safari 15 and later); a browser without it
   The hiker's pick is remembered per browser (`tracknotes:nz-base-layer` on a New Zealand trail, `tracknotes:base-layer` elsewhere), and a stored name the control does not offer falls back to the default.
   Two more entries are views of the same basemap (`BasemapView`): "LiDAR relief" everywhere and "Vegetation" on an Australian trail (`@lib/vegetation-cover` `isAustralianTrail`).
   A trail in `@lib/bush-map` `BUSH_AREAS` also offers "Bush map (LiDAR)", from tiles on `data.tracknotes.info`; it covers only the area processed, and the rest of the map shows relief.
+  Zoomed out past its tiles (a whole trail in view), its key's title says to zoom in.
   Each is its own GL layer with no canopy check, and shows a key at the bottom left saying what it draws and what it cannot (`VIEW_KEYS`; closed at first on a map under 500 px wide).
   If MapLibre cannot start, every view is dropped from the control together.
   The Tracknotes basemap is the `@lib/basemap-style` style (canopy topo in the light theme, night in the dark, re-set with `setStyle` on `onThemeChange`, so the Leaflet map is never rebuilt) drawn by MapLibre GL as one `@maplibre/maplibre-gl-leaflet` layer in the tile pane, under every Leaflet overlay.

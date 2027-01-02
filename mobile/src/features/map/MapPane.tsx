@@ -47,7 +47,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { isNewZealandTrail, nzIsland, nzTopo50Packs } from '@lib/nz-topo50';
-import { bushAreaFor } from '@lib/bush-map';
+import { BUSH_ZOOM_HINT, bushAreaFor, bushShowsAt } from '@lib/bush-map';
 import { isAustralianTrail } from '@lib/vegetation-cover';
 import { routeBreakStarts } from '@lib/route-breaks';
 import { useTheme } from '../../theme';
@@ -219,6 +219,8 @@ export function MapPane() {
   // happens. A downloaded Topo50 section is enough to mount offline.
   // An online view with no signal is the default map, pack and all.
   const planned = isOnlineView(picked) && online === false ? 'default' : picked;
+  // The bush map has no tiles for a whole trail at once: say so, or it looks broken.
+  const [belowBushZoom, setBelowBushZoom] = useState(false);
   const basePlan = useMemo(
     () => planBaseMap(download, planned, topo50Downloads),
     [download, planned, topo50Downloads],
@@ -755,6 +757,7 @@ export function MapPane() {
   const scaleBarRef = useRef<ScaleBarHandle>(null);
   const onCameraChange = useCallback((zoom: number, latitude: number) => {
     scaleBarRef.current?.update(zoom, latitude);
+    setBelowBushZoom(!bushShowsAt(zoom));
   }, []);
 
   useGuidePaneFocus('map', {
@@ -889,7 +892,9 @@ export function MapPane() {
                     ? basePlan.vectorPack
                       ? 'Offline maps ready'
                       : 'Offline NZ Topo50 ready'
-                    : 'Online'}
+                    : planned === 'bush' && belowBushZoom
+                      ? BUSH_ZOOM_HINT
+                      : 'Online'}
               </Text>
             </>
           )}

@@ -36,7 +36,7 @@ import {
   type BasemapTheme,
   type BasemapView,
 } from '@lib/basemap-style';
-import { bushAreaFor, bushSource, type BushArea } from '@lib/bush-map';
+import { BUSH_ZOOM_HINT, bushAreaFor, bushShowsAt, bushSource, type BushArea } from '@lib/bush-map';
 import { NZ_TOPO_50_SUBDOMAINS, nzTopo50TileUrl } from '@lib/nz-topo50';
 import { DEA_GREEN_COVER_SOURCE, GREEN_COVER_RAMP } from '@lib/vegetation-cover';
 import { onThemeChange } from '../theme';
@@ -133,8 +133,13 @@ const VIEW_KEYS: Partial<Record<BasemapView, string>> = {
     'Seen from above by satellite at 30 m, latest full year. It cannot see scrub under trees.',
 };
 
+/** The key's title, or why there is no bush to see. `zoom` is Leaflet's, one more than MapLibre's. */
+function bushKeyTitle(area: BushArea, zoom: number): string {
+  return bushShowsAt(zoom - 1) ? `Bush in ${area.surveyed}` : BUSH_ZOOM_HINT;
+}
+
 /** The bush map's key: its colours follow the theme, so each swatch carries both. */
-function bushKey(area: BushArea): string {
+function bushKey(area: BushArea, zoom: number): string {
   const swatch = (light: string, dark: string, label: string, mark = ''): string =>
     `<li><i class="${mark}" style="--key-light:${light};--key-dark:${dark}"></i>${label}</li>`;
   const clear = BUSH_CLASSES[1];
@@ -145,7 +150,7 @@ function bushKey(area: BushArea): string {
     ...(area.boulders ? [swatch(clear.light, clear.dark, 'Possible boulder', 'is-boulder')] : []),
   ].join('');
   return (
-    `<summary>Bush in ${area.surveyed}</summary><ul class="map-view-key-list">${swatches}</ul>` +
+    `<summary>${bushKeyTitle(area, zoom)}</summary><ul class="map-view-key-list">${swatches}</ul>` +
     `Worked out by computer from LiDAR and not checked on the ground. ${area.boulders ? 'Cliffs and boulders can be missing.' : 'Cliffs can be missing, and boulders are not shown.'} ` +
     'Vegetation has grown since.'
   );
@@ -321,13 +326,14 @@ function tracknotesLayer(
   const group = lf.layerGroup();
   const credits = compactAttribution(map);
   group.on('remove', credits.off);
-  const keyHtml = view === 'bush' && bushArea ? bushKey(bushArea) : VIEW_KEYS[view];
-  if (keyHtml) {
+  const shownBush = view === 'bush' ? bushArea : undefined;
+  const keyHtml = shownBush ? () => bushKey(shownBush, map.getZoom()) : () => VIEW_KEYS[view] ?? '';
+  if (shownBush || VIEW_KEYS[view]) {
     const key = new lf.Control({ position: 'bottomleft' });
     key.onAdd = () => {
       const el = document.createElement('details');
       el.className = 'map-view-key';
-      el.innerHTML = keyHtml;
+      el.innerHTML = keyHtml();
       el.open = map.getSize().x >= KEY_OPEN_MIN_WIDTH;
       lf.DomEvent.disableClickPropagation(el);
       return el;
@@ -336,6 +342,14 @@ function tracknotesLayer(
       if (!failed) key.addTo(map);
     });
     group.on('remove', () => key.remove());
+    if (shownBush) {
+      const retitle = (): void => {
+        const title = key.getContainer()?.querySelector('summary');
+        if (title) title.textContent = bushKeyTitle(shownBush, map.getZoom());
+      };
+      group.on('add', () => map.on('zoomend', retitle));
+      group.on('remove', () => map.off('zoomend', retitle));
+    }
   }
   let gl: Leaflet.MaplibreGL | null = null;
   let loading = false;
