@@ -2,9 +2,9 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { loadTrails, readSources, watchPlaces, watchTracks, type WatchedTrail } from './check-closures';
-import { findIssue, publish } from './lib/closure-issue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { check, loadTrails, readSources, watchPlaces, watchTracks, type WatchedTrail } from './check-closures';
+import { publish } from './lib/closure-issue';
 import {
   acceptResults,
   alertHash,
@@ -14,13 +14,24 @@ import {
   planIssue,
   quoted,
   readMarker,
+  plainText,
   reportMarkdown,
   type Baseline,
+  type Entries,
+  type Item,
+  type Report,
   type Results,
   type State,
 } from './lib/closure-report';
 import { datedSentence, trailSentences } from './lib/closure-sentences';
-import { parseAlertRows, parseApiTracks, type FetchDeps, type StatusRow, type XY } from './lib/closure-sources';
+import {
+  getJson,
+  parseAlertRows,
+  parseApiTracks,
+  type FetchDeps,
+  type StatusRow,
+  type XY,
+} from './lib/closure-sources';
 import { toNztm } from './lib/nztm';
 
 const TODAY = Date.UTC(2027, 0, 2);
@@ -113,6 +124,35 @@ describe('what is watched', () => {
     expect(entries['KEPLERTK-TK09']).toMatchObject({ nearby: true, status: 'CLSD' });
   });
 
+  it('takes a track that shares a few hundred metres with a route', () => {
+    // As the Ohinetonga Walk does with Te Araroa: about 280 m of 2.8 km, then away from it
+    const loop = [at(10, 1000), at(10, 1280), at(2500, 1280)];
+    expect(watchTracks([row('LOOP-TK01', 'CLSD', loop)], [trail({ flocIds: [] })])).toHaveProperty('LOOP-TK01');
+  });
+
+  it('keeps an accepted place when DOC closes it and draws it somewhere else', () => {
+    const was = { name: 'X', status: 'OPEN', trails: 'kepler' };
+    const moved = watchTracks([row('X-TK01', 'CLSD', [at(120, 0), at(120, 2000)])], [trail({ flocIds: [] })], {
+      'X-TK01': was,
+    });
+    expect(moved['X-TK01']).toMatchObject({ status: 'CLSD', trails: 'kepler', moved: true });
+    const hut = watchPlaces([row('H', 'CLSD', [at(450, 500)], 7)], 'hut', [trail()], { H: was });
+    expect(hut.entries.H).toMatchObject({ status: 'CLSD', trails: 'kepler' });
+    expect(hut.byAsset.get('7')).toEqual(['kepler']);
+  });
+
+  it('names a hut that has gone from the data', () => {
+    const was = { H: { name: 'Hut', status: 'OPEN', trails: 'kepler' } };
+    expect(watchPlaces([row('A', 'OPEN', [at(0, 0)], 1)], 'hut', [trail()], was).entries.H.status).toBe(MISSING);
+  });
+
+  it('keeps the closed one of two huts with one id, in either order', () => {
+    const rows = [row('H', 'CLSD', [at(0, 500)], 1), row('H', 'OPEN', [at(0, 500)], 1)];
+    for (const order of [rows, [...rows].reverse()]) {
+      expect(watchPlaces(order, 'hut', [trail()]).entries.H.status).toBe('CLSD + OPEN');
+    }
+  });
+
   it('names a track that has gone from the data, from the recipe or the baseline', () => {
     const accepted = { 'GONE-TK01': { name: 'Gone', status: 'OPEN', trails: 'te_araroa' } };
     const entries = watchTracks([row('X-TK01', 'OPEN', [at(0, 0), at(0, 900)])], [trail()], accepted);
@@ -159,7 +199,10 @@ describe('reading DOC', () => {
   const layers: Record<string, unknown[]> = {
     Tracks: [feature(1, 'KEPLERTK-TK01', 'OPEN', line)],
     Huts: [feature(1, 'KEPLERTK-HT01', 'OPEN', { x, y }, 77)],
-    Campsites: [feature(1, 'KEPLERTK-CS01', 'OPEN', { x, y }, 88)],
+    Campsites: [
+      feature(1, 'KEPLERTK-CS01', 'OPEN', { x, y }, 88),
+      feature(2, 'FAR-CS01', 'OPEN', { x: x + 50_000, y }, 5),
+    ],
   };
   const alert = { displayDate: '1 December 2026', heading: 'Bridge out', detail: '<p>Use the ford.</p>' };
   const api: Record<string, unknown> = {
@@ -172,6 +215,8 @@ describe('reading DOC', () => {
   interface Call {
     url: URL;
     headers: Record<string, string>;
+    redirect?: string;
+    signal?: AbortSignal;
   }
   /** DOC, with `broken` answering in place of a path that contains its key. */
   function doc(broken: Record<string, () => Response> = {}): FetchDeps & { calls: Call[] } {
@@ -182,16 +227,18 @@ describe('reading DOC', () => {
       const features = layers[url.pathname.match(/DOC_(\w+?)_Open_Data/)![1]];
       if (!url.pathname.endsWith('/query'))
         return Response.json({ editingInfo: { dataLastEditDate: 1_798_063_453_822 } });
-      return Response.json(url.searchParams.has('returnCountOnly') ? { count: features.length } : { features });
+      if (url.searchParams.has('returnCountOnly')) return Response.json({ count: features.length });
+      const [from, size] = ['resultOffset', 'resultRecordCount'].map(k => Number(url.searchParams.get(k)));
+      return Response.json({ features: features.slice(from, from + size) });
     };
     return {
       calls,
       cacheDir,
       sleep: async () => {},
       now: () => TODAY,
-      fetch: (async (input: string, init: { headers: Record<string, string> }) => {
+      fetch: (async (input: string, init: Omit<Call, 'url'>) => {
         const url = new URL(input);
-        calls.push({ url, headers: init.headers });
+        calls.push({ ...init, url });
         return answer(url);
       }) as unknown as typeof fetch,
     };
@@ -212,6 +259,116 @@ describe('reading DOC', () => {
     const results = await readSources([trail()], none, undefined, again);
     expect(results.tracks.state).toBe('read');
     expect(again.calls).toHaveLength(3);
+  });
+
+  it('downloads it again once its edit date moves', async () => {
+    await readSources([trail()], none, undefined, doc());
+    const meta = () => Response.json({ editingInfo: { dataLastEditDate: 1_799_000_000_000 } });
+    const again = doc({ 'DOC_Tracks_Open_Data/FeatureServer/0?f=json': meta });
+    await readSources([trail()], none, undefined, again);
+    expect(again.calls.filter(c => c.url.pathname.endsWith('/query')).map(c => c.url.pathname)).toEqual([
+      expect.stringContaining('DOC_Tracks'),
+      expect.stringContaining('DOC_Tracks'),
+    ]);
+  });
+
+  it('reads past the first page of a layer', async () => {
+    const before = layers.Tracks;
+    const filler = Array.from({ length: 2000 }, (_, i) =>
+      feature(i + 10, `FAR-TK${i}`, 'OPEN', { paths: [[at(90_000, 0), at(90_000, 9)]] })
+    );
+    layers.Tracks = [...filler, ...before];
+    const results = await readSources([trail()], none, undefined, doc());
+    layers.Tracks = before;
+    expect(results.tracks).toMatchObject({ entries: { 'KEPLERTK-TK01': { status: 'OPEN' } } });
+  });
+
+  it('follows no redirect, sets a time limit, and keeps the key out of every error', async () => {
+    const leak = () => {
+      throw new Error('request with x-api-key secret-key failed');
+    };
+    const deps = doc({ 'api.doc.govt.nz': leak });
+    const results = await readSources([trail()], none, 'secret-key', deps);
+    expect(results['hut-alerts'].state).toBe('failed');
+    expect(JSON.stringify(results)).not.toContain('secret-key');
+    for (const c of deps.calls) {
+      expect(c.redirect).toBe('error');
+      expect(c.signal).toBeInstanceOf(AbortSignal);
+    }
+  });
+
+  it('gives up on a DOC that hangs in time to report it', async () => {
+    let clock = TODAY;
+    const deps: FetchDeps = {
+      cacheDir,
+      now: () => clock,
+      sleep: async ms => void (clock += ms),
+      fetch: (async () => {
+        clock += 60_000;
+        throw new DOMException('', 'TimeoutError');
+      }) as unknown as typeof fetch,
+    };
+    const results = await readSources([trail()], none, 'k', deps);
+    expect(Object.values(results).every(r => r.state === 'failed')).toBe(true);
+    expect(results.tracks).toMatchObject({ reason: expect.stringContaining('out of time') });
+    expect(clock - TODAY).toBeLessThan(18 * 60_000);
+  });
+
+  it('allows a request no longer than its source has left', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    await getJson('https://api.doc.govt.nz/v2/huts/alerts', { ...doc(), deadline: TODAY + 5000 });
+    expect(timeout).toHaveBeenCalledWith(5000);
+    timeout.mockRestore();
+  });
+
+  it('reports an alert on a track DOC does not locate, rather than dropping it', async () => {
+    const places = Array.from({ length: 9 }, (_, i) => ({
+      assetId: `far-${i}`,
+      name: 'Far',
+      line: [[at(90_000, 0), at(90_000, 9)]],
+    }));
+    const lost = { assetId: 'lost', name: 'Lost Track', alerts: [{ ...alert, heading: 'CLOSED' }] };
+    const answers: Record<string, () => Response> = {
+      '/v1/tracks/alerts': () => Response.json([...places.map(p => ({ ...p, alerts: [] })), lost]),
+      '/v1/tracks?': () =>
+        Response.json([...(api['/v1/tracks'] as object[]), ...places, { assetId: 'lost', name: 'Lost Track' }]),
+    };
+    const results = await readSources([trail()], none, 'k', doc(answers));
+    const { report } = buildReport(results, none, [], { lastRead: {} }, options);
+    const text = report.items.find(i => i.source === 'track-alerts')?.text;
+    expect(text).toContain('does not locate, so possibly ours');
+    expect(text).toContain('Lost Track');
+  });
+
+  it("fails when most places with alerts are unknown to DOC's own lists", async () => {
+    const renumbered = () => Response.json([{ assetId: 9077, name: 'Luxmore Hut', alerts: [alert] }]);
+    const results = await readSources([trail()], none, 'k', doc({ '/v2/huts/alerts': renumbered }));
+    expect(results['hut-alerts']).toMatchObject({ state: 'failed', reason: expect.stringContaining('1 of the 1') });
+  });
+
+  it('keeps the alerts of an accepted API track that DOC draws somewhere else', async () => {
+    const first = await readSources([trail()], none, 'k', doc());
+    const accepted = acceptResults(none, first, 'now');
+    expect(accepted.sources['track-alerts']?.places).toEqual({ 'uuid-1': 'kepler' });
+    fs.rmSync(path.join(cacheDir, 'api-tracks.json'));
+    const away = [
+      { assetId: 'uuid-1', name: 'Kepler Track', line: [[at(900, 0), at(900, 2000)]] },
+      { assetId: 'uuid-2', name: 'Other', line: [[at(0, 0), at(0, 2000)]] },
+    ];
+    const then = await readSources([trail()], accepted, 'k', doc({ '/v1/tracks?': () => Response.json(away) }));
+    expect(Object.values((then['track-alerts'] as { entries: object }).entries)).toMatchObject([{ trails: 'kepler' }]);
+  });
+
+  it('tells the workflow when a source failed, and says the key is missing', async () => {
+    const said = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const env = { GITHUB_OUTPUT: path.join(cacheDir, 'output') };
+    const baselineFile = path.join(cacheDir, 'baseline.json');
+    await check([], env, doc(), baselineFile);
+    await check([], env, doc({ DOC_Huts: () => new Response('', { status: 500 }) }), baselineFile);
+    const text = said.mock.calls.flat().join('\n');
+    said.mockRestore();
+    expect(fs.readFileSync(env.GITHUB_OUTPUT, 'utf-8')).toBe('failed=false\nfailed=true\n');
+    expect(text).toContain("Hut alerts, DOC's API: **not checked** (`DOC_API_KEY` is not set); never read");
   });
 
   it('reads alerts for our places with the key, sent to DOC alone', async () => {
@@ -289,7 +446,7 @@ describe('reading DOC', () => {
 });
 
 const entry = (status: string, trails = 'kepler') => ({ name: 'Track', status, trails });
-const read = (entries: Record<string, ReturnType<typeof entry>> = {}) => ({
+const read = (entries: Entries = {}) => ({
   state: 'read' as const,
   readAt: '2027-01-02T00:00:00.000Z',
   entries,
@@ -350,6 +507,31 @@ describe('the comparison', () => {
     expect(gone.items[0].text).toContain('not proof that it is open');
   });
 
+  it('fails when a key that was used is gone, and not when there never was one', () => {
+    expect(report(results(), baseline({})).report.failed).toBe(false);
+    const used = results({ 'hut-alerts': read({ 'a:1': entry('Slip') }) });
+    const { state } = report(used, baseline({}));
+    const accepted = acceptResults(baseline({}), used, 'now');
+    for (const after of [report(results(), baseline({}), state), report(results(), accepted)]) {
+      expect(after.report.failed).toBe(true);
+      expect(reportMarkdown(after.report)).toContain('is not set, though these have been read with one before');
+    }
+  });
+
+  it('reports an accepted alert again once DOC places it on our trail, and not when it stops placing it', () => {
+    const placed = results({ 'track-alerts': read({ 'a:1': entry('Slip') }) });
+    const unplaced = results({ 'track-alerts': read({ 'a:1': { ...entry('Slip', ''), unplaced: true } }) });
+    expect(report(placed, acceptResults(baseline({}), unplaced, 'now')).report.items).toHaveLength(1);
+    expect(report(unplaced, acceptResults(baseline({}), placed, 'now')).report.items).toEqual([]);
+  });
+
+  it('lets a place leave the watch only by --accept, and only when it is listed open', () => {
+    const now = read({ A: { ...entry('OPEN'), moved: true }, B: { ...entry('CLSD'), moved: true } });
+    expect(Object.keys(acceptResults(baseline({}), results({ tracks: now }), 'now').sources.tracks!.entries)).toEqual([
+      'B',
+    ]);
+  });
+
   it('accepts only what was read, and writes a file that reads back', () => {
     const was = baseline({ A: entry('CLSD') });
     const next = acceptResults(
@@ -372,6 +554,18 @@ describe('fetched text in Markdown', () => {
     expect(text).toMatch(/^`[^`\n]*`$/);
     expect(text).not.toMatch(/@eamon|<|>|\u202e/);
     expect(readMarker(text)).toBeNull();
+  });
+
+  it('loses no text between a < and a > that are not a tag', () => {
+    const closed = 'Ford when <2 m. Track CLOSED. Bridge >3 m. If a <b CLOSED c> d';
+    expect(plainText(closed)).toBe(closed);
+    const wording = (detail: string) => alertHash({ heading: 'h', detail, displayDate: '' });
+    expect(wording(closed)).not.toBe(wording(closed.replace('CLOSED', 'open')));
+    expect(plainText('<p class="x">Slip<br/>at <a href=\'/y\'>km 3</a></p><!-- a\nb -->')).toBe('Slip at km 3');
+  });
+
+  it('cannot give the Actions runner a command', () => {
+    expect(quoted('see ##[add-mask]open and ##[error]x', 200)).not.toContain('##[');
   });
 
   it('is capped, and links only to our own https DOC pages', () => {
@@ -416,45 +610,109 @@ describe('the issue', () => {
     expect(planIssue(issue(body, false), closed('A', 'B'), 'run')).toMatchObject({
       action: 'update',
       reopen: true,
-      comment: expect.stringContaining('1 new'),
+      comments: [expect.stringContaining('1 new')],
     });
-    expect(planIssue(issue(body), closed(), 'run')).toMatchObject({ action: 'update', reopen: false, comment: null });
+    expect(planIssue(issue(body), closed(), 'run')).toMatchObject({ action: 'update', reopen: false, comments: [] });
   });
 
   it('does not take a failed read for a resolved finding', () => {
     const body = bodyOf(planIssue(null, closed('A'), 'run'));
     const failed = report(results({ tracks: { state: 'failed', reason: 'x' } }), was).report;
-    expect(planIssue(issue(body), failed, 'run').action).toBe('none');
+    const plan = planIssue(issue(body), failed, 'run');
+    // Silently: the body now says tracks were not checked
+    expect(plan).toMatchObject({ action: 'update', reopen: false, comments: [] });
+    expect(readMarker(bodyOf(plan))?.keys).toEqual(readMarker(body)?.keys);
+    expect(bodyOf(plan)).toContain('1 earlier finding(s) still stand but are not shown');
+    expect(planIssue(issue(bodyOf(plan)), failed, 'run').action).toBe('none');
   });
 
-  it('keeps its marker within the size GitHub takes', () => {
-    const long = Object.fromEntries(
-      Array.from({ length: 900 }, (_, i) => [`T${i}`, { ...entry('CLSD'), name: 'x'.repeat(300) }])
+  it('lists a finding again after the night its source and the cache were both lost', () => {
+    const night1 = bodyOf(planIssue(null, closed('A'), 'run'));
+    const hut = results({ tracks: { state: 'failed', reason: 'x' }, huts: read({ H: entry('CLSD') }) });
+    const night2 = bodyOf(planIssue(issue(night1), report(hut, was).report, 'run'));
+    const again = report(
+      results({ tracks: read({ A: entry('CLSD'), B: entry('OPEN') }), huts: read({ H: entry('CLSD') }) }),
+      was
+    ).report;
+    const plan = planIssue(issue(night2), again, 'run');
+    expect(plan).toMatchObject({ action: 'update', comments: [] });
+    expect(bodyOf(plan)).toContain('(`A`)');
+    expect(bodyOf(plan)).not.toContain('**not checked** (`x`)');
+    expect(planIssue(issue(bodyOf(plan)), again, 'run').action).toBe('none');
+  });
+
+  it('edits without a comment when only what it shows, or what was checked, is out of date', () => {
+    const shut = results({ tracks: read({ A: entry('CLSD'), B: entry('OPEN') }) });
+    const failed = results({ tracks: { state: 'failed', reason: 'x' } });
+    const first = report(shut, was);
+    const body = bodyOf(planIssue(null, first.report, 'run'));
+    // Its text is still on record, so only "what was checked" differs
+    const kept = report(failed, was, first.state).report;
+    const unread = planIssue(issue(body), kept, 'run');
+    expect(unread).toMatchObject({ action: 'update', comments: [], body: expect.stringContaining('(`A`)') });
+    // The source is unread both times, and only the finding's text comes back
+    const blank = bodyOf(planIssue(issue(body), report(failed, was).report, 'run'));
+    const back = planIssue(issue(blank), kept, 'run');
+    expect(back).toMatchObject({ action: 'update', comments: [], body: expect.stringContaining('(`A`)') });
+  });
+
+  const many = (n: number): Report => {
+    const entries = Object.fromEntries(
+      Array.from({ length: n }, (_, i) => [`T${i}`, { ...entry('CLSD'), name: `${'x'.repeat(110)}${i}` }])
     );
-    const body = bodyOf(planIssue(null, report(results({ tracks: read(long) }), was).report, 'run'));
-    expect(body.length).toBeLessThan(65_536);
-    expect(readMarker(body)?.tracks).toHaveLength(900);
-  });
+    return report(results({ tracks: read(entries) }), was).report;
+  };
 
-  it("takes only the workflow's own issue, and writes to no other", async () => {
-    const body = bodyOf(planIssue(null, closed('A'), 'run'));
+  /** GitHub holding one issue, written by the workflow. */
+  function fakeGitHub(user = 'github-actions[bot]', held: { body: string; open: boolean } | null = null) {
     const calls: string[] = [];
-    const github = {
+    const comments: string[] = [];
+    const answer = (method: string, url: URL, body: Record<string, string>) => {
+      calls.push(`${method} ${url.pathname}`);
+      if (method === 'GET') {
+        return held
+          ? [{ number: 5, state: held.open ? 'open' : 'closed', body: held.body, user: { login: user } }]
+          : [];
+      }
+      if (url.pathname.endsWith('/comments')) comments.push(body.body);
+      else held = { body: body.body, open: method === 'POST' || body.state === 'open' || held!.open };
+      return { number: 5 };
+    };
+    return {
+      calls,
+      comments,
+      body: () => held?.body ?? '',
       token: 't',
       repo: 'o/r',
-      fetch: (async (url: string, init: { method: string }) => {
-        calls.push(`${init.method} ${new URL(url).pathname}`);
-        return Response.json([
-          { number: 9, state: 'open', body, user: { login: 'someone' } },
-          { number: 5, state: 'closed', body, user: { login: 'github-actions[bot]' } },
-        ]);
-      }) as unknown as typeof fetch,
+      fetch: (async (url: string, init: { method: string; body?: string }) =>
+        Response.json(answer(init.method, new URL(url), JSON.parse(init.body ?? '{}')))) as unknown as typeof fetch,
     };
-    const found = await findIssue(github);
-    expect(found).toEqual({ number: 5, open: false, body });
-    expect(await publish(planIssue(found, closed('A', 'B'), 'run'), github)).toBe(
-      'Updated #5 and reopened it, with a comment.'
-    );
-    expect(calls.slice(1)).toEqual(['POST /repos/o/r/issues/5/comments', 'PATCH /repos/o/r/issues/5']);
+  }
+
+  it('acknowledges no finding it has not listed, however many there are', async () => {
+    const big = many(900);
+    const github = fakeGitHub();
+    await publish(big, github, 'run');
+    const written = [github.body(), ...github.comments];
+    for (const text of written) expect(text.length).toBeLessThan(65_536);
+    const keys = readMarker(github.body())!.keys.tracks;
+    const listed = (i: Item) => written.some(text => text.includes(`- ${i.text}`));
+    expect(keys).toHaveLength(900);
+    expect(big.items.filter(i => keys.includes(i.key) && !listed(i))).toEqual([]);
+    // And quiet the next night
+    expect(await publish(big, github, 'run')).toContain('No issue change');
+    // A body alone claims only what it lists, should the comments then fail
+    const alone = bodyOf(planIssue(null, big, 'run'));
+    for (const i of big.items)
+      expect(readMarker(alone)!.keys.tracks.includes(i.key)).toBe(alone.includes(`- ${i.text}`));
+  });
+
+  it("takes only the workflow's own issue, and comments before it edits", async () => {
+    const body = bodyOf(planIssue(null, closed('A'), 'run'));
+    const ours = fakeGitHub('github-actions[bot]', { body, open: false });
+    expect(await publish(closed('A', 'B'), ours, 'run')).toBe('Updated #5 and reopened it, with 1 comment(s).');
+    expect(ours.calls.slice(1)).toEqual(['POST /repos/o/r/issues/5/comments', 'PATCH /repos/o/r/issues/5']);
+    const theirs = fakeGitHub('someone', { body, open: true });
+    expect(await publish(closed('A'), theirs, 'run')).toBe('Created #5.');
   });
 });

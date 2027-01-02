@@ -101,7 +101,8 @@ Under `mobile/` the audit lists advisories whose only "fix" npm offers is an old
 It reads the open/closed status in DOC's open tracks, huts and campsites layers (no key) and, with the `DOC_API_KEY` secret, DOC's alerts.
 It sends DOC about six small requests a night, and downloads a layer again only once DOC has edited it (about weekly).
 
-- **The issue.** The first finding creates it, and a later run edits it, with a comment (the notification) only for findings it has not had.
+- **The issue.** The first finding creates it, and a later run edits it, with a comment only for findings it has not had.
+  The notification is GitHub's own, and the bot assigns and mentions nobody, so it reaches the maintainer only if they watch the repository (*Watch* → *All Activity*, or *Custom* → *Issues*).
   Closing it acknowledges what it lists: it is reopened only for something new, or when a dated sentence has gone unchecked for another review interval.
 - **Dealing with a finding.** Recheck it against its source and correct the trail text by hand.
   Then run `npm run check:closures -- --accept` and commit `data/closure-baseline.json`, so later runs compare with what DOC lists now.
@@ -110,7 +111,7 @@ It sends DOC about six small requests a night, and downloads a layer again only 
 - **Dated sentences** ("As of December 2026 …") are due 60 days after the date they give (`--review-days`; a bare month counts from its 1st), or on the day they name ("closed until March 2027").
   Updating the date in the text is what clears one.
 - **Not checked is not "no change".** A source that fails is reported as not checked, with the time it was last read, its earlier findings stand, and the run is red after the issue step.
-  Without the key the alerts are reported as not checked and the run stays green.
+  Without the key the alerts are reported as not checked and the run stays green, until they have once been read: after that a missing key turns the run red.
   The last-read times are kept in the Actions cache; if GitHub evicts it, the baseline's date is given instead.
 - **What it cannot see.** DOC's open data misses closures: it lists the Hump Ridge track as open while two of its viaducts are closed, and it can lag a reopening.
   No alert never means open.
@@ -119,7 +120,7 @@ It sends DOC about six small requests a night, and downloads a layer again only 
 To add DOC's alerts:
 
 1. Use a key from <https://api.doc.govt.nz> that is subscribed to the Tracks, Huts and Campsites APIs (the portal's *APIs* page, *Subscribe*).
-2. Settings → Secrets and variables → Actions → *New repository secret*, name `DOC_API_KEY`, or `gh secret set DOC_API_KEY`, which asks for the value.
+2. Settings → Environments → `closures` (the first run creates it, or *New environment*): set *Deployment branches and tags* to `main` only, no reviewers, and add the environment secret `DOC_API_KEY`.
 3. Actions → *Closure check* → *Run workflow*, and read the summary.
 
 The alert endpoints' shape was taken from public clients of the API, not tried with a key: the run fails, naming the field, if DOC answers anything else.
@@ -129,7 +130,7 @@ DOC says it will replace its API in the first quarter of 2027, which would turn 
 ## Setup
 
 The environments are under Settings → Environments, and the repository secrets under Settings → Secrets and variables → Actions.
-Restrict the *Deployment branches and tags* of `production`, `production-data`, `moderation` and `staging` to `main`, so no other branch's workflow can read their secrets;
+Restrict the *Deployment branches and tags* of `production`, `production-data`, `moderation`, `closures` and `staging` to `main`, so no other branch's workflow can read their secrets;
 PR branches still reach staging, because its deploy job runs on `main` (`staging` below).
 
 **`production`** (the workers and the contours site), no required reviewers:
@@ -157,11 +158,15 @@ PR branches still reach staging, because its deploy job runs on `main` (`staging
   Only the counts reach GitHub's runner, never post text, names or reports;
   `docs/privacy-policy.md` says so, so keep it in step if the check changes.
 
+**`closures`** (the nightly closure check only), no required reviewers:
+
+- `DOC_API_KEY` (optional): a DOC API key, for the alerts ("Closure check" above).
+  It is free and read-only, so little is at stake, but a repository secret is readable by every branch's workflows, and an environment costs one more setting, as for `moderation`.
+
 **Repository secrets** (no environment, so scheduled runs need no approval):
 
 - `CLOUDFLARE_ACCOUNT_ID`, for the R2 endpoint in *R2 cleanup*'s dry run.
 - `R2_READ_ACCESS_KEY_ID` and `R2_READ_SECRET_ACCESS_KEY`: an R2 API token's S3 keys with *Object Read only* on `tracknotes-data`, for that dry run.
-- `DOC_API_KEY` (optional): a DOC API key, for the alerts in *Closure check* ("Closure check" above).
 - `AUTOMATION_TOKEN` (optional): a fine-grained personal access token for this repository with *Contents* and *Pull requests* read and write. *Te Araroa data* pushes and opens its PR with it, so the PR runs CI. A PR opened with the workflow's own token runs no workflows, so without it the PR has no checks, and GitHub must be allowed to open it at all (Settings → Actions → General → *Allow GitHub Actions to create and approve pull requests*).
 
 **`staging`** (the staging comments API).

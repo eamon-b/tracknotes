@@ -50,6 +50,8 @@ export interface FetchDeps {
   /** Where unchanged layers and the API's track list are kept between runs. */
   cacheDir: string;
   now: () => number;
+  /** When to give up on the source being read, so that a hang at DOC still ends in a report. */
+  deadline?: number;
 }
 
 export const realDeps = (cacheDir: string): FetchDeps => ({
@@ -63,13 +65,16 @@ const USER_AGENT = 'trail-closure-check/1.0';
 /** Between requests to one host: a run makes about ten in all. */
 const PAUSE_MS = 1000;
 const ATTEMPTS = 4;
-const TIMEOUT_MS = 90_000;
+const TIMEOUT_MS = 60_000;
 
 /** GET JSON with retries on a network error, 429 or 5xx. Errors name the path and status, never a header or the body. */
 export async function getJson(url: string, deps: FetchDeps, headers: Record<string, string> = {}): Promise<unknown> {
   const where = new URL(url).pathname;
+  let last = '';
   for (let attempt = 1; ; attempt++) {
-    await deps.sleep(attempt === 1 ? PAUSE_MS : 5000 * 2 ** (attempt - 2));
+    const left = () => (deps.deadline ?? Infinity) - deps.now();
+    await deps.sleep(Math.min(attempt === 1 ? PAUSE_MS : 5000 * 2 ** (attempt - 2), Math.max(0, left())));
+    if (left() <= 0) throw new Error(`${where} was given up on, out of time${last ? `: it ${last}` : ''}`);
     let problem: string;
     let final = false;
     try {
@@ -77,7 +82,7 @@ export async function getJson(url: string, deps: FetchDeps, headers: Record<stri
         headers: { Accept: 'application/json', 'User-Agent': USER_AGENT, ...headers },
         // The key must never follow a redirect to another host.
         redirect: 'error',
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, left())),
       });
       if (res.ok) {
         const text = await res.text();
@@ -94,6 +99,7 @@ export async function getJson(url: string, deps: FetchDeps, headers: Record<stri
       problem = `could not be reached (${(err as Error).name})`;
     }
     if (final || attempt >= ATTEMPTS) throw new Error(`${where} ${problem}`);
+    last = problem;
   }
 }
 

@@ -22,7 +22,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
-import { findIssue, publish } from './lib/closure-issue.ts';
+import { publish } from './lib/closure-issue.ts';
 import {
   acceptResults,
   alertEntries,
@@ -34,6 +34,7 @@ import {
   sentencesMarkdown,
   type Baseline,
   type Entries,
+  type Entry,
   type Report,
   type Results,
   type SourceResult,
@@ -59,6 +60,8 @@ const CACHE = path.join(ROOT, '.cache/closure-check');
 const DEFAULT_REVIEW_DAYS = 60;
 /** As for a waypoint in a DOC recipe (`docPlaces.bufferM`). */
 const PLACE_M = 400;
+/** How long one source may take: six of them, all hanging, still leave the job's 20 minutes time to report. */
+const SOURCE_MS = 150_000;
 /** How far beside a route a track of the same DOC family is watched. */
 const NEARBY_M = 5000;
 
@@ -78,13 +81,17 @@ const family = (flocId: string) => flocId.replace(/-[^-]*$/, '');
  * The DOC tracks to watch: those a recipe names, those any route runs along,
  * and those of a recipe's own families beside the route, so that a closed part
  * we left out (Te Paki's eastern half) is seen to reopen. One DOC no longer
- * lists is an entry of its own, never a silent absence.
+ * lists is an entry of its own, never a silent absence, and an accepted one
+ * stays watched however DOC redraws it: a closure may come with a re-route.
  */
 export function watchTracks(rows: StatusRow[], trails: WatchedTrail[], accepted: Entries = {}): Entries {
   const lines = trails.map(t => ({ id: t.id, lines: routeLines(t.routes) }));
   const routes = new RouteIndex(lines);
   const region = new RouteIndex(lines, 1000);
-  const found = new Map<string, { name: string; statuses: Set<string>; on: Set<string>; beside: Set<string> }>();
+  const found = new Map<
+    string,
+    { name: string; statuses: Set<string>; on: Set<string>; beside: Set<string>; moved: boolean }
+  >();
   for (const row of rows) {
     const on = new Set(trails.filter(t => t.flocIds.includes(row.flocId)).map(t => t.id));
     for (const id of routes.along(row.lines)) on.add(id);
@@ -95,7 +102,13 @@ export function watchTracks(rows: StatusRow[], trails: WatchedTrail[], accepted:
       for (const t of kin) if (near.has(t.id)) beside.add(t.id);
     }
     // Several features can share an id: watch the id with every status it has.
-    const entry = found.get(row.flocId) ?? { name: row.name, statuses: new Set(), on: new Set(), beside: new Set() };
+    const entry = found.get(row.flocId) ?? {
+      name: row.name,
+      statuses: new Set(),
+      on: new Set(),
+      beside: new Set(),
+      moved: false,
+    };
     entry.statuses.add(row.status);
     on.forEach(id => entry.on.add(id));
     beside.forEach(id => entry.beside.add(id));
@@ -103,10 +116,17 @@ export function watchTracks(rows: StatusRow[], trails: WatchedTrail[], accepted:
   }
   const entries: Entries = {};
   for (const [flocId, f] of found) {
+    const before = accepted[flocId];
+    if (before && f.on.size === 0 && !(before.nearby && f.beside.size > 0)) {
+      f.moved = true;
+      for (const id of trailIds(before)) (before.nearby ? f.beside : f.on).add(id);
+    }
     if (f.on.size + f.beside.size === 0) continue;
-    const trailIds = [...(f.on.size > 0 ? f.on : f.beside)].sort().join(', ');
+    const on = [...(f.on.size > 0 ? f.on : f.beside)].sort().join(', ');
     const status = [...f.statuses].sort().join(' + ');
-    entries[flocId] = { name: f.name, status, trails: trailIds, ...(f.on.size === 0 ? { nearby: true as const } : {}) };
+    entries[flocId] = { name: f.name, status, trails: on };
+    if (f.on.size === 0) entries[flocId].nearby = true;
+    if (f.moved) entries[flocId].moved = true;
   }
   for (const trail of trails) {
     for (const flocId of trail.flocIds) {
@@ -118,6 +138,8 @@ export function watchTracks(rows: StatusRow[], trails: WatchedTrail[], accepted:
   }
   return { ...missing(accepted, new Set(found.keys())), ...entries };
 }
+
+const trailIds = (entry: Entry) => entry.trails.split(', ').filter(Boolean);
 
 /** Accepted places that DOC's layer no longer has at all. */
 function missing(accepted: Entries, listed: Set<string>): Entries {
@@ -140,13 +162,32 @@ export function watchPlaces(
       if (p.kind === kind) byAsset.set(p.assetId, [...(byAsset.get(p.assetId) ?? []), t.id]);
     }
   }
+  // Several rows can share an id: watch it with every status it has, as for tracks.
+  const statuses = new Map<string, Set<string>>();
+  for (const row of rows) statuses.set(row.flocId, (statuses.get(row.flocId) ?? new Set()).add(row.status));
+  const on = new Map<string, Set<string>>();
   for (const row of rows) {
-    const asset = row.assetId === null ? null : String(row.assetId);
-    const on = new Set([...routes.near(row.lines[0][0], PLACE_M), ...((asset && byAsset.get(asset)) || [])]);
-    if (on.size === 0) continue;
-    const trailIds = [...on].sort();
-    entries[row.flocId] = { name: row.name, status: row.status, trails: trailIds.join(', ') };
-    if (asset) byAsset.set(asset, trailIds);
+    const trailsHere = on.get(row.flocId) ?? new Set<string>();
+    for (const id of routes.near(row.lines[0][0], PLACE_M)) trailsHere.add(id);
+    if (row.assetId !== null) for (const id of byAsset.get(String(row.assetId)) ?? []) trailsHere.add(id);
+    on.set(row.flocId, trailsHere);
+  }
+  for (const row of rows) {
+    const here = [...(on.get(row.flocId) ?? [])].sort();
+    const before = accepted[row.flocId];
+    const ids = here.length > 0 || !before ? here : trailIds(before);
+    if (ids.length === 0) continue;
+    const status = [...(statuses.get(row.flocId) ?? [])].sort().join(' + ');
+    entries[row.flocId] = {
+      name: row.name,
+      status,
+      trails: ids.join(', '),
+      ...(here.length === 0 ? { moved: true } : {}),
+    };
+    if (row.assetId !== null) {
+      const asset = String(row.assetId);
+      byAsset.set(asset, [...new Set([...(byAsset.get(asset) ?? []), ...ids])].sort());
+    }
   }
   return { entries: { ...missing(accepted, new Set(rows.map(r => r.flocId))), ...entries }, byAsset };
 }
@@ -156,9 +197,11 @@ export async function readSources(
   trails: WatchedTrail[],
   baseline: Baseline,
   key: string | undefined,
-  deps: FetchDeps
+  base: FetchDeps
 ): Promise<Results> {
+  const deps = { ...base };
   const attempt = async (read: () => Promise<Omit<Extract<SourceResult, { state: 'read' }>, 'state' | 'readAt'>>) => {
+    deps.deadline = deps.now() + SOURCE_MS;
     try {
       const result = await read();
       return { state: 'read' as const, readAt: new Date(deps.now()).toISOString(), ...result };
@@ -167,7 +210,7 @@ export async function readSources(
     }
   };
   const ofDate = (editedAt: string) => `DOC's data of ${editedAt.slice(0, 10)}`;
-  const assets: Partial<Record<'hut' | 'campsite', Map<string, string[]>>> = {};
+  const assets: Partial<Record<'hut' | 'campsite', { watched: Map<string, string[]>; located: Set<string> }>> = {};
 
   const tracks = await attempt(async () => {
     const { rows, editedAt } = await readStatusLayer('tracks', deps);
@@ -178,7 +221,8 @@ export async function readSources(
       const layer = `${kind}s` as const;
       const { rows, editedAt } = await readStatusLayer(layer, deps);
       const { entries, byAsset } = watchPlaces(rows, kind, trails, baseline.sources[layer]?.entries);
-      assets[kind] = byAsset;
+      const located = new Set(rows.flatMap(r => (r.assetId === null ? [] : [String(r.assetId)])));
+      assets[kind] = { watched: byAsset, located };
       return { entries, note: ofDate(editedAt) };
     });
   const huts = await places('hut');
@@ -189,9 +233,9 @@ export async function readSources(
 
   const placeAlerts = (kind: 'hut' | 'campsite') =>
     attempt(async () => {
-      const watched = assets[kind];
-      if (!watched) throw new Error(`the open ${kind}s layer, which says which are ours, could not be read`);
-      return alertEntries(await readAlerts(`${kind}s`, key, deps), watched);
+      const places = assets[kind];
+      if (!places) throw new Error(`the open ${kind}s layer, which says which are ours, could not be read`);
+      return alertEntries(await readAlerts(`${kind}s`, key, deps), places.watched, places.located);
     });
   return {
     tracks,
@@ -204,11 +248,14 @@ export async function readSources(
       const watched = new Map(apiTracks.map(t => [t.assetId, routes.along(t.lines).sort()] as const));
       for (const [id, on] of watched) if (on.length === 0) watched.delete(id);
       if (watched.size === 0) throw new Error("none of DOC's API tracks lies on any of our routes");
-      // An alert on a track the list does not place could be ours: say so.
-      const placed = new Set(apiTracks.filter(t => t.lines.length > 0).map(t => t.assetId));
-      const unplaced = rows.filter(r => !placed.has(r.assetId)).length;
-      const note = `${watched.size} API tracks on our routes${unplaced > 0 ? `, ${unplaced} track(s) with alerts have no line to place them by` : ''}`;
-      return { ...alertEntries(rows, watched), note };
+      // As for the open layer: an accepted track stays ours however DOC redraws it.
+      for (const [id, on] of Object.entries(baseline.sources['track-alerts']?.places ?? {})) {
+        if (!watched.has(id)) watched.set(id, on.split(', '));
+      }
+      const located = new Set(apiTracks.filter(t => t.lines.length > 0).map(t => t.assetId));
+      const places = Object.fromEntries([...watched].sort().map(([id, on]) => [id, on.join(', ')]));
+      const found = alertEntries(rows, watched, located);
+      return { ...found, places, note: `${watched.size} API tracks on our routes` };
     }),
     'hut-alerts': await placeAlerts('hut'),
     'campsite-alerts': await placeAlerts('campsite'),
@@ -264,30 +311,35 @@ const EMPTY_BASELINE: Baseline = {
   sources: {},
 };
 
-async function check(args: string[]): Promise<void> {
+/** One run of the check. Where it reads and writes can be given, for its tests. */
+export async function check(
+  args: string[],
+  env: NodeJS.ProcessEnv = process.env,
+  deps: FetchDeps = realDeps(CACHE),
+  baselineFile = BASELINE
+): Promise<void> {
   const option = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
   const reviewDays = Number(option('--review-days') ?? DEFAULT_REVIEW_DAYS);
   if (!Number.isInteger(reviewDays) || reviewDays < 1) throw new Error('--review-days needs a whole number of days');
-  const deps = realDeps(CACHE);
   const now = new Date(deps.now()).toISOString();
   const { watched, sentences, links, count } = loadTrails(ROOT, deps.now(), reviewDays);
-  const baseline = fs.existsSync(BASELINE) ? readJson<Baseline>(BASELINE) : EMPTY_BASELINE;
-  const stateFile = path.join(CACHE, 'state.json');
+  const baseline = fs.existsSync(baselineFile) ? readJson<Baseline>(baselineFile) : EMPTY_BASELINE;
+  const stateFile = path.join(deps.cacheDir, 'state.json');
   const before = readCache<State>(stateFile) ?? { lastRead: {} };
 
-  const results = await readSources(watched, baseline, process.env.DOC_API_KEY?.trim() || undefined, deps);
+  const results = await readSources(watched, baseline, env.DOC_API_KEY?.trim() || undefined, deps);
   const { report, state } = buildReport(results, baseline, sentences, before, { checkedAt: now, reviewDays, links });
   writeCache(stateFile, state);
 
-  console.log(`## Closure check\n\n${reportMarkdown(report, 500)}\n`);
+  console.log(`## Closure check\n\n${reportMarkdown(report)}\n`);
   console.log(`${sentencesMarkdown(sentences)}\n\nSentences from all ${count} trails; due after ${reviewDays} days.`);
   const reportFile = option('--report');
   if (reportFile) fs.writeFileSync(reportFile, JSON.stringify(report));
   if (args.includes('--accept')) {
-    fs.writeFileSync(BASELINE, baselineJson(acceptResults(baseline, results, now)));
-    console.log(`\nWrote ${path.relative(ROOT, BASELINE)}.`);
+    fs.writeFileSync(baselineFile, baselineJson(acceptResults(baseline, results, now)));
+    console.log(`\nWrote ${path.relative(ROOT, baselineFile)}.`);
   }
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `failed=${report.failed}\n`);
+  if (env.GITHUB_OUTPUT) fs.appendFileSync(env.GITHUB_OUTPUT, `failed=${report.failed}\n`);
   // By hand, a source that could not be read is a failed command; the workflow fails after it has published.
   else if (report.failed) process.exitCode = 1;
 }
@@ -304,7 +356,7 @@ async function publishReport(file: string, dryRun: boolean): Promise<void> {
   }
   if (!token || !repo) throw new Error('--publish needs GITHUB_TOKEN and GITHUB_REPOSITORY');
   const github = { fetch: (...a: Parameters<typeof fetch>) => fetch(...a), token, repo };
-  console.log(await publish(planIssue(await findIssue(github), report, runUrl), github));
+  console.log(await publish(report, github, runUrl));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
