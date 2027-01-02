@@ -124,6 +124,29 @@ describe('what is watched', () => {
     expect(entries['KEPLERTK-TK09']).toMatchObject({ nearby: true, status: 'CLSD' });
   });
 
+  it('leaves out a track that only crosses a route, squarely or at a slant', () => {
+    // 100 m shared at a right angle, about 150 m at 40 degrees
+    const square = [at(-2000, 1000), at(2000, 1000)];
+    const slant = [
+      at(-2000, 1000 - 2000 * Math.tan((50 * Math.PI) / 180)),
+      at(2000, 1000 + 2000 * Math.tan((50 * Math.PI) / 180)),
+    ];
+    const long = [at(0, -9000), at(0, 9000)];
+    const route = trail({
+      flocIds: [],
+      routes: {
+        track: {
+          points: [
+            { lat: -45.08, lon: 173 },
+            { lat: -44.92, lon: 173 },
+          ],
+        },
+      },
+    });
+    expect(watchTracks([row('X', 'CLSD', square), row('Y', 'CLSD', slant)], [route])).toEqual({});
+    expect(watchTracks([row('Z', 'CLSD', long)], [route])).toHaveProperty('Z');
+  });
+
   it('takes a track that shares a few hundred metres with a route', () => {
     // As the Ohinetonga Walk does with Te Araroa: about 280 m of 2.8 km, then away from it
     const loop = [at(10, 1000), at(10, 1280), at(2500, 1280)];
@@ -297,6 +320,13 @@ describe('reading DOC', () => {
     }
   });
 
+  it.each([401, 403, 429, 503])('keeps the key out of an HTTP %s error', async status => {
+    const respond = () => new Response('secret-key', { status, statusText: 'secret-key' });
+    const results = await readSources([trail()], none, 'secret-key', doc({ 'api.doc.govt.nz': respond }));
+    expect(results['hut-alerts']).toEqual({ state: 'failed', reason: `/v2/huts/alerts answered HTTP ${status}` });
+    expect(JSON.stringify(results)).not.toContain('secret-key');
+  });
+
   it('gives up on a DOC that hangs in time to report it', async () => {
     let clock = TODAY;
     const deps: FetchDeps = {
@@ -338,6 +368,26 @@ describe('reading DOC', () => {
     const text = report.items.find(i => i.source === 'track-alerts')?.text;
     expect(text).toContain('does not locate, so possibly ours');
     expect(text).toContain('Lost Track');
+  });
+
+  it('does not take tracks listed without a line for unknown ones', async () => {
+    // Under a fifth of all tracks, but most of those with alerts
+    const far = Array.from({ length: 9 }, (_, i) => ({
+      assetId: `far-${i}`,
+      name: 'Far',
+      line: [[at(90_000, 0), at(90_000, 9)]],
+    }));
+    const bare = ['bare-1', 'bare-2'].map(assetId => ({ assetId, name: assetId }));
+    const answers: Record<string, () => Response> = {
+      '/v1/tracks/alerts': () => Response.json(bare.map(t => ({ ...t, alerts: [alert] }))),
+      '/v1/tracks?': () => Response.json([...(api['/v1/tracks'] as object[]), ...far, ...bare]),
+    };
+    const results = await readSources([trail()], none, 'k', doc(answers));
+    expect(results['track-alerts']).toMatchObject({ state: 'read' });
+    expect(Object.values((results['track-alerts'] as { entries: object }).entries)).toMatchObject([
+      { name: 'bare-1', unplaced: true },
+      { name: 'bare-2', unplaced: true },
+    ]);
   });
 
   it("fails when most places with alerts are unknown to DOC's own lists", async () => {
@@ -705,6 +755,68 @@ describe('the issue', () => {
     const alone = bodyOf(planIssue(null, big, 'run'));
     for (const i of big.items)
       expect(readMarker(alone)!.keys.tracks.includes(i.key)).toBe(alone.includes(`- ${i.text}`));
+  });
+
+  /** Every finding the issue claims, whose text is in neither its body now nor any comment. */
+  const unlisted = (r: Report, github: ReturnType<typeof fakeGitHub>) => {
+    const claimed = Object.values(readMarker(github.body())!.keys).flat();
+    const written = [github.body(), ...github.comments];
+    return r.items.filter(i => claimed.includes(i.key) && !written.some(text => text.includes(`- ${i.text}`)));
+  };
+
+  it('moves older findings a flood pushes out of the body into a comment, once', async () => {
+    const sentence = (i: number) => ({
+      trailId: 'kepler',
+      where: `Hut ${i}`,
+      text: `Closed ${i}.`,
+      checked: '2026-01-01',
+      ageDays: 366,
+      passed: null,
+      next: null,
+      overdue: 'age' as const,
+    });
+    const sentences = Array.from({ length: 10 }, (_, i) => sentence(i));
+    const night = (alerts: number) => {
+      const entries = Object.fromEntries(Array.from({ length: alerts }, (_, i) => [`a${i}:w${i}`, entry(`Slip ${i}`)]));
+      const details = Object.fromEntries(
+        Object.keys(entries).map((k, i) => [k, { heading: `Slip ${i}`, detail: 'x'.repeat(900), displayDate: '' }])
+      );
+      const r = results({ 'track-alerts': { ...read(entries), details } });
+      return buildReport(r, was, sentences, { lastRead: {} }, options).report;
+    };
+    const github = fakeGitHub();
+    await publish(night(0), github, 'run');
+    expect(github.comments).toEqual([]);
+    const flood = night(200);
+    await publish(flood, github, 'run');
+    expect(github.body()).toContain('more do not fit here**: they are in the comments below');
+    expect(unlisted(flood, github)).toEqual([]);
+    expect(github.comments.join()).toContain('10 reported earlier and still standing');
+    const before = github.comments.length;
+    expect(await publish(flood, github, 'run')).toContain('No issue change');
+    // One alert more or less does not post the older ones again
+    await publish(night(201), github, 'run');
+    expect(github.comments.slice(before).join()).not.toContain('reported earlier');
+    expect(unlisted(night(201), github)).toEqual([]);
+  });
+
+  it('posts nothing at all when there are too many findings for one issue', async () => {
+    const github = fakeGitHub();
+    for (let i = 0; i < 2; i++)
+      await expect(publish(many(2500), github, 'run')).rejects.toThrow('2500 findings are too many');
+    await publish(many(5), github, 'run');
+    const posted = github.calls.length;
+    for (let i = 0; i < 2; i++) await expect(publish(many(2500), github, 'run')).rejects.toThrow('nothing was posted');
+    expect(github.calls.slice(posted).every(c => c.startsWith('GET'))).toBe(true);
+    expect(github.comments).toEqual([]);
+  });
+
+  it('reads the marker of an issue written before comments were recorded', () => {
+    const body = bodyOf(planIssue(null, closed('A'), 'run'));
+    const old = body.replace('"commented":[],', '');
+    expect(old).not.toBe(body);
+    expect(readMarker(old)).toEqual(readMarker(body));
+    expect(planIssue(issue(old), closed('A'), 'run').action).toBe('none');
   });
 
   it("takes only the workflow's own issue, and comments before it edits", async () => {

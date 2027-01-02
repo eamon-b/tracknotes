@@ -115,6 +115,9 @@ It sends DOC about six small requests a night, and downloads a layer again only 
   The last-read times are kept in the Actions cache; if GitHub evicts it, the baseline's date is given instead.
 - **What it cannot see.** DOC's open data misses closures: it lists the Hump Ridge track as open while two of its viaducts are closed, and it can lag a reopening.
   No alert never means open.
+  Only what the baseline holds stays watched when DOC redraws it away from our route.
+  So a track DOC adds after the last `--accept`, or a finding not yet accepted, drops out if DOC then moves it: a finding leaves the issue without a comment, and a new track that closes and moves between two runs is never reported.
+  Accepting now and then, even with nothing to fix, keeps that gap small.
   For the trails outside DOC's network (Australia, the CDT, Shikoku, the Three Passes) it only ages our own sentences, and a closure written without a date is not seen at all.
 
 To add DOC's alerts:

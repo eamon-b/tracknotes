@@ -124,16 +124,18 @@ const MAX_UNKNOWN = 0.2;
 /**
  * The alerts on the places in `watched` (asset id to trails), keyed by place
  * and wording, and those on a place not in `located` (every id DOC's lists
- * locate), which could be ours and so are never dropped.
+ * locate), which could be ours and so are never dropped. Only ids not in
+ * `listed` (every id those lists have, located or not) say the ids changed.
  */
 export function alertEntries(
   rows: AlertRow[],
   watched: Map<string, string[]>,
-  located: Set<string>
+  located: Set<string>,
+  listed: Set<string> = located
 ): { entries: Entries; details: Record<string, DocAlert> } {
   const entries: Entries = {};
   const details: Record<string, DocAlert> = {};
-  const unknown = rows.filter(row => !located.has(row.assetId) && !watched.has(row.assetId)).length;
+  const unknown = rows.filter(row => !listed.has(row.assetId) && !watched.has(row.assetId)).length;
   if (unknown > rows.length * MAX_UNKNOWN) {
     throw new Error(`${unknown} of the ${rows.length} places with alerts are not in DOC's own list of places`);
   }
@@ -423,8 +425,10 @@ const MARKER = /<!-- closure-check (\{[^<>]*\}) -->\s*$/;
 export interface Marker {
   /** Every finding still standing that has been listed in the issue or a comment, by source. */
   keys: Record<string, string[]>;
-  /** Those of them the body does not list now. */
+  /** Those whose text is now in neither the body nor a comment: their source was not read. */
   hidden: string[];
+  /** Those whose text is in a comment. */
+  commented: string[];
   /** The sources the body says were not checked. */
   unread: string[];
 }
@@ -438,7 +442,12 @@ export function readMarker(body: string): Marker | null {
     const value = JSON.parse(m[1]) as Partial<Record<keyof Marker, unknown>>;
     if (typeof value.keys !== 'object' || value.keys === null) return null;
     const keys = Object.entries(value.keys).map(([k, v]) => [k, list(v)] as const);
-    return { keys: Object.fromEntries(keys), hidden: list(value.hidden), unread: list(value.unread) };
+    return {
+      keys: Object.fromEntries(keys),
+      hidden: list(value.hidden),
+      commented: list(value.commented),
+      unread: list(value.unread),
+    };
   } catch {
     return null;
   }
@@ -466,20 +475,39 @@ function fitting(items: Item[], room: number): Item[] {
   return items.filter(i => (used += i.text.length + 3) <= room);
 }
 
-/** The comments that announce new findings: every one the body has no room for, and the first of the rest. */
-function announcements(fresh: Item[], shown: Set<string>): string[] {
+/**
+ * The comments to post, and the keys of the findings in them: every finding the
+ * body has no room for that no comment has yet, whether new or pushed out of
+ * the body by newer ones, and the first of the new ones it does show.
+ */
+function announcements(
+  items: Item[],
+  had: Set<string>,
+  commented: Set<string>,
+  shown: Set<string>
+): { comments: string[]; listed: string[] } {
+  const fresh = items.filter(i => !had.has(i.key));
   const inBody = fresh.filter(i => shown.has(i.key));
-  let rest = [...fresh.filter(i => !shown.has(i.key)), ...inBody.slice(0, MAX_REPEATED)];
+  const noRoom = items.filter(i => !shown.has(i.key) && !commented.has(i.key));
+  const pushedOut = noRoom.filter(i => had.has(i.key));
   const more = inBody.length - MAX_REPEATED;
   const comments: string[] = [];
-  while (rest.length > 0) {
-    const page = fitting(rest, MAX_BODY - 500);
-    rest = rest.filter(i => !page.includes(i));
-    const head = comments.length === 0 ? `${fresh.length} new since this was last edited:` : 'Continued:';
-    const tail = rest.length === 0 && more > 0 ? [`- … and ${more} more, listed in the issue above.`] : [];
-    comments.push([head, '', ...page.map(i => `- ${i.text}`), ...tail].join('\n'));
-  }
-  return comments;
+  const post = (heading: string, list: Item[], last: string[] = []) => {
+    for (let rest = list; rest.length > 0;) {
+      const page = fitting(rest, MAX_BODY - 500);
+      rest = rest.slice(page.length);
+      const lines = [...page.map(i => `- ${i.text}`), ...(rest.length === 0 ? last : [])];
+      comments.push([heading, '', ...lines].join('\n'));
+    }
+  };
+  const announced = [...noRoom.filter(i => !had.has(i.key)), ...inBody.slice(0, MAX_REPEATED)];
+  const last = more > 0 ? [`- … and ${more} more, listed in the issue above.`] : [];
+  post(`${fresh.length} new since this was last edited:`, announced, last);
+  post(
+    `${pushedOut.length} reported earlier and still standing, which the issue above has no room for now:`,
+    pushedOut
+  );
+  return { comments, listed: [...announced, ...pushedOut].map(i => i.key) };
 }
 
 /**
@@ -492,7 +520,7 @@ function announcements(fresh: Item[], shown: Set<string>): string[] {
  * creating it, and the rest go into comments.
  */
 export function planIssue(existing: ExistingIssue | null, report: Report, runUrl: string): IssuePlan {
-  const had: Marker = (existing && readMarker(existing.body)) ?? { keys: {}, hidden: [], unread: [] };
+  const had: Marker = (existing && readMarker(existing.body)) ?? { keys: {}, hidden: [], commented: [], unread: [] };
   const hadKeys = new Set(Object.values(had.keys).flat());
   const fresh = report.items.filter(i => !hadKeys.has(i.key));
   const current = new Set(report.items.map(i => i.key));
@@ -509,10 +537,16 @@ export function planIssue(existing: ExistingIssue | null, report: Report, runUrl
   // Reported from a source not read this time, and no longer on record here: still standing, but without its text.
   const lost = report.unread.flatMap(id => (had.keys[id] ?? []).filter(key => !current.has(key)));
   const fixed = reportMarkdown(report, []).length + close.length + 1500 + 16 * (current.size + lost.length) * 2;
-  const shown = fitting(report.items, Math.max(0, MAX_BODY - fixed));
+  // Before anything is posted: an edit GitHub refused would leave its comments to be posted again each night.
+  if (fixed > MAX_BODY) {
+    throw new Error(
+      `${current.size + lost.length} findings are too many for one issue: nothing was posted, see the run summary`
+    );
+  }
+  const shown = fitting(report.items, MAX_BODY - fixed);
   const shownKeys = new Set(shown.map(i => i.key));
 
-  const marker: Marker = { keys: {}, hidden: [], unread: [...report.unread] };
+  const marker: Marker = { keys: {}, hidden: [], commented: [], unread: [...report.unread] };
   for (const id of [...SOURCE_IDS, 'sentences'] as const) {
     const items = report.items.filter(i => i.source === id && (existing || shownKeys.has(i.key))).map(i => i.key);
     const standing = id === 'sentences' || !report.unread.includes(id) ? [] : (had.keys[id] ?? []);
@@ -520,24 +554,28 @@ export function planIssue(existing: ExistingIssue | null, report: Report, runUrl
     if (keys.length > 0) marker.keys[id] = keys;
   }
   const keys = Object.values(marker.keys).flat();
-  marker.hidden = keys.filter(key => !shownKeys.has(key)).sort();
+  const { comments, listed } = announcements(report.items, hadKeys, new Set(had.commented), shownKeys);
+  const commented = new Set([...had.commented, ...(existing ? listed : [])]);
+  marker.commented = keys.filter(key => commented.has(key)).sort();
+  marker.hidden = keys.filter(key => !shownKeys.has(key) && !commented.has(key)).sort();
 
   if (!existing && report.items.length === 0) return { action: 'none', why: 'nothing to report' };
   const same = (a: string[], b: string[]) => a.length === b.length && a.every(v => b.includes(v));
-  if (existing && same(keys, [...hadKeys]) && same(marker.hidden, had.hidden) && same(marker.unread, had.unread)) {
+  const unchanged = same(keys, [...hadKeys]) && same(marker.hidden, had.hidden) && same(marker.unread, had.unread);
+  if (existing && unchanged && comments.length === 0) {
     return { action: 'none', why: `#${existing.number} already says it` };
   }
 
   const extra: string[] = [];
   const over = report.items.length - shown.length;
   if (over > 0) extra.push(`**${over} more do not fit here**: they are in the comments below.`);
-  if (lost.length > 0) {
+  if (marker.hidden.length > 0) {
     extra.push(
-      `**${lost.length} earlier finding(s) still stand but are not shown**: their source was not checked this time. See this issue's edit history; they return once it is read.`
+      `**${marker.hidden.length} earlier finding(s) still stand but are not shown**: their source was not checked this time. See this issue's edit history; they return once it is read.`
     );
   }
   const body = `${reportMarkdown(report, shown, extra)}\n${close}\n<!-- closure-check ${JSON.stringify(marker)} -->`;
   if (!existing) return { action: 'create', body };
   const reopen = !existing.open && fresh.length > 0;
-  return { action: 'update', number: existing.number, body, reopen, comments: announcements(fresh, shownKeys) };
+  return { action: 'update', number: existing.number, body, reopen, comments };
 }
