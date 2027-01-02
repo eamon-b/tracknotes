@@ -171,7 +171,9 @@ It uses no EAS build, no secrets and no Apple account, and runs on GitHub's stan
 - *Build* compiles the Release app twice: for the simulator, and for a phone, which is the compile a TestFlight build does, less the signing.
   They use Xcode 26; EAS builds Expo SDK 58 with Xcode 27.1.
   GitHub has an `xcode-27` runner too, but on 2027-01-02 four of five jobs asking for it were dropped after 15 minutes without one; the fifth compiled the simulator app with Xcode 27.1.
-- *Smoke* installs the simulator app on an iPhone and an iPad and runs `mobile/scripts/ios/smoke.sh`: it opens every main screen a `tracknotes://` link reaches, opens a GPX file, sets a location, puts an offline pack in place, and fails if the app dies, the log has a fatal error, or a screen lacks the text it should show.
+- *Smoke* installs the simulator app on an iPhone and an iPad and runs `mobile/scripts/ios/smoke.sh`: it opens every main screen a `tracknotes://` link reaches, opens GPX and `.tracknotes.json` files, sets a location, puts an offline pack in place, and fails if the app dies, the log has a fatal error, or a screen is not what `mobile/scripts/ios/screen-rules.js` expects.
+  Each screen must show phrases from its body (not just its title), have something drawn under the header, and show neither error boundary's message nor "Loading map"; a map must also have its tiles drawn.
+  The rules are plain JavaScript, so `npx jest scripts/ios` shows on any machine that each one fails on a bad screen; a new screen needs a rule there as well as a `check` line.
   The screenshots, the text read from them, and the app's log are the `smoke-iphone` and `smoke-ipad` artifacts.
 - Nothing taps the screen, so anything behind a button is unchecked. `?pane=elevation` and `?pane=list` on a guide link exist so the other two panes can be seen.
 - It reads from the production API and tile servers and writes to neither: the app registers a device only when a hiker first posts.
