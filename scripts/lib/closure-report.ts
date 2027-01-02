@@ -425,7 +425,7 @@ const MARKER = /<!-- closure-check (\{[^<>]*\}) -->\s*$/;
 export interface Marker {
   /** Every finding still standing that has been listed in the issue or a comment, by source. */
   keys: Record<string, string[]>;
-  /** Those whose text is now in neither the body nor a comment: their source was not read. */
+  /** Those whose text the body has lost, as their source was not read, or that are listed nowhere. */
   hidden: string[];
   /** Those whose text is in a comment. */
   commented: string[];
@@ -557,7 +557,7 @@ export function planIssue(existing: ExistingIssue | null, report: Report, runUrl
   const { comments, listed } = announcements(report.items, hadKeys, new Set(had.commented), shownKeys);
   const commented = new Set([...had.commented, ...(existing ? listed : [])]);
   marker.commented = keys.filter(key => commented.has(key)).sort();
-  marker.hidden = keys.filter(key => !shownKeys.has(key) && !commented.has(key)).sort();
+  marker.hidden = keys.filter(key => !current.has(key) || !(shownKeys.has(key) || commented.has(key))).sort();
 
   if (!existing && report.items.length === 0) return { action: 'none', why: 'nothing to report' };
   const same = (a: string[], b: string[]) => a.length === b.length && a.every(v => b.includes(v));
@@ -569,9 +569,9 @@ export function planIssue(existing: ExistingIssue | null, report: Report, runUrl
   const extra: string[] = [];
   const over = report.items.length - shown.length;
   if (over > 0) extra.push(`**${over} more do not fit here**: they are in the comments below.`);
-  if (marker.hidden.length > 0) {
+  if (lost.length > 0) {
     extra.push(
-      `**${marker.hidden.length} earlier finding(s) still stand but are not shown**: their source was not checked this time. See this issue's edit history; they return once it is read.`
+      `**${lost.length} earlier finding(s) still stand but are not shown**: their source was not checked this time. Some may be in the comments below, and all are in this issue's edit history; they return once it is read.`
     );
   }
   const body = `${reportMarkdown(report, shown, extra)}\n${close}\n<!-- closure-check ${JSON.stringify(marker)} -->`;

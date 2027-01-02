@@ -676,6 +676,27 @@ describe('the issue', () => {
     expect(planIssue(issue(bodyOf(plan)), failed, 'run').action).toBe('none');
   });
 
+  it('still says so of a finding that was announced in a comment', () => {
+    const night1 = bodyOf(planIssue(null, closed('A'), 'run'));
+    // A is open again, and B closes
+    const shut = report(results({ tracks: read({ A: entry('OPEN'), B: entry('CLSD') }) }), was);
+    const night2 = planIssue(issue(night1), shut.report, 'run');
+    expect(night2).toMatchObject({ comments: [expect.stringContaining('(`B`)')] });
+    // The cache is lost, and the tracks are not read
+    const unread = results({ tracks: { state: 'failed', reason: 'x' } });
+    const failed = report(unread, was).report;
+    const night3 = planIssue(issue(bodyOf(night2)), failed, 'run');
+    expect(night3).toMatchObject({ action: 'update', reopen: false, comments: [] });
+    expect(bodyOf(night3)).toContain('1 earlier finding(s) still stand but are not shown');
+    expect(planIssue(issue(bodyOf(night3)), failed, 'run').action).toBe('none');
+    // Its text comes back with the tracks, or with the cache alone
+    for (const back of [shut.report, report(unread, was, shut.state).report]) {
+      const night4 = planIssue(issue(bodyOf(night3)), back, 'run');
+      expect(night4).toMatchObject({ action: 'update', comments: [], body: expect.stringContaining('(`B`)') });
+      expect(bodyOf(night4)).not.toContain('still stand but are not shown');
+    }
+  });
+
   it('lists a finding again after the night its source and the cache were both lost', () => {
     const night1 = bodyOf(planIssue(null, closed('A'), 'run'));
     const hut = results({ tracks: { state: 'failed', reason: 'x' }, huts: read({ H: entry('CLSD') }) });
@@ -798,6 +819,18 @@ describe('the issue', () => {
     await publish(night(201), github, 'run');
     expect(github.comments.slice(before).join()).not.toContain('reported earlier');
     expect(unlisted(night(201), github)).toEqual([]);
+  });
+
+  it('posts what is listed nowhere though nothing is new, and does not reopen for it', async () => {
+    const big = many(900);
+    const github = fakeGitHub();
+    await publish(big, github, 'run');
+    // As if the comments had never been recorded
+    const body = github.body().replace(/"commented":\[[^\]]*\]/, '"commented":[]');
+    expect(readMarker(body)!.commented).toEqual([]);
+    const plan = planIssue(issue(body, false), big, 'run');
+    expect(plan).toMatchObject({ action: 'update', reopen: false });
+    expect(plan.action === 'update' && plan.comments.join()).toContain('reported earlier and still standing');
   });
 
   it('posts nothing at all when there are too many findings for one issue', async () => {
