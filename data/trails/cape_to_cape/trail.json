@@ -13,7 +13,7 @@
     "url": "https://theadventuregene.com/cape-to-cape-track-guide/",
     "linkText": "The Adventure Gene — Cape to Cape Track guide"
   },
-  "climb": { "smoothingMetres": 150, "thresholdMetres": 3 },
+  "climb": { "smoothingMetres": 150, "thresholdMetres": 2 },
   "direction": {
     "default": "NOBO",
     "reversed": "SOBO"

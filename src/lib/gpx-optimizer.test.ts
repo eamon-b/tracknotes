@@ -5,6 +5,7 @@ import {
   calculateElevationStats,
   cumulativeElevationChange,
   distanceSmoothedClimb,
+  wholeSwingClimb,
   douglasPeuckerIndices,
   perpendicularDistance,
   GPX_OPTIMIZER_DEFAULTS,
@@ -458,6 +459,56 @@ describe('cumulativeElevationChange', () => {
   });
 });
 
+describe('wholeSwingClimb', () => {
+  const total = (heights: number[], threshold: number) => {
+    const { ascent, descent } = wholeSwingClimb(heights, threshold);
+    return [ascent.at(-1), descent.at(-1)];
+  };
+
+  it('counts a swing from its low point to its high point, where the import count stops short', () => {
+    const heights = [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0, 1, 2, 3, 4, 5, 6, 7, 8];
+    expect(total(heights, 3)).toEqual([16, 8]);
+    expect(
+      calculateElevationStats(
+        heights.map(ele => ({ ele })),
+        3
+      )
+    ).toEqual({ gain: 12, loss: 6 });
+  });
+
+  it('ignores swings under the threshold, on the flat and inside a climb', () => {
+    expect(total([0, 2, 0, 2, 0, 2], 3)).toEqual([0, 0]);
+    expect(total([0, 5, 4, 10, 8, 20], 3)).toEqual([20, 0]);
+    // A dip that does reach it counts both ways.
+    expect(total([0, 10, 7, 20], 3)).toEqual([23, 3]);
+  });
+
+  it('runs up to each point, never falling, with the climb where it happens', () => {
+    expect(wholeSwingClimb([1, 0, 5, 4, 10, 2, 3], 3)).toEqual({
+      ascent: [0, 0, 5, 5, 10, 10, 10],
+      descent: [0, 0, 0, 0, 0, 8, 8],
+    });
+  });
+
+  it('climbs backwards what it descends forwards', () => {
+    let seed = 7;
+    let height = 100;
+    const walk = Array.from({ length: 2000 }, () => {
+      seed = (seed * 16807) % 2147483647;
+      return (height += (seed / 2147483647) * 4 - 2);
+    });
+    const [up, down] = total(walk, 3);
+    const [backUp, backDown] = total([...walk].reverse(), 3);
+    expect(backUp).toBeCloseTo(down!, 6);
+    expect(backDown).toBeCloseTo(up!, 6);
+  });
+
+  it('is every step with a threshold of 0, and nothing for no heights', () => {
+    expect(total([0, 1, 0, 1], 0)).toEqual([2, 1]);
+    expect(wholeSwingClimb([], 3)).toEqual({ ascent: [], descent: [] });
+  });
+});
+
 describe('distanceSmoothedClimb', () => {
   const METRES_PER_DEGREE = 111194.93;
   /** A due-north line with a point every `spacing` metres, its height from `ele(metres)`. */
@@ -468,7 +519,7 @@ describe('distanceSmoothedClimb', () => {
       ele: ele(i * spacing),
     }));
   const total = (climb: { ascent: number[]; descent: number[] }) => [climb.ascent.at(-1)!, climb.descent.at(-1)!];
-  const setting = { smoothingMetres: 150, thresholdMetres: 3 };
+  const setting = { smoothingMetres: 150, thresholdMetres: 2 };
 
   it('counts a steady climb in full, and none of the noise on it', () => {
     // 200 m up over 4 km, with ±4 m of jitter on alternate points.
@@ -515,10 +566,62 @@ describe('distanceSmoothedClimb', () => {
   });
 
   it('neither climbs nor averages across a route break', () => {
-    const near = line(600, 20, () => 10);
-    const far = line(600, 20, () => 500).map(p => ({ ...p, lat: p.lat - 1 }));
+    // Both stretches are climbing where they meet, so averaging over the gap would show.
+    const near = line(600, 20, m => m / 10);
+    const far = line(600, 20, m => 500 + m / 5).map(p => ({ ...p, lat: p.lat - 1 }));
     const climb = distanceSmoothedClimb([...near, ...far], setting, new Set([near.length]));
-    expect(total(climb)).toEqual([0, 0]);
+    const [first, second] = [near, far].map(stretch => distanceSmoothedClimb(stretch, setting));
+    expect(climb.ascent).toEqual([...first.ascent, ...second.ascent.map(m => m + first.ascent.at(-1)!)]);
+    expect(total(climb)[0]).toBeCloseTo(60 + 120, 5);
+    expect(total(climb)[1]).toBe(0);
+  });
+
+  it('shrinks the window at the ends, so the first and last heights count as recorded', () => {
+    // Flat, then 40 m up in the last 40 m, and the same at the start.
+    const points = line(1000, 20, m => (m <= 40 ? 40 - m : m >= 960 ? m - 960 : 0));
+    const climb = total(distanceSmoothedClimb(points, { smoothingMetres: 150, thresholdMetres: 0 }));
+    expect(climb[0]).toBeGreaterThan(33);
+    expect(climb[0]).toBeLessThanOrEqual(40);
+    // Climb less descent is the height between the two ends, exactly.
+    const rising = line(1000, 20, m => (m >= 960 ? m - 960 : 0));
+    const [up, down] = total(distanceSmoothedClimb(rising, { smoothingMetres: 150, thresholdMetres: 0 }));
+    expect(up - down).toBeCloseTo(40, 5);
+  });
+
+  it('averages over the metres it is given', () => {
+    // A mean over half a wavelength leaves 2/π of a sine, and one over a whole wavelength none of it.
+    const wave = line(9000, 5, m => 20 * Math.sin((2 * Math.PI * m) / 300));
+    const over = (smoothingMetres: number) =>
+      total(distanceSmoothedClimb(wave, { smoothingMetres, thresholdMetres: 0 }))[0];
+    expect(over(0)).toBeCloseTo(30 * 40, 0);
+    expect(Math.abs(over(150) / (30 * 40) - 2 / Math.PI)).toBeLessThan(0.02);
+    expect(over(300)).toBeLessThan(50);
+  });
+
+  it('removes noise from flat ground and keeps hills a few metres high, apart and together', () => {
+    // Repeatable noise of about ±2 m on points 20 m apart, over 10 km.
+    let seed = 1;
+    const noise = Array.from({ length: 501 }, () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed / 2147483647) * 4 - 2;
+    });
+    const count = (ele: (m: number) => number) => total(distanceSmoothedClimb(line(10000, 20, ele), setting))[0];
+    expect(
+      calculateElevationStats(
+        line(10000, 20, m => noise[m / 20]),
+        0
+      ).gain
+    ).toBeGreaterThan(300);
+    expect(count(m => noise[m / 20])).toBeLessThan(10);
+    for (const height of [5, 10, 50]) {
+      const hills = (m: number) => (height / 2) * (1 - Math.cos((2 * Math.PI * m) / 1000));
+      const real = 10 * height;
+      expect(count(hills) / real).toBeGreaterThan(0.95);
+      expect(count(hills) / real).toBeLessThanOrEqual(1);
+      const both = count(m => hills(m) + noise[m / 20]) / real;
+      expect(both).toBeGreaterThan(0.95);
+      expect(both).toBeLessThan(1.25);
+    }
   });
 
   it('copes with points on top of each other, and with no points', () => {

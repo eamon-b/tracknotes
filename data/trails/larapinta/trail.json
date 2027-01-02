@@ -21,7 +21,7 @@
       "fromKm": 215.83
     }
   ],
-  "climb": { "smoothingMetres": 150, "thresholdMetres": 3 },
+  "climb": { "smoothingMetres": 150, "thresholdMetres": 2 },
   "direction": {
     "default": "Westbound",
     "reversed": "Eastbound"

@@ -29,7 +29,6 @@
     "url": "https://discover.data.vic.gov.au/dataset/great-trails-victoria-great-south-west-walk",
     "linkText": "Great Trails Victoria – Great South West Walk"
   },
-  "climb": { "smoothingMetres": 0, "thresholdMetres": 3 },
   "direction": {
     "default": "Anticlockwise",
     "reversed": "Clockwise"

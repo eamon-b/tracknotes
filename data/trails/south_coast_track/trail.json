@@ -29,7 +29,6 @@
     "url": "https://www.thelist.tas.gov.au/app/content/data/geo-meta-data-record?detailRecordUID=1ab7e34f-811c-4521-a549-212f295acc97",
     "linkText": "LIST Transport Segments metadata"
   },
-  "climb": { "smoothingMetres": 0, "thresholdMetres": 3 },
   "direction": {
     "default": "Eastbound",
     "reversed": "Westbound"
