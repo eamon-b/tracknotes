@@ -16,6 +16,7 @@ import {
   readMarker,
   plainText,
   reportMarkdown,
+  sentenceItems,
   type Baseline,
   type Entries,
   type Item,
@@ -61,6 +62,59 @@ describe('dated sentences', () => {
   it('does not count a named day the sentence already looked past', () => {
     const text = 'Parking is limited until December 2026 (no end had been posted as of 31 December 2026).';
     expect(due(text)).toMatchObject({ checked: '2026-12-31', passed: null, overdue: null });
+  });
+
+  const day = (iso: string) => Date.parse(iso);
+  const dueFrom = (text: string, from: string, by: string) => {
+    expect(due(text, day(from) - 86_400_000), `${text} before ${from}`).toMatchObject({ overdue: null, next: from });
+    expect(due(text, day(from)), `${text} on ${from}`).toMatchObject({
+      passed: from,
+      overdue: 'named date',
+      ...JSON.parse(by),
+    });
+  };
+  const over = (month: string | null) => JSON.stringify({ monthOver: month });
+
+  it('is due on the 1st of an "until" month, and again when it is over', () => {
+    const text =
+      'As of December 2026 NSW National Parks list the caves reserve as closed for repairs until March 2027, with the track closed at its boundary.';
+    // Day by day, past the 60 days that make it due by age as well
+    const on = (iso: string) => due(text, day(iso));
+    expect(on('2027-01-29')).toMatchObject({ overdue: null, next: '2027-03-01' });
+    expect(on('2027-02-28')).toMatchObject({ overdue: 'age', next: '2027-03-01' });
+    expect(on('2027-03-01')).toMatchObject({ passed: '2027-03-01', monthOver: null, overdue: 'named date' });
+    expect(on('2027-03-31')).toMatchObject({ passed: '2027-03-01', monthOver: null, next: '2027-04-01' });
+    expect(on('2027-04-01')).toMatchObject({ passed: '2027-04-01', monthOver: '2027-03', next: null });
+    dueFrom('The track is closed until at least March 2027.', '2027-03-01', over(null));
+    dueFrom('The track is closed until early March 2027.', '2027-03-01', over(null));
+  });
+
+  it('is due only once the month is over when it says late in it', () => {
+    // Te Araroa's Parawai Lodge and Boielles Campsite
+    const text =
+      'DOC does not expect the road to reopen until later in January 2027 (alert last reviewed 21 December 2026).';
+    expect(due(text)).toMatchObject({ checked: '2026-12-21', passed: null, next: '2027-02-01', overdue: null });
+    dueFrom(text, '2027-02-01', over('2027-01'));
+    for (const late of ['late', 'late in', 'later in', 'the end of', 'end of', 'at least late', 'late-'])
+      dueFrom(`The hut is closed until ${late} January 2027.`.replace('- ', '-'), '2027-02-01', over('2027-01'));
+    dueFrom('The bridge is out, reopening at the end of 2027-01.', '2027-02-01', over('2027-01'));
+    dueFrom('As of December 2026 it is closed until late December 2026.', '2027-01-01', over('2026-12'));
+    dueFrom('Closed until the end of 10 January 2027.', '2027-01-10', over(null));
+    // "Late" in a month already past is history, not something to wait for
+    expect(due('The hut closed in late November 2026.')).toMatchObject({ passed: null, next: null });
+  });
+
+  it('is due when the month it was checked in is over', () => {
+    for (const month of ['later in January 2027', 'January 2027'])
+      dueFrom(
+        `As of 2 January 2027, a slip has closed Ōtaki Gorge Road, and DOC does not expect it to reopen until ${month}.`,
+        '2027-02-01',
+        over('2027-01')
+      );
+    // Written on the last day of the month, it has looked past it
+    const written = (on: number) => `As of ${on} January 2027 the road is closed until January 2027.`;
+    expect(due(written(30), day('2027-02-01'))).toMatchObject({ passed: '2027-02-01' });
+    expect(due(written(31), day('2027-02-01'))).toMatchObject({ passed: null, next: null, overdue: null });
   });
 
   it('leaves out history, opening hours and undated text', () => {
@@ -632,6 +686,103 @@ describe('fetched text in Markdown', () => {
     expect(build('https://www.doc.govt.nz/kepler/')).toContain('[Kepler](https://www.doc.govt.nz/kepler/)');
     expect(build('http://www.doc.govt.nz/kepler/')).not.toContain('](');
     expect(build('https://www.doc.govt.nz.evil.example/')).not.toContain('](');
+  });
+});
+
+describe('a dated sentence in the issue', () => {
+  const baseline: Baseline = { note: '', sources: {} };
+  const on = (text: string, today: string) => {
+    const waypoints = [{ name: 'Parawai Lodge', description: text }];
+    const sentences = trailSentences({ config: { id: 'te_araroa' }, waypoints }, Date.parse(today), 60);
+    return buildReport(results(), baseline, sentences, { lastRead: {} }, options).report;
+  };
+  const plan = (body: string, report: Report, open = false) => planIssue({ number: 5, open, body }, report, 'run');
+
+  it('is announced on the 1st and once more when the month is over', () => {
+    const text = 'The road is closed until March 2027.';
+    const first = planIssue(null, on(text, '2027-03-01'), 'run');
+    const body = first.action === 'create' ? first.body : '';
+    expect(body).toContain('it names 2027-03-01, which has come');
+    // Closed by hand: that holds until the month ends
+    expect(plan(body, on(text, '2027-03-31')).action).toBe('none');
+    const second = plan(body, on(text, '2027-04-01'));
+    expect(second).toMatchObject({
+      reopen: true,
+      comments: [expect.stringContaining('it names 2027-03, which is over')],
+    });
+    const after = second.action === 'update' ? second.body : '';
+    expect(plan(after, on(text, '2027-06-01')).action).toBe('none');
+  });
+
+  it('keeps the key it had before month ends counted', () => {
+    // As written to #478's marker by the first version: an acknowledged finding must not come back as new
+    const on478 = [
+      [
+        'a5bd38cb813b',
+        'cdt',
+        'Two Medicine',
+        'The front-country campground was closed for construction in 2026 with a temporary backcountry site in its place, per the NPS - check before relying on camping here. 0.1 mi off trail along the trail. Checked 2026-09.',
+      ],
+      [
+        'eeafd1b067af',
+        'cdt',
+        'Pie Town',
+        "The Toaster House, the donation-based hiker house on the corner, is in dispute between sources: a 2024 write-up says it has closed, while 2026 accounts describe it as still open, run by Nita Larronde's children since her death in 2023. Checked 2026-09.",
+      ],
+      [
+        'c7d801d27b8a',
+        'hump_ridge',
+        'Trail description',
+        "DOC closed the Percy Burn and Edwin Burn viaducts in February 2026 for structural deterioration, and the Trust's notice (last reviewed September 2026) says not to cross them: walkers bypass each on an existing alternative track, at the Edwin Burn by a 58 m swing bridge.",
+      ],
+      [
+        'f050785717d0',
+        'hump_ridge',
+        'Edwin Burn Viaduct',
+        'Historic timber tramway viaduct, closed by DOC in February 2026 for structural deterioration: do not cross it.',
+      ],
+      [
+        '1e6ac6fe00a8',
+        'hump_ridge',
+        'Percy Burn Viaduct',
+        'Historic timber tramway viaduct, closed by DOC in February 2026 for structural deterioration: do not cross it.',
+      ],
+      [
+        '350638b33b74',
+        'hump_ridge',
+        'Sand Hill Viaduct',
+        'Historic tramway viaduct on the old Port Craig tramline, open as of April 2026.',
+      ],
+      [
+        '2648998eb213',
+        'shikoku',
+        'No.12 Shosanji',
+        'The temple lodging (shukubo) is closed, confirmed by phone in Sep 2026; camping on the grounds is not permitted.',
+      ],
+      [
+        'eef2e43c27dc',
+        'shikoku',
+        'Sudachi-an',
+        'Pilgrim inn お宿すだち庵 at Nabeiwa, on the route 2.7 km below Temple 12 - the only open lodging between Fujiidera and Kamiyama since the Shosanji shukubo and Nabeiwa-so closed. ¥4,900 room only, ¥5,900 with breakfast, ¥6,900 with dinner, ¥7,900 with both (Oct 2026); cash only.',
+      ],
+      ['4360e5954b2e', 'shikoku', 'Tamagatoge Rest Stop', 'Water tap (working Nov 2025); toilet closed.'],
+      [
+        '59090cf49881',
+        'te_paki',
+        'Trail description',
+        "The eastern half, Kapowairua (Spirits Bay) to Pandora, Tapotupotu Bay and Cape Reinga, is not mapped here: DOC's track data and its alert (last reviewed September 2026) list it as closed, as is the Pandora campsite, after storm damage in 2023, so check DOC before planning to walk it; the campgrounds at Kapowairua and Tapotupotu are reached by road.",
+      ],
+    ];
+    for (const [id, trailId, name, description] of on478) {
+      const sentences = trailSentences({ config: { id: trailId }, waypoints: [{ name, description }] }, TODAY, 60);
+      expect(
+        sentenceItems(sentences, 60, {}).map(i => i.key),
+        name
+      ).toEqual([id]);
+    }
+    // And one due by the month it names
+    const key = (text: string, today: string) => on(text, today).items.map(i => i.key);
+    expect(key('The road is closed until March 2027.', '2027-03-01')).toEqual(['4507f40d8db3']);
   });
 });
 

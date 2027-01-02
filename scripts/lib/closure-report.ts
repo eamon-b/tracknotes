@@ -267,7 +267,11 @@ export function sentenceItems(
     .filter(s => s.overdue)
     .map(s => {
       const named = s.overdue === 'named date';
-      const why = named ? `it names ${s.passed}, which has come` : `last dated ${s.checked}, ${s.ageDays} days ago`;
+      const why = !named
+        ? `last dated ${s.checked}, ${s.ageDays} days ago`
+        : s.monthOver
+          ? `it names ${s.monthOver}, which is over`
+          : `it names ${s.passed}, which has come`;
       const round = named ? s.passed : Math.floor((s.ageDays ?? 0) / reviewDays);
       return {
         key: hash(`sentence\n${s.trailId}\n${s.where}\n${s.text}\n${round}`),
@@ -411,7 +415,7 @@ export function sentencesMarkdown(sentences: DatedSentence[]): string {
     '',
     ...rows.map(s => {
       const age = s.ageDays === null ? 'no date it was checked' : `${s.ageDays} days (${s.checked})`;
-      const next = s.next ? `, names ${s.next}` : '';
+      const next = s.next ? `, next due by its own dates ${s.next}` : '';
       const due = s.overdue ? ', **due**' : '';
       return `- ${s.trailId}, ${quoted(s.where, 80)}: ${age}${next}${due}. ${quoted(s.text, 160)}`;
     }),
