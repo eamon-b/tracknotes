@@ -44,6 +44,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "build:mobile-trails": "tsx scripts/build-mobile-trails.ts",
+    "check:closures": "node scripts/check-closures.ts",
     "check:data-unchanged": "tsx scripts/check-data-unchanged.ts",
     "publish:trail-data": "tsx scripts/publish-trail-data.ts",
     "build:region-shapes": "tsx scripts/build-region-shapes.ts",

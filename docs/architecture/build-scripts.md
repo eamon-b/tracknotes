@@ -292,6 +292,16 @@ keep this file in step with the code it describes.
 - `moderation-queue.ts` - Reports how many reported or flagged comments and shared waypoints are waiting for an admin (`needsAttention`, `@lib/moderation-attention`, the moderation page's own rule), read from the comments API's counts-only route (`GET /v1/admin/moderation/counts`) with its read-only token in `$TRACKNOTES_MODERATION_COUNTS_TOKEN`, never the admin token; prints counts only, and only counts reach it.
   Runs as `node scripts/moderation-queue.ts` with no `npm ci` (Node's type stripping, built-ins and `src/lib` types by `.ts` path only), so no installed package runs beside the token.
   Run daily by *Moderation queue*, which fails while any wait (the failed-run email is the alert)
+- `check-closures.ts` - `npm run check:closures`: reports what DOC lists differently from `data/closure-baseline.json` for the tracks, huts and campsites on our New Zealand trails, and every trail's dated closure sentences by age.
+  Run nightly by *Closure check*, which keeps one GitHub issue with `--publish` (`docs/deploys.md`, "Closure check"); `--accept` rewrites the baseline, and `--publish <report> --dry-run` prints the issue.
+  It never writes trail data, and like `moderation-queue.ts` runs on Node's type stripping with no `npm ci`, so everything it imports is by `.ts` path and uses erasable types only.
+  A track is watched when a recipe names it (`doc-source.json`), when 500 m or half of it runs within 50 m of a route, or when it is of a recipe's own DOC family within 5 km ("beside the route", so Te Paki's closed half is seen to reopen); a hut or campsite, within 400 m of a route or in `doc-api.json`.
+  `lib/closure-sources.ts` reads DOC, and every read returns everything or throws (a count that does not match, an empty list, an unknown shape);
+  `lib/closure-routes.ts` places DOC's features on our routes;
+  `lib/closure-sentences.ts` finds and dates the sentences, from the committed bundles in `mobile/assets/trails/`;
+  `lib/closure-report.ts` compares, writes the Markdown and decides what to do with the issue, and `lib/closure-issue.ts` does it.
+  Fetched text goes into Markdown only through `quoted` (a code span, stripped and capped), and links come from our own `dataSource.url`, never from an answer.
+  An API track's id is not the open data's, so its alerts are placed by its line
 - `probe-comments-api.sh` - `scripts/probe-comments-api.sh [base-url]`: checks the deployed comments API answers `/health` and one route from each migration that added routes with the status it gives once deployed, retrying for a minute; exits 1 on any miss.
   Run by *Deploy comments API* after each deploy, and by hand before a build (`docs/mobile-test-build.md`).
 - `measure-community-poi-cpu.ts` - `npx tsx scripts/measure-community-poi-cpu.ts [trail-id...]` (after `build:trails`): times each CPU step of the comments API's community-route POI enrichment on bundled trails standing in for community routes, with their real POIs and a synthetic answer at the enrichment's cap — the numbers to weigh against the Workers plan's CPU limit (`workers.md`, "community route POIs").

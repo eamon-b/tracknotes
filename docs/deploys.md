@@ -85,6 +85,7 @@ A failed scheduled run emails whoever last changed its schedule, so a red run is
 | Workflow | When | Does | Needs a person when |
 | --- | --- | --- | --- |
 | `moderation-queue.yml` | daily | counts the reported or flagged posts waiting for an admin (`scripts/moderation-queue.ts`, the rule the moderation page highlights with, `@lib/moderation-attention`), and fails while any wait, so the alert is GitHub's failed-run email (private: the repository and its issues are public, so it posts nowhere, and its summary has counts only). It reads the comments API's counts-only route (`GET /v1/admin/moderation/counts`) with its own read-only token, never the admin token, installs nothing (`node scripts/moderation-queue.ts`, on Node's type stripping), and its token sits in its own `moderation` environment | it is red: decide them on the moderation page |
+| `closure-check.yml` | nightly | compares what DOC lists for the tracks, huts and campsites on our New Zealand trails with `data/closure-baseline.json`, and lists the dated closure sentences of every trail (`scripts/check-closures.ts`); on a new finding it creates or updates the one issue *Trail closures to recheck*, and it changes nothing else ("Closure check" below) | the issue has something new: recheck each finding against its source. It is red: a source could not be read, so it was not checked |
 | `te-araroa-data.yml` | weekly, Tuesday | when te-araroa-data's `main` has moved past the commit `package-lock.json` pins, runs `npm update te-araroa-data` and the trail rebuild, and opens or updates a PR from `automation/te-araroa-data`. It does nothing while that branch already takes the latest build, and fails rather than overwrite a commit someone else added to the branch. Its token is used for the push alone, never stored in the checkout | the PR is open: review the rebuilt Te Araroa data, add the `data/waypoint-ids.json` migration if upstream changed a waypoint's `type`, and merge it (*Publish trail data* follows) |
 | `r2-cleanup.yml` | weekly, Thursday | dry runs of `cleanup:tiles` (superseded pack files) and `cleanup:tiles -- --trail-data` (superseded trail files), listed in the summary | to delete: *Run workflow* with `delete` ticked, which deletes with no further approval; the delete job shares *Publish trail data*'s `publish-trail-data` concurrency group, so it never runs alongside a publish (a queued publish waits behind it, and the other way round). It re-plans against the bucket before deleting, and re-reads the live catalog before each trail file, keeping one a publish has meanwhile listed again |
 | `tile-packs.yml` | weekly, Monday (and when the bundled trail list changes) | `npm run check:tile-packs` on a change: every bundled trail has a good offline pack on the tile host, and so does every NZ Topo50 pack once uploaded; the weekly run is every check in `e2e-tile-check.mjs` (also the contour Worker's `/health`, z14/z15 tiles and the `contours` alias), and checks the published over-the-air trail data matches `main` | it is red: a pack is missing or bad (`build:tiles`, `upload:tiles`; Topo50: `docs/topo50-packs.md`), the contour Worker or an archive is unhealthy (`contours/README.md`), or a trail-data change reached `main` unpublished (`docs/trail-data-updates.md`) |
@@ -93,6 +94,37 @@ A failed scheduled run emails whoever last changed its schedule, so a red run is
 Dependabot (`.github/dependabot.yml`) opens update PRs monthly: one grouped PR per package for minor and patch updates, one per major, and one for the Actions versions.
 It leaves the Expo SDK's packages to `npx expo install`, and te-araroa-data and gpx-tools to their own updates.
 Under `mobile/` the audit lists advisories whose only "fix" npm offers is an older Expo SDK (an advisory in `@expo/cli`) without failing: only the next SDK upgrade clears those.
+
+## Closure check
+
+*Closure check* finds what may have changed; a person decides what our text should say.
+It reads the open/closed status in DOC's open tracks, huts and campsites layers (no key) and, with the `DOC_API_KEY` secret, DOC's alerts.
+It sends DOC about six small requests a night, and downloads a layer again only once DOC has edited it (about weekly).
+
+- **The issue.** The first finding creates it, and a later run edits it, with a comment (the notification) only for findings it has not had.
+  Closing it acknowledges what it lists: it is reopened only for something new, or when a dated sentence has gone unchecked for another review interval.
+- **Dealing with a finding.** Recheck it against its source and correct the trail text by hand.
+  Then run `npm run check:closures -- --accept` and commit `data/closure-baseline.json`, so later runs compare with what DOC lists now.
+  Accept the alerts with `DOC_API_KEY` set as well; without it the baseline's alerts stay as they were.
+  `--accept` records everything DOC lists, findings you have not dealt with included: drop those lines from the diff to keep them reported.
+- **Dated sentences** ("As of December 2026 …") are due 60 days after the date they give (`--review-days`; a bare month counts from its 1st), or on the day they name ("closed until March 2027").
+  Updating the date in the text is what clears one.
+- **Not checked is not "no change".** A source that fails is reported as not checked, with the time it was last read, its earlier findings stand, and the run is red after the issue step.
+  Without the key the alerts are reported as not checked and the run stays green.
+  The last-read times are kept in the Actions cache; if GitHub evicts it, the baseline's date is given instead.
+- **What it cannot see.** DOC's open data misses closures: it lists the Hump Ridge track as open while two of its viaducts are closed, and it can lag a reopening.
+  No alert never means open.
+  For the trails outside DOC's network (Australia, the CDT, Shikoku, the Three Passes) it only ages our own sentences, and a closure written without a date is not seen at all.
+
+To add DOC's alerts:
+
+1. Use a key from <https://api.doc.govt.nz> that is subscribed to the Tracks, Huts and Campsites APIs (the portal's *APIs* page, *Subscribe*).
+2. Settings → Secrets and variables → Actions → *New repository secret*, name `DOC_API_KEY`, or `gh secret set DOC_API_KEY`, which asks for the value.
+3. Actions → *Closure check* → *Run workflow*, and read the summary.
+
+The alert endpoints' shape was taken from public clients of the API, not tried with a key: the run fails, naming the field, if DOC answers anything else.
+The first run with the key lists every alert on our trails, since none has been accepted.
+DOC says it will replace its API in the first quarter of 2027, which would turn this red.
 
 ## Setup
 
@@ -129,6 +161,7 @@ PR branches still reach staging, because its deploy job runs on `main` (`staging
 
 - `CLOUDFLARE_ACCOUNT_ID`, for the R2 endpoint in *R2 cleanup*'s dry run.
 - `R2_READ_ACCESS_KEY_ID` and `R2_READ_SECRET_ACCESS_KEY`: an R2 API token's S3 keys with *Object Read only* on `tracknotes-data`, for that dry run.
+- `DOC_API_KEY` (optional): a DOC API key, for the alerts in *Closure check* ("Closure check" above).
 - `AUTOMATION_TOKEN` (optional): a fine-grained personal access token for this repository with *Contents* and *Pull requests* read and write. *Te Araroa data* pushes and opens its PR with it, so the PR runs CI. A PR opened with the workflow's own token runs no workflows, so without it the PR has no checks, and GitHub must be allowed to open it at all (Settings → Actions → General → *Allow GitHub Actions to create and approve pull requests*).
 
 **`staging`** (the staging comments API).

@@ -15,10 +15,9 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { DOC_API_BASE } from './doc-endpoints.js';
 import type { DocFeature } from './doc-open-data.js';
 import { toNztm } from './nztm.js';
-
-export const DOC_API_BASE = 'https://api.doc.govt.nz';
 
 export type DocPlaceKind = 'hut' | 'campsite';
 
