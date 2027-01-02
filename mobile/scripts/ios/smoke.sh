@@ -58,9 +58,19 @@ check() {
     look "$name" "$@" || continue
     [ -n "$wrong" ] || break
   done
-  # Let the last map tiles in, and judge the picture that is kept.
+  # Let the last map tiles in, and judge the picture that is kept: three tries, as
+  # a misread word or a map caught redrawing is not a broken screen.
   case $name in
-    02-* | 2[12467]-*) [ -n "$wrong" ] || { sleep 12; look "$name" "$@" || true; } ;;
+    02-* | 2[12467]-*)
+      if [ -z "$wrong" ]; then
+        sleep 9
+        for _ in 1 2 3; do
+          sleep 3
+          wrong='no final screenshot'
+          look "$name" "$@" || continue
+          [ -n "$wrong" ] || break
+        done
+      fi ;;
   esac
   cp "$WORK/text" "$OUT/screens/$name.txt"
   pid=$(app_pid)
