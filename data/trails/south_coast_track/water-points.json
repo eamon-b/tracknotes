@@ -3,7 +3,7 @@
   "places": {
     "w_c0ac40e4": {
       "name": "Drinking water",
-      "status": "unmarked",
+      "status": "doubtful",
       "note": "supply is limited when demand is high in the busy season",
       "descriptionHash": "9e33a63206ce"
     }

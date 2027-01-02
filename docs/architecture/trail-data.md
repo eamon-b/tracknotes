@@ -76,7 +76,7 @@ Each trail has its own directory containing:
   A live description edit on the comments API does not touch it until the text is committed here.
 - `water-points.json` - How each `water`, `water-tank` and `teahouse` waypoint's own description speaks of its water, read and classified by hand in the same way (`scripts/lib/water-points.ts` has the shape): `doubtful` (seasonal, variable, limited, or liable to run low or dry), `not-drinkable`, or `unmarked`, which is not a promise.
   It becomes the waypoint's `waterRecord`; its type and id never change.
-  `note` is verbatim from the description, or from that of the waypoint `noteFrom` names when another point on the same water is the one that says it (a creek's second crossing).
+  `note` is verbatim from the description, or from that of the waypoint `noteFrom` names when another point says it of the same water (a creek's second crossing) or of a group this one belongs to (the tanks of one ridge).
   The entry is keyed by the place's first pass, and read against the finished trail, so a near-duplicate merged into a waypoint is part of the text.
   A stale or missing reading is warned of, falls back to the fixed wordings imports go by, and fails `water-points.test.ts`; `npm run review:camp-water` covers both files.
 - `off-track.json` - Optional, hand-written: the stretches of the main route that are not a formed or marked track (`scripts/lib/trail-off-track-file.ts`, `@lib/off-track`), published as the trail JSON's `offTrackSections`.

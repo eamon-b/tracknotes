@@ -81,7 +81,7 @@ describe('WaterCarryCard', () => {
       'start → River Camp, km 8.0',
       '8.0 km',
       'River Camp: water recorded here (river, untreated, boiling advised)',
-      '▸ Show the 1 place',
+      '▸ Show the 1 place recorded as seasonal, variable or unreliable',
       'Not counted as water: Tap, km 25.0: “not drinkable”',
     ]);
   });
@@ -97,6 +97,40 @@ describe('WaterCarryCard', () => {
       .map((n) => StyleSheet.flatten(n.props.style as StyleProp<ViewStyle>))
       .filter((style) => style?.alignSelf === 'flex-start');
     expect(badges.map((style) => style?.backgroundColor)).toEqual(['danger', undefined]);
+  });
+
+  it('says what the gaps it leaves out come to, at the threshold given', () => {
+    const water = analyse(40);
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <WaterCarryCard water={water} carries={[water.gaps[0]]} dryStretchKm={15} units="km" />,
+      );
+    });
+    expect(lines(tree)).toContain('1 more gap has no water recorded for 15 km or more.');
+    expect(lines(tree)).toContain('1 more gap reaches 15 km if a doubtful place is empty.');
+  });
+
+  it('says so when every place recorded is doubtful', () => {
+    const water = analyzeWaterCarry(
+      [
+        {
+          name: 'Box',
+          type: 'water',
+          totalDistance: 9,
+          waterRecord: { status: 'doubtful', note: 'self-cache' },
+        },
+      ],
+      40,
+      15,
+    );
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = TestRenderer.create(
+        <WaterCarryCard water={water} carries={water.gaps} dryStretchKm={15} units="km" />,
+      );
+    });
+    expect(lines(tree).join()).toContain('Every place with water recorded here is one of those');
   });
 
   it('unfolds them, each with its record and the carry past it', () => {

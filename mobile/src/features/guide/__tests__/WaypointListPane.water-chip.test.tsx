@@ -66,6 +66,13 @@ const trail = {
     { id: 'w_tank', name: 'Rain Tank', type: 'water-tank', totalDistance: 9 },
     { id: 'w_camp', name: 'Ridge Camp', type: 'campsite', totalDistance: 12 },
     { name: 'Legacy Spring', type: 'spring', totalDistance: 15 },
+    {
+      id: 'w_foul',
+      name: 'Drinking water',
+      type: 'water',
+      totalDistance: 18,
+      waterRecord: { status: 'not-drinkable', note: 'Tagged as not drinkable.' },
+    },
   ],
 } as unknown as TrailJson;
 
@@ -148,6 +155,13 @@ describe('WaypointListPane water chip', () => {
     const tree = render();
     expect(allText(tree)).toContain('Legacy Spring');
     expect(allText(tree)).not.toContain('Dry');
+  });
+
+  it('prints on the row that water is recorded as not drinkable', () => {
+    const printed = render()
+      .root.findAllByType('Text' as never)
+      .map((n) => n.props.children);
+    expect(printed).toContain('Water source, recorded as not drinkable');
   });
 
   it('says everything a row shows in the row’s own label, which replaces its children’s', () => {

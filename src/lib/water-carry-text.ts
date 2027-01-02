@@ -77,3 +77,25 @@ export function doubtfulSourceText(source: DoubtfulSource, unit: DistanceUnit): 
 export function undrinkableText({ name, km, note }: WaterCarryAnalysis['undrinkable'][number], unit: DistanceUnit) {
   return `Not counted as water: ${name}, ${waterKmLabel(km, unit)}: “${note}”`;
 }
+
+/** What the marks on the gaps a short list leaves out come to, a line for each kind; empty when none has one. */
+export function unlistedGapTexts(unlisted: readonly WaterGap[], threshold: string): string[] {
+  const line = (count: number, one: string, many: string) =>
+    count === 0 ? [] : [`${count} more ${count === 1 ? `gap ${one}` : `gaps ${many}`}`];
+  const red = unlisted.filter(gap => gap.isDryStretch).length;
+  const ifEmpty = unlisted.filter(gap => gap.ifEmpty);
+  const empty = ifEmpty.some(gap => gap.ifEmpty!.names.length > 1)
+    ? 'one or more doubtful places are empty'
+    : 'a doubtful place is empty';
+  return [
+    ...line(red, `has no water recorded for ${threshold} or more`, `have no water recorded for ${threshold} or more`),
+    ...line(ifEmpty.length, `reaches ${threshold} if ${empty}`, `reach ${threshold} if ${empty}`),
+  ];
+}
+
+/** Said when no place measured is free of doubt (the CDT's are all cache boxes), or null. */
+export function allDoubtfulText({ sources }: Pick<WaterCarryAnalysis, 'sources'>): string | null {
+  return sources.length > 0 && sources.every(source => source.doubts)
+    ? 'Every place with water recorded here is one of those, so the second figure is the whole distance.'
+    : null;
+}

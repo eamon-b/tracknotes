@@ -84,6 +84,7 @@ import {
 import { DOUBT_LABEL, placeKindLabel, undrinkableNote, WATER_CARRY_CAVEAT } from '@lib/recorded-water';
 import { analyzeWaterCarry } from '@lib/water-carry-calculator';
 import {
+  allDoubtfulText,
   doubtfulSourceText,
   undrinkableText,
   waterGapMark,
@@ -1761,7 +1762,9 @@ function renderWaterCarrySection(): void {
   const undrinkableList = undrinkable
     .map(point => `<p class="water-caveat">${escapeHtml(undrinkableText(point, 'km'))}</p>`)
     .join('');
-  body.innerHTML = `${headlines}<p class="water-caveat">${WATER_CARRY_CAVEAT}</p>${gapRows}${doubtfulList}${undrinkableList}`;
+  const allDoubtful = allDoubtfulText(analysis);
+  const note = allDoubtful ? `<p class="water-caveat">${escapeHtml(allDoubtful)}</p>` : '';
+  body.innerHTML = `${headlines}${note}<p class="water-caveat">${WATER_CARRY_CAVEAT}</p>${gapRows}${doubtfulList}${undrinkableList}`;
 }
 
 // ---------------------------------------------------------------------------

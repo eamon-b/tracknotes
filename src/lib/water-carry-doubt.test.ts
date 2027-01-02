@@ -8,7 +8,15 @@ import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 import type { PlanWaypoint } from './plan-types';
 import { analyzeWaterCarry, analyzeWaterCarryForSection, type WaterCarryAnalysis } from './water-carry-calculator';
-import { doubtfulSourceText, ifAllEmptyText, undrinkableText, waterGapMark, waterHeadlines } from './water-carry-text';
+import {
+  allDoubtfulText,
+  unlistedGapTexts,
+  doubtfulSourceText,
+  ifAllEmptyText,
+  undrinkableText,
+  waterGapMark,
+  waterHeadlines,
+} from './water-carry-text';
 
 const tank = (name: string, km: number, over: Partial<PlanWaypoint> = {}): PlanWaypoint => ({
   name,
@@ -135,6 +143,30 @@ describe('the words', () => {
     expect(waterHeadlines(sure, 'mi')).toEqual([
       { label: 'Longest between places with water recorded', distance: '10.0 mi', where: 'start → A, mi 10.0' },
     ]);
+  });
+});
+
+describe('the lines beside the list', () => {
+  const route = [tank('A', 0), creek('B', 8), creek('C', 20), tank('D', 28), tank('E', 44)];
+
+  it('count the gaps a short list leaves out, by mark', () => {
+    const { gaps } = analyzeWaterCarry(route, 50, 15);
+    expect(unlistedGapTexts(gaps, '15 km')).toEqual([
+      '1 more gap has no water recorded for 15 km or more',
+      '3 more gaps reach 15 km if a doubtful place is empty',
+    ]);
+    expect(unlistedGapTexts(analyzeWaterCarry(route, 50, 25).gaps.slice(0, 1), '25 km')).toEqual([
+      '1 more gap reaches 25 km if one or more doubtful places are empty',
+    ]);
+    expect(unlistedGapTexts(gaps.slice(-1), '15 km')).toEqual([]);
+  });
+
+  it('say when every place is doubtful, and not when one is not', () => {
+    expect(allDoubtfulText(analyzeWaterCarry([creek('B', 8)], 50, 15))).toMatch(
+      /^Every place with water recorded here/
+    );
+    expect(allDoubtfulText(analyzeWaterCarry(route, 50, 15))).toBeNull();
+    expect(allDoubtfulText(analyzeWaterCarry([], 50, 15))).toBeNull();
   });
 });
 

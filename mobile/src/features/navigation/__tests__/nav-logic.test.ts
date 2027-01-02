@@ -246,3 +246,20 @@ describe('goToOptions', () => {
     expect(options[1].elevation).toBeNull();
   });
 });
+
+describe('the go-to list', () => {
+  it('says that water is recorded as not drinkable', () => {
+    const tap = {
+      id: 'w_foul',
+      name: 'Drinking water',
+      type: 'water',
+      lat: 0,
+      lon: 0,
+      totalDistance: 18,
+      waterRecord: { status: 'not-drinkable', note: 'Tagged as not drinkable.' },
+    } as never;
+    expect(goToOptions([tap], [], 'km')[0].detail).toBe(
+      'Water source, recorded as not drinkable · 18.0 km',
+    );
+  });
+});

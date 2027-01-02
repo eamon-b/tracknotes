@@ -16,11 +16,13 @@ import { formatDistance } from '@lib/format-distance';
 import { useTheme } from '../../theme';
 import { radii, spacing, typography } from '../../tokens';
 import type { Units } from '../../state/settings-store';
-import { WATER_CARRY_CAVEAT } from '@lib/recorded-water';
+import { DOUBT_LABEL, WATER_CARRY_CAVEAT } from '@lib/recorded-water';
 import type { WaterCarryAnalysis } from '@lib/water-carry-calculator';
 import {
+  allDoubtfulText,
   doubtfulSourceText,
   undrinkableText,
+  unlistedGapTexts,
   waterGapMark,
   waterHeadlines,
   waterSpanText,
@@ -62,6 +64,9 @@ export function WaterCarryCard({
   }
 
   const { doubtful } = water;
+  const threshold = formatDryStretch(dryStretchKm, units);
+  const allDoubtful = allDoubtfulText(water);
+  const unlisted = water.gaps.filter((gap) => !carries.includes(gap));
   const count = doubtful.length === 1 ? '1 place' : `${doubtful.length} places`;
   return (
     <View style={styles.list}>
@@ -70,9 +75,10 @@ export function WaterCarryCard({
           {label}: <Text style={styles.figure}>{distance}</Text>, {where}
         </Text>
       ))}
+      {allDoubtful && <Text style={small}>{allDoubtful}</Text>}
       <Text style={small}>{WATER_CARRY_CAVEAT}</Text>
       {carries.map((gap) => {
-        const mark = waterGapMark(gap, formatDryStretch(dryStretchKm, units));
+        const mark = waterGapMark(gap, threshold);
         const red = mark?.kind === 'recorded';
         return (
           <View
@@ -119,6 +125,11 @@ export function WaterCarryCard({
           </View>
         );
       })}
+      {unlistedGapTexts(unlisted, threshold).map((line) => (
+        <Text key={line} style={small}>
+          {line}.
+        </Text>
+      ))}
       {doubtful.length > 0 && (
         <Pressable
           accessibilityRole="button"
@@ -127,7 +138,7 @@ export function WaterCarryCard({
           style={styles.toggle}
         >
           <Text style={[styles.headline, { color: colors.textPrimary }]}>
-            {open ? '▾ Hide' : '▸ Show'} the {count}
+            {open ? '▾ Hide' : '▸ Show'} the {count} recorded as {DOUBT_LABEL}
           </Text>
         </Pressable>
       )}
