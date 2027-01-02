@@ -9,12 +9,13 @@
  */
 
 import React from 'react';
-import { Text, TextInput } from 'react-native';
+import { Platform, Text, TextInput } from 'react-native';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { openURL } from 'expo-linking';
 import { PRIVACY_POLICY_URL, TERMS_URL } from '@lib/contribution-licence';
+import { prepareIosPhoto } from '../ios-photo';
 import { Composer, PHOTO_FAILED_MESSAGE, POST_FAILED_MESSAGE } from '../Composer';
 import { PRIVACY_OPEN_FAILED_MESSAGE, TERMS_OPEN_FAILED_MESSAGE } from '../ContributionLicence';
 
@@ -37,6 +38,13 @@ jest.mock('expo-image-picker', () => ({
   launchImageLibraryAsync: jest.fn(),
   launchCameraAsync: jest.fn(),
   requestCameraPermissionsAsync: jest.fn(() => Promise.resolve({ granted: false })),
+}));
+
+jest.mock('../ios-photo', () => ({
+  prepareIosPhoto: jest.fn(async (asset: { uri: string }) => ({
+    uri: asset.uri,
+    contentType: 'image/jpeg',
+  })),
 }));
 
 function mount(props: {
@@ -225,6 +233,85 @@ describe('Composer', () => {
 
     expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith(
       expect.objectContaining({ preferredAssetRepresentationMode: 'compatible' }),
+    );
+  });
+
+  it('asks iOS for the photo’s metadata, and hands it on to go back into the file', async () => {
+    const asset = { uri: 'file:///pic.jpg', exif: { GPSLatitudeRef: 'S' } };
+    const picked = { canceled: false, assets: [asset] };
+    (ImagePicker.launchImageLibraryAsync as jest.Mock).mockResolvedValue(picked);
+    (ImagePicker.launchCameraAsync as jest.Mock).mockResolvedValue(picked);
+    (ImagePicker.requestCameraPermissionsAsync as jest.Mock).mockResolvedValueOnce({
+      granted: true,
+    });
+    for (const [button, launch] of [
+      ['Add photo from library', ImagePicker.launchImageLibraryAsync],
+      ['Take a photo', ImagePicker.launchCameraAsync],
+    ] as const) {
+      (prepareIosPhoto as jest.Mock).mockClear();
+      const r = mount({ registered: true, onSubmit: jest.fn() });
+      await pressAsync(r, button);
+      expect(launch).toHaveBeenLastCalledWith(expect.objectContaining({ exif: true }));
+      expect(prepareIosPhoto).toHaveBeenCalledWith(asset);
+      press(r, 'Remove photo');
+    }
+  });
+
+  it.each([
+    ['ready', (done: (p: unknown) => void) => done({ uri: 'file:///pic.jpg' }), true],
+    ['refused', (_: unknown, fail: (e: Error) => void) => fail(new Error('too large')), false],
+  ])('holds Post while a photo is prepared, until it is %s', async (_, settle, attached) => {
+    (ImagePicker.launchImageLibraryAsync as jest.Mock).mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///pic.jpg' }],
+    });
+    let finish!: () => void;
+    (prepareIosPhoto as jest.Mock).mockReturnValueOnce(
+      new Promise((resolve, reject) => (finish = () => settle(resolve, reject))),
+    );
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    const r = mount({ registered: true, onSubmit });
+    setInput(r, 0, 'Bridge out');
+    await pressAsync(r, 'Add photo from library');
+    const post = () => r.root.findAll((n) => n.props?.accessibilityLabel === 'Post comment')[0];
+
+    expect(renderedText(r)).toContain('Preparing your photo…');
+    expect(post().props.disabled).toBe(true);
+    await pressAsync(r, 'Post comment');
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await act(async () => {
+      finish();
+      await new Promise((resolve) => setImmediate(resolve));
+    });
+    expect(renderedText(r)).not.toContain('Preparing your photo…');
+    expect(post().props.disabled).toBe(false);
+    await pressAsync(r, 'Post comment');
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ photo: attached ? { uri: 'file:///pic.jpg' } : null }),
+    );
+  });
+
+  it('leaves Android’s photo as its own picker made it', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    (ImagePicker.launchImageLibraryAsync as jest.Mock).mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///pic.webp', mimeType: 'image/webp' }],
+    });
+    (prepareIosPhoto as jest.Mock).mockClear();
+    const onSubmit = jest.fn().mockResolvedValue(undefined);
+    const r = mount({ registered: true, onSubmit });
+    await pressAsync(r, 'Add photo from library');
+    setInput(r, 0, 'Bridge out');
+    await pressAsync(r, 'Post comment');
+    os.restore();
+
+    expect(ImagePicker.launchImageLibraryAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ exif: false, quality: 0.7 }),
+    );
+    expect(prepareIosPhoto).not.toHaveBeenCalled();
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ photo: { uri: 'file:///pic.webp', contentType: 'image/webp' } }),
     );
   });
 

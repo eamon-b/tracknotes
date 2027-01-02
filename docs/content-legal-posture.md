@@ -115,7 +115,8 @@ display name the hiker chooses. There is no email, password or sign-up.
      a shared waypoint placed with "Use my location", a community route's
      track and optional raw GPX (which can hold recording times; the
      processed route drops them), a photo's EXIF GPS (photos are re-encoded
-     but their metadata is kept, deliberately, and the policy says so), and a
+     but the app does not set out to remove their metadata, deliberately, and
+     the policy says so; some phones remove the location first), and a
      synced plan's stops. Each is posted by the hiker's choice, and the policy
      names each one. GPS position is never sent on its own.
      Background location (approved by the owner with the breadcrumb feature) is used only while
@@ -137,7 +138,8 @@ display name the hiker chooses. There is no email, password or sign-up.
      offset, and flooring in UTC only makes a report look older (by under a
      day), never fresher, which is the safe error for water. A comment's
      posting time (`createdAt`) stays exact: the feeds, sync and moderation
-     depend on it, and a photo's EXIF still carries its own time and place.
+     depend on it, and a photo's EXIF still carries its own time and often its
+     place.
      Posting is opt-in, and the policy says the posting time is public and the
      observation is kept to the day.
    - *APP 6, use.* Data is used to run the service and to moderate it. There

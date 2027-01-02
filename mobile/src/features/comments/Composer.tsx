@@ -14,6 +14,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -37,10 +38,12 @@ import { useCommentDraftsStore } from './comment-drafts-store';
 import { photoExists } from './photo-files';
 import {
   MAX_COMMENT_LENGTH,
+  PHOTO_QUALITY,
   canPostComment,
   selectedPhotoFromResult,
   type SelectedPhoto,
 } from './photo-upload';
+import { prepareIosPhoto } from './ios-photo';
 import { MAX_DISPLAY_NAME_LENGTH, validateDisplayName } from './display-name';
 import { ContributionLicence } from './ContributionLicence';
 
@@ -52,6 +55,16 @@ export const PHOTO_FAILED_MESSAGE = "Couldn't attach that photo. Please try agai
 
 /** Characters remaining at which the composer starts counting down. */
 const COUNTDOWN_FROM = 200;
+
+const isIos = () => Platform.OS === 'ios';
+
+/** The picked photo ready to upload, or null when the hiker cancelled. */
+async function photoFromResult(
+  result: ImagePicker.ImagePickerResult,
+): Promise<SelectedPhoto | null> {
+  if (!isIos()) return selectedPhotoFromResult(result);
+  return result.canceled ? null : prepareIosPhoto(result.assets[0]);
+}
 
 export interface ComposerSubmitArgs {
   text: string | null;
@@ -101,50 +114,61 @@ export function Composer({
     if (photoUri && !photoExists(photoUri)) updateDraft(draftKey, { photo: null });
   }, [photoUri, updateDraft, draftKey]);
   const [busy, setBusy] = useState(false);
+  /** A photo is being picked, converted or shrunk: Post waits, or it would go without it. */
+  const [preparing, setPreparing] = useState(false);
   const [promptOpen, setPromptOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const hasContent = canPostComment({ text, waterStatus });
+  const canPost = hasContent && !busy && !preparing;
   const charactersLeft = MAX_COMMENT_LENGTH - text.length;
 
   // Both picker flows are fire-and-forget from an onPress, so they own their
   // failures rather than leaving a rejected promise behind.
   const pickFromLibrary = useCallback(async () => {
     setError(null);
+    setPreparing(true);
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
-        quality: 0.7,
+        quality: PHOTO_QUALITY,
+        exif: isIos(),
         allowsMultipleSelection: false,
         base64: false,
         // iPhone photos are HEIC, which the picker passes through untouched
-        // (location data included) and the API does not take. This has iOS
-        // convert them, so `quality` applies and the upload is a JPEG. No
-        // effect on Android.
+        // and the API does not take. This has iOS convert them, so `quality`
+        // applies; the metadata that drops is put back by `prepareIosPhoto`.
+        // No effect on Android.
         preferredAssetRepresentationMode:
           ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
       });
-      const selected = selectedPhotoFromResult(result);
+      const selected = await photoFromResult(result);
       if (selected) setPhoto(selected);
     } catch {
       setError(PHOTO_FAILED_MESSAGE);
+    } finally {
+      setPreparing(false);
     }
   }, [setPhoto]);
 
   const takePhoto = useCallback(async () => {
     setError(null);
+    setPreparing(true);
     try {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) return;
       const result = await ImagePicker.launchCameraAsync({
-        quality: 0.7,
+        quality: PHOTO_QUALITY,
+        exif: isIos(),
         base64: false,
       });
-      const selected = selectedPhotoFromResult(result);
+      const selected = await photoFromResult(result);
       if (selected) setPhoto(selected);
     } catch {
       setError(PHOTO_FAILED_MESSAGE);
+    } finally {
+      setPreparing(false);
     }
   }, [setPhoto]);
 
@@ -175,14 +199,14 @@ export function Composer({
   );
 
   const handleSubmit = useCallback(() => {
-    if (!hasContent || busy) return;
+    if (!canPost) return;
     if (!registered) {
       setError(null);
       setPromptOpen(true);
       return;
     }
     void finish();
-  }, [hasContent, busy, registered, finish]);
+  }, [canPost, registered, finish]);
 
   const savePromptedName = useCallback(() => {
     if (busy) return;
@@ -302,7 +326,7 @@ export function Composer({
         <View style={styles.photoActions}>
           <Pressable
             onPress={() => void pickFromLibrary()}
-            disabled={busy}
+            disabled={busy || preparing}
             accessibilityRole="button"
             accessibilityLabel="Add photo from library"
             hitSlop={spacing.xs}
@@ -313,7 +337,7 @@ export function Composer({
           </Pressable>
           <Pressable
             onPress={() => void takePhoto()}
-            disabled={busy}
+            disabled={busy || preparing}
             accessibilityRole="button"
             accessibilityLabel="Take a photo"
             hitSlop={spacing.xs}
@@ -322,6 +346,13 @@ export function Composer({
             <Text style={[styles.photoButtonIcon, { color: colors.accent }]}>📷</Text>
             <Text style={[styles.photoButtonText, { color: colors.textSecondary }]}>Camera</Text>
           </Pressable>
+        </View>
+      )}
+
+      {preparing && (
+        <View style={styles.preparing} accessibilityLiveRegion="polite">
+          <ActivityIndicator color={colors.accent} />
+          <Text style={[styles.hint, { color: colors.textSecondary }]}>Preparing your photo…</Text>
         </View>
       )}
 
@@ -344,13 +375,11 @@ export function Composer({
 
       <Pressable
         onPress={handleSubmit}
-        disabled={!hasContent || busy}
+        disabled={!canPost}
+        accessibilityState={{ disabled: !canPost, busy: busy || preparing }}
         accessibilityRole="button"
         accessibilityLabel="Post comment"
-        style={[
-          styles.submit,
-          { backgroundColor: hasContent && !busy ? colors.accent : colors.accentMuted },
-        ]}
+        style={[styles.submit, { backgroundColor: canPost ? colors.accent : colors.accentMuted }]}
       >
         {busy ? (
           <ActivityIndicator color={colors.accentText} />
@@ -468,6 +497,7 @@ const styles = StyleSheet.create({
   },
   photoButtonIcon: { ...typography.dataSmall },
   photoButtonText: { ...typography.dataSmall, fontWeight: '600' },
+  preparing: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   photoChip: { alignSelf: 'flex-start' },
   photoChipImage: { width: 88, height: 88, borderRadius: radii.md },
   photoChipRemove: {
