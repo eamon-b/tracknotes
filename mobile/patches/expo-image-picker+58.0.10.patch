@@ -1,14 +1,16 @@
 diff --git a/node_modules/expo-image-picker/android/src/main/java/expo/modules/imagepicker/ImagePickerUtils.kt b/node_modules/expo-image-picker/android/src/main/java/expo/modules/imagepicker/ImagePickerUtils.kt
-index d8c125b..79cb8c9 100644
+index d8c125b..0d8ed49 100644
 --- a/node_modules/expo-image-picker/android/src/main/java/expo/modules/imagepicker/ImagePickerUtils.kt
 +++ b/node_modules/expo-image-picker/android/src/main/java/expo/modules/imagepicker/ImagePickerUtils.kt
-@@ -221,8 +221,12 @@ internal suspend fun copyExifData(
+@@ -221,8 +221,14 @@ internal suspend fun copyExifData(
      contentResolver.openInputStream(sourceUri)?.use { inputStream ->
        val sourceExif = ExifInterface(inputStream)
        val targetExif = ExifInterface(targetFile)
-+      // Tracknotes patch: Android hides a location by zeroing it and leaves its tags, which would
-+      // be copied as 0,0, a real place off West Africa. No readable position: no GPS tag at all.
-+      val hasPosition = sourceExif.latLong != null
++      // Tracknotes patch: Android hides a location by zeroing it and leaves its tags, and some
++      // cameras write 0,0 (with N and E) when they have no fix. Either would be copied as a real
++      // place off West Africa, so no readable position, or exactly 0,0, means no GPS tag at all.
++      // One zero alone is a true place, on the equator or the meridian.
++      val hasPosition = sourceExif.latLong?.any { it != 0.0 } == true
        ImagePickerConstants.EXIF_TAGS
          .filter { (_, tag) -> !omittableTags.contains(tag) }
 +        .filter { (_, tag) -> hasPosition || !tag.startsWith("GPS") }
