@@ -354,6 +354,12 @@ describe('parseHandoffJson', () => {
         supply: 'tap',
         treatment: 'boil',
       });
+      const doubtBeside = [{ text: 'dry', from: 'Creek', html: '<b>' }, { text: 7 }, null, { text: 'low', from: {} }];
+      expect(water({ supply: 'tap', doubtBeside })).toEqual({
+        supply: 'tap',
+        doubtBeside: [{ text: 'dry', from: 'Creek' }, { text: 'low' }],
+      });
+      expect(water({ supply: 'tap', doubtBeside: 'dry' })).toEqual({ supply: 'tap' });
       expect(water({ supply: 'champagne' })).toBeUndefined();
       expect(water('tap')).toBeUndefined();
     });

@@ -275,6 +275,29 @@ describe('the figures', () => {
     expect(own()).toContain('Recorded as seasonal, variable or unreliable: “often <empty>” (said of Top Tank)');
   });
 
+  it('shows the doubt of the water beside a hut in its row, off the route, and as the next water', async () => {
+    const trail = makeTrail();
+    const hut = (supply: string) => ({
+      recordedWater: { supply, doubtBeside: [{ text: 'often <empty>', from: 'Creek' }] },
+    });
+    const oldHut = trail.waypoints.findIndex(w => w.name === 'Old Hut');
+    Object.assign(trail.waypoints[oldHut], hut('tank'));
+    Object.assign(trail.offTrailWaypoints[0], { type: 'hut', ...hut('dam') });
+    await boot(trail);
+    const own = () => [...document.querySelectorAll('.wp-own-water')].map(text);
+    const line =
+      'Water recorded here (tank). Recorded as seasonal, variable or unreliable: “often <empty>” (said of Creek)';
+    row(1).click();
+    expect(text(document.querySelector('#waypoint-detail-1 .wp-next-water'))).toBe(
+      'Next water Old Hut 7.0 km water recorded here (tank); ' +
+        'recorded as seasonal, variable or unreliable: “often <empty>” (said of Creek)'
+    );
+    row(oldHut).click();
+    expect(own()).toEqual([line]);
+    document.querySelector<HTMLElement>('tr[data-off-trail-index="0"]')!.click();
+    expect(own()).toContain(line.replace('tank', 'dam'));
+  });
+
   it('quotes the record against the next water, and passes over water that is not drinkable', async () => {
     const trail = makeTrail();
     const record = (status: string, note: string) => ({ waterRecord: { status, note } });

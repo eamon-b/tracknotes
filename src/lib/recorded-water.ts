@@ -53,6 +53,12 @@ export interface RecordedWater {
   away?: string;
   /** The record's own words, where supply and treatment do not say it all. */
   note?: string;
+  /**
+   * The doubt of the water waypoints beside the place, when every one of them
+   * is doubtful and this record says nothing of it. The build puts it here
+   * (`markDoubtBeside` in `water-places`), by the planner's own rule.
+   */
+  doubtBeside?: WaterQuote[];
 }
 
 /** What every list calls a source whose record casts doubt on it. The record's own words go beside it. */
@@ -173,25 +179,47 @@ export function waterDoubt(place: WaterPlace): WaterQuote | null {
   return text === null ? null : { text };
 }
 
+/** Every doubt to show with a place: its own record's or, where a hut's has none, that of the water beside it. */
+export function waterDoubts(place: WaterPlace): WaterQuote[] {
+  const own = waterDoubt(place);
+  if (own) return [own];
+  return isWaterWaypoint(place.type) ? [] : (recordedWaterAt(place)?.doubtBeside ?? []);
+}
+
 /** "“seasonal like all of them” (said of Cascade Creek 1)" */
 export function waterQuoteText({ text, from }: WaterQuote): string {
   return `“${text.replace(/\.$/, '')}”${from ? ` (said of ${from})` : ''}`;
 }
 
+/** What the record says of a water place, one statement each: none when it says nothing more. */
+function waterPlaceStatements(place: WaterPlace): string[] {
+  const water = isWaterWaypoint(place.type) ? null : recordedWaterAt(place);
+  const own = water ? [recordedWaterPhrase(water)] : [];
+  // A hut's own doubt is in its phrase already.
+  const doubts = water?.unreliable ? [] : waterDoubts(place);
+  if (doubts.length > 0) {
+    // A camp and the tap beside it often share a name.
+    const quotes = doubts.map(({ text, from }) =>
+      waterQuoteText({ text, ...(from ? { from: from === place.name ? `the water point ${from}` : from } : {}) })
+    );
+    return [...own, `recorded as ${DOUBT_LABEL}: ${quotes.join('; ')}`];
+  }
+  const note = !water && isWaterPlace(place) ? place.waterRecord?.note : undefined;
+  return note ? [`the record says ${waterQuoteText({ text: note })}`] : own;
+}
+
 /** What to say of the record beside a water place's name, or null when it says nothing more. */
 export function waterPlaceNote(place: WaterPlace): string | null {
-  const water = isWaterWaypoint(place.type) ? null : recordedWaterAt(place);
-  if (water) return recordedWaterPhrase(water);
-  const doubt = waterDoubt(place);
-  if (doubt) return `recorded as ${DOUBT_LABEL}: ${waterQuoteText(doubt)}`;
-  const note = isWaterPlace(place) ? place.waterRecord?.note : undefined;
-  return note ? `the record says ${waterQuoteText({ text: note })}` : null;
+  return waterPlaceStatements(place).join('; ') || null;
 }
 
 /** The same as a line of its own, for the place being looked at: "Water recorded here (tap, untreated)". */
 export function ownWaterText(place: WaterPlace): string | null {
-  const note = waterPlaceNote(place);
-  return note && note[0].toUpperCase() + note.slice(1);
+  return (
+    waterPlaceStatements(place)
+      .map(text => text[0].toUpperCase() + text.slice(1))
+      .join('. ') || null
+  );
 }
 
 /** "tank, about 600 m away, untreated": the supply, without what casts doubt on it. */
@@ -226,6 +254,14 @@ function isKey<T extends object>(table: T, value: unknown): value is keyof T {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(table, value);
 }
 
+const isQuotedText = (field: unknown): field is string =>
+  typeof field === 'string' && field.length > 0 && field.length <= 300;
+
+function readWaterQuote(value: unknown): WaterQuote[] {
+  const { text, from } = (value ?? {}) as Record<string, unknown>;
+  return isQuotedText(text) ? [{ text, ...(isQuotedText(from) ? { from } : {}) }] : [];
+}
+
 /** A `recordedWater` read from a file we did not write, or null when it is not one. */
 export function readRecordedWater(value: unknown): RecordedWater | null {
   if (typeof value !== 'object' || value === null) return null;
@@ -235,7 +271,9 @@ export function readRecordedWater(value: unknown): RecordedWater | null {
   if (isKey(WATER_TREATMENT_LABELS, raw.treatment)) water.treatment = raw.treatment;
   if (raw.unreliable === true) water.unreliable = true;
   if (typeof raw.away === 'string' && raw.away.length > 0 && raw.away.length <= 40) water.away = raw.away;
-  if (typeof raw.note === 'string' && raw.note.length > 0 && raw.note.length <= 300) water.note = raw.note;
+  if (isQuotedText(raw.note)) water.note = raw.note;
+  const beside = Array.isArray(raw.doubtBeside) ? raw.doubtBeside.slice(0, 10).flatMap(readWaterQuote) : [];
+  if (beside.length > 0) water.doubtBeside = beside;
   return water;
 }
 
@@ -246,9 +284,7 @@ export function readWaterPointRecord(value: unknown): WaterPointRecord | null {
   const status = WATER_POINT_STATUSES.find(known => known === raw.status);
   if (!status) return null;
   const record: WaterPointRecord = { status };
-  const text = (field: unknown): field is string =>
-    typeof field === 'string' && field.length > 0 && field.length <= 300;
-  if (text(raw.note)) record.note = raw.note;
-  if (text(raw.from)) record.from = raw.from;
+  if (isQuotedText(raw.note)) record.note = raw.note;
+  if (isQuotedText(raw.from)) record.from = raw.from;
   return record;
 }

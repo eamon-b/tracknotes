@@ -161,12 +161,14 @@ describe('variant rows', () => {
       totalAscent: 0,
       totalDescent: 0,
       variantTrackIndex: 0,
-      recordedWater: { supply: 'tank', treatment: 'untreated' },
+      recordedWater: { supply: 'tank', treatment: 'untreated', doubtBeside: [{ text: 'often dry', from: 'Creek' }] },
     };
     await boot(makeTrail([variant({ name: 'Detour', startDistance: 10, endDistance: 12, waypoints: [hut] })]));
     variantRows()[0].click();
     container().querySelector<HTMLElement>('tr.variant-waypoint-row')!.click();
-    expect(container().querySelector('.wp-own-water')?.textContent).toBe('Water recorded here (tank, untreated)');
+    expect(container().querySelector('.wp-own-water')?.textContent).toBe(
+      'Water recorded here (tank, untreated). Recorded as seasonal, variable or unreliable: “often dry” (said of Creek)'
+    );
   });
 
   it("puts a junction's km under the Total (km) heading", async () => {

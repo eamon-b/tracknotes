@@ -68,6 +68,7 @@ Each trail has its own directory containing:
 - `camp-water.json` - What each hut's and campsite's own description says about water, read and classified by hand, keyed by waypoint id (`scripts/lib/camp-water.ts` has the shape).
   Every hut and campsite of every trail has an entry, on the route or off it: `water`, `unreliable` (seasonal, variable, limited or not guaranteed), `none`, or `unclear`.
   Only the first two put a `recordedWater` on the waypoint (`@lib/recorded-water`); its type and id never change.
+  The build adds `doubtBeside` to it where every drinkable water waypoint at the place is doubtful and the place's own record is not; it is worked out, never written in this file.
   Claim water only when the record gives it at the place, or names the water its campers use: a creek or river merely nearby, water marked a short way off, a closed hut or a leaking tank is `unclear`, because a false claim is dangerous and a miss is only inconvenient.
   A facility list (DOC's, or the one in Te Araroa's upstream descriptions) is better evidence than prose, and OpenStreetMap is never evidence.
   `away` is the distance the description gives to water a walk from the camp.

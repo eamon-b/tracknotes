@@ -8,7 +8,7 @@ import { formatDistance, type DistanceUnit } from '@lib/format-distance';
 import {
   DOUBT_LABEL,
   recordedWaterAt,
-  waterDoubt,
+  waterDoubts,
   waterPlaceNote,
   type WaterPlace,
 } from '@lib/recorded-water';
@@ -17,13 +17,14 @@ import type { DistanceWaypoint } from '../../services/distance-calculator';
 
 /**
  * Under the distance strip's water figure: whether the record calls the water
- * seasonal, variable or unreliable and, for a hut's own, where it is recorded,
+ * seasonal, variable or unreliable (for a hut's own, also when only the water
+ * beside it is) and, for a hut's own, where it is recorded,
  * how far from the place it is, and the walk in, which the figure's distance
  * along the trail leaves out.
  */
 export function waterChipNote(waypoint: DistanceWaypoint | undefined, units: DistanceUnit): string {
   if (!waypoint) return '';
-  const doubt = waterDoubt(waypoint) ? DOUBT_LABEL : '';
+  const doubt = waterDoubts(waypoint).length > 0 ? DOUBT_LABEL : '';
   const water = recordedWaterAt(waypoint);
   if (!water) return doubt && `recorded as ${doubt}`;
   const walk = waypoint.offTrailKm

@@ -8,19 +8,8 @@
  */
 
 import type { PlanWaypoint, WaterGap, WaterSpan } from './plan-types';
-import { placeWalk } from './day-calculator';
-import {
-  DOUBT_LABEL,
-  isWaterPlace,
-  recordedWaterAt,
-  undrinkableNote,
-  waterDoubt,
-  waterPlaceNote,
-  waterQuoteText,
-  type RecordedWater,
-  type WaterQuote,
-} from './recorded-water';
-import { isWaterWaypoint } from './waypoint-taxonomy';
+import { waterPlaces } from './water-places';
+import { undrinkableNote, waterPlaceNote, type RecordedWater, type WaterQuote } from './recorded-water';
 
 export type { WaterGap, WaterSpan };
 
@@ -70,60 +59,23 @@ export interface WaterCarryAnalysis {
 // The dry-stretch threshold is the hiker's (`PlanThresholds.dryStretchKm` in
 // plan-types), so the functions below require it rather than defaulting.
 
-/** A hut or camp and what is recorded within this of it, along the route and off it, are one place. */
-const SAME_PLACE_KM = 0.25;
-
-/**
- * The places with water recorded, sorted by km.
- *
- * A hut, its campsite and the tap marked beside them are one place. It is
- * doubtful when every water waypoint there is, and a hut's or camp's own record
- * is asked only where there is none: the waypoint is about the water, and the
- * hut's may say no more than "tank".
- */
+/** The places with water recorded (`waterPlaces`), sorted by km. */
 export function extractWaterSources(waypoints: PlanWaypoint[]): WaterSource[] {
-  const points = waypoints
-    .filter(isWaterPlace)
-    .map(wp => {
-      const walk = placeWalk(wp);
-      const recorded = isWaterWaypoint(wp.type) ? null : recordedWaterAt(wp);
-      return { wp, km: wp.totalDistance ?? 0, reach: walk?.km ?? 0, recorded, doubt: waterDoubt(wp) };
-    })
-    // At one km, the source nearest the route first: it is the one to use.
-    .sort((a, b) => a.km - b.km || a.reach - b.reach);
-  type Point = (typeof points)[number];
-
-  const placeOf = new Map<Point, Point[]>();
-  for (const camp of points) {
-    if (!camp.recorded || placeOf.has(camp)) continue;
-    const place = points.filter(
-      p => !placeOf.has(p) && Math.abs(p.km - camp.km) + Math.abs(p.reach - camp.reach) <= SAME_PLACE_KM
-    );
-    for (const p of place) placeOf.set(p, place);
-  }
-  const places = new Set(points.map(p => placeOf.get(p) ?? [p]));
-
-  return [...places]
-    .map(place => {
-      const camp = place.find(p => p.recorded);
-      const taps = place.filter(p => !p.recorded);
+  return waterPlaces(waypoints)
+    .map(({ points, taps, doubts, doubtBeside }) => {
+      const camp = points.find(p => p.recorded);
       // The nearest to the route is the one walked to; the camp gives the name.
-      const nearest = place.reduce((best, p) => (p.reach < best.reach ? p : best), camp ?? place[0]);
-      const doubtful = (taps.length > 0 ? taps : place).every(p => p.doubt);
-      const quotes = doubtful ? place.flatMap(p => p.doubt ?? []) : [];
-      const doubts = quotes.filter((d, i) => quotes.findIndex(other => other.text === d.text) === i);
-      const named = (camp ?? place[0]).wp;
+      const nearest = points.reduce((best, p) => (p.reach < best.reach ? p : best), camp ?? points[0]);
+      const named = (camp ?? points[0]).wp;
       // The camp's own record may say no more than "tank", with the doubt on the
       // tap beside it; or be doubtful itself, beside a tap that is not.
       const sure = taps.filter(p => !p.doubt).map(p => p.wp.name ?? 'water');
-      const beside = !camp
-        ? null
-        : !camp.doubt && doubts.length > 0
-          ? `recorded as ${DOUBT_LABEL}: ${doubts.map(waterQuoteText).join('; ')}`
-          : camp.doubt && sure.length > 0
-            ? `beside it, without that mark: ${[...new Set(sure)].join(', ')}`
-            : null;
-      const note = [waterPlaceNote(named), beside].filter(Boolean).join('; ');
+      const note = [
+        waterPlaceNote(camp?.recorded ? { ...named, recordedWater: { ...camp.recorded, doubtBeside } } : named),
+        camp?.doubt && sure.length > 0 ? `beside it, without that mark: ${[...new Set(sure)].join(', ')}` : null,
+      ]
+        .filter(Boolean)
+        .join('; ');
       return {
         name: named.name ?? 'Water',
         km: nearest.km,

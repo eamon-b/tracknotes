@@ -116,7 +116,12 @@ describe('the committed classifications', () => {
       const found = entries.get(placeId);
       const problem = campWaterProblem(wp, found);
       if (problem) problems.push(problem);
-      else expect(wp.recordedWater ?? null, wp.name).toEqual(entryRecordedWater(found!, wp.id!));
+      else {
+        // Said of the water beside it, not of this place: `water-places.test.ts`.
+        const own = wp.recordedWater && { ...wp.recordedWater };
+        delete own?.doubtBeside;
+        expect(own ?? null, wp.name).toEqual(entryRecordedWater(found!, wp.id!));
+      }
     }
     expect(problems).toEqual([]);
     expect([...entries.keys()].filter(key => !seen.has(key))).toEqual([]);
