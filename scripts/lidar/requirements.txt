@@ -1,0 +1,4 @@
+laspy==2.7.0
+lazrs==0.8.2
+numpy==2.6.0
+scipy==1.18.1
