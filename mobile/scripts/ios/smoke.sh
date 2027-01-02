@@ -40,55 +40,13 @@ trap 'kill $LOG_PID 2> /dev/null || true; rm -rf "$WORK"' EXIT
 sim install "$APP"
 DATA=$(sim get_app_container "$ID" data)
 
-FAILED=0
-LAST_PID=
-fail() { echo "FAIL $1"; echo "- FAIL $1" >> "$OUT/summary.md"; FAILED=1; }
-# awk reads to the end: stopping early kills launchctl with SIGPIPE, and this script with it.
-app_pid() { sim spawn launchctl list | awk -v id="$ID" 'index($3, id) && $1 != "-" {pid = $1} END {print pid}'; }
-stop_app() { sim terminate "$ID" 2> /dev/null || true; LAST_PID=; }
-
-# check <screen> [text...]: waits for the screen to look as screen-rules.js says
-# it should (and to have the texts), keeps the screenshot, and checks the process
-# is the one the last check saw.
-check() {
-  local name=$1; shift
-  local png=$OUT/screens/$name.png wrong='no screenshot' pid
-  for _ in $(seq 1 12); do
-    sleep 3
-    look "$name" "$@" || continue
-    [ -n "$wrong" ] || break
-  done
-  # Let the last map tiles in, and judge the picture that is kept: three tries, as
-  # a misread word or a map caught redrawing is not a broken screen.
-  case $name in
-    02-* | 2[12467]-*)
-      if [ -z "$wrong" ]; then
-        sleep 9
-        for _ in 1 2 3; do
-          sleep 3
-          wrong='no final screenshot'
-          look "$name" "$@" || continue
-          [ -n "$wrong" ] || break
-        done
-      fi ;;
-  esac
-  cp "$WORK/text" "$OUT/screens/$name.txt"
-  pid=$(app_pid)
-  if [ -z "$pid" ]; then fail "$name: the app is not running"
-  elif [ -n "$LAST_PID" ] && [ "$pid" != "$LAST_PID" ]; then fail "$name: the app restarted ($LAST_PID to $pid)"
-  elif [ -n "$wrong" ]; then fail "$name: $wrong"
-  else echo "ok   $name"; echo "- ok $name" >> "$OUT/summary.md"; fi
-  LAST_PID=$pid
+. "$HERE/check.sh"
+# What 27 tests. A reopened 27 has to do it again.
+leave_and_return() {
+  sim launch com.apple.Preferences > /dev/null
+  sleep 10
+  sim launch "$ID" > /dev/null
 }
-# Sets check's `wrong`; false if there was no picture to judge.
-look() {
-  sim io screenshot "$png" > /dev/null 2>&1 || return 1
-  "$WORK/screen-text" "$png" "$WORK/grid" > "$WORK/text" || return 1
-  wrong=$(node "$HERE/screen-rules.js" "$1" "$WORK/text" "$WORK/grid" "${@:2}") || exit 1
-}
-link() { sim openurl "tracknotes://$1"; }
-# A link that starts the app, which is how most links arrive.
-cold() { stop_app; sleep 1; link "$1"; }
 
 # The app's persisted settings (AsyncStorage's manifest, state/settings-store).
 settings() {
@@ -182,9 +140,7 @@ stop_app
 sim ui appearance dark
 link 'guide/larapinta'
 check 26-map-dark
-sim launch com.apple.Preferences > /dev/null
-sleep 10
-sim launch "$ID" > /dev/null
+leave_and_return
 check 27-back-from-background
 sim ui appearance light
 
