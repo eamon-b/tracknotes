@@ -103,11 +103,11 @@ export const BUSH_AREAS: readonly BushArea[] = [
     },
   },
   {
-    // The first 60 km, from Sydney to just short of the Hawkesbury River; 500 m either side.
+    // The first 110 km, from Sydney to near Somersby; 500 m either side.
     id: 'great-north-walk',
-    rev: '65516902b5d2',
+    rev: '67b3050e3178',
     trails: ['great_north_walk'],
-    bounds: [151.052178, -33.866638, 151.216061, -33.586654],
+    bounds: [151.052178, -33.866638, 151.29527, -33.390845],
     surveyed: 2020,
     boulders: false,
     credit: {

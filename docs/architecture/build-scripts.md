@@ -347,7 +347,7 @@ keep this file in step with the code it describes.
   Look at the points per square metre too: the NSW "LID2" surveys have about 0.7, too few for this, and the "LID1" ones 12 or more.
 - `six-foot-nellies-glen` is `build-bush-area.sh six-foot-nellies-glen 28356 --no-boulders --clip 247400 6265400 249300 6268000` over the ELVIS tiles `Katoomba201904-LID1-C3-AHD_2466266`, `_2486266` and `_2486264`, extracted 2 January 2027.
   `royal-coast-track` (7856, the `PortHacking202106` tiles and the `PortHacking202004` ones `@28356`) and `three-capes` (7855, `SouthEast2011` `@28355`) used `--no-boulders --coast --route`.
-  So did `great-north-walk` (7856), so far its first 60 km: the 43 tiles within 500 m of the trail from `Sydney202005` and `Sydney202006`. A trail has one area: to extend it, build the next section and join it on.
+  So did `great-north-walk` (7856), so far its first 110 km, in two sections joined: 43 tiles within 500 m of the trail from `Sydney202005` and `Sydney202006` to km 60, then 35 from `Sydney202006`, `Sydney202008` and `Gosford202008`, built by *Bush map section*. A trail has one area: to extend it, build the next section and join it on.
   Boulders are left out of all four: at Nellies Glen nearly all the candidates there were tree and shrub returns, with no ground return under them.
 
 ## npm scripts with no script of their own
