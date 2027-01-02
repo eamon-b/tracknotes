@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUSH_AREAS, bushAreaFor, bushSource } from './bush-map';
+import { BUSH_AREAS, bushAreaFor, bushShowsAt, bushSource } from './bush-map';
 
 describe('bush map areas', () => {
   it("finds a trail's area, and none for an unknown or missing trail", () => {
@@ -15,6 +15,11 @@ describe('bush map areas', () => {
     const [w, s, e, n] = area.bounds;
     expect(w).toBeLessThan(e);
     expect(s).toBeLessThan(n);
+  });
+
+  it('draws nothing until a source tile covers the screen', () => {
+    expect(bushShowsAt(11.9)).toBe(false);
+    expect(bushShowsAt(12)).toBe(true);
   });
 
   it('builds a credited source', () => {
