@@ -81,14 +81,15 @@ import {
   legRidesText,
   resupplySummaryText,
 } from '@lib/resupply-display';
-import { WATER_CARRY_CAVEAT } from '@lib/recorded-water';
+import { DOUBT_LABEL, placeKindLabel, undrinkableNote, WATER_CARRY_CAVEAT } from '@lib/recorded-water';
+import { analyzeWaterCarry } from '@lib/water-carry-calculator';
 import {
-  analyzeWaterCarry,
-  gapEndNote,
-  passesUnreliableWater,
-  UNRELIABLE_BETWEEN,
-  type WaterGap,
-} from '@lib/water-carry-calculator';
+  doubtfulSourceText,
+  undrinkableText,
+  waterGapMark,
+  waterHeadlines,
+  waterSpanText,
+} from '@lib/water-carry-text';
 import { createReversedTrail } from '@lib/trail-reverse';
 import { trailElevationIsUsable } from '@lib/elevation-backfill';
 import {
@@ -996,7 +997,7 @@ function waypointPopupContent(wp: PlanWaypoint, km: number): HTMLElement {
     </button>`;
   el.innerHTML = `
     <div class="wp-popup-name">${escapeHtml(wp.name)}</div>
-    <div class="wp-popup-sub">${escapeHtml(waypointTypeLabel(wp.type))} · ${km.toFixed(1)} km</div>
+    <div class="wp-popup-sub">${escapeHtml(placeKindLabel(wp))} · ${km.toFixed(1)} km</div>
     ${servicesStripHtml(servicesAt(km))}
     ${waypointOsmDetailsHtml(activeTrail(), wp.id)}
     ${action}
@@ -1729,30 +1730,38 @@ function renderWaterCarrySection(): void {
   }
   section.hidden = false;
 
-  const line = (cls: string, text: string) =>
-    `<div class="gap-item ${cls}">
-      <span class="${cls.includes('gap-flagged') ? 'gap-warn' : 'gap-ok'}">${waypointIcon('water')}</span>
-      <span>${text}</span>
+  const headlines = waterHeadlines(analysis, 'km')
+    .map(
+      h =>
+        `<p class="water-headline">${escapeHtml(h.label)}: <strong>${escapeHtml(h.distance)}</strong> (${escapeHtml(h.where)})</p>`
+    )
+    .join('');
+  const gapRows = analysis.gaps
+    .map(g => {
+      const mark = waterGapMark(g, `${threshold('dryStretchKm')} km`);
+      const flagged = mark?.kind === 'recorded';
+      const badge = mark
+        ? `<strong class="water-mark-${mark.kind}">${flagged ? '🔴' : '🔶'} ${escapeHtml(mark.text)}</strong><br>`
+        : '';
+      const offRoute = (g.fromOffTrailKm ?? 0) + (g.toOffTrailKm ?? 0);
+      const offRouteText = offRoute > 0 ? ` (incl. ${offRoute.toFixed(1)} km off route to water)` : '';
+      const note = g.toNote ? `<div class="gap-recorded">${escapeHtml(`${g.toName}: ${g.toNote}`)}</div>` : '';
+      return `<div class="gap-item">
+      <span class="${flagged ? 'gap-warn' : 'gap-ok'}">${waypointIcon('water')}</span>
+      <span>${badge}${escapeHtml(waterSpanText(g, 'km'))}: ${formatKm(g.distanceKm)}${offRouteText}${note}</span>
     </div>`;
-  const gapLine = (g: WaterGap) => {
-    const badge = g.isDryStretch ? '<strong>🔴 No water recorded between</strong> ' : '';
-    const offRoute = (g.fromOffTrailKm ?? 0) + (g.toOffTrailKm ?? 0);
-    const offRouteText = offRoute > 0 ? ` (incl. ${offRoute.toFixed(1)} km off route to water)` : '';
-    const note = gapEndNote(g);
-    return `${badge}${escapeHtml(g.fromName)} → ${escapeHtml(g.toName)}: ${g.distanceKm} km${offRouteText}${
-      note ? `<div class="gap-recorded">${escapeHtml(note)}</div>` : ''
-    }`;
-  };
-  const gaps = analysis.stretches
-    .map(stretch => {
-      const lines = stretch.gaps.map(g => line(g.isDryStretch ? 'gap-flagged' : '', gapLine(g)));
-      if (!passesUnreliableWater(stretch)) return lines.join('');
-      // What the water has to last if the sources between are empty, above them.
-      const head = `${stretch.isDryStretch ? '🔴 ' : ''}<strong>${escapeHtml(stretch.fromName)} → ${escapeHtml(stretch.toName)}: ${stretch.distanceKm} km</strong> ${UNRELIABLE_BETWEEN}`;
-      return `${line(stretch.isDryStretch ? 'gap-flagged' : '', head)}<div class="water-stretch">${lines.join('')}</div>`;
     })
     .join('');
-  body.innerHTML = `<p class="water-caveat">${WATER_CARRY_CAVEAT}</p>${gaps}`;
+  const { doubtful, undrinkable } = analysis;
+  const doubtfulList =
+    doubtful.length > 0
+      ? `<details class="water-doubtful" open><summary>${doubtful.length} ${doubtful.length === 1 ? 'place' : 'places'} recorded as ${DOUBT_LABEL}</summary>
+      <ul>${doubtful.map(s => `<li>${escapeHtml(doubtfulSourceText(s, 'km'))}</li>`).join('')}</ul></details>`
+      : '';
+  const undrinkableList = undrinkable
+    .map(point => `<p class="water-caveat">${escapeHtml(undrinkableText(point, 'km'))}</p>`)
+    .join('');
+  body.innerHTML = `${headlines}<p class="water-caveat">${WATER_CARRY_CAVEAT}</p>${gapRows}${doubtfulList}${undrinkableList}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -1773,9 +1782,15 @@ function stopCandidates(): PlanWaypoint[] {
   return uiPrefs.showAllWaypoints ? waypoints.slice() : overnightCandidates(waypoints);
 }
 
+/** A waypoint's name in a list that shows its type only as a glyph. */
+function placeNameHtml(wp: PlanWaypoint): string {
+  const warning = undrinkableNote(wp) === null ? '' : ' <small>(recorded as not drinkable)</small>';
+  return escapeHtml(wp.name) + warning;
+}
+
 /** What a screen reader calls a stop row, whose own text runs into its glyphs and gaps. */
 function stopRowLabel(wp: PlanWaypoint, km: number, planned: boolean): string {
-  const parts = [wp.name ?? 'Stop', waypointTypeLabel(wp.type), `${km.toFixed(1)} km`];
+  const parts = [wp.name ?? 'Stop', placeKindLabel(wp), `${km.toFixed(1)} km`];
   if (planned) parts.push('planned resupply');
   return parts.join(', ');
 }
@@ -1884,8 +1899,8 @@ function renderStopList(): void {
         aria-label="${escapeHtml(stopRowLabel(wp, km, planned))}">
         <div class="stop-line">
           <span class="stop-check">${checkmark}</span>
-          <span class="stop-type-icon" title="${escapeHtml(waypointTypeLabel(wp.type))}">${icon}</span>
-          <span class="stop-name">${escapeHtml(wp.name)}</span>
+          <span class="stop-type-icon" title="${escapeHtml(placeKindLabel(wp))}">${icon}</span>
+          <span class="stop-name">${placeNameHtml(wp)}</span>
           ${planned ? plannedBadge() : ''}
           <span class="stop-km">${km.toFixed(1)} km</span>
           ${gap ? `<span class="stop-gap">(${gap})</span>` : ''}
@@ -2126,8 +2141,8 @@ function renderDayDatasheet(day: ComputedDay | null): void {
         const deltaStr = prevKm !== null ? `+${(km - prevKm).toFixed(1)} km` : 'start';
         const planned = isPlannedResupply(wp);
         return `<div class="ds-row${planned ? ' planned-resupply' : ''}">
-        <span class="ds-type-icon" title="${escapeHtml(waypointTypeLabel(wp.type))}">${waypointIcon(wp.type)}</span>
-        <span class="ds-name" title="${escapeHtml(wp.name)}">${escapeHtml(wp.name)}${planned ? plannedBadge() : ''}</span>
+        <span class="ds-type-icon" title="${escapeHtml(placeKindLabel(wp))}">${waypointIcon(wp.type)}</span>
+        <span class="ds-name" title="${escapeHtml(wp.name)}">${placeNameHtml(wp)}${planned ? plannedBadge() : ''}</span>
         <span class="ds-km">${km.toFixed(1)}<br><small style="color:var(--text-secondary)">${deltaStr}</small></span>
       </div>`;
       })
@@ -2166,8 +2181,8 @@ function renderDayDatasheet(day: ComputedDay | null): void {
     const delta = (km - prevKm).toFixed(1);
     const planned = isPlannedResupply(wp);
     rows.push(`<div class="ds-row${planned ? ' planned-resupply' : ''}">
-      <span class="ds-type-icon" title="${escapeHtml(waypointTypeLabel(wp.type))}">${waypointIcon(wp.type)}</span>
-      <span class="ds-name" title="${escapeHtml(wp.name)}">${escapeHtml(wp.name)}${planned ? plannedBadge() : ''}</span>
+      <span class="ds-type-icon" title="${escapeHtml(placeKindLabel(wp))}">${waypointIcon(wp.type)}</span>
+      <span class="ds-name" title="${escapeHtml(wp.name)}">${placeNameHtml(wp)}${planned ? plannedBadge() : ''}</span>
       <span class="ds-km">${km.toFixed(1)}<br><small style="color:var(--text-secondary)">+${delta}</small></span>
     </div>`);
     prevKm = km;

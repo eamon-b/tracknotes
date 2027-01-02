@@ -1,0 +1,92 @@
+{
+  "trailId": "great_south_west_walk",
+  "places": {
+    "w_fb74e1c3": {
+      "name": "Water tap",
+      "status": "unmarked",
+      "descriptionHash": "a300f32de57c"
+    },
+    "w_d95731e2": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_c9277fcd": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_095605ee": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_20ba9853": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_6f7849e7": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_364a310c": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_c373f71c": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_459a3b33": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_77c36be4": {
+      "name": "Water tap",
+      "status": "unmarked",
+      "descriptionHash": "a300f32de57c"
+    },
+    "w_987747b4": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_fe266414": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_a0831edb": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_2f676d02": {
+      "name": "Water tap",
+      "status": "unmarked",
+      "descriptionHash": "a300f32de57c"
+    },
+    "w_0ca418a6": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    }
+  }
+}

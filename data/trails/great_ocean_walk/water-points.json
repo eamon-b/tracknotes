@@ -1,0 +1,74 @@
+{
+  "trailId": "great_ocean_walk",
+  "places": {
+    "w_ab83f050": {
+      "name": "Water tap",
+      "status": "unmarked",
+      "descriptionHash": "a300f32de57c"
+    },
+    "w_0b101eab": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_1eef7ff1": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_74a922a5": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_afcdee54": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_6bc20b72": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_4c9394a1": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_0216e3ca": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_8d541706": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_92364688": {
+      "name": "Water (unreliable)",
+      "status": "doubtful",
+      "note": "Water source, listed as unreliable.",
+      "descriptionHash": "2c64963ac5a6"
+    },
+    "w_f9e0a45f": {
+      "name": "Water tap",
+      "status": "unmarked",
+      "descriptionHash": "a300f32de57c"
+    },
+    "w_1dd33401": {
+      "name": "Water tap",
+      "status": "unmarked",
+      "descriptionHash": "a300f32de57c"
+    }
+  }
+}

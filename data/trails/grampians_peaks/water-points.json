@@ -1,0 +1,136 @@
+{
+  "trailId": "grampians_peaks",
+  "places": {
+    "w_4f412c1f": {
+      "name": "Water tank",
+      "status": "unmarked",
+      "descriptionHash": "1b8e9628d781"
+    },
+    "w_4fd4561f": {
+      "name": "Water tank",
+      "status": "unmarked",
+      "descriptionHash": "161fa14e4267"
+    },
+    "w_021d3c74": {
+      "name": "Drinking water",
+      "status": "doubtful",
+      "note": "in a dry spell it can run low",
+      "descriptionHash": "d8861166ba63"
+    },
+    "w_5ea798e1": {
+      "name": "Water tank",
+      "status": "unmarked",
+      "descriptionHash": "a7a248fe985c"
+    },
+    "w_2dc44101": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_640963f4": {
+      "name": "Drinking water",
+      "status": "doubtful",
+      "note": "It is untreated and depends on rainfall.",
+      "descriptionHash": "927e954e14ab"
+    },
+    "w_7dd85aad": {
+      "name": "Water Tank",
+      "status": "unmarked",
+      "descriptionHash": "b33333efe681"
+    },
+    "w_16f46ba4": {
+      "name": "Drinking water",
+      "status": "doubtful",
+      "note": "dependent on rain",
+      "descriptionHash": "e0d4b8026ce6"
+    },
+    "w_782fd786": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_305499d6": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    },
+    "w_1e44a176": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "22e14b050891"
+    },
+    "w_1dc9a795": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "efc26d966bed"
+    },
+    "w_f3ff599e": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "c4455d6e4434"
+    },
+    "w_11a49b65": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "5fe9bd3a7137"
+    },
+    "w_2787fb48": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "df30333f1049"
+    },
+    "w_7419e417": {
+      "name": "Drinking water",
+      "status": "doubtful",
+      "note": "dependent on rain",
+      "descriptionHash": "a689d1d2e394"
+    },
+    "w_5e1f70d7": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "af562952fe64"
+    },
+    "w_7152f77b": {
+      "name": "Drinking water",
+      "status": "doubtful",
+      "note": "dependent on rain",
+      "descriptionHash": "7f2c8b9cb9be"
+    },
+    "w_99b076df": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "fd55eac05ba2"
+    },
+    "w_cc75cbf9": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "6d502d590407"
+    },
+    "w_a8143a3b": {
+      "name": "Water Tank",
+      "status": "unmarked",
+      "descriptionHash": "c9bc4b8f19fd"
+    },
+    "w_280676fb": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "63cf5ad90eb3"
+    },
+    "w_63246697": {
+      "name": "Drinking water",
+      "status": "doubtful",
+      "note": "dependent on rain",
+      "descriptionHash": "07b761c0932e"
+    },
+    "w_9edb5f0f": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e82b52a4dab2"
+    },
+    "w_17d228ed": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "b68a4cb7a5da"
+    }
+  }
+}

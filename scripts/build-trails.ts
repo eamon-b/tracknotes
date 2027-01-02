@@ -12,6 +12,7 @@ import {
   DESCRIPTIONS_FILENAME,
   loadCuratedDescriptions,
 } from './lib/waypoint-descriptions.js';
+import { applyWaterPoints, readWaterPointsFile, WATER_POINTS_FILENAME } from './lib/water-points.js';
 import { applyCampWater, CAMP_WATER_FILENAME, readCampWaterFile } from './lib/camp-water.js';
 import { countDuplicatePois, countSelfDuplicatePois, markSelfDuplicatePois } from '../src/lib/poi-dedup.js';
 import { countNoiseByReason } from '../src/lib/poi-noise.js';
@@ -319,6 +320,7 @@ async function processTrail(
     },
   });
 
+  applyTrailWaterPoints(trailDir, trail);
   return { ...trail, climate };
 }
 
@@ -353,6 +355,23 @@ function applyTrailCampWater(trailDir: string, config: TrailConfig, waypoints: W
   const { applied, problems } = applyCampWater(waypoints, readCampWaterFile(trailDir, config.id));
   if (applied > 0) console.log(`  ✓ Water recorded at ${applied} hut(s) and campsite(s) (${CAMP_WATER_FILENAME})`);
   for (const problem of problems) console.warn(`  ⚠ ${CAMP_WATER_FILENAME}: ${problem}`);
+}
+
+/**
+ * Put the reviewed readings of data/trails/<trail>/water-points.json on the
+ * water waypoints. On the finished trail, unlike the two above: a near-duplicate
+ * merged into another adds to its description, and it is the text the hiker gets
+ * that was read. `water-points.test.ts` fails on what this warns of.
+ */
+function applyTrailWaterPoints(trailDir: string, trail: Omit<ProcessedTrail, 'climate'>): void {
+  const waypoints = [
+    ...trail.waypoints,
+    ...trail.offTrailWaypoints,
+    ...[...trail.alternates, ...trail.sideTrips].flatMap(variant => variant.waypoints ?? []),
+  ];
+  const { applied, problems } = applyWaterPoints(waypoints, readWaterPointsFile(trailDir, trail.config.id));
+  if (applied > 0) console.log(`  ✓ Read ${applied} water waypoint(s) (${WATER_POINTS_FILENAME})`);
+  for (const problem of problems) console.warn(`  ⚠ ${WATER_POINTS_FILENAME}: ${problem}`);
 }
 
 /**

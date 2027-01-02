@@ -26,6 +26,7 @@
  * RN-safe: no DOM, no Node, no `crypto`, no `TextEncoder`.
  */
 
+import { undrinkableNote, type WaterPointRecord } from './recorded-water';
 import { END_NAME_KM } from './day-calculator';
 import { haversineDistance } from './distance';
 import type { CoursePointType } from './fit-course';
@@ -64,6 +65,8 @@ export interface WatchTrackPoint {
  * write their own.
  */
 export interface WatchWaypoint {
+  /** The reviewed reading of a water waypoint (`recorded-water.ts`): one not drinkable is no water on a watch either. */
+  waterRecord?: WaterPointRecord;
   id?: string;
   /** Absent or empty: the course point is named by its type's label ("Water tank"). */
   name?: string | null;
@@ -249,7 +252,8 @@ export interface PlacedWaypoint extends WatchWaypoint {
  * The trail's waypoints that can be course points, tidied: one with no usable
  * position or km is left out (there is nowhere to put it), a missing type is
  * `waypoint` (so the checklist's "unclassified" row covers it), the type is
- * trimmed and lower-cased, and a missing name is the type's label.
+ * trimmed and lower-cased, and a missing name is the type's label. Water
+ * recorded as not drinkable is an unclassified point named "Not drinkable".
  */
 export function placedWaypoints(trail: WatchTrail): PlacedWaypoint[] {
   const out: PlacedWaypoint[] = [];
@@ -257,6 +261,18 @@ export function placedWaypoints(trail: WatchTrail): PlacedWaypoint[] {
     if (!wp || !finite(wp.lat) || !finite(wp.lon) || !finite(wp.totalDistance)) continue;
     const type = (typeof wp.type === 'string' ? wp.type.trim().toLowerCase() : '') || 'waypoint';
     const name = (typeof wp.name === 'string' ? wp.name.replace(/\s+/g, ' ').trim() : '') || waypointTypeLabel(type);
+    // On a watch the name and symbol are all there is, so neither may say water.
+    if (undrinkableNote(wp) !== null) {
+      out.push({
+        ...wp,
+        name: `Not drinkable: ${name}`,
+        type: 'waypoint',
+        lat: wp.lat,
+        lon: wp.lon,
+        totalDistance: wp.totalDistance,
+      });
+      continue;
+    }
     out.push({ ...wp, name, type, lat: wp.lat, lon: wp.lon, totalDistance: wp.totalDistance });
   }
   return out;

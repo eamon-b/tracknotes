@@ -103,21 +103,3 @@ export function formatDryStretch(km: number, units: Units): string {
   const decimals = units === 'mi' || Math.round(km * 10) % 10 !== 0 ? 1 : 0;
   return formatDistance(km, units, { decimals });
 }
-
-/**
- * The badge on a long stretch with no water recorded, in the hiker's unit. The caller passes the threshold
- * the carries were flagged against (the hiker's, from `plan-inputs-store`), so
- * the badge never names a figure the flag was not computed from.
- *
- * @example dryStretchBadge(15, 'km') // "No water recorded, ≥ 15 km"
- * @example dryStretchBadge(15, 'mi') // "No water recorded, ≥ 9.3 mi"
- */
-export function dryStretchBadge(
-  dryStretchKm: number,
-  units: Units,
-  /** The stretch passes sources recorded as seasonal or unreliable. */
-  unreliableBetween = false,
-): string {
-  const water = unreliableBetween ? 'Only unreliable water recorded' : 'No water recorded';
-  return `${water}, ≥ ${formatDryStretch(dryStretchKm, units)}`;
-}

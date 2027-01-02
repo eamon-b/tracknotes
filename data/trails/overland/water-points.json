@@ -1,0 +1,10 @@
+{
+  "trailId": "overland",
+  "places": {
+    "w_da947d27": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "e3b0c44298fc"
+    }
+  }
+}

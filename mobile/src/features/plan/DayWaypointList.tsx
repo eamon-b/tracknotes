@@ -18,7 +18,7 @@ import { formatDistance, formatElevation } from '@lib/format-distance';
 import type { ComputedDay, PlanStop } from '@lib/plan-types';
 import { OSM_ATTRIBUTION, poiCategoryLabel, poiDisplayName, poiRouteKey } from '@lib/poi-display';
 import type { TrailPOI } from '@lib/trail-types';
-import { waypointTypeLabel } from '@lib/waypoint-taxonomy';
+import { placeKindLabel } from '@lib/recorded-water';
 import { useTheme } from '../../theme';
 import { radii, spacing, touchTarget, typography } from '../../tokens';
 import { useSettingsStore, type Units } from '../../state/settings-store';
@@ -253,7 +253,11 @@ function TodayRowView({
   const { colors } = useTheme();
   const isEnd = row.role !== 'via';
   const lead =
-    row.role === 'start' ? 'Start' : row.role === 'end' ? endLead : waypointTypeLabel(row.type);
+    row.role === 'start'
+      ? 'Start'
+      : row.role === 'end'
+        ? endLead
+        : placeKindLabel(row.waypoint ?? row);
   const leg =
     row.role === 'start'
       ? ''

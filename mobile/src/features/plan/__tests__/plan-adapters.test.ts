@@ -185,7 +185,7 @@ describe('water carries', () => {
 });
 
 describe('the longest carries', () => {
-  it('ranks a stretch by its length past the unreliable sources in it', () => {
+  it('ranks them between any two places, whatever is recorded of either', () => {
     const trail = syntheticTrail(); // tank at 55 km
     const wet = (name: string, totalDistance: number, description?: string) => ({
       ...trail.waypoints[0],
@@ -196,9 +196,9 @@ describe('the longest carries', () => {
       description,
     });
     trail.waypoints = [...trail.waypoints, wet('Creek', 30, 'Often dry.'), wet('Spring', 65)];
-    const [first, second] = computePlanExtras(trail, sectionOf(100), extrasInputs).topWaterCarries;
-    expect([first.distanceKm, first.gaps.map((g) => g.distanceKm)]).toEqual([55, [30, 25]]);
-    expect(second.distanceKm).toBe(35);
+    const extras = computePlanExtras(trail, sectionOf(100), extrasInputs);
+    expect(extras.topWaterCarries.map((g) => g.distanceKm)).toEqual([35, 30, 25, 10]);
+    expect(extras.water.longestIfEmpty?.distanceKm).toBe(55);
   });
 });
 

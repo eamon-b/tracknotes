@@ -12,7 +12,7 @@
  */
 
 import type { OffTrackSection } from './off-track';
-import type { RecordedWater } from './recorded-water';
+import type { RecordedWater, WaterPointRecord } from './recorded-water';
 import type { TrackClassificationConfig, WaypointAccess } from './types';
 
 /** Where a trail's climate data was sampled. */
@@ -196,6 +196,8 @@ export interface TrailWaypoint extends WaypointAccess {
   description?: string;
   /** Water recorded at a hut or campsite (`recorded-water.ts`); absent when none is recorded. */
   recordedWater?: RecordedWater;
+  /** The reviewed reading of a water waypoint's own text (`recorded-water.ts`); absent on an import's. */
+  waterRecord?: WaterPointRecord;
   /** Ids of near-duplicate waypoints merged into this one (see dedupeWaypoints). */
   mergedIds?: string[];
 }
@@ -249,6 +251,8 @@ export interface VariantWaypoint extends WaypointAccess {
   description?: string;
   /** Water recorded at a hut or campsite (`recorded-water.ts`); absent when none is recorded. */
   recordedWater?: RecordedWater;
+  /** The reviewed reading of a water waypoint's own text (`recorded-water.ts`); absent on an import's. */
+  waterRecord?: WaterPointRecord;
   mergedIds?: string[];
 }
 

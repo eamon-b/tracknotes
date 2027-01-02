@@ -74,6 +74,11 @@ Each trail has its own directory containing:
   `evidence`, `note` and `away` are verbatim from the description, and `descriptionHash` is of the text that was read: when a description changes (an edit, a DOC refresh, a new `te-araroa-data`), the build warns and claims no water there, and `camp-water.test.ts` fails until somebody reads it again.
   `npm run review:camp-water` lists what needs reading, and `-- --accept <id>` keeps a verdict when the change was not about water.
   A live description edit on the comments API does not touch it until the text is committed here.
+- `water-points.json` - How each `water`, `water-tank` and `teahouse` waypoint's own description speaks of its water, read and classified by hand in the same way (`scripts/lib/water-points.ts` has the shape): `doubtful` (seasonal, variable, limited, or liable to run low or dry), `not-drinkable`, or `unmarked`, which is not a promise.
+  It becomes the waypoint's `waterRecord`; its type and id never change.
+  `note` is verbatim from the description, or from that of the waypoint `noteFrom` names when another point on the same water is the one that says it (a creek's second crossing).
+  The entry is keyed by the place's first pass, and read against the finished trail, so a near-duplicate merged into a waypoint is part of the text.
+  A stale or missing reading is warned of, falls back to the fixed wordings imports go by, and fails `water-points.test.ts`; `npm run review:camp-water` covers both files.
 - `off-track.json` - Optional, hand-written: the stretches of the main route that are not a formed or marked track (`scripts/lib/trail-off-track-file.ts`, `@lib/off-track`), published as the trail JSON's `offTrackSections`.
   Shape: `{ note?, sections: [{ from, to, kind, note?, source? }] }`, where `kind` is one of `unmarked`, `cross-country`, `river`, `snow`, `glacier`, `scree`, `beach` and `rock-hop`, `note` is the text the apps show (factual, never addressed to the hiker) and `source` says where the tag comes from.
   Each end is a main-route waypoint's stable id (`{ "waypoint": "w_…", "offsetKm"?: n }`, a later pass as `w_…_2`), a coordinate snapped to the main route within 250 m (`{ "lat", "lon" }`, an end only ever after its start), or a km as built (`{ "km" }`);

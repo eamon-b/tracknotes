@@ -1,0 +1,98 @@
+{
+  "trailId": "larapinta",
+  "places": {
+    "w_a672f71f": {
+      "name": "Alice Springs Telegraph Station",
+      "status": "unmarked",
+      "descriptionHash": "e207bf9ed382"
+    },
+    "w_15ab1436": {
+      "name": "Wallaby Gap",
+      "status": "doubtful",
+      "note": "its level varies",
+      "descriptionHash": "436cf0468101"
+    },
+    "w_0f2e1a6f": {
+      "name": "Simpsons Gap",
+      "status": "doubtful",
+      "note": "the level depends on the last vehicle visit",
+      "descriptionHash": "81990888436f"
+    },
+    "w_d03870da": {
+      "name": "Mulga Camp",
+      "status": "doubtful",
+      "note": "the level falls at the end of a dry stretch",
+      "descriptionHash": "b6d9ee391df7"
+    },
+    "w_2c14e5b2": {
+      "name": "Jay Creek",
+      "status": "doubtful",
+      "note": "the tank level depends on the next vehicle visit",
+      "descriptionHash": "7f3bbddac6c9"
+    },
+    "w_7833c0da": {
+      "name": "Standley Chasm",
+      "status": "unmarked",
+      "descriptionHash": "2e15b8dbf018"
+    },
+    "w_b3354342": {
+      "name": "4/5 Junction",
+      "status": "doubtful",
+      "note": "the level varies",
+      "descriptionHash": "18f76c3b5da7"
+    },
+    "w_03479f8e": {
+      "name": "Hugh Gorge",
+      "status": "doubtful",
+      "note": "the level varies",
+      "descriptionHash": "9b2bc7997913"
+    },
+    "w_5b17238e": {
+      "name": "Rocky Gully",
+      "status": "doubtful",
+      "note": "the level varies",
+      "descriptionHash": "d7b4820285d9"
+    },
+    "w_b1668fab": {
+      "name": "Ellery Creek North",
+      "status": "doubtful",
+      "note": "the level varies",
+      "descriptionHash": "cf5004ad4e5c"
+    },
+    "w_cdc52d70": {
+      "name": "Serpentine Gorge",
+      "status": "doubtful",
+      "note": "the level can be low late in the season",
+      "descriptionHash": "aa711710f5c4"
+    },
+    "w_ee5920ee": {
+      "name": "Serpentine Chalet Dam",
+      "status": "doubtful",
+      "note": "the level varies",
+      "descriptionHash": "ff4310bb4457"
+    },
+    "w_0d9926c6": {
+      "name": "Ormiston Gorge",
+      "status": "unmarked",
+      "descriptionHash": "42eaa07fb831"
+    },
+    "w_3e493bbe": {
+      "name": "Finke River",
+      "status": "doubtful",
+      "note": "the level varies",
+      "descriptionHash": "a999ccf704c1"
+    },
+    "w_09fe6506": {
+      "name": "Rocky Bar Gap",
+      "status": "doubtful",
+      "note": "the level varies",
+      "descriptionHash": "8b50515063a9"
+    },
+    "w_b6e87871": {
+      "name": "Redbank Gorge",
+      "status": "doubtful",
+      "note": "the level varies",
+      "descriptionHash": "810048354ba6"
+    }
+  }
+}

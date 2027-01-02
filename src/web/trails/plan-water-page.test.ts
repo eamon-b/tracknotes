@@ -38,19 +38,35 @@ beforeEach(async () => {
       place('Dry Hut', 'hut', 20, {
         recordedWater: { supply: 'tank', unreliable: true, note: 'can be <empty>' },
       }),
+      place('Tap', 'water', 30, { waterRecord: { status: 'not-drinkable', note: 'not <drinkable>' } }),
     ],
   } as never);
 });
 
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
-it('says what is recorded, flags the stretch past an unreliable tank, and shows both figures', () => {
+it('shows both figures alike, the two marks, and the doubtful places with their records', () => {
   const section = document.getElementById('water-gaps')!;
+  expect([...section.querySelectorAll('.water-headline')].map(text)).toEqual([
+    'Longest between places with water recorded: 20.0 km (Dry Hut, km 20.0 → end)',
+    'Longest if the one place recorded as seasonal, variable or unreliable is empty: 32.0 km (River <Camp>, km 8.0 → end)',
+  ]);
   expect(text(section.querySelector('.water-caveat'))).toBe(WATER_CARRY_CAVEAT);
   expect([...section.querySelectorAll('.gap-item')].map(text)).toEqual([
-    'Trail Start → River <Camp>: 8 kmRiver <Camp>: water recorded here (river, untreated, boiling advised)',
-    '🔴 River <Camp> → Trail End: 32 km with only water recorded as seasonal or unreliable in between',
-    'River <Camp> → Dry Hut: 12 kmDry Hut: water recorded here (tank, seasonal or unreliable: “can be <empty>”)',
-    '🔴 No water recorded between Dry Hut → Trail End: 20 km',
+    'start → River <Camp>, km 8.0: 8.0 kmRiver <Camp>: water recorded here (river, untreated, boiling advised)',
+    '🔶 15 km or more if Dry Hut is emptyRiver <Camp>, km 8.0 → Dry Hut, km 20.0: 12.0 km' +
+      'Dry Hut: water recorded here (tank, seasonal, variable or unreliable: “can be <empty>”)',
+    '🔴 No water recorded for 15 km or moreDry Hut, km 20.0 → end: 20.0 km',
   ]);
+  expect([...section.querySelectorAll('.gap-warn')]).toHaveLength(1);
+  expect([...section.querySelectorAll('.water-doubtful li')].map(text)).toEqual([
+    'Dry Hut, km 20.0 (tank): “can be <empty>”. If this one is empty: 32.0 km, River <Camp>, km 8.0 → end.',
+  ]);
+  expect(text(section.lastElementChild)).toBe('Not counted as water: Tap, km 30.0: “not <drinkable>”');
+});
+
+it('says a place on the stop list is not drinkable', () => {
+  const row = [...document.querySelectorAll('.stop-name, .ds-name')].map(text);
+  expect(row).toContain('Tap (recorded as not drinkable)');
+  expect(row).not.toContain('Tap');
 });

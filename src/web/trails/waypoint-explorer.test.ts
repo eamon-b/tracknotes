@@ -256,8 +256,24 @@ describe('the figures', () => {
     await boot(trail);
     row(1).click();
     expect(text(document.querySelector('#waypoint-detail-1 .wp-next-water'))).toBe(
-      'Next water Old Hut 7.0 km water recorded here (tank, seasonal or unreliable: “can be <low>”)'
+      'Next water Old Hut 7.0 km water recorded here (tank, seasonal, variable or unreliable: “can be <low>”)'
     );
+  });
+
+  it('quotes the record against the next water, and passes over water that is not drinkable', async () => {
+    const trail = makeTrail();
+    const record = (status: string, note: string) => ({ waterRecord: { status, note } });
+    trail.waypoints.push(
+      { ...wp('Foul tap', 'water', 40, 7), ...record('not-drinkable', 'not drinkable') },
+      { ...wp('Far tank', 'water-tank', 50, 10), ...record('doubtful', 'the level varies') }
+    );
+    await boot(trail);
+    row(3).click();
+    expect([...document.querySelectorAll('#waypoint-detail-3 .wp-next-water')].map(text)).toEqual([
+      'Next water Far tank 17.0 km recorded as seasonal, variable or unreliable: “the level varies”',
+    ]);
+    const kinds = [...document.querySelectorAll('.waypoint-type')].map(text);
+    expect(kinds).toContain('Water source, recorded as not drinkable');
   });
 
   it('names water level with a place, and water nearer behind it with its distance', async () => {

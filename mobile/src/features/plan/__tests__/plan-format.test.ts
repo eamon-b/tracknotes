@@ -1,5 +1,4 @@
 import {
-  dryStretchBadge,
   formatDays,
   formatFoodPerDay,
   formatFoodWeight,
@@ -26,21 +25,6 @@ describe('plan-format', () => {
   it('formats food weight in lb to one decimal for imperial units', () => {
     expect(formatFoodWeight(2, 'mi')).toBe('4.4 lb');
     expect(formatFoodWeight(1, 'mi')).toBe('2.2 lb');
-  });
-});
-
-describe('dryStretchBadge', () => {
-  it("names the threshold in the hiker's unit", () => {
-    expect(dryStretchBadge(15, 'km')).toBe('No water recorded, ≥ 15 km');
-    expect(dryStretchBadge(15, 'mi')).toBe('No water recorded, ≥ 9.3 mi');
-  });
-
-  it("names the hiker's own threshold, not a fixed one", () => {
-    expect(dryStretchBadge(25, 'km')).toBe('No water recorded, ≥ 25 km');
-  });
-
-  it('keeps the decimal of a threshold set in miles, so it names the figure flagged against', () => {
-    expect(dryStretchBadge(16.1, 'km')).toBe('No water recorded, ≥ 16.1 km');
   });
 });
 

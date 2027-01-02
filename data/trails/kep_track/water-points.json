@@ -1,0 +1,20 @@
+{
+  "trailId": "kep_track",
+  "places": {
+    "w_0616baae": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "3e2288dcb5d2"
+    },
+    "w_01986ced": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "a94dfd164e8d"
+    },
+    "w_a23d013a": {
+      "name": "Drinking water",
+      "status": "unmarked",
+      "descriptionHash": "eca7bf534c40"
+    }
+  }
+}

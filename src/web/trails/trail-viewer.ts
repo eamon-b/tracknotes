@@ -28,13 +28,15 @@ import {
 // in an attribute value as in a text node. That matters here: `linkifyText`
 // puts a description's links inside `href="…"`, and imported GPX supplies
 // every waypoint name, type and description on this page.
-import { isWaterPlace, type RecordedWater, type WaterPlace } from '@lib/recorded-water';
 import {
-  computeWaterStretches,
-  extractWaterSources,
-  passesUnreliableWater,
-  UNRELIABLE_BETWEEN,
-} from '@lib/water-carry-calculator';
+  isWaterPlace,
+  placeKindLabel,
+  type RecordedWater,
+  type WaterPlace,
+  type WaterPointRecord,
+} from '@lib/recorded-water';
+import { computeWaterCarries, extractWaterSources } from '@lib/water-carry-calculator';
+import { waterHeadlines } from '@lib/water-carry-text';
 import { escapeHtml } from '../web-utils';
 import { debounce, loadGeneratedTrail, niceAxisTicks } from './viewer-utils';
 import { linkifyText } from '../linkify-text';
@@ -110,6 +112,7 @@ interface Waypoint extends WaypointAccess {
   totalDescent?: number;
   description?: string;
   recordedWater?: RecordedWater;
+  waterRecord?: WaterPointRecord;
   trackIndex?: number;
 }
 
@@ -181,6 +184,7 @@ interface OffTrailWaypoint {
   type?: string;
   description?: string;
   recordedWater?: RecordedWater;
+  waterRecord?: WaterPointRecord;
   distanceFromTrail: number; // meters
 }
 
@@ -584,9 +588,9 @@ function getTypeClass(type?: string): string {
  * The type badge: a readable label, with the raw slug kept in `title` so the
  * underlying value stays discoverable (it is what the GPX/CSV carries).
  */
-function renderTypeBadge(type?: string): string {
-  const raw = type || 'waypoint';
-  return `<td class="wp-kind"><span class="waypoint-type ${getTypeClass(type)}" title="${escapeHtml(raw)}">${escapeHtml(waypointTypeLabel(type))}</span></td>`;
+function renderTypeBadge(wp: WaterPlace): string {
+  const raw = wp.type || 'waypoint';
+  return `<td class="wp-kind"><span class="waypoint-type ${getTypeClass(raw)}" title="${escapeHtml(raw)}">${escapeHtml(placeKindLabel(wp))}</span></td>`;
 }
 
 /**
@@ -936,26 +940,14 @@ function longestOf<T>(items: readonly T[], km: (item: T) => number): T | null {
   return items.reduce<T | null>((best, item) => (best === null || km(item) > km(best) ? item : best), null);
 }
 
-/**
- * The longest stretch by the planner's own measure, which a source recorded as
- * seasonal or unreliable does not shorten; with the longest between any two
- * sources after it when that differs.
- */
-function longestWaterStretches(legs: WaypointLeg[], trailLengthKm: number): string[] {
-  const sources = extractWaterSources(legs.map(leg => leg.wp));
+/** The planner's own two longest carries (`waterHeadlines`), and what is not counted as water. */
+function waterSummaryParts(legs: WaypointLeg[], trailLengthKm: number): string[] {
   const endKm = trailLengthKm > 0 ? trailLengthKm : (legs[legs.length - 1].wp.totalDistance ?? 0);
-  // Only the distances are read, so any threshold will do.
-  const stretches = computeWaterStretches(sources, 0, endKm, 0);
-  const where = (s: { fromName: string; toName: string; distanceKm: number }) =>
-    `${s.distanceKm.toFixed(1)} km (${s.fromName.replace(/^Trail Start$/, 'trail start')} → ${s.toName.replace(/^Trail End$/, 'trail end')})`;
-  const longest = longestOf(stretches, s => s.distanceKm);
-  const gap = longestOf(
-    stretches.flatMap(s => s.gaps),
-    g => g.distanceKm
+  // No gap is flagged here, so any threshold will do.
+  const carries = computeWaterCarries(extractWaterSources(legs.map(leg => leg.wp)), 0, endKm, 0);
+  return waterHeadlines(carries, 'km').map(
+    ({ label, distance, where }) => `${label[0].toLowerCase()}${label.slice(1)}: ${distance} (${where})`
   );
-  if (!longest || !gap) return [];
-  const plain = `longest stretch with no water recorded ${where(gap)}`;
-  return passesUnreliableWater(longest) ? [`longest stretch ${where(longest)} ${UNRELIABLE_BETWEEN}`, plain] : [plain];
 }
 
 /**
@@ -1001,7 +993,7 @@ function summariseLegs(legs: WaypointLeg[], family: PlaceFamily, trailLengthKm =
   }
 
   if (family === 'water') {
-    parts.push(...longestWaterStretches(legs, trailLengthKm));
+    parts.push(...waterSummaryParts(legs, trailLengthKm));
   } else {
     const longest = longestOf(gaps, gap => gap.km);
     if (longest) parts.push(`longest leg ${longest.km.toFixed(1)} km (${longest.from} → ${longest.to})`);
@@ -1403,7 +1395,7 @@ function createWaypointIcon(type?: string): L.DivIcon {
 function waypointPopupHtml(wp: Waypoint, index: number): string {
   return `
       <strong>${escapeHtml(wp.name || 'Waypoint')}</strong><br>
-      ${escapeHtml(waypointTypeLabel(wp.type))}<br>
+      ${escapeHtml(placeKindLabel(wp))}<br>
       ${(wp.totalDistance || 0).toFixed(1)} km along trail
       ${wp.elevation ? `<br>${Math.round(wp.elevation)}m elevation` : ''}
       ${walkInLine(wp)}
@@ -1497,7 +1489,7 @@ function drawOffTrailWaypointMarkers(waypoints: OffTrailWaypoint[]): void {
       .bindPopup(
         () => `
       <strong>${escapeHtml(wp.name || 'Waypoint')}</strong><br>
-      ${escapeHtml(waypointTypeLabel(wp.type))}<br>
+      ${escapeHtml(placeKindLabel(wp))}<br>
       ${(wp.distanceFromTrail / 1000).toFixed(1)} km from trail
       ${waypointOsmDetailsHtml(trailState.currentTrail, wp.id)}
     `
@@ -1874,7 +1866,7 @@ function expandVariantDetail(variantKey: string, variant: RouteVariant): void {
         <tr class="variant-waypoint-row" data-variant-key="${escapeHtml(variantKey)}" data-variant-wp-index="${i}"
             tabindex="0" role="button" aria-expanded="false">
           <td><span class="expand-chevron">&#9654;</span> ${escapeHtml(wp.name)}${descIndicator}</td>
-          ${renderTypeBadge(wp.type)}
+          ${renderTypeBadge(wp)}
           <td class="numeric">${wp.elevation}</td>
           <td class="numeric">${wp.distance.toFixed(1)}</td>
           <td class="numeric">${wp.totalDistance.toFixed(1)}</td>
@@ -2125,7 +2117,7 @@ function handleVariantWaypointShowOnMap(variantKey: string, wpIndex: number): vo
   L.popup()
     .setLatLng([wp.lat, wp.lon])
     .setContent(
-      `<strong>${escapeHtml(wp.name || 'Waypoint')}</strong><br>${escapeHtml(waypointTypeLabel(wp.type))}` +
+      `<strong>${escapeHtml(wp.name || 'Waypoint')}</strong><br>${escapeHtml(placeKindLabel(wp))}` +
         `<br>On ${escapeHtml(variant.name || 'an unnamed route')}` +
         waypointOsmDetailsHtml(trail, wp.id)
     )
@@ -2512,7 +2504,7 @@ function renderWaypoints(
           aria-expanded="false"
           aria-controls="waypoint-detail-${waypointIndex}">
         ${placeCell(wp.name, wp.type, descIndicator)}
-        ${renderTypeBadge(wp.type)}
+        ${renderTypeBadge(wp)}
         <td class="numeric wp-elev">${wp.elevation ?? '-'}</td>
         <td class="numeric wp-leg">${isFiltered ? numeric(leg.legKm, 1) : (wp.distance?.toFixed(1) ?? '-')}${legShape(wp, leg)}</td>
         <td class="numeric wp-total"><span class="wp-km">${wp.totalDistance?.toFixed(1) ?? '-'}</span></td>
@@ -2590,7 +2582,7 @@ function renderWaypoints(
           role="button"
           aria-expanded="false">
         ${placeCell(wp.name, wp.type, descIndicator)}
-        ${renderTypeBadge(wp.type)}
+        ${renderTypeBadge(wp)}
         <td class="numeric wp-extra">-</td>
         <td class="numeric off-trail-distance">${distLabel} off-trail</td>
         <td class="numeric wp-extra">-</td>

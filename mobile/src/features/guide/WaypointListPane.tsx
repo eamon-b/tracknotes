@@ -118,7 +118,7 @@ import {
   matchesPoiFamily,
   type WaypointFamily,
 } from './waypoint-filters';
-import { waypointTypeLabel } from '@lib/waypoint-taxonomy';
+import { placeKindLabel } from '@lib/recorded-water';
 import { WaypointRow } from './WaypointRow';
 import { WaypointRowDetails, type NextPlaceLine } from './WaypointRowDetails';
 
@@ -158,7 +158,7 @@ function rowA11yLabel(
   },
 ): string {
   const { units } = row;
-  const parts = [`Open ${waypoint.name}`, waypointTypeLabel(waypoint.type), row.distance];
+  const parts = [`Open ${waypoint.name}`, placeKindLabel(waypoint), row.distance];
   let label = parts.join(', ') + offTrailA11y(row.offTrailM, units);
   if (row.leg) label += `, ${row.leg}`;
   if (row.water) {

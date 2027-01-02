@@ -32,7 +32,7 @@ import {
   type PlaceAt,
   type Section,
 } from '@lib/waypoint-legs';
-import { recordedWaterAt, recordedWaterPhrase } from '@lib/recorded-water';
+import { waterPlaceNote } from '@lib/recorded-water';
 import { waypointFamily } from '@lib/waypoint-glyphs';
 import { escapeHtml } from '../web-utils';
 declare const L: typeof Leaflet;
@@ -154,10 +154,10 @@ export function waypointFactsHtml(
   if (wp?.totalDistance == null) return '';
   const line = (need: NextNeed, label: string, value: string) =>
     `<li class="wp-next wp-next-${need}"><span class="wp-next-label">${label}</span> <span>${value}</span></li>`;
-  // A hut is water only because its record says so: say what the record says.
+  // What the record says of a hut's water, or against a water waypoint's.
   const recorded = (need: NextNeed, waypoint: ExplorerWaypoint) => {
-    const water = need === 'water' ? recordedWaterAt(waypoint) : null;
-    return water ? ` <span class="wp-next-km">${escapeHtml(recordedWaterPhrase(water))}</span>` : '';
+    const note = need === 'water' ? waterPlaceNote(waypoint) : null;
+    return note ? ` <span class="wp-next-km">${escapeHtml(note)}</span>` : '';
   };
   const link = (need: NextNeed, { waypoint, index: at }: PlaceAt<ExplorerWaypoint>, away: string) =>
     `<button type="button" class="wp-goto" data-goto-index="${at}">${escapeHtml(waypoint.name || 'Unnamed')}</button>${away && ` <span class="wp-next-km">${away}</span>`}${recorded(need, waypoint)}`;

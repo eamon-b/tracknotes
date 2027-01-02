@@ -1,0 +1,538 @@
+{
+  "trailId": "cdt",
+  "places": {
+    "w_9f6ce1d2": {
+      "name": "Min X Road water cache",
+      "status": "doubtful",
+      "note": "its stocking is unverified",
+      "descriptionHash": "219e524b864c"
+    },
+    "w_b3991cd8": {
+      "name": "Bridger Pass Road water cache",
+      "status": "doubtful",
+      "note": "who stocks it and how often is unverified",
+      "descriptionHash": "4c1465bd792a"
+    },
+    "w_1eb432a7": {
+      "name": "Animas Road water cache",
+      "status": "doubtful",
+      "note": "CDTC shuttle riders get two gallons at each box included in the fare; hikers not riding the shuttle can buy a water service for $25 in season, or self-cache.",
+      "descriptionHash": "7bf0f694b1f2"
+    },
+    "w_9beced21": {
+      "name": "Highway 113 water cache",
+      "status": "doubtful",
+      "note": "Stocked for shuttle riders and for the paid water service; otherwise self-cache.",
+      "descriptionHash": "1cd7f85660fd"
+    },
+    "w_ee8e373b": {
+      "name": "Highway 9 water cache",
+      "status": "doubtful",
+      "note": "Stocked for shuttle riders and for the paid water service; otherwise self-cache.",
+      "descriptionHash": "819bb4806c92"
+    },
+    "w_0007b91b": {
+      "name": "Highway 81 water cache",
+      "status": "doubtful",
+      "note": "Stocked for shuttle riders and for the paid water service; otherwise self-cache.",
+      "descriptionHash": "1fef2f33a4d3"
+    },
+    "w_07c0c3b5": {
+      "name": "Sheridan Canyon water cache",
+      "status": "doubtful",
+      "note": "Stocked for shuttle riders and for the paid water service; otherwise self-cache",
+      "descriptionHash": "9a9c57faeee5"
+    },
+    "w_a16afaf9": {
+      "name": "Water: Flow-Small stream",
+      "status": "unmarked",
+      "descriptionHash": "95d00b0c50f7"
+    },
+    "w_b74d9e61": {
+      "name": "Water: Flow small stream",
+      "status": "unmarked",
+      "descriptionHash": "1a1467cbf00c"
+    },
+    "w_b2b6457e": {
+      "name": "Water: Flow, small stream (6)",
+      "status": "unmarked",
+      "descriptionHash": "57e810e077fa"
+    },
+    "w_f4007e1f": {
+      "name": "Water: Good flow (9)",
+      "status": "unmarked",
+      "descriptionHash": "6bddf93cd1c2"
+    },
+    "w_5a4c8c6f": {
+      "name": "Water: Piped spring into trough near cabin ruins…",
+      "status": "unmarked",
+      "descriptionHash": "58e3deaf28ec"
+    },
+    "w_035c4b92": {
+      "name": "Water: Tiny trickle and puddles",
+      "status": "doubtful",
+      "note": "Tiny trickle and puddles.",
+      "descriptionHash": "34649de0da28"
+    },
+    "w_af1af353": {
+      "name": "Water: Low flow (2)",
+      "status": "doubtful",
+      "note": "Low flow.",
+      "descriptionHash": "14e388a79df1"
+    },
+    "w_4affaeb7": {
+      "name": "Water: Cross Creek on Bridge, good flow",
+      "status": "unmarked",
+      "descriptionHash": "8ac63d4f0f18"
+    },
+    "w_bc203dfe": {
+      "name": "Water: Good flow (12)",
+      "status": "unmarked",
+      "descriptionHash": "4a5aaaeff36d"
+    },
+    "w_bc203dfe36b2": {
+      "name": "Water: Great flow, reliable looking stream",
+      "status": "unmarked",
+      "descriptionHash": "2695110b930e"
+    },
+    "w_edd9f30e": {
+      "name": "Water: Flow, small stream (5)",
+      "status": "unmarked",
+      "descriptionHash": "0bc770e94055"
+    },
+    "w_83914275": {
+      "name": "Water: Great flow. sobo stay left at fork to avoid…",
+      "status": "unmarked",
+      "descriptionHash": "f8add4a4bb4c"
+    },
+    "w_6d244dd9": {
+      "name": "Water: Flow, small stream in culvert",
+      "status": "unmarked",
+      "descriptionHash": "a01592759675"
+    },
+    "w_a372ffec": {
+      "name": "Water: Bridge over creek, good flow",
+      "status": "unmarked",
+      "descriptionHash": "9b885ce5c331"
+    },
+    "w_8906fb2a": {
+      "name": "Water: Bridge at creek, great flow",
+      "status": "unmarked",
+      "descriptionHash": "1d5949b9af1c"
+    },
+    "w_e8526a35": {
+      "name": "Water: Good flow, stream (2)",
+      "status": "unmarked",
+      "descriptionHash": "8ad5901d9aff"
+    },
+    "w_ff8bee1c": {
+      "name": "Water: Great flow in main and side creeks in valley",
+      "status": "unmarked",
+      "descriptionHash": "2eb311de838d"
+    },
+    "w_06f4c1f1": {
+      "name": "Water: Great flow (7)",
+      "status": "unmarked",
+      "descriptionHash": "9ee1e5a9f0a4"
+    },
+    "w_bf0a0a4b": {
+      "name": "Water: Good flow-Small stream",
+      "status": "unmarked",
+      "descriptionHash": "bd87cee539d2"
+    },
+    "w_b96bcb22": {
+      "name": "Water: Great flow, Nice stream",
+      "status": "unmarked",
+      "descriptionHash": "07f41c9814b4"
+    },
+    "w_634e40ee": {
+      "name": "Water: Bridge, great flow, big creek",
+      "status": "unmarked",
+      "descriptionHash": "b287ade739c6"
+    },
+    "w_0a34c04f": {
+      "name": "Water: Good flow (6)",
+      "status": "unmarked",
+      "descriptionHash": "513293a35cf0"
+    },
+    "w_0a34c04f5464": {
+      "name": "Water: Good flow, small stream (2)",
+      "status": "unmarked",
+      "descriptionHash": "52e8d800fe94"
+    },
+    "w_857bfe60": {
+      "name": "Water: Flow, tiny stream (3)",
+      "status": "unmarked",
+      "descriptionHash": "cc8029c148b8"
+    },
+    "w_5efe5f11": {
+      "name": "Water: Good flow, small stream",
+      "status": "unmarked",
+      "descriptionHash": "0822fa39b906"
+    },
+    "w_218ca3ac": {
+      "name": "Water: Flow, tiny stream (2)",
+      "status": "unmarked",
+      "descriptionHash": "b8e8856eb4e2"
+    },
+    "w_bbbdd1a2": {
+      "name": "Water: Good flow Small stream",
+      "status": "unmarked",
+      "descriptionHash": "139bdcac6c22"
+    },
+    "w_f3d8ec56": {
+      "name": "Water: Good flow, small stream (3)",
+      "status": "unmarked",
+      "descriptionHash": "9888afd9bd26"
+    },
+    "w_bb0cbaba": {
+      "name": "Water: Great flow (4)",
+      "status": "unmarked",
+      "descriptionHash": "7bd052090ea0"
+    },
+    "w_bb0cbabac430": {
+      "name": "Water: Great flow, yearlong, large stream with bridge",
+      "status": "unmarked",
+      "descriptionHash": "df0a8a237419"
+    },
+    "w_7f1441c5": {
+      "name": "Water: Good flow (5)",
+      "status": "unmarked",
+      "descriptionHash": "1038cc75c805"
+    },
+    "w_7f1441c586f0": {
+      "name": "Water: Good flow, small stream with some cattle nearby",
+      "status": "unmarked",
+      "descriptionHash": "84517472a58a"
+    },
+    "w_a83b9290": {
+      "name": "Water: First legal camping nobo from Ennis. Great flow…",
+      "status": "unmarked",
+      "descriptionHash": "c21558011454"
+    },
+    "w_a04ebb1f": {
+      "name": "Water: Great flow, doesn't appear to be downstream…",
+      "status": "unmarked",
+      "descriptionHash": "c3928aa15f80"
+    },
+    "w_6381ea79": {
+      "name": "Water: Great flow, doesn't appear to be downstream… (2)",
+      "status": "unmarked",
+      "descriptionHash": "04ed6f4817eb"
+    },
+    "w_a42be834": {
+      "name": "Water: Great flow, but surrounded by cattle",
+      "status": "unmarked",
+      "descriptionHash": "9107a74fab87"
+    },
+    "w_df0b83ba": {
+      "name": "Water: Great flow, good source",
+      "status": "unmarked",
+      "descriptionHash": "62794a4b4295"
+    },
+    "w_be0f17b4": {
+      "name": "Water: Occasional water but mines upstream according…",
+      "status": "doubtful",
+      "note": "Occasional water but mines upstream according to map.",
+      "descriptionHash": "84e87ef595d2"
+    },
+    "w_df1abb3a": {
+      "name": "Water: Great flow, but livestock nearby",
+      "status": "unmarked",
+      "descriptionHash": "64ce30e5f8a1"
+    },
+    "w_c0fc23e6": {
+      "name": "Water: Tons of water, green, brackish",
+      "status": "unmarked",
+      "note": "Tons of water, green, brackish.",
+      "descriptionHash": "47cb078f6dbc"
+    },
+    "w_165c79de": {
+      "name": "Water: Flow, small stream",
+      "status": "unmarked",
+      "descriptionHash": "dddc26c99508"
+    },
+    "w_e6eb3b50": {
+      "name": "Water: Decent flow (2)",
+      "status": "unmarked",
+      "descriptionHash": "323987d8041f"
+    },
+    "w_74ad63fd": {
+      "name": "Water: Good flow (8)",
+      "status": "unmarked",
+      "descriptionHash": "75396e6c63f0"
+    },
+    "w_6dc23d24": {
+      "name": "Water: Flow, small stream (2)",
+      "status": "unmarked",
+      "descriptionHash": "c375ecb42649"
+    },
+    "w_079b2c64": {
+      "name": "Water: Flow, small stream (3)",
+      "status": "unmarked",
+      "descriptionHash": "b5dbb8880403"
+    },
+    "w_ea903308": {
+      "name": "Water: Good water at outlet",
+      "status": "unmarked",
+      "descriptionHash": "90b13c371fef"
+    },
+    "w_8c538bb2": {
+      "name": "Water: Great flow, looks accessible all along trail…",
+      "status": "unmarked",
+      "descriptionHash": "39cd746685f0"
+    },
+    "w_e7192da6": {
+      "name": "Water: Camping/hammocking here by water. Nobo, Get…",
+      "status": "unmarked",
+      "descriptionHash": "e93cf97abfdb"
+    },
+    "w_faf64685": {
+      "name": "Water: Trickle",
+      "status": "doubtful",
+      "note": "Trickle.",
+      "descriptionHash": "e5c7aaf8d649"
+    },
+    "w_847454b0": {
+      "name": "Water: Good flow (4)",
+      "status": "unmarked",
+      "descriptionHash": "05b4deb1a4cf"
+    },
+    "w_04b5c592": {
+      "name": "Water: Low flow",
+      "status": "doubtful",
+      "note": "Low flow.",
+      "descriptionHash": "0a746f0f68b6"
+    },
+    "w_ed9d40fb": {
+      "name": "Water: Good flow (7)",
+      "status": "unmarked",
+      "descriptionHash": "16fe00f6a32b"
+    },
+    "w_cb017a59": {
+      "name": "Water: Great flow (5)",
+      "status": "unmarked",
+      "descriptionHash": "454bd524b0c9"
+    },
+    "w_8d527953": {
+      "name": "Water: Great flow along canyon bottom",
+      "status": "unmarked",
+      "descriptionHash": "ae5dc8f6ae11"
+    },
+    "w_63292fa1": {
+      "name": "Water: Creeks near road good flow",
+      "status": "unmarked",
+      "descriptionHash": "8c67a3660f63"
+    },
+    "w_00b391cd": {
+      "name": "Water: Creek, good flow",
+      "status": "unmarked",
+      "descriptionHash": "10540caff36b"
+    },
+    "w_f5a9bb55": {
+      "name": "Water: Great flow (6)",
+      "status": "unmarked",
+      "descriptionHash": "68b176596636"
+    },
+    "w_4a1b03af": {
+      "name": "Water: Good flow around here",
+      "status": "unmarked",
+      "descriptionHash": "8a3e040d77cd"
+    },
+    "w_a3cf2bc3": {
+      "name": "Water: Decent flow",
+      "status": "unmarked",
+      "descriptionHash": "85110838e4e1"
+    },
+    "w_f444c1a1": {
+      "name": "Water: Good flow (10)",
+      "status": "unmarked",
+      "descriptionHash": "7458c973b7e2"
+    },
+    "w_70b94894": {
+      "name": "Water: Good flow (11)",
+      "status": "unmarked",
+      "descriptionHash": "726d01ba6bb0"
+    },
+    "w_5926e002": {
+      "name": "Water: Great flow (8)",
+      "status": "unmarked",
+      "descriptionHash": "23c6d9c0321c"
+    },
+    "w_9177e9a2": {
+      "name": "Water: Good flow in creeks lower in valleys both N and…",
+      "status": "unmarked",
+      "descriptionHash": "2e0a7303451d"
+    },
+    "w_900c9a14": {
+      "name": "Water: Great flow (9)",
+      "status": "unmarked",
+      "descriptionHash": "f6d533327443"
+    },
+    "w_9d767a16": {
+      "name": "Water: Good water in all named creeks in this subrange (2)",
+      "status": "unmarked",
+      "descriptionHash": "8096bc8f066e"
+    },
+    "w_f93116f7": {
+      "name": "Water: Great flow (10)",
+      "status": "unmarked",
+      "descriptionHash": "385ea36107b9"
+    },
+    "w_769963fe": {
+      "name": "Water: Great flow (3)",
+      "status": "unmarked",
+      "descriptionHash": "7f5c3b6a593d"
+    },
+    "w_90a279d2": {
+      "name": "Water: Good water in all named creeks in this subrange",
+      "status": "unmarked",
+      "descriptionHash": "eda0e8d81bd6"
+    },
+    "w_6d213339": {
+      "name": "Water: Great flow",
+      "status": "unmarked",
+      "descriptionHash": "1510859f7be1"
+    },
+    "w_d7c1ee28": {
+      "name": "Water: Good flow small stream",
+      "status": "unmarked",
+      "descriptionHash": "bddbf4493f9b"
+    },
+    "w_7e2d0d33": {
+      "name": "Water: Good flow",
+      "status": "unmarked",
+      "descriptionHash": "2387634c8160"
+    },
+    "w_1f3b6643": {
+      "name": "Water: Slow, small stream",
+      "status": "unmarked",
+      "descriptionHash": "54315b07e656"
+    },
+    "w_efce1bbd": {
+      "name": "Water: Flow, small stream (4)",
+      "status": "unmarked",
+      "descriptionHash": "e4dccfc8e5e9"
+    },
+    "w_0157fdd3": {
+      "name": "Water: Good flow (3)",
+      "status": "unmarked",
+      "descriptionHash": "6c86cfcaef83"
+    },
+    "w_399dbe82": {
+      "name": "Water: Lots of water, wet feet on this crossing",
+      "status": "unmarked",
+      "descriptionHash": "06c5dc870df6"
+    },
+    "w_db7b2e3e": {
+      "name": "Water: Great flow, small stream",
+      "status": "unmarked",
+      "descriptionHash": "85ab5e0597d1"
+    },
+    "w_ca2a5a1f": {
+      "name": "Water: Good flow (2)",
+      "status": "unmarked",
+      "descriptionHash": "b2e9c6ce4609"
+    },
+    "w_fffbf8fa": {
+      "name": "Water: Great flow (2)",
+      "status": "unmarked",
+      "descriptionHash": "c6e703b5c5a9"
+    },
+    "w_c4463d50": {
+      "name": "Water: Flow, several small streams and lake",
+      "status": "unmarked",
+      "descriptionHash": "205aa98ffa89"
+    },
+    "w_10ecff75": {
+      "name": "Water: Flow, tiny stream",
+      "status": "unmarked",
+      "descriptionHash": "09801576984a"
+    },
+    "w_89856723": {
+      "name": "Water: Good flow, stream (3)",
+      "status": "unmarked",
+      "descriptionHash": "4eb9cf6f9e62"
+    },
+    "w_64819000": {
+      "name": "Water: Flow, small stream (7)",
+      "status": "unmarked",
+      "descriptionHash": "c3ff90b47a9b"
+    },
+    "w_8c70dfe0": {
+      "name": "Water: Great Flow presumably year round",
+      "status": "unmarked",
+      "descriptionHash": "07419ba50ba5"
+    },
+    "w_a403014b": {
+      "name": "Water: Good flow, stream",
+      "status": "unmarked",
+      "descriptionHash": "5d6131132f3b"
+    },
+    "w_4670823c": {
+      "name": "Water: Flow",
+      "status": "unmarked",
+      "descriptionHash": "3fd35bd35f66"
+    },
+    "w_43203c3d": {
+      "name": "Water: Good Flow looks reliable",
+      "status": "unmarked",
+      "descriptionHash": "f8bbdb717bd8"
+    },
+    "w_4259a797": {
+      "name": "Water: Flow, Small Stream",
+      "status": "unmarked",
+      "descriptionHash": "a9bad59850fe"
+    },
+    "w_6cb6c955": {
+      "name": "Water: Great Flow presumably year round w bridge",
+      "status": "unmarked",
+      "descriptionHash": "730a80d4bf8d"
+    },
+    "w_03719a45": {
+      "name": "Water: Great flow, probably year long",
+      "status": "unmarked",
+      "descriptionHash": "ea13f65aa84a"
+    },
+    "w_073bec8e": {
+      "name": "Water: Good Flow",
+      "status": "unmarked",
+      "descriptionHash": "3daee50ded1a"
+    },
+    "w_09e2dc41": {
+      "name": "Water: Flow (2)",
+      "status": "unmarked",
+      "descriptionHash": "5e52f61c97f0"
+    },
+    "w_ce828b9e": {
+      "name": "Water: Strong Flow",
+      "status": "unmarked",
+      "descriptionHash": "ab48a09c14d9"
+    },
+    "w_dfd8c9eb": {
+      "name": "Water: Flow (3)",
+      "status": "unmarked",
+      "descriptionHash": "d1590d2afd82"
+    },
+    "w_d9d8fa5f": {
+      "name": "Water: Great flow, I assume this runs most of the year",
+      "status": "unmarked",
+      "descriptionHash": "c434dc6e3dd9"
+    },
+    "w_ce28261d": {
+      "name": "Water: Small Stream w flow",
+      "status": "unmarked",
+      "descriptionHash": "664c8820a6fa"
+    },
+    "w_1320596d": {
+      "name": "Water: Small Spring flow across Trail",
+      "status": "unmarked",
+      "descriptionHash": "90d675545680"
+    },
+    "w_130a1309": {
+      "name": "Water: Small Stream 20yds off Trail",
+      "status": "unmarked",
+      "descriptionHash": "53a09b77db89"
+    }
+  }
+}

@@ -358,6 +358,13 @@ describe('parseHandoffJson', () => {
       expect(water('tap')).toBeUndefined();
     });
 
+    it("keeps a water waypoint's reading only as far as it reads as one", () => {
+      const reading = (waterRecord: unknown) =>
+        parseHandoffJson(withWaypoint({ ...good, type: 'water', waterRecord })).waypoints[0].waterRecord;
+      expect(reading({ status: 'doubtful', note: 'dry', html: '<b>' })).toEqual({ status: 'doubtful', note: 'dry' });
+      expect(reading({ status: 'perfect' })).toBeUndefined();
+    });
+
     it("never keeps a hiker-waypoint mark or a server id among a waypoint's merged ids", () => {
       const [wp] = parseHandoffJson(
         withWaypoint({

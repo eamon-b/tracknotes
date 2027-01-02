@@ -1,103 +1,143 @@
 /**
- * Water carries — the longest stretches with no water recorded, from the shared
- * `analyzeWaterCarryForSection` (top ~5, biggest first). One that passes
- * sources recorded as seasonal or unreliable is measured past them, with the
- * carry to each of them listed under it. Stretches at/over the hiker's
- * dry-stretch threshold (`isDryStretch`) are flagged.
- * Safety-critical for Australian trails, so the flag is loud.
+ * Water carries, from the shared `analyzeWaterCarryForSection`, said in the
+ * shared words of `@lib/water-carry-text`: the longest between places with
+ * water recorded and the longest if the doubtful ones are empty, at the same
+ * size; the five longest carries; and the doubtful places with their records
+ * quoted, folded until asked for (the AAWT has dozens).
+ *
+ * The red mark is for a carry that reaches the hiker's threshold between any
+ * two places. One that reaches it only if a doubtful place is empty has its
+ * own mark, in other words and another colour.
  */
 
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatDistance } from '@lib/format-distance';
 import { useTheme } from '../../theme';
 import { radii, spacing, typography } from '../../tokens';
 import type { Units } from '../../state/settings-store';
 import { WATER_CARRY_CAVEAT } from '@lib/recorded-water';
+import type { WaterCarryAnalysis } from '@lib/water-carry-calculator';
 import {
-  gapEndNote,
-  gapStartNote,
-  passesUnreliableWater,
-  UNRELIABLE_BETWEEN,
-} from '@lib/water-carry-calculator';
-import { dryStretchBadge } from './plan-format';
-import type { WaterGap, WaterStretch } from '@lib/plan-types';
+  doubtfulSourceText,
+  undrinkableText,
+  waterGapMark,
+  waterHeadlines,
+  waterSpanText,
+} from '@lib/water-carry-text';
+import { formatDryStretch } from './plan-format';
+import type { WaterGap } from '@lib/plan-types';
 
 export function WaterCarryCard({
+  water,
   carries,
-  hasData,
   dryStretchKm,
   units,
 }: {
-  carries: WaterStretch[];
-  hasData: boolean;
-  /** The threshold the carries were flagged against, named in the badge. */
+  water: WaterCarryAnalysis;
+  /** The longest of `water.gaps`, biggest first. */
+  carries: WaterGap[];
+  /** The threshold the carries were flagged against, named in the marks. */
   dryStretchKm: number;
   units: Units;
 }) {
   const { colors } = useTheme();
+  const [open, setOpen] = useState(false);
+  const small = [styles.stats, { color: colors.textSecondary }];
+  const undrinkable = water.undrinkable.map((point) => (
+    <Text key={`${point.name}-${point.km}`} style={small}>
+      {undrinkableText(point, units)}
+    </Text>
+  ));
 
-  if (!hasData || carries.length === 0) {
+  if (!water.hasWaterData || carries.length === 0) {
     return (
-      <Text style={[styles.empty, { color: colors.textSecondary }]}>
-        No water recorded in this section.
-      </Text>
+      <View style={styles.list}>
+        <Text style={[styles.empty, { color: colors.textSecondary }]}>
+          No water recorded in this section.
+        </Text>
+        {undrinkable}
+      </View>
     );
   }
 
+  const { doubtful } = water;
+  const count = doubtful.length === 1 ? '1 place' : `${doubtful.length} places`;
   return (
     <View style={styles.list}>
-      <Text style={[styles.stats, { color: colors.textSecondary }]}>{WATER_CARRY_CAVEAT}</Text>
-      {carries.map((stretch, i) => {
-        const between = passesUnreliableWater(stretch);
-        const startNote = gapStartNote(stretch.gaps[0]);
+      {waterHeadlines(water, units).map(({ label, distance, where }) => (
+        <Text key={label} style={[styles.headline, { color: colors.textPrimary }]}>
+          {label}: <Text style={styles.figure}>{distance}</Text>, {where}
+        </Text>
+      ))}
+      <Text style={small}>{WATER_CARRY_CAVEAT}</Text>
+      {carries.map((gap) => {
+        const mark = waterGapMark(gap, formatDryStretch(dryStretchKm, units));
+        const red = mark?.kind === 'recorded';
         return (
           <View
-            key={`${stretch.fromKm}-${stretch.toKm}-${i}`}
+            key={gap.toKm}
             style={[
               styles.card,
               {
                 backgroundColor: colors.surface,
-                borderColor: stretch.isDryStretch ? colors.danger : colors.border,
+                borderColor: red ? colors.danger : colors.border,
               },
             ]}
           >
-            <Text style={[styles.route, { color: colors.textPrimary }]} numberOfLines={2}>
-              {stretch.fromName} → {stretch.toName}
+            <Text style={[styles.route, { color: colors.textPrimary }]}>
+              {waterSpanText(gap, units)}
             </Text>
-            {stretch.isDryStretch && (
-              <View style={[styles.badge, { backgroundColor: colors.danger }]}>
-                <Text style={[styles.badgeText, { color: colors.dangerText }]}>
-                  {dryStretchBadge(dryStretchKm, units, between)}
+            <Text style={small}>
+              {formatDistance(gap.distanceKm, units)}
+              {offRouteText(gap, units)}
+            </Text>
+            {mark && (
+              <View
+                style={[
+                  styles.badge,
+                  red
+                    ? { backgroundColor: colors.danger, borderColor: colors.danger }
+                    : { borderColor: colors.textSecondary },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.badgeText,
+                    { color: red ? colors.dangerText : colors.textPrimary },
+                  ]}
+                >
+                  {mark.text}
                 </Text>
               </View>
             )}
-            <Text style={[styles.stats, { color: colors.textSecondary }]}>
-              {formatDistance(stretch.distanceKm, units)}{' '}
-              {between ? UNRELIABLE_BETWEEN : `carry${offRouteText(stretch.gaps[0], units)}`}
-            </Text>
-            {startNote && (
-              <Text style={[styles.stats, { color: colors.textSecondary }]}>{startNote}</Text>
+            {gap.toNote && !gap.toDoubtful && (
+              <Text style={small}>
+                {gap.toName}: {gap.toNote}
+              </Text>
             )}
-            {stretch.gaps.map((gap) => {
-              const note = gapEndNote(gap);
-              return (
-                <React.Fragment key={gap.toKm}>
-                  {between && (
-                    <Text style={[styles.stats, { color: colors.textPrimary }]}>
-                      {gap.fromName} → {gap.toName}: {formatDistance(gap.distanceKm, units)}
-                      {offRouteText(gap, units)}
-                    </Text>
-                  )}
-                  {note && (
-                    <Text style={[styles.stats, { color: colors.textSecondary }]}>{note}</Text>
-                  )}
-                </React.Fragment>
-              );
-            })}
           </View>
         );
       })}
+      {doubtful.length > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          onPress={() => setOpen(!open)}
+          style={styles.toggle}
+        >
+          <Text style={[styles.headline, { color: colors.textPrimary }]}>
+            {open ? '▾ Hide' : '▸ Show'} the {count}
+          </Text>
+        </Pressable>
+      )}
+      {open &&
+        doubtful.map((source) => (
+          <Text key={`${source.name}-${source.km}`} style={small}>
+            {doubtfulSourceText(source, units)}
+          </Text>
+        ))}
+      {undrinkable}
     </View>
   );
 }
@@ -111,6 +151,8 @@ function offRouteText(gap: WaterGap, units: Parameters<typeof formatDistance>[1]
 const styles = StyleSheet.create({
   list: { gap: spacing.md },
   empty: { ...typography.bodySmall, paddingVertical: spacing.md },
+  headline: { ...typography.bodySmall, fontVariant: ['tabular-nums'] },
+  figure: { fontWeight: '700' },
   card: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: radii.md,
@@ -120,10 +162,12 @@ const styles = StyleSheet.create({
   route: { ...typography.titleSmall },
   badge: {
     alignSelf: 'flex-start',
+    borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    borderRadius: radii.full,
+    borderRadius: radii.md,
   },
   badgeText: { ...typography.caption, fontWeight: '700' },
   stats: { ...typography.bodySmall, fontVariant: ['tabular-nums'] },
+  toggle: { minHeight: 44, justifyContent: 'center' },
 });

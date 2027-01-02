@@ -947,8 +947,8 @@ export default function PlanScreen() {
 
               <Section title="Water carries">
                 <WaterCarryCard
+                  water={extras.water}
                   carries={extras.topWaterCarries}
-                  hasData={extras.water.hasWaterData}
                   dryStretchKm={prefs.dryStretchKm}
                   units={units}
                 />
