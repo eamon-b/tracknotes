@@ -119,9 +119,12 @@ function GuidePanes() {
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
-        <View style={styles.segmented}>
-          <SegmentedControl<GuidePaneKey> options={OPTIONS} value={pane} onChange={switchPane} />
-        </View>
+        <SegmentedControl<GuidePaneKey>
+          options={OPTIONS}
+          value={pane}
+          onChange={switchPane}
+          wholeLabels
+        />
         <DirectionToggle />
       </View>
 
@@ -164,15 +167,15 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
+  // The direction pill drops to its own line when the tabs' labels, or its own,
+  // leave it no room: a large text size, a narrow phone, a long direction name.
   header: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.sm,
     padding: spacing.lg,
     paddingBottom: spacing.sm,
-  },
-  segmented: {
-    flex: 1,
   },
   panes: {
     flex: 1,
